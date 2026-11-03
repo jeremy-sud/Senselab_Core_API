@@ -66,6 +66,9 @@ class Usuario extends Authenticatable
      */
     protected $hidden = [
         'password_hash',
+        'mfa_secret',
+        'mfa_recovery_codes',
+        'mfa_last_used_step',
     ];
 
     /**
@@ -78,6 +81,11 @@ class Usuario extends Authenticatable
         'eliminado' => 'boolean',
         'creado_en' => 'datetime',
         'actualizado_en' => 'datetime',
+        'mfa_secret' => 'encrypted',
+        'mfa_enabled' => 'boolean',
+        'mfa_confirmed_at' => 'datetime',
+        'mfa_recovery_codes' => 'encrypted:array',
+        'mfa_last_used_step' => 'integer',
     ];
 
     /**

@@ -10,6 +10,7 @@
  */use App\Http\Controllers\API\TenantSubscriptionController;
 use App\Http\Controllers\API\TenantPortalController;
 use App\Http\Controllers\API\TenantApiKeyController;
+use App\Http\Controllers\API\MfaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -34,20 +35,24 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     Route::get('/tenant/billing', [TenantSubscriptionController::class, 'getProfile']);
 
     // Cambio de plan de suscripción
-    Route::post('/tenant/change-plan', [TenantSubscriptionController::class, 'upgradeSubscription']);
+    Route::post('/tenant/change-plan', [TenantSubscriptionController::class, 'upgradeSubscription'])
+        ->middleware('permission:editar-configuracion');
 
     // -------------------------------------------------------------------------
     // LLAVES DE API (alias de los endpoints de core que ya existen)
     // -------------------------------------------------------------------------
 
     // Obtener todas las llaves del tenant autenticado
-    Route::get('/tenant/api-keys', [TenantApiKeyController::class, 'index']);
+    Route::get('/tenant/api-keys', [TenantApiKeyController::class, 'index'])
+        ->middleware('permission:ver-configuracion');
 
     // Generar nueva llave
-    Route::post('/tenant/api-keys', [TenantApiKeyController::class, 'store']);
+    Route::post('/tenant/api-keys', [TenantApiKeyController::class, 'store'])
+        ->middleware('permission:editar-configuracion');
 
     // Revocar llave
-    Route::post('/tenant/api-keys/{id}/revoke', [TenantApiKeyController::class, 'revoke']);
+    Route::post('/tenant/api-keys/{id}/revoke', [TenantApiKeyController::class, 'revoke'])
+        ->middleware('permission:editar-configuracion');
 
 
     // -------------------------------------------------------------------------
@@ -131,23 +136,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     // MFA / 2FA
     // -------------------------------------------------------------------------
 
-    Route::post('/tenant/security/mfa-setup', function (Request $request) {
-        /** @var \App\Models\Usuario $user */
-        $user = $request->user();
-        $secret = strtoupper(base64_encode(random_bytes(20)));
-        $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" .
-            urlencode("otpauth://totp/Senselab:{$user->email}?secret={$secret}&issuer=Senselab");
-        return response()->json([
-            'secret' => $secret,
-            'qr_url' => $qrUrl,
-        ]);
-    });
-
-    Route::post('/tenant/security/mfa-confirm', function (Request $request) {
-        $request->validate(['token' => 'required|digits:6']);
-        // En producción se verifica el TOTP. Por ahora aceptar siempre para demo.
-        return response()->json(['success' => true, 'message' => '2FA activado exitosamente.']);
-    });
+    // Autoservicio sobre la propia cuenta del usuario autenticado: no requiere permiso de
+    // rol. El secreto se genera y valida siempre en servidor (ver MfaController/MfaService).
+    // GET se mantiene por compatibilidad con clientes anteriores del portal.
+    Route::match(['get', 'post'], '/tenant/security/mfa-setup', [MfaController::class, 'setup']);
+    Route::post('/tenant/security/mfa-confirm', [MfaController::class, 'confirm']);
+    Route::post('/tenant/security/mfa-disable', [MfaController::class, 'disable']);
 
     // -------------------------------------------------------------------------
     // DOMINIOS PERSONALIZADOS
@@ -197,7 +191,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
                 ? "El subdominio está correctamente configurado apuntando a cname.scisenselab.com." 
                 : "La verificación falló. El dominio no tiene un registro CNAME que apunte a cname.scisenselab.com."
         ]);
-    });
+    })->middleware('permission:editar-configuracion');
 
     Route::get('/tenant/branding', function (Request $request) {
         $empresa = $request->user()->empresa;
@@ -276,7 +270,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
             'logo_url' => $logoUrl,
             'primary_color' => $primaryColor,
         ]);
-    });
+    })->middleware('permission:editar-empresas');
 
     // -------------------------------------------------------------------------
     // FACTURAS DEL TENANT
@@ -292,8 +286,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
         ]);
     });
 
-    Route::get('/tenant/payment-methods', [TenantSubscriptionController::class, 'getPaymentMethods']);
-    Route::post('/tenant/payment-methods', [TenantSubscriptionController::class, 'savePaymentMethod']);
+    Route::get('/tenant/payment-methods', [TenantSubscriptionController::class, 'getPaymentMethods'])
+        ->middleware('permission:ver-configuracion');
+    Route::post('/tenant/payment-methods', [TenantSubscriptionController::class, 'savePaymentMethod'])
+        ->middleware('permission:editar-configuracion');
 });
 
 // ── Webhook de Stripe (Público, sin auth de usuario) ──

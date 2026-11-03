@@ -145,6 +145,13 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->ip());
         });
 
+        // Rate limiter del segundo paso del login (código MFA). Separado de 'login' para que
+        // completar un login con doble factor no consuma dos veces el mismo cupo por IP.
+        RateLimiter::for('login_mfa', function (Request $request) {
+            return Limit::perMinute(10)
+                ->by($request->ip());
+        });
+
         // Rate limiter para pagos (crítico, muy restrictivo)
         RateLimiter::for('payment_process', function (Request $request) {
             $isAuthenticated = $request->user() !== null;

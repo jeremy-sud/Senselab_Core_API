@@ -206,7 +206,7 @@ class TenantSubscriptionController extends Controller
                 'company_name' => $user->empresa ? $user->empresa->nombre : 'Senselab Partners S.A.',
                 'empresa_id' => $user->empresa_id,
                 'tenant_id' => $tenantId,
-                'twofa_enabled' => true,
+                'twofa_enabled' => (bool) $user->mfa_enabled,
                 'linked_platforms' => [
                     'google' => true,
                     'apple' => false,

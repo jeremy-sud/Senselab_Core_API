@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Usuario;
 use App\Http\Requests\LoginRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 use App\Http\Resources\UsuarioResource;
 use Illuminate\Http\JsonResponse;
+use App\Services\Auth\AuthService;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuthService $authService)
+    {
+    }
+
     /**
      * Login de usuario
      */
@@ -23,7 +25,7 @@ class AuthController extends Controller
         path: '/api/login',
         operationId: 'login',
         summary: 'Iniciar sesión',
-        description: 'Autentica un usuario con email y contraseña. Devuelve un token Bearer para usar en las siguientes peticiones.',
+        description: 'Autentica un usuario con email y contraseña. Si el usuario no tiene doble factor devuelve un token Bearer. Si lo tiene, NO devuelve token: responde mfa_required=true con un mfa_token que debe completarse en POST /api/login/mfa.',
         tags: ['Autenticación'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -42,19 +44,17 @@ class AuthController extends Controller
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string', example: 'Login exitoso'),
+                        new OA\Property(property: 'user', ref: '#/components/schemas/Usuario'),
+                        new OA\Property(property: 'token', type: 'string', example: '1|abcdef123456...'),
                         new OA\Property(
-                            property: 'data',
-                            properties: [
-                                new OA\Property(property: 'usuario', ref: '#/components/schemas/Usuario'),
-                                new OA\Property(property: 'token', type: 'string', example: '1|abcdef123456...'),
-                                new OA\Property(
-                                    property: 'permisos',
-                                    type: 'array',
-                                    items: new OA\Items(type: 'string', example: 'productos.ver')
-                                )
-                            ]
+                            property: 'permissions',
+                            type: 'array',
+                            items: new OA\Items(type: 'string', example: 'ver-productos')
                         ),
-                        new OA\Property(property: 'message', type: 'string', example: 'Login exitoso')
+                        new OA\Property(property: 'mfa_required', type: 'boolean', example: false, description: 'true cuando falta el segundo factor; en ese caso no se incluyen user, token ni permissions.'),
+                        new OA\Property(property: 'mfa_token', type: 'string', description: 'Token de desafío de un solo uso (5 min) para POST /api/login/mfa.'),
+                        new OA\Property(property: 'expires_in', type: 'integer', example: 300),
                     ]
                 )
             ),
@@ -92,10 +92,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         try {
-            $usuario = Usuario::where('email', $request->email)
-                ->where('activo', true)
-                ->where('eliminado', false)
-                ->first();
+            $result = $this->authService->attempt($request->email, $request->password);
         } catch (\Illuminate\Database\QueryException|\PDOException $e) {
             Log::error('Fallo de conexión a base de datos en login: ' . $e->getMessage());
             return response()->json([
@@ -104,27 +101,22 @@ class AuthController extends Controller
             ], 503);
         }
 
-        if (!$usuario || !Hash::check($request->password, $usuario->password_hash)) {
-            throw ValidationException::withMessages([
-                'email' => ['Las credenciales son incorrectas.'],
+        if ($result['mfa_required']) {
+            return response()->json([
+                'success' => true,
+                'mfa_required' => true,
+                'mfa_token' => $result['mfa_token'],
+                'expires_in' => $result['expires_in'],
+                'message' => 'Se requiere el código de verificación en dos pasos.',
             ]);
         }
-
-        // Revocar tokens anteriores
-        $usuario->tokens()->delete();
-
-        // Crear token
-        $token = $usuario->createToken('api-token')->plainTextToken;
-
-        // Cargar roles y permisos
-        $usuario->load(['roles.permisos', 'empresa', 'cargo']);
 
         return response()->json([
             'success' => true,
             'message' => 'Login exitoso',
-            'user' => new UsuarioResource($usuario),
-            'token' => $token,
-            'permissions' => $usuario->getAllPermissions(),
+            'user' => new UsuarioResource($result['usuario']),
+            'token' => $result['token'],
+            'permissions' => $result['permissions'],
         ]);
     }
 

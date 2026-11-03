@@ -57,6 +57,7 @@ class UsuarioResource extends JsonResource
                 });
             }),
             'activo' => (bool) $this->activo,
+            'mfa_enabled' => (bool) $this->mfa_enabled,
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en
