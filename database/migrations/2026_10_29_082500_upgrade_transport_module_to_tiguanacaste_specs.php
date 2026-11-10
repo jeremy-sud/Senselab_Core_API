@@ -164,12 +164,21 @@ return new class extends Migration
 
         // Backfill de empresa_id en horarios_ruta heredándolo de su ruta respectiva
         if (Schema::hasColumn('horarios_ruta', 'empresa_id') && Schema::hasTable('rutas')) {
-            DB::statement('
-                UPDATE horarios_ruta hr
-                INNER JOIN rutas r ON hr.ruta_id = r.id
-                SET hr.empresa_id = r.empresa_id
-                WHERE hr.empresa_id IS NULL
-            ');
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+                DB::statement('
+                    UPDATE horarios_ruta hr
+                    INNER JOIN rutas r ON hr.ruta_id = r.id
+                    SET hr.empresa_id = r.empresa_id
+                    WHERE hr.empresa_id IS NULL
+                ');
+            } else {
+                // UPDATE ... JOIN no es SQL estándar (SQLite/PostgreSQL lo rechazan): subconsulta equivalente.
+                DB::statement('
+                    UPDATE horarios_ruta
+                    SET empresa_id = (SELECT r.empresa_id FROM rutas r WHERE r.id = horarios_ruta.ruta_id)
+                    WHERE empresa_id IS NULL
+                ');
+            }
         }
 
         // 7. Bloqueos temporales de asientos (Holding Time 8-10 min)

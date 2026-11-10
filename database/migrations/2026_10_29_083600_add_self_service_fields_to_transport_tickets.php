@@ -60,12 +60,27 @@ return new class extends Migration
 
             // Backfill de empresa_id en tiquetes_detalle desde horarios_ruta si aplica
             if (Schema::hasColumn('tiquetes_detalle', 'empresa_id') && Schema::hasTable('horarios_ruta')) {
-                DB::statement('
-                    UPDATE tiquetes_detalle td
-                    INNER JOIN horarios_ruta hr ON td.horario_ruta_id = hr.id
-                    SET td.empresa_id = hr.empresa_id
-                    WHERE td.empresa_id IS NULL AND hr.empresa_id IS NOT NULL
-                ');
+                if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+                    DB::statement('
+                        UPDATE tiquetes_detalle td
+                        INNER JOIN horarios_ruta hr ON td.horario_ruta_id = hr.id
+                        SET td.empresa_id = hr.empresa_id
+                        WHERE td.empresa_id IS NULL AND hr.empresa_id IS NOT NULL
+                    ');
+                } else {
+                    // UPDATE ... JOIN no es SQL estándar (SQLite/PostgreSQL lo rechazan): subconsulta equivalente.
+                    DB::statement('
+                        UPDATE tiquetes_detalle
+                        SET empresa_id = (
+                            SELECT hr.empresa_id FROM horarios_ruta hr WHERE hr.id = tiquetes_detalle.horario_ruta_id
+                        )
+                        WHERE empresa_id IS NULL
+                          AND EXISTS (
+                            SELECT 1 FROM horarios_ruta hr
+                            WHERE hr.id = tiquetes_detalle.horario_ruta_id AND hr.empresa_id IS NOT NULL
+                          )
+                    ');
+                }
             }
         }
 
@@ -143,6 +158,10 @@ return new class extends Migration
                 }
                 if (Schema::hasColumn('tiquetes_detalle', 'empresa_id')) {
                     $table->dropForeign(['empresa_id']);
+                    // SQLite no puede eliminar una columna indexada; MySQL elimina el índice junto con la columna.
+                    if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+                        $table->dropIndex(['empresa_id']);
+                    }
                     $table->dropColumn('empresa_id');
                 }
             });

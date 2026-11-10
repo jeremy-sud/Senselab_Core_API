@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Empresa;
+use App\Models\Rol;
 use App\Models\Usuario;
 use Tests\TestCase;
 
@@ -63,7 +64,11 @@ class TenantBrandingTest extends TestCase
      */
     public function test_usuario_puede_actualizar_branding(): void
     {
-        $usuario = $this->createUsuario();
+        // Modificar los datos fiscales de la empresa exige editar-empresas.
+        $this->seedRoles();
+        $this->seedPermisos();
+        $this->assignAllPermissionsToRole(Rol::where('nombre', 'Administrador')->first());
+        $usuario = $this->createUsuario([], ['Administrador']);
         
         $response = $this->authenticatedJson('POST', '/api/v5/tenant/branding', [
             'company_name' => 'Senselab Partner S.A.',
@@ -91,5 +96,21 @@ class TenantBrandingTest extends TestCase
         $this->assertEquals('3-101-998877', $empresa->num_identificacion_dgt);
         $this->assertEquals('Tecnología', $empresa->actividad_economica_principal);
         $this->assertEquals('San Pedro, Montes de Oca', $empresa->direccion);
+    }
+
+    /**
+     * Test: Un usuario sin permiso editar-empresas no puede cambiar los datos de su empresa.
+     */
+    public function test_usuario_sin_permisos_no_puede_actualizar_branding(): void
+    {
+        $usuario = $this->createUsuario();
+        $nombreOriginal = $usuario->empresa->nombre;
+
+        $this->authenticatedJson('POST', '/api/v5/tenant/branding', [
+            'company_name' => 'Secuestro S.A.',
+            'identificacion' => '3-101-000000',
+        ], $usuario)->assertStatus(403);
+
+        $this->assertEquals($nombreOriginal, $usuario->empresa->fresh()->nombre);
     }
 }

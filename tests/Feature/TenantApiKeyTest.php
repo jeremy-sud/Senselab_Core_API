@@ -3,17 +3,31 @@
 namespace Tests\Feature;
 
 use App\Models\ApiKey;
+use App\Models\Rol;
 use App\Models\Usuario;
 use Tests\TestCase;
 
 class TenantApiKeyTest extends TestCase
 {
     /**
+     * Las llaves de API son credenciales del tenant: las rutas exigen
+     * ver-configuracion / editar-configuracion.
+     */
+    private function usuarioAdministrador(): Usuario
+    {
+        $this->seedRoles();
+        $this->seedPermisos();
+        $this->assignAllPermissionsToRole(Rol::where('nombre', 'Administrador')->first());
+
+        return $this->createUsuario([], ['Administrador']);
+    }
+
+    /**
      * Test: Un usuario autenticado puede generar una nueva llave de API.
      */
     public function test_usuario_autenticado_puede_generar_llave_de_api(): void
     {
-        $usuario = $this->createUsuario();
+        $usuario = $this->usuarioAdministrador();
         
         $response = $this->authenticatedJson('POST', '/api/v5/tenant/api-keys', [
             'name' => 'Facturador Web Principal',
@@ -50,7 +64,7 @@ class TenantApiKeyTest extends TestCase
      */
     public function test_usuario_autenticado_puede_listar_sus_llaves_de_api(): void
     {
-        $usuario = $this->createUsuario();
+        $usuario = $this->usuarioAdministrador();
         
         // Crear algunas llaves previas
         ApiKey::create([
@@ -88,7 +102,7 @@ class TenantApiKeyTest extends TestCase
      */
     public function test_usuario_autenticado_puede_revocar_llave_de_api(): void
     {
-        $usuario = $this->createUsuario();
+        $usuario = $this->usuarioAdministrador();
         
         $key = ApiKey::create([
             'empresa_id' => $usuario->empresa_id,
@@ -127,5 +141,33 @@ class TenantApiKeyTest extends TestCase
             'environment' => 'sandbox',
         ]);
         $responsePost->assertStatus(401);
+    }
+
+    /**
+     * Test: Un usuario autenticado sin permisos de configuración no puede
+     * listar, generar ni revocar llaves de API.
+     */
+    public function test_usuario_sin_permisos_no_puede_gestionar_llaves_de_api(): void
+    {
+        $usuario = $this->createUsuario();
+
+        $key = ApiKey::create([
+            'empresa_id' => $usuario->empresa_id,
+            'name' => 'Key protegida',
+            'prefix' => 'sl_live_',
+            'token_hash' => hash('sha256', 'sl_live_token_protegida'),
+            'environment' => 'live',
+            'activo' => true,
+        ]);
+
+        $this->authenticatedJson('GET', '/api/v5/tenant/api-keys', [], $usuario)->assertStatus(403);
+        $this->authenticatedJson('POST', '/api/v5/tenant/api-keys', [
+            'name' => 'Intento',
+            'environment' => 'live',
+        ], $usuario)->assertStatus(403);
+        $this->authenticatedJson('POST', "/api/v5/tenant/api-keys/{$key->id}/revoke", [], $usuario)->assertStatus(403);
+
+        $this->assertDatabaseHas('api_keys', ['id' => $key->id, 'activo' => true]);
+        $this->assertDatabaseMissing('api_keys', ['name' => 'Intento']);
     }
 }
