@@ -121,13 +121,31 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::apiResource('detalles-salidas-inventario', DetalleSalidaInventarioController::class)
         ->except(['index']);
 
-    // Inventario de Productos (Stock)
-    Route::apiResource('inventario-productos', InventarioProductoController::class)
-        ->parameters(['inventario-productos' => 'inventarioProducto']);
-    Route::get('/inventario-productos/almacen/{almacenId}', [InventarioProductoController::class, 'porAlmacen']);
-    Route::get('/inventario-productos/alertas/bajo-stock', [InventarioProductoController::class, 'bajoStockMinimo']);
-    Route::get('/inventario-productos/alertas/sobre-stock', [InventarioProductoController::class, 'sobreStockMaximo']);
-    Route::get('/inventario-productos/resumen/por-almacen', [InventarioProductoController::class, 'resumenPorAlmacen']);
+    // Inventario de Productos (Stock — protegido por permisos RBAC)
+    Route::get('/inventario-productos/almacen/{almacenId}', [InventarioProductoController::class, 'porAlmacen'])
+        ->middleware('permission:ver-productos');
+    Route::get('/inventario-productos/alertas/bajo-stock', [InventarioProductoController::class, 'bajoStockMinimo'])
+        ->middleware('permission:ver-productos');
+    Route::get('/inventario-productos/alertas/sobre-stock', [InventarioProductoController::class, 'sobreStockMaximo'])
+        ->middleware('permission:ver-productos');
+    Route::get('/inventario-productos/resumen/por-almacen', [InventarioProductoController::class, 'resumenPorAlmacen'])
+        ->middleware('permission:ver-productos');
+    Route::get('/inventario-productos', [InventarioProductoController::class, 'index'])
+        ->middleware('permission:ver-productos');
+    Route::post('/inventario-productos', [InventarioProductoController::class, 'store'])
+        ->middleware('permission:crear-productos');
+    Route::get('/inventario-productos/{inventarioProducto}', [InventarioProductoController::class, 'show'])
+        ->middleware('permission:ver-productos');
+    Route::put('/inventario-productos/{inventarioProducto}', [InventarioProductoController::class, 'update'])
+        ->middleware('permission:editar-productos');
+    Route::patch('/inventario-productos/{inventarioProducto}', [InventarioProductoController::class, 'update'])
+        ->middleware('permission:editar-productos');
+    Route::delete('/inventario-productos/{inventarioProducto}', [InventarioProductoController::class, 'destroy'])
+        ->middleware('permission:eliminar-productos');
+
+    // Kardex valorizado por producto (FASE 26.2)
+    Route::get('/inventario/kardex/{productoId}', [\App\Http\Controllers\API\OrdenCompraController::class, 'kardexProducto'])
+        ->middleware('permission:ver-productos');
 
     // Legacy Inventario Controller
     Route::prefix('inventario')->group(function () {

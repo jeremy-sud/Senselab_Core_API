@@ -130,3 +130,32 @@ curl -fsS https://api.scisenselab.com/api/health/live
 - **Respaldo de Base de Datos:** Verificar que el backup de MySQL (`make backup-db` o cron) se generó y es legible.
 - **Sandbox de Hacienda (si tocaste FE):** `make e2e-hacienda`
 - **Limpieza de logs y discos:** Revisar tamaño de `storage/logs/` y `pm2 flush` si los logs crecieron demasiado.
+
+---
+
+## 💾 Plan de Backups y Migración a Otra PC
+
+Todo tu código fuente principal ya está en GitHub, pero **estas rutas NO están en GitHub** y son indispensables para restaurar el ecosistema en una PC nueva sin pérdida de datos:
+
+### Nivel 1 — Crítico (Respaldo diario y SIEMPRE cifrado)
+1. **Dump lógico de MySQL (`senselab_landlord` + tenants):** `mysqldump --all-databases --single-transaction --routines --triggers`.
+2. **Certificados Hacienda y archivos subidos:** `Senselab_Core_API/storage/app/` (incluye `certificates/**/*.p12`, logos y XMLs).
+3. **Orquestación raíz fuera de Git:** `/home/dawnweaber/Workspace/Caddyfile` y `/home/dawnweaber/Workspace/ecosystem.config.js`.
+4. **Cloudflare Tunnel:** `/home/dawnweaber/.cloudflared/` y `/home/dawnweaber/.config/systemd/user/cloudflared.service`.
+5. **Archivos `.env` (contienen `APP_KEY`, claves Hacienda, Gemini, Stripe y OAuth):**
+   - `Senselab_Core_API/.env`, `.env.docker`, `.env.testing`
+   - `senselab_erp_frontend/.env`, `.env.production`
+   - `SciSenselab.com-PAGE/.env.local`
+   - `SDC-ursol(contabilidad)/.env`
+   - `whatsapp_bot/.env`
+6. **Llaves criptográficas:** `/home/dawnweaber/.ssh/` y `Senselab_Core_API/aws-pem/`.
+
+### Nivel 2 — Conveniente para migración rápida (Respaldo semanal)
+- `/home/dawnweaber/.pm2/dump.pm2`
+- Entradas `*.scisenselab.local` de `/etc/hosts`
+- `/etc/caddy/` y `/home/dawnweaber/.local/share/caddy/`
+- Proyectos locales sin repositorio Git (ej. `/home/dawnweaber/Workspace/ArtemisaPetweb(Senselab)`).
+
+### Nivel 3 — Excluir siempre de backups
+- `vendor/`, `node_modules/`, `storage/logs/`, `storage/framework/cache/`, `.pm2/logs/` (todo se regenera con `composer install` / `pnpm install`).
+

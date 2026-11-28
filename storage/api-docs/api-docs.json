@@ -14095,6 +14095,244 @@
                 ]
             }
         },
+        "/api/ordenes-compra/{ordenCompra}/aprobar": {
+            "post": {
+                "tags": [
+                    "Órdenes de Compra"
+                ],
+                "summary": "Aprobar orden de compra",
+                "description": "Transiciona una orden en borrador/enviada/pendiente a confirmada.",
+                "operationId": "aprobarOrdenCompra",
+                "parameters": [
+                    {
+                        "name": "ordenCompra",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Orden de compra aprobada"
+                    },
+                    "409": {
+                        "description": "Estado inválido para aprobar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ordenes-compra/{ordenCompra}/recibir": {
+            "post": {
+                "tags": [
+                    "Órdenes de Compra"
+                ],
+                "summary": "Recibir físicamente una orden de compra (Kardex + CXP + Partida Doble)",
+                "description": "POST /api/ordenes-compra/{ordenCompra}/recibir\nRecepción física (parcial o total) en almacén con actualización de Kardex,\ncosto promedio ponderado, Cuenta por Pagar y asiento contable en partida doble.",
+                "operationId": "recibirOrdenCompra",
+                "parameters": [
+                    {
+                        "name": "ordenCompra",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "almacen_id"
+                                ],
+                                "properties": {
+                                    "almacen_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "fecha_recepcion": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "documento_referencia": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "nullable": true
+                                    },
+                                    "dias_credito": {
+                                        "type": "integer",
+                                        "default": 30
+                                    },
+                                    "generar_cuenta_por_pagar": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "generar_asiento_contable": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "observaciones": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Recepción física procesada con actualización de Kardex y pasivo"
+                    },
+                    "409": {
+                        "description": "Estado de orden incompatible con recepción"
+                    },
+                    "422": {
+                        "description": "Datos o cantidades inválidas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ordenes-compra/{ordenCompra}/cancelar": {
+            "post": {
+                "tags": [
+                    "Órdenes de Compra"
+                ],
+                "summary": "Cancelar orden de compra",
+                "description": "POST /api/ordenes-compra/{ordenCompra}/cancelar\nCancelar una orden de compra sin recepciones procesadas.",
+                "operationId": "cancelarOrdenCompra",
+                "parameters": [
+                    {
+                        "name": "ordenCompra",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Orden de compra cancelada"
+                    },
+                    "409": {
+                        "description": "No se puede cancelar en el estado actual"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ordenes-compra/proveedor/{proveedorId}": {
+            "get": {
+                "tags": [
+                    "Órdenes de Compra"
+                ],
+                "summary": "Listar órdenes de compra por proveedor",
+                "description": "GET /api/ordenes-compra/proveedor/{proveedorId}",
+                "operationId": "ordenesCompraPorProveedor",
+                "parameters": [
+                    {
+                        "name": "proveedorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Órdenes del proveedor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ordenes-compra/pendientes/list": {
+            "get": {
+                "tags": [
+                    "Órdenes de Compra"
+                ],
+                "summary": "Listar órdenes de compra pendientes de recepción",
+                "description": "GET /api/ordenes-compra/pendientes/list",
+                "operationId": "ordenesCompraPendientes",
+                "responses": {
+                    "200": {
+                        "description": "Órdenes pendientes"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/inventario/kardex/{productoId}": {
+            "get": {
+                "tags": [
+                    "Inventario"
+                ],
+                "summary": "Consultar Kardex valorizado de un producto",
+                "description": "GET /api/inventario/kardex/{productoId}",
+                "operationId": "obtenerKardexProducto",
+                "parameters": [
+                    {
+                        "name": "productoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "almacen_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimientos y saldo valorizado del Kardex"
+                    },
+                    "404": {
+                        "description": "Producto no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/pagos": {
             "get": {
                 "tags": [

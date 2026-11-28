@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API 2.0 - Open Source ERP System v2.0.0)
- * Schemas: 34 | Paths: 361
+ * Schemas: 34 | Paths: 367
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -783,6 +783,7 @@ export interface SenselabApiPaths {
   "/api/inventario/entradas": { GET: { operationId: "dc488346f7f77194494e9ec79f05b402" }; POST: { operationId: "afc264195996778ecf3921af4a4d931e" } };
   "/api/inventario/entradas/{id}": { GET: { operationId: "e6a4c9734717bb15ac8e0cd4dfadadc0" } };
   "/api/inventario/entradas/{id}/cancelar": { POST: { operationId: "1304e6c7dfaa427ef19904a5f7347044" } };
+  "/api/inventario/kardex/{productoId}": { GET: { operationId: "obtenerKardexProducto" } };
   "/api/inventario/salidas": { GET: { operationId: "445c4130108e24773fbb6ef99a32a421" }; POST: { operationId: "e645e551e310dce8034f7c75ddff34d4" } };
   "/api/inventario/salidas/{id}": { GET: { operationId: "43d67072bee217160bf79a45a17dfcb5" } };
   "/api/inventario/salidas/{id}/cancelar": { POST: { operationId: "f05f4d6108f7bef47aa01199df9c76bb" } };
@@ -809,7 +810,12 @@ export interface SenselabApiPaths {
   "/api/notificaciones/{id}": { GET: { operationId: "51cf763d1e34cf1f9bf294d9047a5b1c" }; DELETE: { operationId: "72c35237338bc0caba903154254725f8" } };
   "/api/notificaciones/{id}/marcar-leida": { POST: { operationId: "e0cc1b68affadcafbca36c433501afab" } };
   "/api/ordenes-compra": { GET: { operationId: "f9c1b07b21073dba6d6804a09b0c511e" }; POST: { operationId: "8529c6f7ffb013f5c17326754ddb3441" } };
+  "/api/ordenes-compra/pendientes/list": { GET: { operationId: "ordenesCompraPendientes" } };
+  "/api/ordenes-compra/proveedor/{proveedorId}": { GET: { operationId: "ordenesCompraPorProveedor" } };
   "/api/ordenes-compra/{id}": { GET: { operationId: "ae6e256261250ce6e11dc5d6eccf04d6" }; PUT: { operationId: "87032e908784ac426e2bb56359901b45" }; DELETE: { operationId: "3634fe695e66012d43fd9e56fe054950" } };
+  "/api/ordenes-compra/{ordenCompra}/aprobar": { POST: { operationId: "aprobarOrdenCompra" } };
+  "/api/ordenes-compra/{ordenCompra}/cancelar": { POST: { operationId: "cancelarOrdenCompra" } };
+  "/api/ordenes-compra/{ordenCompra}/recibir": { POST: { operationId: "recibirOrdenCompra" } };
   "/api/pagos": { GET: { operationId: "3ca9f79a1f4538ea857cb301bd338f05" }; POST: { operationId: "13765722c9eaf4988ed822cf3e23d05e" } };
   "/api/pagos-cuentas-cobrar": { GET: { operationId: "3e1d1cbaaba3967fad1e39e5d10bb82a" }; POST: { operationId: "16bd6ac9a8b84ad24f4bb9c43cf5f724" } };
   "/api/pagos-cuentas-cobrar/{id}": { GET: { operationId: "8026c9ef50b5bd5b7c52660dad4dfa4e" }; PUT: { operationId: "3aa6069b33a5aebf1b39908686756214" }; DELETE: { operationId: "e0245960cfe7defc311563cdcdcb07a3" } };

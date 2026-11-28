@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RecibirOrdenCompraRequest;
 use App\Http\Requests\StoreOrdenCompraRequest;
 use App\Http\Requests\UpdateOrdenCompraRequest;
 use App\Http\Resources\OrdenCompraResource;
 use App\Models\OrdenCompra;
+use App\Models\Usuario;
 use App\Services\OrdenCompraService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -199,6 +201,201 @@ class OrdenCompraController extends Controller
 
         return response()->json([
             'message' => 'Orden de compra eliminada exitosamente',
+        ]);
+    }
+
+    /**
+     * POST /api/ordenes-compra/{ordenCompra}/aprobar
+     * Aprobar una orden de compra para habilitar recepción física.
+     */
+    #[OA\Post(
+        path: '/api/ordenes-compra/{ordenCompra}/aprobar',
+        operationId: 'aprobarOrdenCompra',
+        summary: 'Aprobar orden de compra',
+        description: 'Transiciona una orden en borrador/enviada/pendiente a confirmada.',
+        security: [['sanctum' => []]],
+        tags: ['Órdenes de Compra'],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Orden de compra aprobada'),
+            new OA\Response(response: 409, description: 'Estado inválido para aprobar'),
+        ]
+    )]
+    public function aprobar(int $ordenCompra): OrdenCompraResource
+    {
+        $orden = OrdenCompra::findOrFail($ordenCompra);
+        $this->authorize('update', $orden);
+
+        $aprobada = $this->ordenCompraService->aprobar($orden);
+
+        return (new OrdenCompraResource($aprobada))
+            ->additional(['message' => 'Orden de compra aprobada exitosamente']);
+    }
+
+    /**
+     * POST /api/ordenes-compra/{ordenCompra}/recibir
+     * Recepción física (parcial o total) en almacén con actualización de Kardex,
+     * costo promedio ponderado, Cuenta por Pagar y asiento contable en partida doble.
+     */
+    #[OA\Post(
+        path: '/api/ordenes-compra/{ordenCompra}/recibir',
+        operationId: 'recibirOrdenCompra',
+        summary: 'Recibir físicamente una orden de compra (Kardex + CXP + Partida Doble)',
+        security: [['sanctum' => []]],
+        tags: ['Órdenes de Compra'],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['almacen_id'],
+                properties: [
+                    new OA\Property(property: 'almacen_id', type: 'integer', example: 1),
+                    new OA\Property(property: 'fecha_recepcion', type: 'string', format: 'date', nullable: true),
+                    new OA\Property(property: 'documento_referencia', type: 'string', maxLength: 100, nullable: true),
+                    new OA\Property(property: 'dias_credito', type: 'integer', default: 30),
+                    new OA\Property(property: 'generar_cuenta_por_pagar', type: 'boolean', default: true),
+                    new OA\Property(property: 'generar_asiento_contable', type: 'boolean', default: true),
+                    new OA\Property(property: 'observaciones', type: 'string', nullable: true),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Recepción física procesada con actualización de Kardex y pasivo'),
+            new OA\Response(response: 409, description: 'Estado de orden incompatible con recepción'),
+            new OA\Response(response: 422, description: 'Datos o cantidades inválidas'),
+        ]
+    )]
+    public function recibir(RecibirOrdenCompraRequest $request, int $ordenCompra): JsonResponse
+    {
+        $orden = OrdenCompra::findOrFail($ordenCompra);
+        $this->authorize('update', $orden);
+
+        $resultado = $this->ordenCompraService->recibir($orden, $request->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Recepción física de orden de compra procesada exitosamente',
+            'data' => [
+                'orden' => new OrdenCompraResource($resultado['orden']),
+                'entrada_inventario' => $resultado['entrada_inventario'],
+                'cuenta_por_pagar' => $resultado['cuenta_por_pagar'],
+                'asiento_contable' => $resultado['asiento_contable'],
+                'kardex_updates' => $resultado['kardex_updates'],
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/ordenes-compra/{ordenCompra}/cancelar
+     * Cancelar una orden de compra sin recepciones procesadas.
+     */
+    #[OA\Post(
+        path: '/api/ordenes-compra/{ordenCompra}/cancelar',
+        operationId: 'cancelarOrdenCompra',
+        summary: 'Cancelar orden de compra',
+        security: [['sanctum' => []]],
+        tags: ['Órdenes de Compra'],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Orden de compra cancelada'),
+            new OA\Response(response: 409, description: 'No se puede cancelar en el estado actual'),
+        ]
+    )]
+    public function cancelar(Request $request, int $ordenCompra): OrdenCompraResource
+    {
+        $orden = OrdenCompra::findOrFail($ordenCompra);
+        $this->authorize('update', $orden);
+
+        $validated = $request->validate([
+            'motivo' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $cancelada = $this->ordenCompraService->cancelar(
+            $orden,
+            isset($validated['motivo']) ? (string) $validated['motivo'] : null
+        );
+
+        return (new OrdenCompraResource($cancelada))
+            ->additional(['message' => 'Orden de compra cancelada exitosamente']);
+    }
+
+    /**
+     * GET /api/ordenes-compra/proveedor/{proveedorId}
+     */
+    #[OA\Get(
+        path: '/api/ordenes-compra/proveedor/{proveedorId}',
+        operationId: 'ordenesCompraPorProveedor',
+        summary: 'Listar órdenes de compra por proveedor',
+        security: [['sanctum' => []]],
+        tags: ['Órdenes de Compra'],
+        parameters: [new OA\Parameter(name: 'proveedorId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Órdenes del proveedor')]
+    )]
+    public function porProveedor(Request $request, int $proveedorId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', OrdenCompra::class);
+
+        $ordenes = $this->ordenCompraService->porProveedor(
+            $proveedorId,
+            (int) $request->input('per_page', 15)
+        );
+
+        return OrdenCompraResource::collection($ordenes);
+    }
+
+    /**
+     * GET /api/ordenes-compra/pendientes/list
+     */
+    #[OA\Get(
+        path: '/api/ordenes-compra/pendientes/list',
+        operationId: 'ordenesCompraPendientes',
+        summary: 'Listar órdenes de compra pendientes de recepción',
+        security: [['sanctum' => []]],
+        tags: ['Órdenes de Compra'],
+        responses: [new OA\Response(response: 200, description: 'Órdenes pendientes')]
+    )]
+    public function pendientes(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', OrdenCompra::class);
+
+        $ordenes = $this->ordenCompraService->pendientes((int) $request->input('per_page', 15));
+
+        return OrdenCompraResource::collection($ordenes);
+    }
+
+    /**
+     * GET /api/inventario/kardex/{productoId}
+     */
+    #[OA\Get(
+        path: '/api/inventario/kardex/{productoId}',
+        operationId: 'obtenerKardexProducto',
+        summary: 'Consultar Kardex valorizado de un producto',
+        security: [['sanctum' => []]],
+        tags: ['Inventario'],
+        parameters: [
+            new OA\Parameter(name: 'productoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'almacen_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Movimientos y saldo valorizado del Kardex'),
+            new OA\Response(response: 404, description: 'Producto no encontrado'),
+        ]
+    )]
+    public function kardexProducto(Request $request, int $productoId): JsonResponse
+    {
+        /** @var Usuario $user */
+        $user = $request->user();
+        $almacenId = $request->filled('almacen_id') ? (int) $request->query('almacen_id') : null;
+
+        $kardex = $this->ordenCompraService->obtenerKardexProducto(
+            (int) $user->empresa_id,
+            $productoId,
+            $almacenId
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => $kardex,
         ]);
     }
 }

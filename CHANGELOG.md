@@ -38,6 +38,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   - Añadido generador automático de tipos TypeScript desde OpenAPI (`scripts/export_ts_contracts.mjs` + `pnpm run contracts:generate` → `docs/api/senselab-api.types.d.ts`) para sincronizar frontends en Vercel.
   - Endurecidos `FoundersSeeder` y `UsuarioAdminSeeder`: obligan `ADMIN_PASSWORD` / `FOUNDER2_PASSWORD` / `ADMIN_SEEDER_PASSWORD` en producción y eliminan impresión de contraseñas en texto plano en stdout.
   - Añadidos `docker/caddy/Caddyfile.tunnel` (validado con Caddy 2.6.2), `scripts/morning_check.sh` y la guía operativa `docs/guides/rutina-diaria-ecosistema.md`.
+- **FASE 26.2 — Compras B2B, Kardex Valorizado & Cierre RBAC Inventario:**
+  - Implementados los 5 endpoints faltantes de `OrdenCompraController` (`/aprobar`, `/recibir`, `/cancelar`, `/proveedor/{id}`, `/pendientes/list`) + `GET /api/inventario/kardex/{productoId}` con `RecibirOrdenCompraRequest`, `CompraException` extendida y atributos OpenAPI `#[OA\*]`.
+  - `OrdenCompraService::recibir()` ejecuta atómicamente recepción física parcial/total (`entradas_inventario` + `detalle_entradas_inventario`), actualización de `inventario_productos` y `productos.precio_compra` con **Costo Promedio Ponderado** vía `bcmath`, generación automática de `CuentaPorPagar` y asiento contable balanceado en partida doble (`AsientoContable`).
+  - Protegidas las rutas `/api/inventario-productos*` y `/api/inventario/kardex/{productoId}` con permisos RBAC (`ver-productos`, `crear-productos`, `editar-productos`, `eliminar-productos`).
+  - Verificado con `ComprasB2BKardexTest` + suites de Compras/Inventario (**45 tests pasando, 116 aserciones**), PHPStan Level 8 (0 errores), `route:cache` y contratos TypeScript regenerados (367 endpoints).
 
 ---
 

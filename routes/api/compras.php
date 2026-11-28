@@ -44,15 +44,16 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-proveedores');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: ÓRDENES DE COMPRA
+    // MÓDULO: ÓRDENES DE COMPRA (FASE 26.2 — B2B & Kardex)
+    // Rutas estáticas antes del apiResource para evitar colisión con {ordenCompra}
     // ------------------------------------------------------------------------
+    Route::get('/ordenes-compra/proveedor/{proveedorId}', [OrdenCompraController::class, 'porProveedor']);
+    Route::get('/ordenes-compra/pendientes/list', [OrdenCompraController::class, 'pendientes']);
     Route::apiResource('ordenes-compra', OrdenCompraController::class)
         ->parameters(['ordenes-compra' => 'ordenCompra']);
     Route::post('/ordenes-compra/{ordenCompra}/aprobar', [OrdenCompraController::class, 'aprobar']);
     Route::post('/ordenes-compra/{ordenCompra}/recibir', [OrdenCompraController::class, 'recibir']);
     Route::post('/ordenes-compra/{ordenCompra}/cancelar', [OrdenCompraController::class, 'cancelar']);
-    Route::get('/ordenes-compra/proveedor/{proveedorId}', [OrdenCompraController::class, 'porProveedor']);
-    Route::get('/ordenes-compra/pendientes/list', [OrdenCompraController::class, 'pendientes']);
 
     // Detalles de Órdenes de Compra
     Route::get('/ordenes-compra/{ordenCompraId}/detalles', [DetalleOrdenCompraController::class, 'index']);
