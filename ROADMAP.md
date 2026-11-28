@@ -564,7 +564,7 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
 | 25.1 | Middleware CF-Connecting-IP | Garantizar extracción nativa de `CF-Connecting-IP` y `CF-Visitor` en Laravel (`TrustCloudflareProxy` prepended en `bootstrap/app.php`) para que audit logs y rate limiters registren la IP real del cliente. | ✅ |
-| 25.2 | Cloudflare Origin Certificates | Instalar certificados de Origen de Cloudflare en Caddy (`tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key`) para habilitar el modo **Full (Strict)** SSL/TLS. | ⏳ Pendiente |
+| 25.2 | Cloudflare Tunnel / Origin TLS | En topología actual con **Cloudflare Tunnel (`cloudflared`) + Vercel**, el cifrado extremo-a-extremo lo provee el túnel (ver `docker/caddy/Caddyfile.tunnel`); Origin Certificates (`docker/caddy/Caddyfile.production`) aplican solo si se migra a VPS con puertos 80/443 expuestos. | ✅ Documentado |
 | 25.3 | Auto-Healer Daemon para PM2 | Sentinel centinela creado en `scripts/pm2_auto_healer.sh` para verificación autónoma de `/api/health/live` y auto-reinicio de `senselab-api` vía PM2. | ✅ |
 | 25.4 | Horizon & WebSocket Proxy Routing | Configurar proxy pasante en Caddy para `/horizon` y WebSockets con soporte streaming y encabezados proxy. | ✅ |
 | 25.5 | Migrador de Tenants Concurrente | Implementar comando Artisan `php artisan tenant:migrate-all --parallel` con pool de hilos y modo secuencial/concurrente verificado. | ✅ |
@@ -581,8 +581,8 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 25.7 | Cierre de Bypass SaaS & Stripe | `EnforceTenantPlanLimits` ligado estrictamente a `$user->empresa_id`; eliminado mock `pm_mock_visa`, firma `STRIPE_WEBHOOK_SECRET` obligatoria en producción y fix `Log::warning()`. | ✅ |
 | 25.8 | Portal B2B Real + `route:cache` | Eliminados todos los closures/mocks en `routes/api/tenant.php`, `routes/api.php`, `routes/api/auth.php` y `routes/web.php` → `TenantPortalService`, `TenantDomainService`, modelo `TenantDomain` (`BelongsToTenant`) y `SystemInfoController`. `php artisan route:cache` 100% operativo. | ✅ |
 | 25.9 | Autenticación `X-API-Key` & Swagger 100% | `TenantApiKeyService`, middleware `AuthenticateApiKey` (`auth.apikey`), endpoint `GET /api/v5/api-keys/verify`, y atributos `#[OA\*]` completados en `TenantApiKeyController`, `GoogleAuthController`, `AppleAuthController` y nuevos controladores. | ✅ |
-| 25.10 | Artefactos Caddy/FrankenPHP & Guard `bcmath` | Creados `docker/caddy/Caddyfile.production` (Full Strict + PHP-FPM + On-Demand TLS `/api/internal/caddy/ask`), `Dockerfile.frankenphp` y guardia de `bcmath` obligatorio en producción en `bootstrap/app.php`. | ✅ |
-| 25.11 | Acciones de Host en Servidor de Producción | Instalar en el VPS/host `php8.4-bcmath`, `php8.4-redis`, `composer require laravel/horizon`, activar `QUEUE_CONNECTION=redis` / `CACHE_STORE=redis` y aplicar `docker/caddy/Caddyfile.production` con Cloudflare Origin Certs. | ⏳ Pendiente en Host |
+| 25.10 | Artefactos Caddy/Tunnel/FrankenPHP & Guard `bcmath` | Creados `docker/caddy/Caddyfile.tunnel` (Cloudflare Tunnel + Vercel), `docker/caddy/Caddyfile.production` (VPS Full Strict + On-Demand TLS), `Dockerfile.frankenphp` y guardia de `bcmath` obligatorio en producción en `bootstrap/app.php`. | ✅ |
+| 25.11 | Migración de Runtime Local (`artisan serve` → Docker/FrankenPHP) | Levantar la API con Docker (`Dockerfile.frankenphp` o `docker-compose --profile production up -d`) con `bcmath` + `redis` + colas asíncronas, apuntando `cloudflared` → Caddy (`docker/caddy/Caddyfile.tunnel` en `:8080`). | ⏳ Pendiente en Host |
 
 ---
 

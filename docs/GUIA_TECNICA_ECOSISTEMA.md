@@ -49,11 +49,12 @@ Tenancy::initialize($tenantId);
 
 ---
 
-## 🌐 3.1 Integración con Caddy en Producción (PHP-FPM / FrankenPHP + On-Demand TLS)
+## 🌐 3.1 Integración con Cloudflare Tunnel + Caddy + Vercel
 
-- **Configuración de producción Caddy:** [Caddyfile.production](../docker/caddy/Caddyfile.production) (soporta Cloudflare Origin Certificates en modo Full Strict, `php_fastcgi`, bloqueo perimetral de `/api/metrics*` y `/api/internal/*`, y proxy WebSocket).
-- **Runtime FrankenPHP (Caddy + PHP 8.4 embebido):** [Dockerfile.frankenphp](../Dockerfile.frankenphp) incluye `bcmath`, `redis` y OPcache/JIT listos para producción.
-- **On-Demand TLS para dominios personalizados:** Caddy consulta `GET /api/internal/caddy/ask?domain={host}` (protegido por `CADDY_ALLOWED_IPS` / `CADDY_ASK_TOKEN`) contra la tabla `tenant_domains` y los subdominios activos de `empresas`.
+- **Topología activa:** Frontends en **Vercel** (`*.scisenselab.com`) + API Core expuesta vía **Cloudflare Tunnel (`cloudflared`)** → **Caddy** (`http://127.0.0.1:8080`) → **Docker FrankenPHP / PHP-FPM** (`127.0.0.1:8000`).
+- **Caddyfile para Tunnel (sin Origin Certs manuales):** [Caddyfile.tunnel](../docker/caddy/Caddyfile.tunnel) (bloquea `/api/metrics*` y `/api/internal/*` cuando entra `CF-Connecting-IP`, preserva IP real para `TrustCloudflareProxy` y evita `noTLSVerify`).
+- **Caddyfile para VPS con puertos expuestos (opcional futuro):** [Caddyfile.production](../docker/caddy/Caddyfile.production) (Full Strict + On-Demand TLS vía `GET /api/internal/caddy/ask`).
+- **Runtime FrankenPHP (Caddy + PHP 8.4 embebido):** [Dockerfile.frankenphp](../Dockerfile.frankenphp) incluye `bcmath`, `redis` y OPcache/JIT listos para producción sin depender de `php artisan serve`.
 - **Caché de rutas:** Todos los closures de rutas fueron migrados a controladores; `php artisan route:cache` funciona de forma nativa.
 
 ---
