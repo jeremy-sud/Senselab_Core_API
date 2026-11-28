@@ -583,6 +583,7 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 25.9 | Autenticación `X-API-Key` & Swagger 100% | `TenantApiKeyService`, middleware `AuthenticateApiKey` (`auth.apikey`), endpoint `GET /api/v5/api-keys/verify`, y atributos `#[OA\*]` completados en `TenantApiKeyController`, `GoogleAuthController`, `AppleAuthController` y nuevos controladores. | ✅ |
 | 25.10 | Artefactos Caddy/Tunnel/FrankenPHP & Guard `bcmath` | Creados `docker/caddy/Caddyfile.tunnel` (Cloudflare Tunnel + Vercel), `docker/caddy/Caddyfile.production` (VPS Full Strict + On-Demand TLS), `Dockerfile.frankenphp` y guardia de `bcmath` obligatorio en producción en `bootstrap/app.php`. | ✅ |
 | 25.11 | Migración de Runtime Local (`artisan serve` → Docker/FrankenPHP) | Levantar la API con Docker (`Dockerfile.frankenphp` o `docker-compose --profile production up -d`) con `bcmath` + `redis` + colas asíncronas, apuntando `cloudflared` → Caddy (`docker/caddy/Caddyfile.tunnel` en `:8080`). | ⏳ Pendiente en Host |
+| 25.12 | Contratos OpenAPI → TypeScript + Seeders + Rutina Diaria | Creados `scripts/export_ts_contracts.mjs` (`pnpm run contracts:generate` → `docs/api/senselab-api.types.d.ts`), hardening de `FoundersSeeder`/`UsuarioAdminSeeder`, `scripts/morning_check.sh` y guía `docs/guides/rutina-diaria-ecosistema.md`. | ✅ |
 
 ---
 

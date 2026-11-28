@@ -30,12 +30,15 @@ class UsuarioAdminSeeder extends Seeder
             return;
         }
 
-        // Crear usuario administrador
-        $adminPassword = env('ADMIN_SEEDER_PASSWORD', 'Senselab2024!');
-        
-        if ($adminPassword === 'Senselab2024!') {
-            $this->command->warn('⚠️  ADVERTENCIA: Usando contraseña de desarrollo para admin');
-            $this->command->warn('⚠️  Cambiar ADMIN_SEEDER_PASSWORD en .env para producción');
+        // Crear usuario administrador (contraseña obligatoria por env en producción)
+        $adminPassword = env('ADMIN_SEEDER_PASSWORD');
+
+        if (!is_string($adminPassword) || trim($adminPassword) === '') {
+            if (app()->environment('production')) {
+                throw new \RuntimeException('ADMIN_SEEDER_PASSWORD es obligatorio en producción antes de ejecutar UsuarioAdminSeeder.');
+            }
+            $adminPassword = 'Senselab2024!';
+            $this->command->warn('⚠️  ADMIN_SEEDER_PASSWORD no configurada en .env (usando credencial local de desarrollo).');
         }
 
         $usuario = [
@@ -94,7 +97,6 @@ class UsuarioAdminSeeder extends Seeder
             if ($creadoNuevo) {
                 $this->command->info('✓ Usuario administrador creado exitosamente.');
                 $this->command->info('   Email: admin@scisenselab.com');
-                $this->command->info('   Password: ' . $adminPassword);
             }
             $this->command->info('   Rol: Administrador (con ' . count($permisos) . ' permisos) enlazado.');
         } else {

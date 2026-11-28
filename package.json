@@ -44,7 +44,8 @@
     "license": "MIT",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "contracts:generate": "node scripts/export_ts_contracts.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.1",

@@ -34,6 +34,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Artefactos de Producción:** Añadidos `docker/caddy/Caddyfile.production` (Cloudflare Full Strict, PHP-FPM, bloqueo externo de `/api/metrics` y `/api/internal/*`, On-Demand TLS, WebSockets) y `Dockerfile.frankenphp` (Caddy + PHP 8.4 con `bcmath`, `redis` y OPcache/JIT).
 - **Documentación OpenAPI/Swagger:** Añadidos atributos PHP 8 `#[OA\*]` en `SystemInfoController`, `TenantPortalController`, `TenantDomainController`, `TenantApiKeyController`, `AuthController::permissions`, `GoogleAuthController` y `AppleAuthController`. Documentación Swagger regenerada sin errores.
 - **Pruebas:** Añadido `tests/Feature/CoreHardeningAndPortalTest.php` y ampliado `tests/Unit/Middleware/TrustCloudflareProxyTest.php` (72 tests en verde, 285 aserciones; PHPStan Level 8 con 0 errores en los 12 archivos nuevos/modificados).
+- **Gobierno de Contratos & Operación Diaria (Prioridad 3):**
+  - Añadido generador automático de tipos TypeScript desde OpenAPI (`scripts/export_ts_contracts.mjs` + `pnpm run contracts:generate` → `docs/api/senselab-api.types.d.ts`) para sincronizar frontends en Vercel.
+  - Endurecidos `FoundersSeeder` y `UsuarioAdminSeeder`: obligan `ADMIN_PASSWORD` / `FOUNDER2_PASSWORD` / `ADMIN_SEEDER_PASSWORD` en producción y eliminan impresión de contraseñas en texto plano en stdout.
+  - Añadidos `docker/caddy/Caddyfile.tunnel` (validado con Caddy 2.6.2), `scripts/morning_check.sh` y la guía operativa `docs/guides/rutina-diaria-ecosistema.md`.
 
 ---
 

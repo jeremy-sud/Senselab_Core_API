@@ -11,11 +11,9 @@
 - Acción tomada: **Revocada y reemplazada** por una nueva clave segura configurada únicamente a través de la variable de entorno `GEMINI_API_KEY` en el archivo `.env` (el cual no está comiteado en Git).
 - Recomendación: Si el repo fue público, considerar la clave anterior como comprometida y monitorear uso indebido.
 
-**Contraseñas hardcodeadas en seeders**
+**Contraseñas hardcodeadas en seeders (✅ Remediado en v5.3.2)**
 
-- Los seeders `FoundersSeeder` y `UsuarioAdminSeeder` contienen contraseñas en texto plano (`Senselab2024!`, `admin123`).
-- Acción sugerida: Usar variables de entorno para las contraseñas en seeders y regenerar en producción.
-- Riesgo: Si los seeders se ejecutan en producción sin cambio, cualquier persona con acceso al código conoce las credenciales iniciales.
+- Los seeders `FoundersSeeder` y `UsuarioAdminSeeder` ahora exigen obligatoriamente `ADMIN_PASSWORD`, `FOUNDER2_PASSWORD` y `ADMIN_SEEDER_PASSWORD` en `APP_ENV=production` (lanzando `RuntimeException` si faltan) y ya no imprimen contraseñas en texto plano por stdout. El valor de respaldo solo aplica en entornos no productivos (`local`/`testing`).
 
 ---
 

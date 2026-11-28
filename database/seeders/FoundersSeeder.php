@@ -50,12 +50,15 @@ class FoundersSeeder extends Seeder
         // ADMINISTRADOR PRINCIPAL
         // =============================================================
         
-        // Obtener contraseña de variable de entorno
+        // Obtener contraseña de variable de entorno (obligatoria en producción)
         $adminPassword = env('ADMIN_PASSWORD');
-        
-        if (!$adminPassword) {
+
+        if (!is_string($adminPassword) || trim($adminPassword) === '') {
+            if (app()->environment('production')) {
+                throw new \RuntimeException('ADMIN_PASSWORD es obligatorio en producción antes de ejecutar FoundersSeeder.');
+            }
             $adminPassword = 'Senselab2024!';
-            $this->command->warn('⚠️  ADMIN_PASSWORD no está configurada en el .env. Se usará la contraseña por defecto: Senselab2024!');
+            $this->command->warn('⚠️  ADMIN_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
         
         $admin = [
@@ -112,18 +115,20 @@ class FoundersSeeder extends Seeder
 
         $this->command->info('✓ Usuario Admin Senselab creado exitosamente.');
         $this->command->info('   Email: admin@scisenselab.com');
-        $this->command->info('   Password: Senselab2024!');
 
         // =============================================================
         // CO-FUNDADOR: Jeremy Arias Solano
         // =============================================================
         
-        // Obtener contraseña de variable de entorno
+        // Obtener contraseña de variable de entorno (obligatoria en producción)
         $jeremyPassword = env('FOUNDER2_PASSWORD');
         
-        if (!$jeremyPassword) {
+        if (!is_string($jeremyPassword) || trim($jeremyPassword) === '') {
+            if (app()->environment('production')) {
+                throw new \RuntimeException('FOUNDER2_PASSWORD es obligatorio en producción antes de ejecutar FoundersSeeder.');
+            }
             $jeremyPassword = 'Senselab2024!';
-            $this->command->warn('⚠️  FOUNDER2_PASSWORD no está configurada en el .env. Se usará la contraseña por defecto: Senselab2024!');
+            $this->command->warn('⚠️  FOUNDER2_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
         
         $jeremy = [
@@ -179,7 +184,6 @@ class FoundersSeeder extends Seeder
 
         $this->command->info('✓ Usuario Jeremy Arias Solano (Co-Fundador) creado exitosamente.');
         $this->command->info('   Email: deadmooncr@gmail.com');
-        $this->command->info('   Password: Senselab2024!');
 
         // =============================================================
         // Asignar TODOS los permisos al rol Super Administrador
