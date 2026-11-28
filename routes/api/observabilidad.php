@@ -31,8 +31,9 @@ Route::prefix('health')->group(function () {
     Route::get('/ready', [HealthCheckController::class, 'readiness'])
         ->name('health.readiness');
 
-    // Métricas rápidas sin auth
+    // Métricas rápidas (protegido contra acceso externo público)
     Route::get('/metrics', [HealthCheckController::class, 'metrics'])
+        ->middleware('metrics.auth')
         ->name('health.metrics');
 
     // Detalles del sistema (requiere autenticación)
@@ -41,10 +42,11 @@ Route::prefix('health')->group(function () {
         ->name('health.details');
 });
 
-// Metrics endpoint (Prometheus format)
+// Metrics endpoint (Prometheus format - restringido a red interna, Bearer token o admin)
 Route::get('/metrics', [MetricsController::class, 'index'])
-    ->middleware('throttle:reports')
+    ->middleware(['metrics.auth', 'throttle:reports'])
     ->name('metrics.prometheus');
 
 Route::get('/metrics/health', [MetricsController::class, 'health'])
+    ->middleware('metrics.auth')
     ->name('metrics.health');

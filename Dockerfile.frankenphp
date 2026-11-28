@@ -1,0 +1,70 @@
+# ==============================================================================
+# Senselab Core API — Production FrankenPHP Dockerfile (Caddy + PHP 8.4)
+# ==============================================================================
+# Ejecuta Caddy embebido junto con PHP 8.4 (compatible con Laravel Octane worker
+# mode y extensiones obligatorias bcmath + redis + opcache).
+#
+# Construcción:
+#   docker build -f Dockerfile.frankenphp -t senselab-core-api:frankenphp .
+# ==============================================================================
+
+FROM dunglas/frankenphp:1-php8.4-alpine
+
+LABEL maintainer="Senselab <deadmooncr@gmail.com>"
+LABEL description="Senselab Core API — FrankenPHP (Caddy + PHP 8.4 Production Runtime)"
+
+# Instalar extensiones PHP obligatorias para ERP, Hacienda v4.4, Redis y colas
+RUN install-php-extensions \
+    bcmath \
+    exif \
+    gd \
+    intl \
+    mbstring \
+    opcache \
+    pcntl \
+    pdo_mysql \
+    pdo_pgsql \
+    redis \
+    xsl \
+    zip
+
+# Copiar Composer
+COPY --from=composer/composer:2-bin /composer /usr/bin/composer
+
+WORKDIR /app
+
+# Instalar dependencias sin paquetes de desarrollo
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-scripts \
+    --prefer-dist \
+    --optimize-autoloader
+
+# Copiar código de la aplicación
+COPY . .
+
+RUN composer dump-autoload --optimize --classmap-authoritative \
+    && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
+
+# OPcache optimizado para producción
+RUN { \
+    echo 'opcache.enable=1'; \
+    echo 'opcache.enable_cli=1'; \
+    echo 'opcache.memory_consumption=256'; \
+    echo 'opcache.interned_strings_buffer=32'; \
+    echo 'opcache.max_accelerated_files=20000'; \
+    echo 'opcache.validate_timestamps=0'; \
+    echo 'opcache.jit=tracing'; \
+    echo 'opcache.jit_buffer_size=128M'; \
+} > /usr/local/etc/php/conf.d/opcache-production.ini
+
+ENV SERVER_NAME=":8000"
+ENV FRANKENPHP_CONFIG="worker ./public/index.php"
+
+EXPOSE 8000 443
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+    CMD curl -fsS http://127.0.0.1:8000/api/health/live || exit 1

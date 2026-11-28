@@ -1,6 +1,16 @@
 <?php
 
-// Polyfill para la extensión bcmath si no está instalada en el entorno actual
+// Exigir extensión nativa bcmath en producción para evitar redondeo float IEEE-754 en cálculos fiscales/financieros
+if (!extension_loaded('bcmath')) {
+    $runtimeEnv = (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? ''));
+    if ($runtimeEnv === 'production') {
+        throw new \RuntimeException(
+            'La extensión PHP bcmath es obligatoria en producción (instale php8.4-bcmath) para garantizar precisión financiera exacta.'
+        );
+    }
+}
+
+// Polyfill únicamente para entornos no productivos (local/CI) si php-bcmath no está instalado
 if (!function_exists('bcadd')) {
     function bcadd($num1, $num2, $scale = null) {
         $res = (float)$num1 + (float)$num2;
@@ -59,8 +69,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // En APIs RESTful, no redirigir a 'login' en requests no autenticados; responder 401 Unauthorized
         $middleware->redirectGuestsTo(fn () => null);
 
-        // Confiar en todos los proxies (Cloudflare, AWS ALB) para leer cabeceras HTTPS X-Forwarded-Proto correctamente
-        $middleware->trustProxies(at: '*');
+        // Confiar únicamente en proxies inversos autorizados (Caddy local, red privada Docker o TRUSTED_PROXIES)
+        $rawTrustedProxies = (string) (getenv('TRUSTED_PROXIES') ?: ($_ENV['TRUSTED_PROXIES'] ?? '127.0.0.1,::1,172.16.0.0/12,10.0.0.0/8,192.168.0.0/16'));
+        $trustedProxies = $rawTrustedProxies === '*'
+            ? '*'
+            : array_values(array_filter(array_map('trim', explode(',', $rawTrustedProxies)), static fn (string $ip): bool => $ip !== ''));
+        $middleware->trustProxies(at: $trustedProxies);
 
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,
@@ -69,6 +83,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'log.request' => \App\Http\Middleware\LogRequest::class,
             'throttle.granular' => \App\Http\Middleware\ThrottleRequestsWithRetryAfter::class,
             'metrics.request' => \App\Http\Middleware\RequestMetricsMiddleware::class,
+            'metrics.auth' => \App\Http\Middleware\ProtectMetricsEndpoint::class,
+            'auth.apikey' => \App\Http\Middleware\AuthenticateApiKey::class,
             // FASE 22: Escalabilidad
             'etag' => \App\Http\Middleware\ETagMiddleware::class,
             'tracing' => \App\Http\Middleware\TracingMiddleware::class,

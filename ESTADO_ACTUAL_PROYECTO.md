@@ -1,11 +1,14 @@
 # Estado Actual del Proyecto - Senselab Core API
 
-**Fecha de actualización:** 19 de agosto 2026  
+**Fecha de actualización:** 28 de noviembre 2026  
 **Desarrollado por:** Senselab  
 **Desarrollador principal:** Jeremy Arias Solano  
-**Versión actual:** v5.2.1 (Producción Cloudflare SSL Full & Enrutamiento Caddy)
+**Versión actual:** v5.3.2 (Hardening Perimetral Caddy/Cloudflare, Portal B2B Real, `X-API-Key` y `route:cache`)
 
 > **Historial de versiones:**
+> - v5.3.2: Hardening de `TrustCloudflareProxy` y `trustProxies` vía `config/trustedproxy.php`, protección de `/api/metrics` (`ProtectMetricsEndpoint`), cierre de bypass de cuotas en `EnforceTenantPlanLimits`, eliminación de mocks/closures en Portal B2B (`TenantPortalService`, `TenantDomainService`, modelo `TenantDomain`, `SystemInfoController`) habilitando `php artisan route:cache`, autenticación B2B `X-API-Key` (`AuthenticateApiKey` + `TenantApiKeyService`), hook Caddy On-Demand TLS (`/api/internal/caddy/ask`), `docker/caddy/Caddyfile.production`, `Dockerfile.frankenphp`, guardia estricta de `bcmath` en producción y atributos Swagger completados.
+> - v5.3.1: Parche de seguridad Dependabot (14 alertas remediadas en Composer y pnpm).
+> - v5.3.0: FASE 25 — Observabilidad Cloudflare, centinela PM2, migrador concurrente de tenants (`tenant:migrate-all --parallel`) y corrección de límites SaaS.
 > - v5.2.1: Solución a Error 522 Cloudflare en `api.scisenselab.com`, enrutamiento Caddy multi-dominio en producción con TLS interno, persistencia PM2 (`senselab-api`) y alineación Sanctum SSO.
 > - v5.1.2: Resolución de sesión SSO en ecosistema Senselab, alineación de correo de Cofundador (`deadmooncr@gmail.com`) y asignación de rol Super Administrador.
 > - v5.1.1: Mitigación de 32 vulnerabilidades de severidad alta reportadas por GitHub Dependabot. Actualizados axios (^1.15.1), vite (^7.3.2), rollup (^4.59.0), tar (^7.5.11), symfony/mime (^7.4.12) y sonarqube-scan-action (@v6).

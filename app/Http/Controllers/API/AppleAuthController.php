@@ -9,12 +9,25 @@ use App\Models\Cargo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Attributes as OA;
 
 class AppleAuthController extends Controller
 {
     /**
      * Redirige al usuario a la página de consentimiento de Apple.
      */
+    #[OA\Get(
+        path: '/api/apple/redirect',
+        operationId: 'redirectToAppleOAuth',
+        summary: 'Iniciar flujo Sign in with Apple',
+        tags: ['Autenticación'],
+        parameters: [
+            new OA\Parameter(name: 'redirect_origin', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'https://scisenselab.com')),
+        ],
+        responses: [
+            new OA\Response(response: 302, description: 'Redirección hacia Apple ID'),
+        ]
+    )]
     public function redirectToApple(Request $request)
     {
         $redirectOrigin = $request->query('redirect_origin', 'https://scisenselab.com');
@@ -35,6 +48,15 @@ class AppleAuthController extends Controller
     /**
      * Maneja la respuesta del callback de Apple (POST debido a form_post).
      */
+    #[OA\Post(
+        path: '/api/apple/callback',
+        operationId: 'handleAppleOAuthCallback',
+        summary: 'Callback form_post de Sign in with Apple',
+        tags: ['Autenticación'],
+        responses: [
+            new OA\Response(response: 302, description: 'Redirección al frontend del ecosistema con sesión/token'),
+        ]
+    )]
     public function handleCallback(Request $request)
     {
         try {

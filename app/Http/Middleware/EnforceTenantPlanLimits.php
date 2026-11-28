@@ -33,15 +33,14 @@ class EnforceTenantPlanLimits
             return $next($request);
         }
 
-        // Obtener el tenant id
-        $tenantHeader = $request->header('X-Senselab-Tenant-Id');
-        $tenantId = $tenantHeader ?: 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
+        // Derivar siempre el tenant_id desde la empresa del usuario autenticado
+        // para evitar bypass de cuotas mediante manipulación de cabeceras HTTP.
+        $tenantId = 'sl_tenant_' . str_pad((string) $user->empresa_id, 6, '0', STR_PAD_LEFT);
 
         // Buscar o inicializar suscripción si aún no existe
         $subscription = Subscription::where('tenant_id', $tenantId)->first();
         if (!$subscription) {
-            $isGlobalAdmin = ($user->email === 'admin@scisenselab.com' || $user->empresa_id == 1);
-            $plan = $isGlobalAdmin ? 'business' : 'starter';
+            $plan = 'starter';
 
             $subscription = Subscription::create([
                 'tenant_id' => $tenantId,
@@ -49,9 +48,9 @@ class EnforceTenantPlanLimits
                 'usuario_id' => $user->id,
                 'plan' => $plan,
                 'status' => 'active',
-                'max_users' => $plan === 'business' ? 999999 : 1,
-                'max_invoices_month' => $plan === 'business' ? 999999 : 50,
-                'max_ai_queries_month' => $plan === 'business' ? 999999 : 10,
+                'max_users' => 1,
+                'max_invoices_month' => 50,
+                'max_ai_queries_month' => 10,
                 'current_period_end' => now()->addYear(),
             ]);
         }

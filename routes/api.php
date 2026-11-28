@@ -36,26 +36,15 @@
 // CARGA DE RUTAS PARTICIONADAS
 // ============================================================================
 
+use App\Http\Controllers\API\SystemInfoController;
+use App\Http\Controllers\API\TenantDomainController;
+use Illuminate\Support\Facades\Route;
+
 // Senselab 2.0 Ecosystem Welcome Endpoint
-Route::get('/', function () {
-    return response()->json([
-        'name' => 'Senselab Core API 2.0',
-        'status' => 'operational',
-        'version' => '2.0.0',
-        'model' => 'Senselab 2.0 — Plataforma Abierta y Gratuita',
-        'documentation' => url('/api/documentation'),
-        'ecosystem' => [
-            'landing' => 'https://scisenselab.com',
-            'erp' => 'https://app.scisenselab.com',
-            'portal' => 'https://portal.scisenselab.com',
-            'blog' => 'https://blog.scisenselab.com',
-            'eon_ai' => 'https://eon.scisenselab.com',
-            'core_api' => 'https://api.scisenselab.com',
-        ],
-        'support' => 'contacto@scisenselab.com',
-        'github' => 'https://github.com/jeremy-sud/Senselab_Core_API',
-    ]);
-});
+Route::get('/', [SystemInfoController::class, 'welcome'])->name('api.welcome');
+
+// Hook interno de validación On-Demand TLS para Caddy (solo red interna / CADDY_ASK_TOKEN)
+Route::get('/internal/caddy/ask', [TenantDomainController::class, 'caddyAsk'])->name('internal.caddy.ask');
 
 // Observabilidad (Health checks - sin auth)
 require __DIR__ . '/api/observabilidad.php';

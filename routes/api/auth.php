@@ -47,11 +47,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/user', [AuthController::class, 'me']);
-    Route::get('/user/permissions', function (Request $request) {
-        return response()->json([
-            'permissions' => $request->user()->getAllPermissions()
-        ]);
-    });
+    Route::get('/user/permissions', [AuthController::class, 'permissions']);
 
     // Endpoints v5 - Suscripciones y Monitoreo de Límites SaaS (Hito 3)
     Route::get('/v5/user/profile', [TenantSubscriptionController::class, 'getProfile']);

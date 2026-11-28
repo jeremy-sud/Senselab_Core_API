@@ -1184,6 +1184,47 @@
                 ]
             }
         },
+        "/api/apple/redirect": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Iniciar flujo Sign in with Apple",
+                "description": "Redirige al usuario a la página de consentimiento de Apple.",
+                "operationId": "redirectToAppleOAuth",
+                "parameters": [
+                    {
+                        "name": "redirect_origin",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "https://scisenselab.com"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirección hacia Apple ID"
+                    }
+                }
+            }
+        },
+        "/api/apple/callback": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Callback form_post de Sign in with Apple",
+                "description": "Maneja la respuesta del callback de Apple (POST debido a form_post).",
+                "operationId": "handleAppleOAuthCallback",
+                "responses": {
+                    "302": {
+                        "description": "Redirección al frontend del ecosistema con sesión/token"
+                    }
+                }
+            }
+        },
         "/api/archivos": {
             "get": {
                 "tags": [
@@ -1841,7 +1882,7 @@
                     "Autenticación"
                 ],
                 "summary": "Iniciar sesión",
-                "description": "Autentica un usuario con email y contraseña. Devuelve un token Bearer para usar en las siguientes peticiones.",
+                "description": "Autentica un usuario con email y contraseña. Si el usuario no tiene doble factor devuelve un token Bearer. Si lo tiene, NO devuelve token: responde mfa_required=true con un mfa_token que debe completarse en POST /api/login/mfa.",
                 "operationId": "login",
                 "requestBody": {
                     "required": true,
@@ -1880,28 +1921,36 @@
                                             "type": "boolean",
                                             "example": true
                                         },
-                                        "data": {
-                                            "properties": {
-                                                "usuario": {
-                                                    "$ref": "#/components/schemas/Usuario"
-                                                },
-                                                "token": {
-                                                    "type": "string",
-                                                    "example": "1|abcdef123456..."
-                                                },
-                                                "permisos": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "string",
-                                                        "example": "productos.ver"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
                                         "message": {
                                             "type": "string",
                                             "example": "Login exitoso"
+                                        },
+                                        "user": {
+                                            "$ref": "#/components/schemas/Usuario"
+                                        },
+                                        "token": {
+                                            "type": "string",
+                                            "example": "1|abcdef123456..."
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "example": "ver-productos"
+                                            }
+                                        },
+                                        "mfa_required": {
+                                            "description": "true cuando falta el segundo factor; en ese caso no se incluyen user, token ni permissions.",
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "mfa_token": {
+                                            "description": "Token de desafío de un solo uso (5 min) para POST /api/login/mfa.",
+                                            "type": "string"
+                                        },
+                                        "expires_in": {
+                                            "type": "integer",
+                                            "example": 300
                                         }
                                     },
                                     "type": "object"
@@ -2068,6 +2117,45 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/user/permissions": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Obtener permisos efectivos del usuario autenticado",
+                "description": "Obtener los permisos efectivos del usuario autenticado.",
+                "operationId": "getCurrentUserPermissions",
+                "responses": {
+                    "200": {
+                        "description": "Listado de permisos efectivos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "permissions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "example": "ver-productos"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
                     }
                 },
                 "security": [
@@ -10735,6 +10823,47 @@
                 ]
             }
         },
+        "/api/google/redirect": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Iniciar flujo OAuth 2.0 con Google",
+                "description": "Redirige al usuario a la página de consentimiento de Google.",
+                "operationId": "redirectToGoogleOAuth",
+                "parameters": [
+                    {
+                        "name": "redirect_origin",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "https://scisenselab.com"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Redirección hacia Google OAuth"
+                    }
+                }
+            }
+        },
+        "/api/google/callback": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Callback OAuth 2.0 de Google",
+                "description": "Maneja la respuesta del callback de Google.",
+                "operationId": "handleGoogleOAuthCallback",
+                "responses": {
+                    "302": {
+                        "description": "Redirección al frontend del ecosistema con sesión/token"
+                    }
+                }
+            }
+        },
         "/api/horarios-rutas": {
             "get": {
                 "tags": [
@@ -12141,6 +12270,258 @@
                     },
                     "404": {
                         "description": "No encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/login/mfa": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Completar el inicio de sesión con doble factor",
+                "description": "Segundo paso del login. Recibe el mfa_token devuelto por /api/login y un código TOTP de 6 dígitos o un código de recuperación. El desafío expira a los 5 minutos y se invalida tras 5 códigos incorrectos.",
+                "operationId": "loginMfa",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "mfa_token",
+                                    "code"
+                                ],
+                                "properties": {
+                                    "mfa_token": {
+                                        "type": "string",
+                                        "maxLength": 64,
+                                        "minLength": 64
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login exitoso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Login exitoso"
+                                        },
+                                        "user": {
+                                            "$ref": "#/components/schemas/Usuario"
+                                        },
+                                        "token": {
+                                            "type": "string",
+                                            "example": "1|abcdef123456..."
+                                        },
+                                        "permissions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Desafío expirado o código incorrecto"
+                    },
+                    "429": {
+                        "description": "Demasiados intentos"
+                    }
+                }
+            }
+        },
+        "/api/v5/tenant/security/mfa-setup": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Iniciar la configuración del doble factor",
+                "description": "Genera un secreto TOTP pendiente para el usuario autenticado. No exige MFA hasta confirmarlo con /mfa-confirm. También acepta GET por compatibilidad con clientes anteriores.",
+                "operationId": "mfaSetup",
+                "responses": {
+                    "200": {
+                        "description": "Secreto generado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "secret": {
+                                            "type": "string",
+                                            "example": "JBSWY3DPEHPK3PXP"
+                                        },
+                                        "otpauth_url": {
+                                            "type": "string",
+                                            "example": "otpauth://totp/Senselab:usuario%40correo.com?secret=..."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "El doble factor ya está activo"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/mfa-confirm": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Confirmar y activar el doble factor",
+                "description": "Valida un código generado por la app autenticadora contra el secreto guardado en el servidor y activa el MFA. Devuelve los códigos de recuperación una sola vez.",
+                "operationId": "mfaConfirm",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Doble factor activado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "2FA activado exitosamente."
+                                        },
+                                        "recovery_codes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "example": "A1B2C-D3E4F"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Código inválido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/mfa-disable": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Desactivar el doble factor",
+                "description": "Exige la contraseña actual y un código TOTP o de recuperación válido.",
+                "operationId": "mfaDisable",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "password",
+                                    "code"
+                                ],
+                                "properties": {
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Doble factor desactivado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "2FA desactivado."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Contraseña o código incorrectos"
                     }
                 },
                 "security": [
@@ -19079,6 +19460,46 @@
                 ]
             }
         },
+        "/api/": {
+            "get": {
+                "tags": [
+                    "Sistema"
+                ],
+                "summary": "Información general del ecosistema Senselab Core API",
+                "description": "Devuelve el estado operacional, versión y mapa oficial de subdominios del ecosistema Senselab.",
+                "operationId": "getEcosystemWelcome",
+                "responses": {
+                    "200": {
+                        "description": "API operacional",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "example": "Senselab Core API 2.0"
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "example": "operational"
+                                        },
+                                        "version": {
+                                            "type": "string",
+                                            "example": "2.0.0"
+                                        },
+                                        "documentation": {
+                                            "type": "string",
+                                            "example": "https://api.scisenselab.com/api/documentation"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/tasas-impuesto": {
             "get": {
                 "tags": [
@@ -19266,6 +19687,694 @@
                 "responses": {
                     "200": {
                         "description": "Histórico obtenido exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/api-keys": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar llaves de API activas del inquilino",
+                "description": "Lista todas las llaves de API activas del inquilino autenticado.",
+                "operationId": "listTenantApiKeys",
+                "responses": {
+                    "200": {
+                        "description": "Listado de llaves activas (enmascaradas)"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Generar nueva llave de API para el inquilino",
+                "description": "Genera una nueva llave de API segura (`sl_live_` o `sl_sandbox_`).",
+                "operationId": "storeTenantApiKey",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "environment"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "example": "Facturador Web Principal"
+                                    },
+                                    "environment": {
+                                        "type": "string",
+                                        "enum": [
+                                            "live",
+                                            "sandbox"
+                                        ],
+                                        "example": "live"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Llave creada (token completo visible una sola vez)"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/api-keys/{id}/revoke": {
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Revocar una llave de API activa",
+                "description": "Revoca (desactiva) una llave de API del inquilino.",
+                "operationId": "revokeTenantApiKey",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Llave revocada con éxito"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    },
+                    "404": {
+                        "description": "Llave no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/api-keys/verify": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Verificar llave X-API-Key y contexto multi-inquilino",
+                "description": "Verifica la validez de una credencial `X-API-Key` y devuelve el contexto del inquilino.",
+                "operationId": "verifyApiKey",
+                "parameters": [
+                    {
+                        "name": "X-API-Key",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "sl_live_..."
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Llave válida y tenant autenticado"
+                    },
+                    "401": {
+                        "description": "Llave inválida o revocada"
+                    }
+                }
+            }
+        },
+        "/api/v5/tenant/domains": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar dominios personalizados registrados del inquilino",
+                "operationId": "portalListTenantDomains",
+                "responses": {
+                    "200": {
+                        "description": "Dominios registrados del inquilino"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Registrar un dominio personalizado para el inquilino",
+                "operationId": "portalStoreTenantDomain",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "domain"
+                                ],
+                                "properties": {
+                                    "domain": {
+                                        "type": "string",
+                                        "example": "erp.miempresa.com"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Dominio registrado en estado pendiente"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    },
+                    "422": {
+                        "description": "Dominio inválido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/domains/{id}": {
+            "delete": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Eliminar un dominio personalizado del inquilino",
+                "operationId": "portalDeleteTenantDomain",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dominio eliminado"
+                    },
+                    "404": {
+                        "description": "Dominio no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/domains/{domain}/verify": {
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Verificar registro DNS CNAME de un dominio personalizado",
+                "operationId": "portalVerifyTenantDomain",
+                "parameters": [
+                    {
+                        "name": "domain",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "erp.miempresa.com"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultado de verificación DNS"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/internal/caddy/ask": {
+            "get": {
+                "tags": [
+                    "Sistema"
+                ],
+                "summary": "Hook interno de validación On-Demand TLS para Caddy",
+                "description": "Retorna HTTP 200 si el dominio pertenece a un tenant verificado o subdominio activo del ecosistema, o HTTP 403 en caso contrario. Accesible únicamente desde la red interna de Caddy o con token CADDY_ASK_TOKEN.",
+                "operationId": "caddyOnDemandTlsAsk",
+                "parameters": [
+                    {
+                        "name": "domain",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "erp.miempresa.com"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dominio autorizado para emisión de certificado TLS"
+                    },
+                    "403": {
+                        "description": "Dominio no autorizado o origen no confiable"
+                    }
+                }
+            }
+        },
+        "/api/v5/tenant/webhooks": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar webhooks del inquilino",
+                "operationId": "portalListTenantWebhooks",
+                "responses": {
+                    "200": {
+                        "description": "Lista de webhooks del inquilino"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Registrar un nuevo webhook para el inquilino",
+                "operationId": "portalCreateTenantWebhook",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "url",
+                                    "events"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "nullable": true
+                                    },
+                                    "url": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "example": "https://miempresa.com/webhooks/senselab"
+                                    },
+                                    "events": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "example": "venta.creada"
+                                        }
+                                    },
+                                    "active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Webhook creado (incluye secret una sola vez)"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/webhooks/{id}": {
+            "put": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Actualizar un webhook del inquilino",
+                "operationId": "portalUpdateTenantWebhook",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Webhook actualizado"
+                    },
+                    "404": {
+                        "description": "Webhook no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Eliminar un webhook del inquilino",
+                "operationId": "portalDeleteTenantWebhook",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Webhook eliminado"
+                    },
+                    "404": {
+                        "description": "Webhook no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/webhooks/{id}/test": {
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Enviar evento de prueba real al webhook",
+                "operationId": "portalTestTenantWebhook",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultado de la prueba de conectividad"
+                    },
+                    "404": {
+                        "description": "Webhook no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/sessions": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar sesiones y tokens activos del usuario autenticado",
+                "operationId": "portalListTenantSessions",
+                "responses": {
+                    "200": {
+                        "description": "Sesiones activas del usuario"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/sessions/{id}/revoke": {
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Revocar una sesión o token activo del usuario",
+                "operationId": "portalRevokeTenantSession",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "token_12"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sesión revocada"
+                    },
+                    "404": {
+                        "description": "Sesión no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security-logs": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar bitácora de auditoría y seguridad del inquilino",
+                "operationId": "portalListSecurityLogs",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registros de auditoría filtrados por inquilino"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/branding": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Obtener configuración de marca y datos fiscales del inquilino",
+                "operationId": "portalGetTenantBranding",
+                "responses": {
+                    "200": {
+                        "description": "Configuración de branding actual"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Actualizar branding y datos corporativos del inquilino",
+                "operationId": "portalUpdateTenantBranding",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "company_name",
+                                    "identificacion",
+                                    "actividad_economica",
+                                    "direccion"
+                                ],
+                                "properties": {
+                                    "company_name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "identificacion": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "actividad_economica": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "direccion": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    },
+                                    "primary_color": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "nullable": true
+                                    },
+                                    "logo_url": {
+                                        "type": "string",
+                                        "maxLength": 2048,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Branding actualizado"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-empresas"
+                    },
+                    "422": {
+                        "description": "Validación fallida"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/invoices": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Listar facturas/ventas emitidas del inquilino con paginación",
+                "operationId": "portalListTenantInvoices",
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado paginado de facturas del inquilino"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -21499,6 +22608,287 @@
                         "sanctum": []
                     }
                 ]
+            }
+        },
+        "/api/v1/transport/tickets/change-trip": {
+            "post": {
+                "tags": [
+                    "Transporte - Autoservicio"
+                ],
+                "summary": "Autoservicio: Cambia tu viaje (TIG Style)",
+                "description": "Permite al pasajero cambiar la fecha, hora, ruta o asiento de su viaje. Valida el código de boleto e identificación, exige un mínimo de anticipación respecto a la salida original, libera el asiento anterior, reserva el nuevo y liquida la diferencia tarifaria emitiendo el comprobante correspondiente.",
+                "operationId": "60f3d0a54ec8e9fa9dbd70cd8305f4dc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "codigo_boleto",
+                                    "identificacion_pasajero",
+                                    "nuevo_horario_ruta_id",
+                                    "nuevo_asiento_numero"
+                                ],
+                                "properties": {
+                                    "codigo_boleto": {
+                                        "type": "string",
+                                        "example": "TIG-2026-X8Y9Z"
+                                    },
+                                    "identificacion_pasajero": {
+                                        "type": "string",
+                                        "example": "1-1234-0567"
+                                    },
+                                    "nuevo_horario_ruta_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "nuevo_asiento_numero": {
+                                        "type": "string",
+                                        "example": "18"
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "example": "Cambio de itinerario por reunión de trabajo"
+                                    },
+                                    "horas_minimas_anticipacion": {
+                                        "type": "integer",
+                                        "example": 2
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cambio de viaje procesado exitosamente con comprobante y nuevo boleto"
+                    },
+                    "404": {
+                        "description": "Boleto o viaje no encontrado"
+                    },
+                    "409": {
+                        "description": "El nuevo asiento solicitado ya está ocupado o bloqueado"
+                    },
+                    "422": {
+                        "description": "No se cumple la política de anticipación mínima u horario inválido"
+                    }
+                }
+            }
+        },
+        "/api/v1/transport/tickets/verify-failed-booking": {
+            "post": {
+                "tags": [
+                    "Transporte - Autoservicio"
+                ],
+                "summary": "Autoservicio: Auditoría y resolución de Reserva Fallida",
+                "description": "Consulta por referencia bancaria/pasarela si un cobro fue procesado pero la emisión del boleto quedó interrumpida (pending/failed). Permite diagnosticar el estado, forzar la reemisión del boleto si el asiento sigue disponible o disparar el webhook de reembolso.",
+                "operationId": "fb0af236a39a52bb0f24f7993b14be45",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "referencia_pasarela"
+                                ],
+                                "properties": {
+                                    "referencia_pasarela": {
+                                        "type": "string",
+                                        "example": "BAC-TX-987654321"
+                                    },
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "audit",
+                                            "reissue",
+                                            "refund"
+                                        ],
+                                        "example": "audit"
+                                    },
+                                    "session_id": {
+                                        "type": "string",
+                                        "example": "sess_9f82ab3c"
+                                    },
+                                    "horario_ruta_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "asiento_numero": {
+                                        "type": "string",
+                                        "example": "14"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Auditoría completada exitosamente o acción ejecutada"
+                    },
+                    "404": {
+                        "description": "Viaje o reserva no localizada"
+                    },
+                    "422": {
+                        "description": "Error en parámetros de auditoría o resolución"
+                    }
+                }
+            }
+        },
+        "/api/v1/transport/trips/{trip}/seatmap": {
+            "get": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Mapa físico de asientos y disponibilidad en tiempo real estilo TIG",
+                "description": "Retorna la configuración física del autobús (pisos, filas, columnas, pasillo) y el estado exacto de cada asiento: available, locked o booked con locked_until.",
+                "operationId": "1339d10aa72dc860aaf7fa924db92ea4",
+                "parameters": [
+                    {
+                        "name": "trip",
+                        "in": "path",
+                        "description": "ID del viaje / horario de ruta",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "session_id",
+                        "in": "query",
+                        "description": "ID de sesión web o carrito para identificar asientos propios",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "sess_9f82ab3c"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mapa de asientos y configuración física del bus obtenido exitosamente"
+                    },
+                    "404": {
+                        "description": "Viaje no encontrado"
+                    }
+                }
+            }
+        },
+        "/api/v1/transport/trips/{trip}/hold-seat": {
+            "post": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Retención atómica temporal de un asiento (Holding Time 10 minutos)",
+                "description": "Bloquea atómicamente un asiento mediante transacción pesimista durante 10 minutos para evitar ventas dobles. Si ya expiró una retención previa, permite reclamarla.",
+                "operationId": "4cc6440a2d86e4a14236716cd422a042",
+                "parameters": [
+                    {
+                        "name": "trip",
+                        "in": "path",
+                        "description": "ID del viaje / horario de ruta",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "seat_number"
+                                ],
+                                "properties": {
+                                    "seat_number": {
+                                        "type": "string",
+                                        "example": "14"
+                                    },
+                                    "passenger_session_id": {
+                                        "type": "string",
+                                        "example": "sess_9f82ab3c"
+                                    },
+                                    "user_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Asiento retenido exitosamente por 10 minutos"
+                    },
+                    "409": {
+                        "description": "Conflicto: El asiento ya está ocupado o retenido por otro usuario"
+                    },
+                    "422": {
+                        "description": "Error de validación en parámetros"
+                    }
+                }
+            }
+        },
+        "/api/v1/transport/trips/{trip}/release-seat": {
+            "post": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Liberación voluntaria de un asiento retenido",
+                "description": "Permite al usuario deseleccionar voluntariamente el asiento o abandonar la compra antes del vencimiento del holding time.",
+                "operationId": "932f9b2b5953fec6f6a8ed2213297047",
+                "parameters": [
+                    {
+                        "name": "trip",
+                        "in": "path",
+                        "description": "ID del viaje / horario de ruta",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "seat_number"
+                                ],
+                                "properties": {
+                                    "seat_number": {
+                                        "type": "string",
+                                        "example": "14"
+                                    },
+                                    "passenger_session_id": {
+                                        "type": "string",
+                                        "example": "sess_9f82ab3c"
+                                    },
+                                    "user_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Asiento liberado correctamente"
+                    }
+                }
             }
         },
         "/api/unidades-medida": {
@@ -31852,6 +33242,10 @@
             "description": "Almacenes"
         },
         {
+            "name": "Autenticación",
+            "description": "Autenticación"
+        },
+        {
             "name": "Archivos",
             "description": "Archivos"
         },
@@ -31862,10 +33256,6 @@
         {
             "name": "Auditoría Actividades",
             "description": "Auditoría Actividades"
-        },
-        {
-            "name": "Autenticación",
-            "description": "Autenticación"
         },
         {
             "name": "Transporte",
@@ -31956,6 +33346,10 @@
             "description": "Catálogos de Productos"
         },
         {
+            "name": "Seguridad",
+            "description": "Seguridad"
+        },
+        {
             "name": "Movimientos Caja Chica",
             "description": "Movimientos Caja Chica"
         },
@@ -32008,6 +33402,14 @@
             "description": "Sucursales"
         },
         {
+            "name": "Sistema",
+            "description": "Sistema"
+        },
+        {
+            "name": "Portal B2B",
+            "description": "Portal B2B"
+        },
+        {
             "name": "Suscripciones",
             "description": "Suscripciones"
         },
@@ -32018,6 +33420,10 @@
         {
             "name": "Catálogos Contables",
             "description": "Catálogos Contables"
+        },
+        {
+            "name": "Transporte - Autoservicio",
+            "description": "Transporte - Autoservicio"
         },
         {
             "name": "Usuarios",

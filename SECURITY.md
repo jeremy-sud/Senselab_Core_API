@@ -1,9 +1,20 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 30 de Mayo de 2026  
-> **Versión:** 5.1.1  
+> **Última actualización:** 28 de Noviembre de 2026  
+> **Versión:** 5.3.2  
 > **Clasificación:** Documento Interno de Seguridad  
-> **Auditor:** Verificación de Código Actual + Mejoras Implementadas (FASE 1-22)
+> **Auditor:** Verificación de Código Actual + Mejoras Implementadas (FASE 1-25.5)
+
+---
+
+## 🛡️ HARDENING PERIMETRAL CADDY + CLOUDFLARE + B2B (v5.3.2 — NOVIEMBRE 2026) ✅
+
+- **Anti-Spoofing de `CF-Connecting-IP` (`config/trustedproxy.php` + `TrustCloudflareProxy`):** Las cabeceras `CF-Connecting-IP` y `CF-Visitor` únicamente se aceptan cuando el peer TCP inmediato (`REMOTE_ADDR`) pertenece a `TRUSTED_PROXIES` (Caddy local o subred privada Docker). En `bootstrap/app.php`, `trustProxies` deja de usar `'*'` por defecto.
+- **Protección de Telemetría Interna (`ProtectMetricsEndpoint` / `metrics.auth`):** `/api/metrics`, `/api/metrics/health` y `/api/health/metrics` bloquean peticiones públicas (`403`) y solo permiten acceso desde `METRICS_ALLOWED_IPS`, con `METRICS_BEARER_TOKEN` válido o usuario autenticado con permiso `ver-configuracion`. Adicionalmente, `docker/caddy/Caddyfile.production` bloquea `/api/metrics*` y `/api/internal/*` desde IPs externas en la capa perimetral.
+- **Aislamiento Estricto de Límites SaaS (`EnforceTenantPlanLimits`):** El cálculo de suscripción se vincula siempre al `empresa_id` del usuario autenticado, impidiendo el bypass de cuotas mediante cabeceras `X-Senselab-Tenant-Id` forjadas.
+- **Autenticación Máquina-a-Máquina (`AuthenticateApiKey` / `auth.apikey`):** Valida llaves `sl_live_` / `sl_sandbox_` mediante hash SHA-256 (`api_keys.token_hash`), exige empresa activa, aísla el tenant con `makeCurrent()` y audita `last_used_at`.
+- **On-Demand TLS Seguro para Caddy (`/api/internal/caddy/ask`):** Restringido por `CADDY_ALLOWED_IPS` o `CADDY_ASK_TOKEN`; autoriza emisión TLS solo a dominios verificados en `tenant_domains` o subdominios activos del ecosistema.
+- **Integridad de Webhooks Stripe y Precisión `bcmath`:** `STRIPE_WEBHOOK_SECRET` es obligatorio en `production` (sin payloads sin firmar) y `bootstrap/app.php` falla rápido con `RuntimeException` si falta `php8.4-bcmath` en producción.
 
 ---
 

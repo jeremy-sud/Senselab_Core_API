@@ -247,19 +247,10 @@ class TenantSubscriptionController extends Controller
         $tenantId = 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
         $subscription = Subscription::where('tenant_id', $tenantId)->first();
 
-        // Si no hay Stripe activo o el cliente no existe, retornar mock para compatibilidad local
+        // Si Stripe no está configurado o el cliente aún no tiene stripe_customer_id, retornar lista vacía real
         $stripe = $this->getStripeClient();
         if (!$stripe || !$subscription || empty($subscription->stripe_customer_id)) {
-            return response()->json([
-                [
-                    'id' => 'pm_mock_visa',
-                    'brand' => 'visa',
-                    'last4' => '4242',
-                    'exp_month' => 12,
-                    'exp_year' => 2028,
-                    'is_default' => true
-                ]
-            ]);
+            return response()->json([]);
         }
 
         try {
@@ -540,18 +531,27 @@ class TenantSubscriptionController extends Controller
         
         $stripe = $this->getStripeClient();
         if (!$stripe) {
-            return response()->json(['status' => 'mocked', 'message' => 'Stripe is disabled or in sandbox mode.']);
+            return response()->json([
+                'success' => false,
+                'message' => 'Pasarela de pagos Stripe no configurada en este entorno.',
+            ], 503);
         }
 
         try {
             if (!empty($endpointSecret)) {
-                $event = \Stripe\Webhook::constructEvent($payload, $sigHeader, $endpointSecret);
+                $event = \Stripe\Webhook::constructEvent($payload, (string) $sigHeader, (string) $endpointSecret);
+            } elseif (app()->environment('production')) {
+                Log::error('[Stripe Webhook] STRIPE_WEBHOOK_SECRET no configurado en producción.');
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Firma de webhook obligatoria en producción.',
+                ], 500);
             } else {
                 $data = json_decode($payload, true);
-                $event = \Stripe\Event::constructFrom($data);
+                $event = \Stripe\Event::constructFrom(is_array($data) ? $data : []);
             }
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Webhook signature verification failed: ' . $e->getMessage()], 400);
+            return response()->json(['error' => 'Webhook signature verification failed.'], 400);
         }
 
         Log::info('[Stripe Webhook] Received event: ' . $event->type);
@@ -583,7 +583,7 @@ class TenantSubscriptionController extends Controller
                         'max_invoices_month' => 50,
                         'max_ai_queries_month' => 10
                     ]);
-                    Log::warn("[Stripe Webhook] Suscripción cancelada de Stripe para tenant: " . $subscription->tenant_id);
+                    Log::warning("[Stripe Webhook] Suscripción cancelada de Stripe para tenant: " . $subscription->tenant_id);
                 }
                 break;
         }

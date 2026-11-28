@@ -1,96 +1,163 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\ApiKey;
+use App\Models\Usuario;
+use App\Services\TenantApiKeyService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+/**
+ * Controlador de llaves de API por inquilino (B2B Developer Portal).
+ */
 class TenantApiKeyController extends Controller
 {
+    public function __construct(
+        private readonly TenantApiKeyService $apiKeyService
+    ) {}
+
     /**
-     * List all active API keys for the authenticated tenant.
+     * Lista todas las llaves de API activas del inquilino autenticado.
      */
-    public function index(Request $request)
+    #[OA\Get(
+        path: '/api/v5/tenant/api-keys',
+        operationId: 'listTenantApiKeys',
+        summary: 'Listar llaves de API activas del inquilino',
+        security: [['sanctum' => []]],
+        tags: ['Portal B2B'],
+        responses: [
+            new OA\Response(response: 200, description: 'Listado de llaves activas (enmascaradas)'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso ver-configuracion'),
+        ]
+    )]
+    public function index(Request $request): JsonResponse
     {
-        $empresaId = $request->user()->empresa_id;
+        /** @var Usuario $user */
+        $user = $request->user();
 
-        $keys = ApiKey::where('empresa_id', $empresaId)
-            ->where('activo', true)
-            ->get()
-            ->map(function ($key) {
-                return [
-                    'id' => (string) $key->id,
-                    'name' => $key->name,
-                    'prefix' => $key->prefix,
-                    'token' => $key->prefix . '••••••••••••••••', // Mask real token hash representation
-                    'environment' => $key->environment,
-                    'created_at' => $key->created_at ? $key->created_at->toISOString() : now()->toISOString(),
-                ];
-            });
-
-        return response()->json($keys);
+        return response()->json(
+            $this->apiKeyService->listarPorEmpresa((int) $user->empresa_id)
+        );
     }
 
     /**
-     * Generate a new secure API key.
+     * Genera una nueva llave de API segura (`sl_live_` o `sl_sandbox_`).
      */
-    public function store(Request $request)
+    #[OA\Post(
+        path: '/api/v5/tenant/api-keys',
+        operationId: 'storeTenantApiKey',
+        summary: 'Generar nueva llave de API para el inquilino',
+        security: [['sanctum' => []]],
+        tags: ['Portal B2B'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'environment'],
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', maxLength: 100, example: 'Facturador Web Principal'),
+                    new OA\Property(property: 'environment', type: 'string', enum: ['live', 'sandbox'], example: 'live'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Llave creada (token completo visible una sola vez)'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso editar-configuracion'),
+            new OA\Response(response: 422, description: 'Datos inválidos'),
+        ]
+    )]
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required|string|max:100',
-            'environment' => 'required|in:live,sandbox',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'environment' => ['required', 'in:live,sandbox'],
         ]);
 
-        $env = $request->input('environment', 'sandbox');
-        $prefix = $env === 'live' ? 'sl_live_' : 'sl_sandbox_';
-        
-        // Generate raw unique cryptographically secure token
-        $rawToken = bin2hex(random_bytes(16));
-        $fullToken = $prefix . $rawToken;
+        /** @var Usuario $user */
+        $user = $request->user();
 
-        $key = ApiKey::create([
-            'empresa_id' => $request->user()->empresa_id,
-            'name' => trim($request->input('name')),
-            'prefix' => $prefix,
-            'token_hash' => hash('sha256', $fullToken),
-            'environment' => $env,
-            'activo' => true,
-        ]);
+        $created = $this->apiKeyService->generar(
+            (int) $user->empresa_id,
+            (string) $validated['name'],
+            (string) $validated['environment']
+        );
 
-        return response()->json([
-            'id' => (string) $key->id,
-            'name' => $key->name,
-            'prefix' => $prefix,
-            'token' => $fullToken, // Expose full plain text token once
-            'environment' => $env,
-            'created_at' => $key->created_at ? $key->created_at->toISOString() : now()->toISOString(),
-            'message' => 'Guarde esta llave de forma segura. No se volverá a mostrar.',
-        ], 201);
+        return response()->json($created, 201);
     }
 
     /**
-     * Revoke (deactivate) an API key.
+     * Revoca (desactiva) una llave de API del inquilino.
      */
-    public function revoke(Request $request, string $id)
+    #[OA\Post(
+        path: '/api/v5/tenant/api-keys/{id}/revoke',
+        operationId: 'revokeTenantApiKey',
+        summary: 'Revocar una llave de API activa',
+        security: [['sanctum' => []]],
+        tags: ['Portal B2B'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Llave revocada con éxito'),
+            new OA\Response(response: 403, description: 'Sin permiso editar-configuracion'),
+            new OA\Response(response: 404, description: 'Llave no encontrada'),
+        ]
+    )]
+    public function revoke(Request $request, string $id): JsonResponse
     {
-        $empresaId = $request->user()->empresa_id;
+        /** @var Usuario $user */
+        $user = $request->user();
 
-        $key = ApiKey::where('empresa_id', $empresaId)->find($id);
-
-        if (!$key) {
+        if (! $this->apiKeyService->revocar((int) $user->empresa_id, (int) $id)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Llave de API no encontrada o no pertenece a su cuenta.',
             ], 404);
         }
 
-        $key->update(['activo' => false]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Llave de API revocada con éxito.',
+        ]);
+    }
+
+    /**
+     * Verifica la validez de una credencial `X-API-Key` y devuelve el contexto del inquilino.
+     */
+    #[OA\Get(
+        path: '/api/v5/api-keys/verify',
+        operationId: 'verifyApiKey',
+        summary: 'Verificar llave X-API-Key y contexto multi-inquilino',
+        tags: ['Portal B2B'],
+        parameters: [
+            new OA\Parameter(name: 'X-API-Key', in: 'header', required: true, schema: new OA\Schema(type: 'string', example: 'sl_live_...')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Llave válida y tenant autenticado'),
+            new OA\Response(response: 401, description: 'Llave inválida o revocada'),
+        ]
+    )]
+    public function verify(Request $request): JsonResponse
+    {
+        /** @var ApiKey $apiKey */
+        $apiKey = $request->attributes->get('api_key');
 
         return response()->json([
             'success' => true,
-            'message' => "Llave de API revocada con éxito.",
+            'data' => [
+                'api_key_id' => (string) $apiKey->id,
+                'name' => $apiKey->name,
+                'environment' => $apiKey->environment,
+                'empresa_id' => (int) $apiKey->empresa_id,
+                'empresa_nombre' => $apiKey->empresa?->nombre,
+                'last_used_at' => $apiKey->last_used_at?->toISOString(),
+            ],
         ]);
     }
 }

@@ -5,6 +5,38 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.3.2] — 2026-11-28 — Hardening Perimetral Caddy/Cloudflare, Portal B2B Real, Autenticación X-API-Key y Runtime de Producción
+
+### Seguridad Perimetral y Multi-Tenancy
+- **Proxy Trust Restringido (`config/trustedproxy.php` + `TrustCloudflareProxy`):** `TrustCloudflareProxy` ahora valida mediante `IpUtils::checkIp()` que el peer inmediato (`REMOTE_ADDR`) pertenezca a `TRUSTED_PROXIES` (Caddy local / subred Docker) antes de aceptar `CF-Connecting-IP` o `CF-Visitor`, mitigando IP spoofing directo. `bootstrap/app.php` reemplaza `trustProxies(at: '*')` por la lista configurable `TRUSTED_PROXIES`.
+- **Protección de Métricas Internas (`ProtectMetricsEndpoint` / `metrics.auth`):** Los endpoints `/api/metrics`, `/api/metrics/health` y `/api/health/metrics` ahora rechazan peticiones públicas externas (`403`) salvo que presenten `METRICS_BEARER_TOKEN`, provengan de `METRICS_ALLOWED_IPS` o pertenezcan a un usuario autenticado con permiso `ver-configuracion`.
+- **Cierre de Bypass en Cuotas SaaS (`EnforceTenantPlanLimits`):** El identificador de suscripción se deriva estrictamente de `$user->empresa_id`, ignorando cabeceras `X-Senselab-Tenant-Id` manipuladas por el cliente.
+- **Hardening de Stripe (`TenantSubscriptionController`):** Eliminado el retorno simulado `pm_mock_visa` en `getPaymentMethods()`; exigida la firma criptográfica `STRIPE_WEBHOOK_SECRET` en `production`; respuesta `503` si Stripe no está configurado; corregido error `Log::warn()` → `Log::warning()`.
+- **Guardia Financiera `bcmath` en `bootstrap/app.php`:** Si `APP_ENV=production` y falta `php8.4-bcmath`, la aplicación lanza `RuntimeException` en lugar de degradar cálculos fiscales a `float` IEEE-754.
+
+### Portal B2B Real, `X-API-Key` y `route:cache` (Zero Placeholders & Service Layer)
+- **Eliminación de Closures y Mocks en Rutas:** Reemplazados todos los closures en `routes/web.php`, `routes/api.php`, `routes/api/auth.php` y `routes/api/tenant.php`, habilitando `php artisan route:cache` al 100%.
+- **Portal B2B Persistido (`TenantPortalService` + `TenantPortalController`):**
+  - `/api/v5/tenant/webhooks` (CRUD + test) conectado a la tabla real `webhooks` y `WebhookService`.
+  - `/api/v5/tenant/sessions` y `revoke` conectados a `personal_access_tokens` (Sanctum) y `sesiones_usuarios`.
+  - `/api/v5/tenant/security-logs` conectado a `audit_logs` filtrado estrictamente por usuarios del tenant.
+  - `/api/v5/tenant/invoices` conectado a `ventas` con paginación real y eager loading de `cliente`.
+  - `/api/v5/tenant/branding` migrado al Service Layer.
+- **Dominios Personalizados y Caddy On-Demand TLS (`TenantDomain` + `TenantDomainService` + `TenantDomainController`):**
+  - Nueva migración `2026_11_28_000001_create_tenant_domains_table.php` y modelo `TenantDomain` con `BelongsToTenant` y `empresa_id`.
+  - Verificación DNS CNAME real contra `TENANT_DOMAIN_CNAME_TARGET` (`cname.scisenselab.com`).
+  - Nuevo endpoint interno `GET /api/internal/caddy/ask` para autorizar emisión automática de TLS bajo demanda desde Caddy solo a dominios verificados o subdominios activos.
+- **Autenticación B2B por `X-API-Key` (`TenantApiKeyService` + `AuthenticateApiKey` / `auth.apikey`):**
+  - Middleware que valida `X-API-Key` (o `Authorization: ApiKey <token>`), aísla el tenant con `makeCurrent()`, soporta restricción por entorno (`live`/`sandbox`) y actualiza `last_used_at`.
+  - Endpoint `GET /api/v5/api-keys/verify` y refactorización de `TenantApiKeyController` al Service Layer.
+
+### Infraestructura Caddy / FrankenPHP, Swagger y Testing
+- **Artefactos de Producción:** Añadidos `docker/caddy/Caddyfile.production` (Cloudflare Full Strict, PHP-FPM, bloqueo externo de `/api/metrics` y `/api/internal/*`, On-Demand TLS, WebSockets) y `Dockerfile.frankenphp` (Caddy + PHP 8.4 con `bcmath`, `redis` y OPcache/JIT).
+- **Documentación OpenAPI/Swagger:** Añadidos atributos PHP 8 `#[OA\*]` en `SystemInfoController`, `TenantPortalController`, `TenantDomainController`, `TenantApiKeyController`, `AuthController::permissions`, `GoogleAuthController` y `AppleAuthController`. Documentación Swagger regenerada sin errores.
+- **Pruebas:** Añadido `tests/Feature/CoreHardeningAndPortalTest.php` y ampliado `tests/Unit/Middleware/TrustCloudflareProxyTest.php` (72 tests en verde, 285 aserciones; PHPStan Level 8 con 0 errores en los 12 archivos nuevos/modificados).
+
+---
+
 ## [v5.3.1] — 2026-11-02 — Parche de Seguridad: Remediación de 14 alertas Dependabot
 
 ### Seguridad

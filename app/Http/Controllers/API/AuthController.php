@@ -214,4 +214,37 @@ class AuthController extends Controller
 
         return new UsuarioResource($usuario);
     }
+
+    /**
+     * Obtener los permisos efectivos del usuario autenticado.
+     */
+    #[OA\Get(
+        path: '/api/user/permissions',
+        operationId: 'getCurrentUserPermissions',
+        summary: 'Obtener permisos efectivos del usuario autenticado',
+        security: [['sanctum' => []]],
+        tags: ['Autenticación'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Listado de permisos efectivos',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: 'permissions',
+                            type: 'array',
+                            items: new OA\Items(type: 'string', example: 'ver-productos')
+                        ),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function permissions(Request $request): JsonResponse
+    {
+        return response()->json([
+            'permissions' => $request->user()->getAllPermissions(),
+        ]);
+    }
 }

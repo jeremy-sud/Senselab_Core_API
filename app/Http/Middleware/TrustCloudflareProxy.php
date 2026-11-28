@@ -6,14 +6,16 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware para la extracción y validación de cabeceras de proxy de Cloudflare.
+ * Middleware para la extracción y validación segura de cabeceras de proxy de Cloudflare.
  *
- * FASE 25.1: Garantiza la lectura de CF-Connecting-IP, CF-Visitor, CF-IPCountry y CF-Ray
- * para que rate limiters, security audit logs y sesiones obtengan la dirección IP
- * pública real del visitante en lugar de la dirección IP perimetral del proxy o túnel.
+ * FASE 25.1 + Hardening v5.3.1:
+ * Garantiza la lectura de CF-Connecting-IP y CF-Visitor únicamente cuando la petición
+ * proviene de un proxy inverso de confianza (Caddy local, red privada Docker o lista
+ * configurada en `config('trustedproxy.proxies')`). Previene IP spoofing directo.
  */
 class TrustCloudflareProxy
 {
@@ -24,10 +26,18 @@ class TrustCloudflareProxy
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Extraer IP real del cliente desde Cloudflare si está presente
+        if (! (bool) config('trustedproxy.cloudflare_enabled', true)) {
+            return $next($request);
+        }
+
+        if (! $this->isFromTrustedProxy($request)) {
+            return $next($request);
+        }
+
+        // 1. Extraer IP real del cliente desde Cloudflare si está presente y es válida
         if ($cfConnectingIp = $request->header('CF-Connecting-IP')) {
             $clientIp = trim((string) $cfConnectingIp);
-            if (filter_var($clientIp, FILTER_VALIDATE_IP)) {
+            if (filter_var($clientIp, FILTER_VALIDATE_IP) !== false) {
                 $request->server->set('REMOTE_ADDR', $clientIp);
             }
         }
@@ -42,5 +52,31 @@ class TrustCloudflareProxy
         }
 
         return $next($request);
+    }
+
+    /**
+     * Verifica si el peer TCP inmediato pertenece a la lista de proxies de confianza.
+     */
+    private function isFromTrustedProxy(Request $request): bool
+    {
+        $trustedProxies = config('trustedproxy.proxies', ['127.0.0.1', '::1', '172.16.0.0/12', '10.0.0.0/8', '192.168.0.0/16']);
+
+        if ($trustedProxies === '*' || $trustedProxies === ['*']) {
+            return true;
+        }
+
+        if (! is_array($trustedProxies) || $trustedProxies === []) {
+            return false;
+        }
+
+        $remoteAddr = (string) $request->server->get('REMOTE_ADDR', '');
+        if ($remoteAddr === '' || filter_var($remoteAddr, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+
+        /** @var list<string> $proxyList */
+        $proxyList = array_values(array_filter($trustedProxies, static fn (mixed $ip): bool => is_string($ip) && $ip !== ''));
+
+        return IpUtils::checkIp($remoteAddr, $proxyList);
     }
 }

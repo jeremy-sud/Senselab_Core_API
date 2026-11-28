@@ -42,9 +42,19 @@ Tenancy::initialize($tenantId);
 
 ---
 
-## 🔑 3. Verificación de Autenticación JWT
+## 🔑 3. Autenticación Sanctum (SSO) y Llaves B2B (`X-API-Key`)
 
-Las llamadas seguras hechas por el ERP y el Developer Portal inyectan el encabezado `Authorization: Bearer <token>`. El backend valida la firma criptográfica usando claves guardadas en el `.env` local. 
+- **Usuarios Interactivos (ERP / Portal):** Las llamadas autenticadas inyectan `Authorization: Bearer <token>` (Sanctum) o cookies de sesión compartidas `.scisenselab.com`.
+- **Integraciones Máquina-a-Máquina (Portal Developers / B2B):** Las llaves generadas en `POST /api/v5/tenant/api-keys` (`sl_live_*` / `sl_sandbox_*`) se autentican mediante el middleware `auth.apikey` (`AuthenticateApiKey`) enviando la cabecera `X-API-Key: <token>` (o `Authorization: ApiKey <token>`). El middleware resuelve automáticamente el inquilino con `makeCurrent()` y actualiza `last_used_at`. Endpoint de verificación: `GET /api/v5/api-keys/verify`.
+
+---
+
+## 🌐 3.1 Integración con Caddy en Producción (PHP-FPM / FrankenPHP + On-Demand TLS)
+
+- **Configuración de producción Caddy:** [Caddyfile.production](../docker/caddy/Caddyfile.production) (soporta Cloudflare Origin Certificates en modo Full Strict, `php_fastcgi`, bloqueo perimetral de `/api/metrics*` y `/api/internal/*`, y proxy WebSocket).
+- **Runtime FrankenPHP (Caddy + PHP 8.4 embebido):** [Dockerfile.frankenphp](../Dockerfile.frankenphp) incluye `bcmath`, `redis` y OPcache/JIT listos para producción.
+- **On-Demand TLS para dominios personalizados:** Caddy consulta `GET /api/internal/caddy/ask?domain={host}` (protegido por `CADDY_ALLOWED_IPS` / `CADDY_ASK_TOKEN`) contra la tabla `tenant_domains` y los subdominios activos de `empresas`.
+- **Caché de rutas:** Todos los closures de rutas fueron migrados a controladores; `php artisan route:cache` funciona de forma nativa.
 
 ---
 

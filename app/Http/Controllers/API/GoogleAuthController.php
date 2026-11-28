@@ -10,12 +10,25 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Log;
+use OpenApi\Attributes as OA;
 
 class GoogleAuthController extends Controller
 {
     /**
      * Redirige al usuario a la página de consentimiento de Google.
      */
+    #[OA\Get(
+        path: '/api/google/redirect',
+        operationId: 'redirectToGoogleOAuth',
+        summary: 'Iniciar flujo OAuth 2.0 con Google',
+        tags: ['Autenticación'],
+        parameters: [
+            new OA\Parameter(name: 'redirect_origin', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'https://scisenselab.com')),
+        ],
+        responses: [
+            new OA\Response(response: 302, description: 'Redirección hacia Google OAuth'),
+        ]
+    )]
     public function redirectToGoogle(Request $request)
     {
         $redirectOrigin = $request->query('redirect_origin', 'https://scisenselab.com');
@@ -33,6 +46,15 @@ class GoogleAuthController extends Controller
     /**
      * Maneja la respuesta del callback de Google.
      */
+    #[OA\Get(
+        path: '/api/google/callback',
+        operationId: 'handleGoogleOAuthCallback',
+        summary: 'Callback OAuth 2.0 de Google',
+        tags: ['Autenticación'],
+        responses: [
+            new OA\Response(response: 302, description: 'Redirección al frontend del ecosistema con sesión/token'),
+        ]
+    )]
     public function handleCallback(Request $request)
     {
         try {

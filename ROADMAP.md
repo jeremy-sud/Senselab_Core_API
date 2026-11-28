@@ -571,6 +571,21 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 
 ---
 
+## FASE 25.5 — Hardening Perimetral Caddy/Cloudflare, Portal B2B Real & Runtime de Producción (v5.3.2 - Noviembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Blindar el núcleo central detrás de Caddy, eliminar mocks/closures en rutas para habilitar `route:cache`, completar autenticación B2B por `X-API-Key` y preparar la migración desde `artisan serve` hacia PHP-FPM / FrankenPHP.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 25.6 | Hardening Proxy Trust & Métricas | `config/trustedproxy.php`, validación de peer en `TrustCloudflareProxy` (anti-spoofing), `ProtectMetricsEndpoint` (`metrics.auth`) en `/api/metrics` y `/api/health/metrics`. | ✅ |
+| 25.7 | Cierre de Bypass SaaS & Stripe | `EnforceTenantPlanLimits` ligado estrictamente a `$user->empresa_id`; eliminado mock `pm_mock_visa`, firma `STRIPE_WEBHOOK_SECRET` obligatoria en producción y fix `Log::warning()`. | ✅ |
+| 25.8 | Portal B2B Real + `route:cache` | Eliminados todos los closures/mocks en `routes/api/tenant.php`, `routes/api.php`, `routes/api/auth.php` y `routes/web.php` → `TenantPortalService`, `TenantDomainService`, modelo `TenantDomain` (`BelongsToTenant`) y `SystemInfoController`. `php artisan route:cache` 100% operativo. | ✅ |
+| 25.9 | Autenticación `X-API-Key` & Swagger 100% | `TenantApiKeyService`, middleware `AuthenticateApiKey` (`auth.apikey`), endpoint `GET /api/v5/api-keys/verify`, y atributos `#[OA\*]` completados en `TenantApiKeyController`, `GoogleAuthController`, `AppleAuthController` y nuevos controladores. | ✅ |
+| 25.10 | Artefactos Caddy/FrankenPHP & Guard `bcmath` | Creados `docker/caddy/Caddyfile.production` (Full Strict + PHP-FPM + On-Demand TLS `/api/internal/caddy/ask`), `Dockerfile.frankenphp` y guardia de `bcmath` obligatorio en producción en `bootstrap/app.php`. | ✅ |
+| 25.11 | Acciones de Host en Servidor de Producción | Instalar en el VPS/host `php8.4-bcmath`, `php8.4-redis`, `composer require laravel/horizon`, activar `QUEUE_CONNECTION=redis` / `CACHE_STORE=redis` y aplicar `docker/caddy/Caddyfile.production` con Cloudflare Origin Certs. | ⏳ Pendiente en Host |
+
+---
+
 ## FASE 26 — Sincronización de Módulos Extendidos del ERP (v5.4.0 - Q4 2026 / Q1 2027) 🚀 EN PROGRESO
 
 **Objetivo:** Consolidar el soporte de endpoints, eventos y auto-contabilizaciones en partida doble para los nuevos subsistemas del ERP Frontend (`app.scisenselab.com`): Nómina CCSS, Compras B2B y Declaraciones Tributarias D-104/D-151.
