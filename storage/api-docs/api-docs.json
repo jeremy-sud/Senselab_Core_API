@@ -19937,6 +19937,165 @@
                 ]
             }
         },
+        "/api/reporting/tributario/d104": {
+            "get": {
+                "tags": [
+                    "Reportes Fiscales DGT"
+                ],
+                "summary": "Consolidar Declaración Mensual de IVA (D-104)",
+                "description": "Calcula IVA Débito Fiscal vs IVA Crédito Fiscal por período mensual según Ley 9635 de Costa Rica, con opción de persistir borrador en declaraciones_tributarias.",
+                "operationId": "generarReporteD104",
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    },
+                    {
+                        "name": "mes",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1,
+                            "example": 11
+                        }
+                    },
+                    {
+                        "name": "guardar_borrador",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "incluir_ordenes_compra",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Consolidación D-104 generada exitosamente"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-reportes"
+                    },
+                    "422": {
+                        "description": "Parámetros fiscales inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reporting/tributario/d151": {
+            "get": {
+                "tags": [
+                    "Reportes Fiscales DGT"
+                ],
+                "summary": "Consolidar Declaración Anual D-151 (Terceros >= ₡2,500,000)",
+                "description": "Agrupa ventas por cliente (V) y compras por proveedor (C) del año fiscal que igualan o superan el umbral DGT. Soporta exportación en JSON o CSV.",
+                "operationId": "generarReporteD151",
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    },
+                    {
+                        "name": "umbral",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "default": 2500000
+                        }
+                    },
+                    {
+                        "name": "formato",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "json",
+                            "enum": [
+                                "json",
+                                "csv"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reporte D-151 en JSON o descarga CSV"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-reportes"
+                    },
+                    "422": {
+                        "description": "Parámetros inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reporting/tributario/resumen-anual": {
+            "get": {
+                "tags": [
+                    "Reportes Fiscales DGT"
+                ],
+                "summary": "Obtener resumen tributario anual consolidado (D-104 12 meses + D-151)",
+                "description": "GET /api/reporting/tributario/resumen-anual",
+                "operationId": "resumenAnualTributario",
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resumen anual D-104 y D-151"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-reportes"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/v5/tenant/api-keys": {
             "get": {
                 "tags": [
@@ -33642,6 +33801,10 @@
         {
             "name": "Sistema",
             "description": "Sistema"
+        },
+        {
+            "name": "Reportes Fiscales DGT",
+            "description": "Reportes Fiscales DGT"
         },
         {
             "name": "Portal B2B",

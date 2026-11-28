@@ -12,6 +12,7 @@
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\ReporteController;
 use App\Http\Controllers\API\ReporteProgramadoController;
+use App\Http\Controllers\API\TaxReportingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,6 +42,21 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
             ->middleware('permission:ver-reportes');
         Route::post('/reportes/invalidar-cache', [ReporteController::class, 'invalidarCache'])
             ->middleware('permission:editar-reportes');
+
+        // --------------------------------------------------------------------
+        // MÓDULO: REPORTES FISCALES DGT (FASE 26.3 — D-104 / D-151)
+        // --------------------------------------------------------------------
+        Route::prefix('reporting/tributario')->group(function () {
+            Route::get('/d104', [TaxReportingController::class, 'd104'])
+                ->middleware('permission:ver-reportes')
+                ->name('reporting.tributario.d104');
+            Route::get('/d151', [TaxReportingController::class, 'd151'])
+                ->middleware('permission:ver-reportes')
+                ->name('reporting.tributario.d151');
+            Route::get('/resumen-anual', [TaxReportingController::class, 'resumenAnual'])
+                ->middleware('permission:ver-reportes')
+                ->name('reporting.tributario.resumen-anual');
+        });
     });
 
     // ------------------------------------------------------------------------

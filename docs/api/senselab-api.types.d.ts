@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API 2.0 - Open Source ERP System v2.0.0)
- * Schemas: 34 | Paths: 367
+ * Schemas: 34 | Paths: 370
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -858,6 +858,9 @@ export interface SenselabApiPaths {
   "/api/reportes/programados": { GET: { operationId: "ce5d2335bbc28706f0f8615376ad9024" }; POST: { operationId: "d9de061087503bb72fa683d4cf5cb72d" } };
   "/api/reportes/programados/{id}": { GET: { operationId: "a3d1031fae9632d8571f9c162cc49d23" }; PUT: { operationId: "914224ba715acd7ae7aaa546b41474c1" }; DELETE: { operationId: "5eb4a31492680f0063bec66495832eea" } };
   "/api/reportes/tipos": { GET: { operationId: "12c2429287b055d354f8842fd57b90c1" } };
+  "/api/reporting/tributario/d104": { GET: { operationId: "generarReporteD104" } };
+  "/api/reporting/tributario/d151": { GET: { operationId: "generarReporteD151" } };
+  "/api/reporting/tributario/resumen-anual": { GET: { operationId: "resumenAnualTributario" } };
   "/api/reservas": { GET: { operationId: "33837c54886b82810fc08131d9ff1604" }; POST: { operationId: "4f8ab943a7a9069139860d27c20945bc" } };
   "/api/reservas/{id}": { GET: { operationId: "b240b0e7d9aec799a7d1676e5dac16c4" }; PUT: { operationId: "81fb5c8ace44031a940de59dfcbda360" }; DELETE: { operationId: "4038512ef6ba8497c23c5a7900ae09b6" } };
   "/api/retencion-impuesto": { GET: { operationId: "226cf4dde3ef46c87691f063e24293e2" }; POST: { operationId: "421b74afbb02e679cf689219cc4d3598" } };

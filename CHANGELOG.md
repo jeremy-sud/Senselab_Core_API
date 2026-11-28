@@ -43,6 +43,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   - `OrdenCompraService::recibir()` ejecuta atómicamente recepción física parcial/total (`entradas_inventario` + `detalle_entradas_inventario`), actualización de `inventario_productos` y `productos.precio_compra` con **Costo Promedio Ponderado** vía `bcmath`, generación automática de `CuentaPorPagar` y asiento contable balanceado en partida doble (`AsientoContable`).
   - Protegidas las rutas `/api/inventario-productos*` y `/api/inventario/kardex/{productoId}` con permisos RBAC (`ver-productos`, `crear-productos`, `editar-productos`, `eliminar-productos`).
   - Verificado con `ComprasB2BKardexTest` + suites de Compras/Inventario (**45 tests pasando, 116 aserciones**), PHPStan Level 8 (0 errores), `route:cache` y contratos TypeScript regenerados (367 endpoints).
+- **FASE 26.3 — Motor de Reportes Fiscales DGT Costa Rica (D-104 & D-151):**
+  - Creados `TaxReportingService` y `TaxReportingController` (con atributos OpenAPI `#[OA\*]`) expuestos en `/api/reporting/tributario/d104`, `/api/reporting/tributario/d151` (JSON y descarga CSV) y `/api/reporting/tributario/resumen-anual` protegidos por `permission:ver-reportes` y `throttle:reports`.
+  - Cálculo exacto con `bcmath` de IVA Débito Fiscal (ventas gravadas/exentas, tarifas Ley 9635 y deducción de notas de crédito) vs IVA Crédito Fiscal (`comprobantes_recibidos_electronicos` + `ordenes_compra`), con persistencia opcional de borrador en `declaraciones_tributarias` (`tipo_declaracion = 'D104'`).
+  - Consolidación anual D-151 agrupando clientes (`V`) y proveedores (`C`) >= ₡2,500,000 y exportación CSV lista para ATV/TRIBU-CR.
+  - Verificado con `TaxReportingDgtTest` + `ReporteTest` (**14 tests pasando, 53 aserciones**), PHPStan Level 8 (0 errores), `route:cache` y contratos TypeScript regenerados (370 endpoints).
 
 ---
 
