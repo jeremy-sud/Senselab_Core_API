@@ -5,7 +5,7 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [v5.3.2] — 2026-11-28 — Hardening Perimetral Caddy/Cloudflare, Portal B2B Real, Autenticación X-API-Key y Runtime de Producción
+## [v5.4.0] — 2026-11-28 — Hardening Ecosistema Caddy/Tunnel, Portal B2B Real, X-API-Key y FASE 26 Completa (Compras B2B, D-104/D-151, Conciliación SINPE/ACH)
 
 ### Seguridad Perimetral y Multi-Tenancy
 - **Proxy Trust Restringido (`config/trustedproxy.php` + `TrustCloudflareProxy`):** `TrustCloudflareProxy` ahora valida mediante `IpUtils::checkIp()` que el peer inmediato (`REMOTE_ADDR`) pertenezca a `TRUSTED_PROXIES` (Caddy local / subred Docker) antes de aceptar `CF-Connecting-IP` o `CF-Visitor`, mitigando IP spoofing directo. `bootstrap/app.php` reemplaza `trustProxies(at: '*')` por la lista configurable `TRUSTED_PROXIES`.
@@ -48,6 +48,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   - Cálculo exacto con `bcmath` de IVA Débito Fiscal (ventas gravadas/exentas, tarifas Ley 9635 y deducción de notas de crédito) vs IVA Crédito Fiscal (`comprobantes_recibidos_electronicos` + `ordenes_compra`), con persistencia opcional de borrador en `declaraciones_tributarias` (`tipo_declaracion = 'D104'`).
   - Consolidación anual D-151 agrupando clientes (`V`) y proveedores (`C`) >= ₡2,500,000 y exportación CSV lista para ATV/TRIBU-CR.
   - Verificado con `TaxReportingDgtTest` + `ReporteTest` (**14 tests pasando, 53 aserciones**), PHPStan Level 8 (0 errores), `route:cache` y contratos TypeScript regenerados (370 endpoints).
+- **FASE 26.4 — Conciliación Bancaria SINPE / ACH (BNCR, BCR, BAC):**
+  - Nueva migración `2026_11_28_000002_create_conciliaciones_bancarias_table.php` y modelo `ConciliacionBancaria` con `BelongsToTenant` y `empresa_id`.
+  - Creados `ConciliacionBancariaService` y `ConciliacionBancariaController` (con atributos OpenAPI `#[OA\*]`) bajo `/api/conciliaciones/*`: importación deduplicada de extractos CSV (BNCR/BCR/BAC/SINPE), motor de coincidencia 1:1 (comprobante SINPE + monto exacto al 100% y ventana ±2 días al 85%), conciliación manual, pendientes por cuenta e historial.
+  - Verificado con `ConciliacionBancariaTest` + `AsientoContableTest` (**16 tests pasando, 46 aserciones**), PHPStan Level 8 (0 errores), `route:cache` y contratos TypeScript regenerados (376 endpoints).
 
 ---
 

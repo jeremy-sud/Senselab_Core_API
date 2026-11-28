@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API 2.0 - Open Source ERP System v2.0.0)
- * Schemas: 34 | Paths: 370
+ * Schemas: 34 | Paths: 376
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -692,6 +692,12 @@ export interface SenselabApiPaths {
   "/api/comprobantes/{id}/anular": { POST: { operationId: "5a13c85d8b38d01e9b3ee43c5211bd9c" } };
   "/api/comprobantes/{id}/reenviar": { POST: { operationId: "9e57f75a14f69ac2cb31a45d7746b28f" } };
   "/api/comprobantes/{id}/xml": { GET: { operationId: "4534191ae059f8d02fbaf6c1264c6457" } };
+  "/api/conciliaciones": { GET: { operationId: "listarConciliacionesBancarias" } };
+  "/api/conciliaciones/cuenta/{cuentaBancariaId}/pendientes": { GET: { operationId: "listarMovimientosPendientesConciliacion" } };
+  "/api/conciliaciones/ejecutar": { POST: { operationId: "ejecutarConciliacionBancaria" } };
+  "/api/conciliaciones/importar-extracto": { POST: { operationId: "importarExtractoBancario" } };
+  "/api/conciliaciones/movimientos/{movimientoId}/conciliar": { POST: { operationId: "conciliarMovimientoBancarioManual" } };
+  "/api/conciliaciones/{id}": { GET: { operationId: "obtenerConciliacionBancaria" } };
   "/api/configuraciones": { GET: { operationId: "4e67512df0f8f836210e0271fc581709" }; POST: { operationId: "1fa6e9d5f17dd9741b626814b2d82ac4" } };
   "/api/configuraciones/actualizar-multiples": { POST: { operationId: "b6d83f4b2c8f5e54a67f783df1794035" } };
   "/api/configuraciones/clave/{clave}": { GET: { operationId: "e5b0b12bb0e05664bd447e416e14a51f" } };

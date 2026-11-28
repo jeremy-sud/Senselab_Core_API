@@ -5260,6 +5260,280 @@
                 ]
             }
         },
+        "/api/conciliaciones": {
+            "get": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Listar historial de conciliaciones bancarias del inquilino",
+                "operationId": "listarConciliacionesBancarias",
+                "parameters": [
+                    {
+                        "name": "cuenta_bancaria_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado paginado de conciliaciones bancarias"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-asientos_contables"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/conciliaciones/{id}": {
+            "get": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Obtener detalle de una conciliación bancaria",
+                "operationId": "obtenerConciliacionBancaria",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detalle de la conciliación bancaria"
+                    },
+                    "404": {
+                        "description": "No encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/conciliaciones/cuenta/{cuentaBancariaId}/pendientes": {
+            "get": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Listar movimientos bancarios pendientes de conciliar para una cuenta",
+                "operationId": "listarMovimientosPendientesConciliacion",
+                "parameters": [
+                    {
+                        "name": "cuentaBancariaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimientos pendientes de conciliación"
+                    },
+                    "404": {
+                        "description": "Cuenta bancaria no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/conciliaciones/importar-extracto": {
+            "post": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Importar extracto CSV de BNCR, BCR, BAC o SINPE/ACH con deduplicación",
+                "operationId": "importarExtractoBancario",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cuenta_bancaria_id",
+                                    "banco",
+                                    "csv_content"
+                                ],
+                                "properties": {
+                                    "cuenta_bancaria_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "banco": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BNCR",
+                                            "BCR",
+                                            "BAC",
+                                            "SINPE",
+                                            "OTRO"
+                                        ],
+                                        "example": "BAC"
+                                    },
+                                    "csv_content": {
+                                        "type": "string",
+                                        "example": "fecha,referencia,descripcion,credito,debito\n28/11/2026,SINPE-998877,Pago Cliente,150000.00,0"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Extracto importado exitosamente"
+                    },
+                    "422": {
+                        "description": "Validación fallida"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/conciliaciones/ejecutar": {
+            "post": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Ejecutar conciliación bancaria 1:1 (SINPE/ACH) por comprobante y monto",
+                "operationId": "ejecutarConciliacionBancaria",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cuenta_bancaria_id",
+                                    "banco",
+                                    "saldo_banco",
+                                    "periodo_inicio",
+                                    "periodo_fin"
+                                ],
+                                "properties": {
+                                    "cuenta_bancaria_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "banco": {
+                                        "type": "string",
+                                        "enum": [
+                                            "BNCR",
+                                            "BCR",
+                                            "BAC",
+                                            "SINPE",
+                                            "OTRO"
+                                        ],
+                                        "example": "BNCR"
+                                    },
+                                    "saldo_banco": {
+                                        "type": "number",
+                                        "format": "decimal",
+                                        "example": 1500000
+                                    },
+                                    "periodo_inicio": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-11-01"
+                                    },
+                                    "periodo_fin": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-11-30"
+                                    },
+                                    "csv_content": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "tolerancia_monto": {
+                                        "type": "number",
+                                        "default": 0.01
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Conciliación bancaria ejecutada y registrada"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/conciliaciones/movimientos/{movimientoId}/conciliar": {
+            "post": {
+                "tags": [
+                    "Conciliación Bancaria"
+                ],
+                "summary": "Conciliar manualmente un movimiento bancario pendiente",
+                "operationId": "conciliarMovimientoBancarioManual",
+                "parameters": [
+                    {
+                        "name": "movimientoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimiento conciliado manualmente"
+                    },
+                    "404": {
+                        "description": "Movimiento no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/configuraciones": {
             "get": {
                 "tags": [
@@ -33681,6 +33955,10 @@
         {
             "name": "Clientes",
             "description": "Clientes"
+        },
+        {
+            "name": "Conciliación Bancaria",
+            "description": "Conciliación Bancaria"
         },
         {
             "name": "Configuraciones",

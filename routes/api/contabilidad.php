@@ -10,6 +10,7 @@
 use App\Http\Controllers\API\CuentaContableController;
 use App\Http\Controllers\API\TipoCuentaController;
 use App\Http\Controllers\API\AsientoContableController;
+use App\Http\Controllers\API\ConciliacionBancariaController;
 use App\Http\Controllers\API\DetalleAsientoController;
 use App\Http\Controllers\API\PresupuestoController;
 use App\Http\Controllers\API\DetallePresupuestoController;
@@ -110,4 +111,22 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-tipos_cambio');
     Route::get('/tipos-cambio/tendencia', [TipoCambioHistorialController::class, 'tendencia'])
         ->middleware('permission:ver-tipos_cambio');
+
+    // ------------------------------------------------------------------------
+    // MÓDULO: CONCILIACIÓN BANCARIA SINPE / ACH (FASE 26.4 — BNCR / BCR / BAC)
+    // ------------------------------------------------------------------------
+    Route::prefix('conciliaciones')->group(function () {
+        Route::get('/', [ConciliacionBancariaController::class, 'index'])
+            ->middleware('permission:ver-asientos_contables');
+        Route::get('/cuenta/{cuentaBancariaId}/pendientes', [ConciliacionBancariaController::class, 'pendientes'])
+            ->middleware('permission:ver-asientos_contables');
+        Route::post('/importar-extracto', [ConciliacionBancariaController::class, 'importarExtracto'])
+            ->middleware('permission:crear-asientos_contables');
+        Route::post('/ejecutar', [ConciliacionBancariaController::class, 'ejecutar'])
+            ->middleware('permission:crear-asientos_contables');
+        Route::post('/movimientos/{movimientoId}/conciliar', [ConciliacionBancariaController::class, 'conciliarManual'])
+            ->middleware('permission:editar-asientos_contables');
+        Route::get('/{id}', [ConciliacionBancariaController::class, 'show'])
+            ->middleware('permission:ver-asientos_contables');
+    });
 });

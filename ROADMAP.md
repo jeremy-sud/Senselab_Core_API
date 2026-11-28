@@ -587,16 +587,16 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 
 ---
 
-## FASE 26 — Sincronización de Módulos Extendidos del ERP (v5.4.0 - Q4 2026 / Q1 2027) 🚀 EN PROGRESO
+## FASE 26 — Sincronización de Módulos Extendidos del ERP (v5.4.0 - Noviembre 2026) ✅ COMPLETADA
 
-**Objetivo:** Consolidar el soporte de endpoints, eventos y auto-contabilizaciones en partida doble para los nuevos subsistemas del ERP Frontend (`app.scisenselab.com`): Nómina CCSS, Compras B2B y Declaraciones Tributarias D-104/D-151.
+**Objetivo:** Consolidar el soporte de endpoints, eventos y auto-contabilizaciones en partida doble para los nuevos subsistemas del ERP Frontend (`app.scisenselab.com`): Nómina CCSS, Compras B2B, Declaraciones Tributarias D-104/D-151 y Conciliación Bancaria SINPE/ACH.
 
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
 | 26.1 | Nómina & RRHH CCSS (`/api/nomina/*`, `/api/empleados`) | Endpoints de colaboradores, cálculo de cargas sociales (10.67% obrero, 26.67% patronal, 37.34% total) y exportación SICERE integrados con el frontend ERP v2.17.0. | ✅ |
 | 26.2 | Compras B2B & Kardex (`/api/ordenes-compra`, `/api/inventario/kardex/{productoId}`) | Flujo completo de Órdenes de Compra (`aprobar`, `recibir` parcial/total, `cancelar`, `porProveedor`, `pendientes`), recepción física en `entradas_inventario`, cálculo de costo promedio ponderado en `inventario_productos` y `productos`, pasivos en `cuentas_por_pagar`, asiento contable automático en partida doble y Kardex valorizado. | ✅ |
 | 26.3 | Motor de Reportes Fiscales D-104 / D-151 (`/api/reporting/tributario/*`) | Consolidación mensual D-104 (IVA débito vs crédito con desglose por tarifa Ley 9635, notas de crédito y guardado de borrador en `declaraciones_tributarias`), D-151 anual para terceros >= ₡2,500,000 con exportación CSV y resumen tributario anual (`TaxReportingService` + `TaxReportingController`). | ✅ |
-| 26.4 | Conciliación Bancaria SINPE / ACH (`/api/conciliaciones/*`) | Importación de extractos bancarios de BNCR, BCR y BAC con algoritmo de coincidencia 1:1 por comprobante y monto. | 📅 Planificado |
+| 26.4 | Conciliación Bancaria SINPE / ACH (`/api/conciliaciones/*`) | Migración y modelo `ConciliacionBancaria` (`BelongsToTenant`), parser CSV deduplicado para BNCR/BCR/BAC, algoritmo de coincidencia 1:1 (referencia SINPE/ACH + monto exacto y ventana ±2 días), conciliación manual e historial auditable (`ConciliacionBancariaService` + `ConciliacionBancariaController`). | ✅ |
 
 
 
