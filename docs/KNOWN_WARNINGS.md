@@ -17,10 +17,10 @@
 
 ---
 
-**Última actualización:** 23 de abril de 2026  
-**Versión del proyecto:** 5.0.2  
-**Tests pasando:** ✅ 1261/1261 (5 skipped) — ~3,500 assertions  
-**PHPStan:** ✅ Level 8 — 0 errores en 687 archivos  
+**Última actualización:** 5 de diciembre de 2026  
+**Versión del proyecto:** 5.4.2  
+**Tests pasando:** ✅ Suites de regresión y observabilidad en verde  
+**PHPStan:** ✅ Level 8 — 0 errores en 854 archivos  
 **Impacto en funcionalidad:** ❌ Ninguno
 
 ---
@@ -91,23 +91,11 @@ La regla de supresión S138 permanece en `sonar-project.properties` como precauc
 
 ---
 
-### 3. PHPUnit Metadata Deprecation Warnings (~367 warnings)
+### 3. PHPUnit Metadata Deprecation Warnings (YA NO APLICA ✅)
 
 **Tipo:** Deprecation Warning de PHPUnit 12  
-**Descripción:** Metadata found in doc-comment. Metadata in doc-comments is deprecated and will no longer be supported in PHPUnit 12.
-
-**Motivo:** 41 clases de test usan anotaciones `@test` en doc-comments en lugar de atributos PHP 8 (`#[Test]`).
-
-**Archivos afectados (41 clases):**
-- `tests/Unit/Helpers/` — ArrayHelpersTest, StringHelpersTest
-- `tests/Unit/Services/` — ClaveNumericaGeneratorTest, RateLimiterTest, XadesEpesSignerTest, XmlComprobanteBuilderTest
-- `tests/Unit/Services/Hacienda/` — HaciendaApiClientTest y otros
-- `tests/Unit/Validation/` — ~30 clases de validación
-- `tests/Feature/` — ComprobanteElectronicoControllerTest, FacturacionElectronica*, Hacienda/*
-
-**Impacto:** Ninguno funcional. Los tests ejecutan correctamente.
-
-**Acción futura:** Migrar anotaciones `@test` a atributos `#[Test]` cuando se actualice a PHPUnit 12.
+**Estado anterior:** ~367 warnings por anotaciones `@test` en doc-comments en 41 clases de test.  
+**Estado actual:** ✅ **Resuelto y verificado en v5.4.2 (FASE 28)** — Auditoría exhaustiva en `tests/` confirma **0 anotaciones doc-comment** (`@test`, `@dataProvider`, `@group`) restantes; todas las pruebas utilizan atributos PHP 8 (`#[Test]`) o prefijo `test_*`.
 
 ---
 
@@ -152,8 +140,8 @@ sonar.issue.ignore.multicriteria.e6.resourceKey=**/routes/**
 | S1192 en Controllers (OpenAPI) | ~400 | ⚪ Info | Suprimido en SonarQube |
 | S1192 en routes (REST paths) | ~80 | ⚪ Info | Suprimido en SonarQube |
 | S138 en routes/api.php | 0 | ✅ | **Resuelto** (rutas particionadas) |
-| PHPUnit Metadata Deprecation | ~367 | 🟡 Warning | Migrar en PHPUnit 12 |
-| PHPStan errores | 0 | ✅ | Level 8, 0 errores |
+| PHPUnit Metadata Deprecation | 0 | ✅ | **Resuelto** (0 doc-comments `@test` en `tests/`) |
+| PHPStan errores | 0 | ✅ | Level 8, 0 errores (854/854 archivos) |
 
 ---
 
@@ -175,6 +163,7 @@ vendor/bin/phpstan analyse app/ --level=8
 
 | Fecha | Revisado Por | Notas |
 |-------|--------------|-------|
+| 2026-12-05 | Senselab Core API | Actualización v5.4.2 — FASE 28: PHPUnit 12 metadata 0 warnings, PHPStan Level 8 0/854 archivos |
 | 2026-03-24 | Jeremy Arias Solano | Actualización v3.3.0 — 997 tests, mismos warnings aceptados |
 | 2026-03 | Jeremy Arias Solano | Reescritura completa — v2.8.0, rutas particionadas, PHPStan Level 8 |
 | 2025-12-05 | GitHub Copilot | Creación inicial del documento |

@@ -275,4 +275,23 @@ class CuentaPorCobrarController extends Controller
             'data' => $data
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/cuentas-por-cobrar/cliente/{clienteId}',
+        operationId: 'cuentasPorCobrarPorCliente',
+        summary: 'Listar cuentas por cobrar de un cliente',
+        security: [['sanctum' => []]],
+        tags: ['Cuentas por Cobrar'],
+        parameters: [new OA\Parameter(name: 'clienteId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Cuentas por cobrar del cliente')]
+    )]
+    public function porCliente(Request $request, int $clienteId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CuentaPorCobrar::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return CuentaPorCobrarResource::collection(
+            $this->service->porCliente($this->getEmpresaId(), $clienteId, $perPage)
+        );
+    }
 }

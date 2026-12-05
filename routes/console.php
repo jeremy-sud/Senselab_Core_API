@@ -67,3 +67,11 @@ Schedule::job(new DispatchScheduledReportsJob())
     ->name('reports:dispatch-scheduled')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 28 - Limpieza automática de bloqueos temporales de asientos vencidos
+// ============================================================================
+Schedule::command('transport:release-expired-holds')
+    ->everyFiveMinutes()
+    ->name('transport:release-expired-holds')
+    ->withoutOverlapping();

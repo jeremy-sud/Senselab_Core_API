@@ -124,4 +124,55 @@ class ProductoService
         $producto->save();
         return $producto->fresh() ?? $producto;
     }
+
+    /**
+     * Obtener stock consolidado y desglose por almacén de un producto
+     *
+     * @return array<string, mixed>
+     */
+    public function obtenerStockPorAlmacen(Producto $producto): array
+    {
+        $existencias = \App\Models\InventarioProducto::with('almacen')
+            ->where('producto_id', $producto->id)
+            ->get();
+
+        $stockTotal = 0.0;
+        $almacenes = [];
+        foreach ($existencias as $inv) {
+            $stock = (float) $inv->stock_actual;
+            $stockTotal += $stock;
+            $almacenes[] = [
+                'almacen_id' => $inv->almacen_id,
+                'almacen_nombre' => $inv->almacen?->nombre,
+                'stock_actual' => $stock,
+                'costo_promedio' => (float) $inv->costo_promedio,
+            ];
+        }
+
+        return [
+            'producto_id' => $producto->id,
+            'codigo' => $producto->codigo,
+            'nombre' => $producto->nombre,
+            'stock_total' => round($stockTotal, 4),
+            'stock_minimo' => (float) ($producto->stock_minimo ?? 0),
+            'stock_maximo' => (float) ($producto->stock_maximo ?? 0),
+            'bajo_stock' => $stockTotal <= (float) ($producto->stock_minimo ?? 0),
+            'almacenes' => $almacenes,
+        ];
+    }
+
+    /**
+     * Buscar producto por código interno o código de barras dentro del tenant actual
+     */
+    public function buscarPorCodigo(string $codigo): ?Producto
+    {
+        $clean = trim($codigo);
+
+        return Producto::where('eliminado', false)
+            ->where(function ($query) use ($clean) {
+                $query->where('codigo', $clean)
+                    ->orWhere('codigo_barras', $clean);
+            })
+            ->first();
+    }
 }

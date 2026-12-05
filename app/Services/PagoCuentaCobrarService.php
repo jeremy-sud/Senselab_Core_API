@@ -72,4 +72,21 @@ class PagoCuentaCobrarService extends BaseService
             return true;
         });
     }
+
+    /**
+     * Listar pagos de una cuenta por cobrar específica (aislada por tenant vía cuenta)
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, PagoCuentaCobrar>
+     */
+    public function porCuenta(int $cuentaId, int $perPage = 15): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        // Validar existencia dentro del tenant actual
+        CuentaPorCobrar::findOrFail($cuentaId);
+
+        return PagoCuentaCobrar::with($this->getRelationsForDetail())
+            ->where('cuenta_por_cobrar_id', $cuentaId)
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_pago')
+            ->paginate($perPage);
+    }
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ConvertirTipoCambioRequest;
 use App\Models\TipoCambioHistorial;
+use App\Services\TipoCambioHistorialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
@@ -18,7 +20,7 @@ class TipoCambioHistorialController extends Controller
     protected array $cacheTags = ['tipos_cambio_historial', 'finanzas'];
     protected int $cacheTTL = 3600; // 1 hora
 
-    public function __construct()
+    public function __construct(private readonly TipoCambioHistorialService $service)
     {
         $this->middleware('auth:sanctum');
     }
@@ -402,5 +404,130 @@ class TipoCambioHistorialController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/tipos-cambio/vigente',
+        operationId: 'tipoCambioVigente',
+        summary: 'Obtener tipo de cambio vigente más reciente',
+        security: [['sanctum' => []]],
+        tags: ['Tipos Cambio Historial'],
+        parameters: [
+            new OA\Parameter(name: 'moneda_origen', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'USD')),
+            new OA\Parameter(name: 'moneda_destino', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'CRC')),
+            new OA\Parameter(name: 'fecha', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Tipo de cambio vigente'),
+            new OA\Response(response: 404, description: 'No existe tipo de cambio registrado'),
+        ]
+    )]
+    public function vigente(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', TipoCambioHistorial::class);
+
+        $registro = $this->service->vigente(
+            (string) $request->query('moneda_origen', 'USD'),
+            (string) $request->query('moneda_destino', 'CRC'),
+            $request->filled('fecha') ? (string) $request->query('fecha') : null
+        );
+
+        if (!$registro) {
+            return response()->json(['message' => 'No existe tipo de cambio vigente registrado'], 404);
+        }
+
+        return response()->json(['data' => $registro]);
+    }
+
+    #[OA\Post(
+        path: '/api/tipos-cambio/convertir',
+        operationId: 'convertirMonedaTipoCambio',
+        summary: 'Convertir monto entre monedas con precisión bcmath',
+        security: [['sanctum' => []]],
+        tags: ['Tipos Cambio Historial'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['monto', 'moneda_origen', 'moneda_destino'],
+                properties: [
+                    new OA\Property(property: 'monto', type: 'number', example: 100),
+                    new OA\Property(property: 'moneda_origen', type: 'string', example: 'USD'),
+                    new OA\Property(property: 'moneda_destino', type: 'string', example: 'CRC'),
+                    new OA\Property(property: 'tipo_tasa', type: 'string', enum: ['compra', 'venta'], example: 'venta'),
+                    new OA\Property(property: 'fecha', type: 'string', format: 'date'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Monto convertido exitosamente'),
+            new OA\Response(response: 422, description: 'Datos inválidos o tasa no disponible'),
+        ]
+    )]
+    public function convertir(ConvertirTipoCambioRequest $request): JsonResponse
+    {
+        $this->authorize('viewAny', TipoCambioHistorial::class);
+        $validated = $request->validated();
+
+        $resultado = $this->service->convertir(
+            (string) $validated['monto'],
+            (string) $validated['moneda_origen'],
+            (string) $validated['moneda_destino'],
+            (string) ($validated['tipo_tasa'] ?? 'venta'),
+            isset($validated['fecha']) ? (string) $validated['fecha'] : null
+        );
+
+        return response()->json(['data' => $resultado]);
+    }
+
+    #[OA\Get(
+        path: '/api/tipos-cambio/moneda',
+        operationId: 'tipoCambioPorMoneda',
+        summary: 'Histórico de tipo de cambio por par de monedas',
+        security: [['sanctum' => []]],
+        tags: ['Tipos Cambio Historial'],
+        parameters: [
+            new OA\Parameter(name: 'moneda_origen', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'USD')),
+            new OA\Parameter(name: 'moneda_destino', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'CRC')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 30)),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Histórico por moneda')]
+    )]
+    public function porMoneda(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', TipoCambioHistorial::class);
+
+        return response()->json([
+            'data' => $this->service->porMoneda(
+                (string) $request->query('moneda_origen', 'USD'),
+                (string) $request->query('moneda_destino', 'CRC'),
+                (int) $request->query('limite', 30)
+            ),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/tipos-cambio/tendencia',
+        operationId: 'tipoCambioTendencia',
+        summary: 'Análisis de tendencia de tipo de cambio en ventana de días',
+        security: [['sanctum' => []]],
+        tags: ['Tipos Cambio Historial'],
+        parameters: [
+            new OA\Parameter(name: 'moneda_origen', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'USD')),
+            new OA\Parameter(name: 'moneda_destino', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'CRC')),
+            new OA\Parameter(name: 'dias', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 30)),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Tendencia calculada')]
+    )]
+    public function tendencia(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', TipoCambioHistorial::class);
+
+        return response()->json([
+            'data' => $this->service->tendencia(
+                (string) $request->query('moneda_origen', 'USD'),
+                (string) $request->query('moneda_destino', 'CRC'),
+                (int) $request->query('dias', 30)
+            ),
+        ]);
     }
 }

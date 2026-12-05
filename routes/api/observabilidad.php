@@ -7,6 +7,7 @@
  * @package routes/api
  */
 
+use App\Http\Controllers\API\QueueObservabilityController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\MetricsController;
 use Illuminate\Support\Facades\Route;
@@ -50,3 +51,16 @@ Route::get('/metrics', [MetricsController::class, 'index'])
 Route::get('/metrics/health', [MetricsController::class, 'health'])
     ->middleware('metrics.auth')
     ->name('metrics.health');
+
+// Observabilidad de Colas Asíncronas del Ecosistema (FASE 28)
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('observabilidad/colas')->group(function () {
+    Route::get('/', [QueueObservabilityController::class, 'index'])
+        ->middleware('permission:ver-configuracion')
+        ->name('observabilidad.colas.index');
+    Route::post('/reintentar', [QueueObservabilityController::class, 'retry'])
+        ->middleware('permission:editar-configuracion')
+        ->name('observabilidad.colas.retry');
+    Route::delete('/fallidos/{uuid}', [QueueObservabilityController::class, 'forget'])
+        ->middleware('permission:editar-configuracion')
+        ->name('observabilidad.colas.forget');
+});

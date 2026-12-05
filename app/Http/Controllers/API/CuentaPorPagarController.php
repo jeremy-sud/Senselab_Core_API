@@ -276,4 +276,42 @@ class CuentaPorPagarController extends Controller
             'data' => $data
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/cuentas-por-pagar/proveedor/{proveedorId}',
+        operationId: 'cuentasPorPagarPorProveedor',
+        summary: 'Listar cuentas por pagar de un proveedor',
+        security: [['sanctum' => []]],
+        tags: ['Cuentas por Pagar'],
+        parameters: [new OA\Parameter(name: 'proveedorId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Cuentas por pagar del proveedor')]
+    )]
+    public function porProveedor(Request $request, int $proveedorId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CuentaPorPagar::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return CuentaPorPagarResource::collection(
+            $this->service->porProveedor($this->getEmpresaId(), $proveedorId, $perPage)
+        );
+    }
+
+    #[OA\Get(
+        path: '/api/cuentas-por-pagar/por-vencer/list',
+        operationId: 'cuentasPorPagarPorVencer',
+        summary: 'Listar cuentas por pagar próximas a vencer',
+        security: [['sanctum' => []]],
+        tags: ['Cuentas por Pagar'],
+        parameters: [new OA\Parameter(name: 'dias', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15))],
+        responses: [new OA\Response(response: 200, description: 'Cuentas por vencer obtenidas')]
+    )]
+    public function porVencer(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CuentaPorPagar::class);
+        $dias = (int) $request->input('dias', 15);
+
+        return CuentaPorPagarResource::collection(
+            $this->service->porVencer($this->getEmpresaId(), $dias)
+        );
+    }
 }

@@ -6,7 +6,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use OpenApi\Annotations as OA;
+use OpenApi\Attributes as OA;
 
 /**
  * Controller: MetricsController - Métricas de la aplicación en formato Prometheus
@@ -14,34 +14,35 @@ use OpenApi\Annotations as OA;
  * Proporciona endpoints de métricas y health check para monitoreo.
  * Genera output compatible con Prometheus sin dependencias externas.
  *
- * @OA\Tag(
- *     name="Metrics",
- *     description="Endpoints de métricas en formato Prometheus para monitoreo y alertas"
- * )
- *
  * @package App\Http\Controllers
  * @version 2.3.0
  */
+#[OA\Tag(
+    name: 'Metrics',
+    description: 'Endpoints de métricas en formato Prometheus para monitoreo y alertas'
+)]
 class MetricsController extends Controller
 {
-    /**
-     * @OA\Get(
-     *     path="/metrics",
-     *     summary="Métricas Prometheus",
-     *     description="Expone métricas del sistema en formato Prometheus text/plain 0.0.4",
-     *     operationId="getPrometheusMetrics",
-     *     tags={"Metrics"},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Métricas en formato Prometheus (text/plain 0.0.4)",
-     *         @OA\MediaType(
-     *             mediaType="text/plain",
-     *             @OA\Schema(type="string", example="# HELP app_health_check gauge\n# TYPE app_health_check gauge\napp_health_check 1")
-     *         )
-     *     ),
-     *     @OA\Response(response=500, description="Error generando métricas")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/metrics',
+        operationId: 'getPrometheusMetrics',
+        summary: 'Métricas Prometheus',
+        description: 'Expone métricas del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)',
+        security: [['sanctum' => []]],
+        tags: ['Metrics'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Métricas en formato Prometheus (text/plain 0.0.4)',
+                content: new OA\MediaType(
+                    mediaType: 'text/plain',
+                    schema: new OA\Schema(type: 'string', example: "# HELP app_health_check gauge\n# TYPE app_health_check gauge\napp_health_check 1")
+                )
+            ),
+            new OA\Response(response: 403, description: 'Acceso restringido a métricas internas'),
+            new OA\Response(response: 500, description: 'Error generando métricas'),
+        ]
+    )]
     public function index(): Response
     {
         try {
@@ -57,31 +58,28 @@ class MetricsController extends Controller
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/metrics/health",
-     *     summary="Health check simplificado",
-     *     description="Endpoint de health check rápido para monitoreo externo",
-     *     operationId="getMetricsHealth",
-     *     tags={"Metrics"},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Sistema saludable",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="healthy", type="boolean", example=true),
-     *             @OA\Property(property="timestamp", type="string", format="date-time")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=503,
-     *         description="Sistema no saludable",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="healthy", type="boolean", example=false),
-     *             @OA\Property(property="timestamp", type="string", format="date-time")
-     *         )
-     *     )
-     * )
-     */
+    #[OA\Get(
+        path: '/api/metrics/health',
+        operationId: 'getMetricsHealth',
+        summary: 'Health check simplificado de métricas',
+        description: 'Endpoint de health check rápido para monitoreo interno (protegido por metrics.auth)',
+        security: [['sanctum' => []]],
+        tags: ['Metrics'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Sistema saludable',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'healthy', type: 'boolean', example: true),
+                        new OA\Property(property: 'timestamp', type: 'string', format: 'date-time'),
+                    ]
+                )
+            ),
+            new OA\Response(response: 403, description: 'Acceso restringido a métricas internas'),
+            new OA\Response(response: 503, description: 'Sistema no saludable'),
+        ]
+    )]
     public function health(): Response
     {
         try {

@@ -86,4 +86,66 @@ class MovimientoCajaChicaService extends BaseService
             return true;
         });
     }
+
+    /**
+     * Listar movimientos de una caja chica específica (aislada por tenant vía cajaChica)
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, MovimientoCajaChica>
+     */
+    public function porCaja(int $cajaChicaId, int $perPage = 15): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        CajaChica::findOrFail($cajaChicaId);
+
+        return MovimientoCajaChica::with($this->getRelationsForDetail())
+            ->where('caja_chica_id', $cajaChicaId)
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_movimiento')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Listar movimientos de caja chica filtrados por tipo (Ingreso/Egreso) del tenant
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, MovimientoCajaChica>
+     */
+    public function porTipo(string $tipo, int $perPage = 15): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return MovimientoCajaChica::with($this->getRelationsForDetail())
+            ->whereHas('cajaChica')
+            ->whereRaw('LOWER(tipo_movimiento) = ?', [mb_strtolower(trim($tipo))])
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_movimiento')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Resumen totalizado de movimientos agrupados por tipo
+     *
+     * @return array<int, array{tipo_movimiento: string, total_movimientos: int, monto_total: float}>
+     */
+    public function totalPorTipo(?int $cajaChicaId = null): array
+    {
+        $query = MovimientoCajaChica::query()
+            ->whereHas('cajaChica')
+            ->where('eliminado', false);
+
+        if ($cajaChicaId !== null) {
+            $query->where('caja_chica_id', $cajaChicaId);
+        }
+
+        $rows = $query->selectRaw('tipo_movimiento, COUNT(*) as total_movimientos, COALESCE(SUM(monto), 0) as monto_total')
+            ->groupBy('tipo_movimiento')
+            ->get();
+
+        $resultado = [];
+        foreach ($rows as $row) {
+            $resultado[] = [
+                'tipo_movimiento' => (string) ($row->tipo_movimiento ?? 'Sin tipo'),
+                'total_movimientos' => (int) ($row->getAttribute('total_movimientos') ?? 0),
+                'monto_total' => (float) ($row->getAttribute('monto_total') ?? 0),
+            ];
+        }
+
+        return $resultado;
+    }
 }

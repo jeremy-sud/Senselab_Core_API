@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTenantWebhookRequest;
+use App\Http\Requests\UpdateTenantBrandingRequest;
+use App\Http\Requests\UpdateTenantWebhookRequest;
 use App\Models\Usuario;
 use App\Services\TenantPortalService;
 use Illuminate\Http\JsonResponse;
@@ -65,15 +68,9 @@ class TenantPortalController extends Controller
             new OA\Response(response: 422, description: 'Datos inválidos'),
         ]
     )]
-    public function storeWebhook(Request $request): JsonResponse
+    public function storeWebhook(StoreTenantWebhookRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['nullable', 'string', 'max:100'],
-            'url' => ['required', 'url', 'max:500'],
-            'events' => ['required', 'array', 'min:1'],
-            'events.*' => ['required', 'string', 'max:100'],
-            'active' => ['sometimes', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -97,15 +94,9 @@ class TenantPortalController extends Controller
             new OA\Response(response: 404, description: 'Webhook no encontrado'),
         ]
     )]
-    public function updateWebhook(Request $request, string $id): JsonResponse
+    public function updateWebhook(UpdateTenantWebhookRequest $request, string $id): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'string', 'max:100'],
-            'url' => ['sometimes', 'url', 'max:500'],
-            'events' => ['sometimes', 'array', 'min:1'],
-            'events.*' => ['required', 'string', 'max:100'],
-            'active' => ['sometimes', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -300,16 +291,9 @@ class TenantPortalController extends Controller
             new OA\Response(response: 422, description: 'Validación fallida'),
         ]
     )]
-    public function updateBranding(Request $request): JsonResponse
+    public function updateBranding(UpdateTenantBrandingRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'company_name' => ['required', 'string', 'max:255'],
-            'identificacion' => ['required', 'string', 'max:100'],
-            'actividad_economica' => ['required', 'string', 'max:255'],
-            'direccion' => ['required', 'string', 'max:500'],
-            'primary_color' => ['nullable', 'string', 'max:20'],
-            'logo_url' => ['nullable', 'string', 'max:2048'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();

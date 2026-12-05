@@ -26,6 +26,9 @@ final class ClassifyProductDTO
         );
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(): array
     {
         return [

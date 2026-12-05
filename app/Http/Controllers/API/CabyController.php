@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateCabyRequest;
 use App\Http\Requests\BuscarCabyRequest;
 use App\Http\Resources\CabyResource;
 use App\Models\Cabys;
+use App\Services\CabysCatalogoService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class CabyController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['cabys', 'catalogos', 'hacienda'];
     protected int $cacheTTL = 86400; // 24 horas - catálogo fiscal muy estable
+
+    public function __construct(private readonly CabysCatalogoService $cabysCatalogoService) {}
 
     /**
      * Listar todos los códigos CAByS
@@ -497,5 +500,23 @@ class CabyController extends Controller
                 'success' => true,
                 'total' => $resultados->count()
             ]);
+    }
+
+    #[OA\Get(
+        path: '/api/cabys/categoria/{categoriaId}',
+        operationId: 'cabysPorCategoria',
+        summary: 'Listar códigos CAByS por prefijo de categoría fiscal',
+        security: [['sanctum' => []]],
+        tags: ['Catálogos Fiscales'],
+        parameters: [new OA\Parameter(name: 'categoriaId', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: '43'))],
+        responses: [new OA\Response(response: 200, description: 'Códigos CAByS de la categoría')]
+    )]
+    public function porCategoria(Request $request, string $categoriaId): AnonymousResourceCollection
+    {
+        $perPage = (int) $request->input('per_page', 25);
+
+        return CabyResource::collection(
+            $this->cabysCatalogoService->porCategoria($categoriaId, $perPage)
+        )->additional(['success' => true]);
     }
 }

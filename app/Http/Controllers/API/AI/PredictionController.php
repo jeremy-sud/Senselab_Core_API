@@ -8,60 +8,36 @@ use App\Http\Controllers\Controller;
 use App\Services\AI\PredictionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use OpenApi\Annotations as OA;
+use OpenApi\Attributes as OA;
 
-/**
- * @OA\Tag(
- *     name="AI - Predicciones",
- *     description="Endpoints para predicción de demanda e inventario usando IA"
- * )
- */
+#[OA\Tag(
+    name: 'AI - Predicciones',
+    description: 'Endpoints para predicción de demanda e inventario usando IA'
+)]
 class PredictionController extends Controller
 {
     public function __construct(
         private PredictionService $predictionService
     ) {}
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/product/{productoId}",
-     *     summary="Predicción de demanda para un producto",
-     *     description="Genera predicción de demanda basada en historial de ventas",
-     *     operationId="predictProductDemand",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="productoId",
-     *         in="path",
-     *         required=true,
-     *         description="ID del producto",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Parameter(
-     *         name="days",
-     *         in="query",
-     *         required=false,
-     *         description="Días a predecir (default: 30)",
-     *         @OA\Schema(type="integer", default=30)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Predicción generada exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="producto", type="object"),
-     *             @OA\Property(property="stock_actual", type="number"),
-     *             @OA\Property(property="estadisticas", type="object"),
-     *             @OA\Property(property="prediccion", type="object"),
-     *             @OA\Property(property="inventario", type="object"),
-     *             @OA\Property(property="alerta", type="object")
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Producto no encontrado"),
-     *     @OA\Response(response=422, description="Datos insuficientes para predicción")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/product/{productoId}',
+        operationId: 'predictProductDemand',
+        summary: 'Predicción de demanda para un producto',
+        description: 'Genera predicción de demanda basada en historial de ventas',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        parameters: [
+            new OA\Parameter(name: 'productoId', in: 'path', required: true, description: 'ID del producto', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'days', in: 'query', required: false, description: 'Días a predecir (default: 30)', schema: new OA\Schema(type: 'integer', default: 30)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Predicción generada exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Producto no encontrado'),
+            new OA\Response(response: 422, description: 'Datos insuficientes para predicción'),
+        ]
+    )]
     public function predictProduct(Request $request, int $productoId): JsonResponse
     {
         $user = $request->user();
@@ -88,39 +64,21 @@ class PredictionController extends Controller
         return response()->json($prediction);
     }
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/alerts",
-     *     summary="Alertas de stock bajo",
-     *     description="Lista productos con stock bajo que requieren reabastecimiento",
-     *     operationId="getLowStockAlerts",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="limit",
-     *         in="query",
-     *         required=false,
-     *         description="Número máximo de alertas (default: 20)",
-     *         @OA\Schema(type="integer", default=20)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Alertas obtenidas exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="total_alertas", type="integer"),
-     *             @OA\Property(property="resumen", type="object",
-     *                 @OA\Property(property="critico", type="integer"),
-     *                 @OA\Property(property="alto", type="integer"),
-     *                 @OA\Property(property="medio", type="integer"),
-     *                 @OA\Property(property="bajo", type="integer")
-     *             ),
-     *             @OA\Property(property="alertas", type="array", @OA\Items(type="object"))
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/alerts',
+        operationId: 'getLowStockAlerts',
+        summary: 'Alertas de stock bajo',
+        description: 'Lista productos con stock bajo que requieren reabastecimiento',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        parameters: [
+            new OA\Parameter(name: 'limit', in: 'query', required: false, description: 'Número máximo de alertas (default: 20)', schema: new OA\Schema(type: 'integer', default: 20)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Alertas obtenidas exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
     public function alerts(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -135,31 +93,18 @@ class PredictionController extends Controller
         return response()->json($alerts);
     }
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/recommendations",
-     *     summary="Recomendaciones de compra",
-     *     description="Genera recomendaciones de compra priorizadas usando IA",
-     *     operationId="getPurchaseRecommendations",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Recomendaciones generadas exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="generado_por", type="string", example="ia"),
-     *             @OA\Property(property="recomendaciones", type="object",
-     *                 @OA\Property(property="prioridad_inmediata", type="array", @OA\Items(type="object")),
-     *                 @OA\Property(property="proximos_7_dias", type="array", @OA\Items(type="object")),
-     *                 @OA\Property(property="proximos_30_dias", type="array", @OA\Items(type="object")),
-     *                 @OA\Property(property="recomendaciones_generales", type="array", @OA\Items(type="string"))
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/recommendations',
+        operationId: 'getPurchaseRecommendations',
+        summary: 'Recomendaciones de compra',
+        description: 'Genera recomendaciones de compra priorizadas usando IA',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        responses: [
+            new OA\Response(response: 200, description: 'Recomendaciones generadas exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
     public function recommendations(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -171,35 +116,21 @@ class PredictionController extends Controller
         return response()->json($recommendations);
     }
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/trends",
-     *     summary="Análisis de tendencias de ventas",
-     *     description="Analiza tendencias de ventas por categoría",
-     *     operationId="getSalesTrends",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="months",
-     *         in="query",
-     *         required=false,
-     *         description="Meses de historial a analizar (default: 6)",
-     *         @OA\Schema(type="integer", default=6)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Tendencias analizadas exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="periodo", type="object"),
-     *             @OA\Property(property="categorias", type="array", @OA\Items(type="object")),
-     *             @OA\Property(property="top_crecimiento", type="array", @OA\Items(type="object")),
-     *             @OA\Property(property="top_decrecimiento", type="array", @OA\Items(type="object"))
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/trends',
+        operationId: 'getSalesTrends',
+        summary: 'Análisis de tendencias de ventas',
+        description: 'Analiza tendencias de ventas por categoría',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        parameters: [
+            new OA\Parameter(name: 'months', in: 'query', required: false, description: 'Meses de historial a analizar (default: 6)', schema: new OA\Schema(type: 'integer', default: 6)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Tendencias analizadas exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
     public function trends(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -214,43 +145,22 @@ class PredictionController extends Controller
         return response()->json($trends);
     }
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/revenue",
-     *     summary="Predicción de ingresos",
-     *     description="Predice ingresos para el próximo período",
-     *     operationId="predictRevenue",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Parameter(
-     *         name="days",
-     *         in="query",
-     *         required=false,
-     *         description="Días a predecir (default: 30)",
-     *         @OA\Schema(type="integer", default=30)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Predicción generada exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="periodo_historico", type="object"),
-     *             @OA\Property(property="estadisticas", type="object"),
-     *             @OA\Property(property="prediccion", type="object",
-     *                 @OA\Property(property="dias", type="integer"),
-     *                 @OA\Property(property="ingreso_estimado", type="number"),
-     *                 @OA\Property(property="rango_minimo", type="number"),
-     *                 @OA\Property(property="rango_maximo", type="number"),
-     *                 @OA\Property(property="confianza", type="string")
-     *             ),
-     *             @OA\Property(property="analisis_semanal", type="array", @OA\Items(type="object")),
-     *             @OA\Property(property="moneda", type="string", example="CRC")
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=422, description="Historial insuficiente")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/revenue',
+        operationId: 'predictRevenue',
+        summary: 'Predicción de ingresos',
+        description: 'Predice ingresos para el próximo período',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        parameters: [
+            new OA\Parameter(name: 'days', in: 'query', required: false, description: 'Días a predecir (default: 30)', schema: new OA\Schema(type: 'integer', default: 30)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Predicción generada exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 422, description: 'Historial insuficiente'),
+        ]
+    )]
     public function revenue(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -269,27 +179,18 @@ class PredictionController extends Controller
         return response()->json($prediction);
     }
     
-    /**
-     * @OA\Get(
-     *     path="/api/ai/predictions/dashboard",
-     *     summary="Dashboard de predicciones",
-     *     description="Resumen ejecutivo con todas las métricas de predicción",
-     *     operationId="getPredictionsDashboard",
-     *     tags={"AI - Predicciones"},
-     *     security={{"bearerAuth":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Dashboard generado exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="alertas_inventario", type="object"),
-     *             @OA\Property(property="prediccion_ingresos", type="object"),
-     *             @OA\Property(property="tendencias_categorias", type="object")
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/predictions/dashboard',
+        operationId: 'getPredictionsDashboard',
+        summary: 'Dashboard de predicciones',
+        description: 'Resumen ejecutivo con todas las métricas de predicción',
+        security: [['sanctum' => []]],
+        tags: ['AI - Predicciones'],
+        responses: [
+            new OA\Response(response: 200, description: 'Dashboard generado exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
     public function dashboard(Request $request): JsonResponse
     {
         $user = $request->user();

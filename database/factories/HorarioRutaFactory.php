@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Empresa;
 use App\Models\HorarioRuta;
 use App\Models\Ruta;
 use App\Models\BusUnidad;
@@ -14,6 +15,7 @@ class HorarioRutaFactory extends Factory
     public function definition(): array
     {
         return [
+            'empresa_id' => Empresa::factory(),
             'ruta_id' => Ruta::factory(),
             'bus_id' => BusUnidad::factory(),
             'fecha_salida' => $this->faker->dateTimeBetween('now', '+30 days'),

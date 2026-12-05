@@ -274,7 +274,16 @@ return new class extends Migration
         if (Schema::hasTable('horarios_ruta')) {
             Schema::table('horarios_ruta', function (Blueprint $table) {
                 if (Schema::hasColumn('horarios_ruta', 'empresa_id')) {
-                    $table->dropForeign(['empresa_id']);
+                    try {
+                        $table->dropForeign(['empresa_id']);
+                    } catch (\Throwable) {
+                        // Compatibilidad multi-DB si la FK no existe en el motor actual
+                    }
+                    try {
+                        $table->dropIndex(['empresa_id']);
+                    } catch (\Throwable) {
+                        // Evita fallo SQLite por índice huérfano al eliminar columna
+                    }
                     $table->dropColumn('empresa_id');
                 }
             });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\CajaChica;
+use App\Services\CajaChicaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
@@ -20,7 +21,7 @@ class CajaChicaController extends Controller
     protected array $cacheTags = ['caja_chica', 'tesoreria', 'fondos'];
     protected int $cacheTTL = 900; // 15 minutos
 
-    public function __construct()
+    public function __construct(private readonly CajaChicaService $service)
     {
         $this->middleware('auth:sanctum');
     }
@@ -378,5 +379,105 @@ class CajaChicaController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/caja-chica/abiertas/list',
+        operationId: 'cajaChicaAbiertas',
+        summary: 'Listar fondos de caja chica abiertos',
+        security: [['sanctum' => []]],
+        tags: ['Caja Chica'],
+        responses: [new OA\Response(response: 200, description: 'Fondos abiertos')]
+    )]
+    public function abiertas(): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CajaChica::class);
+
+        return CajaChicaResource::collection($this->service->abiertas());
+    }
+
+    #[OA\Get(
+        path: '/api/caja-chica/responsable/{responsableId}',
+        operationId: 'cajaChicaPorResponsable',
+        summary: 'Listar fondos de caja chica por responsable',
+        security: [['sanctum' => []]],
+        tags: ['Caja Chica'],
+        parameters: [new OA\Parameter(name: 'responsableId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Fondos del responsable')]
+    )]
+    public function porResponsable(int $responsableId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CajaChica::class);
+
+        return CajaChicaResource::collection($this->service->porResponsable($responsableId));
+    }
+
+    #[OA\Post(
+        path: '/api/caja-chica/{cajaChica}/liquidar',
+        operationId: 'liquidarCajaChica',
+        summary: 'Liquidar fondo de caja chica',
+        security: [['sanctum' => []]],
+        tags: ['Caja Chica'],
+        parameters: [new OA\Parameter(name: 'cajaChica', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Fondo liquidado exitosamente'),
+            new OA\Response(response: 422, description: 'Fondo ya liquidado'),
+        ]
+    )]
+    public function liquidar(int $cajaChica): JsonResponse
+    {
+        $modelo = CajaChica::findOrFail($cajaChica);
+        $this->authorize('update', $modelo);
+
+        $actualizado = $this->service->liquidar($modelo);
+        $this->clearCache();
+
+        return response()->json([
+            'message' => 'Fondo de caja chica liquidado exitosamente',
+            'data' => new CajaChicaResource($actualizado),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/caja-chica/{cajaChica}/reabrir',
+        operationId: 'reabrirCajaChica',
+        summary: 'Reabrir fondo de caja chica',
+        security: [['sanctum' => []]],
+        tags: ['Caja Chica'],
+        parameters: [new OA\Parameter(name: 'cajaChica', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Fondo reabierto exitosamente'),
+            new OA\Response(response: 422, description: 'Fondo ya se encuentra abierto'),
+        ]
+    )]
+    public function reabrir(int $cajaChica): JsonResponse
+    {
+        $modelo = CajaChica::findOrFail($cajaChica);
+        $this->authorize('update', $modelo);
+
+        $actualizado = $this->service->reabrir($modelo);
+        $this->clearCache();
+
+        return response()->json([
+            'message' => 'Fondo de caja chica reabierto exitosamente',
+            'data' => new CajaChicaResource($actualizado),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/caja-chica/resumen/por-estado',
+        operationId: 'cajaChicaResumenPorEstado',
+        summary: 'Resumen de fondos de caja chica agrupados por estado',
+        security: [['sanctum' => []]],
+        tags: ['Caja Chica'],
+        responses: [new OA\Response(response: 200, description: 'Resumen por estado')]
+    )]
+    public function resumenPorEstado(): JsonResponse
+    {
+        $this->authorize('viewAny', CajaChica::class);
+
+        return response()->json([
+            'data' => $this->service->resumenPorEstado(),
+        ]);
     }
 }

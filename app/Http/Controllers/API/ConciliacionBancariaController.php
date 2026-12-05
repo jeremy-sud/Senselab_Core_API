@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ConciliarMovimientoManualRequest;
+use App\Http\Requests\EjecutarConciliacionBancariaRequest;
+use App\Http\Requests\ImportarExtractoBancarioRequest;
 use App\Models\Usuario;
 use App\Services\ConciliacionBancariaService;
 use Illuminate\Http\JsonResponse;
@@ -116,13 +119,9 @@ class ConciliacionBancariaController extends Controller
             new OA\Response(response: 422, description: 'Validación fallida'),
         ]
     )]
-    public function importarExtracto(Request $request): JsonResponse
+    public function importarExtracto(ImportarExtractoBancarioRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'cuenta_bancaria_id' => ['required', 'integer', 'exists:cuentas_bancarias,id'],
-            'banco' => ['required', 'in:BNCR,BCR,BAC,SINPE,OTRO'],
-            'csv_content' => ['required', 'string', 'min:5'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -167,23 +166,9 @@ class ConciliacionBancariaController extends Controller
             new OA\Response(response: 422, description: 'Datos inválidos'),
         ]
     )]
-    public function ejecutar(Request $request): JsonResponse
+    public function ejecutar(EjecutarConciliacionBancariaRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'cuenta_bancaria_id' => ['required', 'integer', 'exists:cuentas_bancarias,id'],
-            'banco' => ['required', 'in:BNCR,BCR,BAC,SINPE,OTRO'],
-            'saldo_banco' => ['required', 'numeric'],
-            'periodo_inicio' => ['required', 'date'],
-            'periodo_fin' => ['required', 'date', 'after_or_equal:periodo_inicio'],
-            'csv_content' => ['required_without:movimientos', 'nullable', 'string'],
-            'movimientos' => ['required_without:csv_content', 'nullable', 'array'],
-            'movimientos.*.fecha' => ['required_with:movimientos', 'string'],
-            'movimientos.*.referencia' => ['nullable', 'string', 'max:100'],
-            'movimientos.*.descripcion' => ['nullable', 'string', 'max:255'],
-            'movimientos.*.tipo_movimiento' => ['nullable', 'string', 'max:40'],
-            'movimientos.*.monto' => ['required_with:movimientos', 'numeric'],
-            'tolerancia_monto' => ['nullable', 'numeric', 'min:0', 'max:100'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -220,12 +205,9 @@ class ConciliacionBancariaController extends Controller
             new OA\Response(response: 404, description: 'Movimiento no encontrado'),
         ]
     )]
-    public function conciliarManual(Request $request, int $movimientoId): JsonResponse
+    public function conciliarManual(ConciliarMovimientoManualRequest $request, int $movimientoId): JsonResponse
     {
-        $validated = $request->validate([
-            'asiento_contable_id' => ['nullable', 'integer', 'exists:asientos_contables,id'],
-            'notas' => ['nullable', 'string', 'max:500'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();

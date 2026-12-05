@@ -1,161 +1,154 @@
-# 🧭 Rutina Diaria Técnica — Ecosistema Senselab
+🧭 Rutina Diaria Técnica — Ecosistema Senselab
+Guía operativa diaria para desarrollar, mantener y desplegar Senselab Core API como núcleo central del ecosistema (Vercel para frontends + Cloudflare Tunnel + Caddy + Docker Stack en :8000 + PM2).
 
-Guía operativa diaria para desarrollar, mantener y desplegar **Senselab Core API** como núcleo central del ecosistema (**Vercel** para frontends + **Cloudflare Tunnel** + **Caddy** + **Docker/PM2**).
+⚠️ Regla de Oro Antes de Empezar (Aislamiento Vivo vs. Desarrollo)
+Cuando tu laptop (dmtt-hplaptop14dq5xxx) sirve api.scisenselab.com a través de Cloudflare Tunnel (cloudflared) mientras los frontends en Vercel la consumen:
 
----
+Nunca edites código directamente sobre la rama main si el túnel apunta al mismo directorio. Un error de sintaxis temporal o una migración incompleta tumbará app.scisenselab.com y portal.scisenselab.com en vivo.
 
-## ⚠️ Regla de Oro Antes de Empezar (Aislamiento Vivo vs. Desarrollo)
+Separación de puertos y procesos (Opción B activa):
 
-Cuando tu misma máquina sirve `api.scisenselab.com` a través de **Cloudflare Tunnel (`cloudflared`)** mientras los frontends en **Vercel** la consumen:
+Stack API Vivo (:8000): Atendido exclusivamente por Docker (senselab_nginx + senselab_php + senselab_mysql + senselab_redis). El proceso senselab-api en PM2 debe permanecer stopped para no colisionar con el puerto 127.0.0.1:8000.
 
-- **Nunca edites código directamente sobre la rama `main` si el túnel apunta al mismo directorio.** Un error de sintaxis temporal o una migración incompleta tumbará `app.scisenselab.com` y `portal.scisenselab.com` en vivo.
-- **Separación recomendada (sin necesidad de VPS):**
-  1. **Instancia Viva (Estable):** Contenedor Docker (`docker compose --profile production up -d` o `Dockerfile.frankenphp`) o copia limpia en rama `main` atendiendo al túnel en el puerto `:8000` detrás de Caddy (`docker/caddy/Caddyfile.tunnel` en `:8080`).
-  2. **Entorno de Trabajo Diario:** Tu workspace en rama `feat/...` o `fix/...` corriendo pruebas con SQLite (`php artisan test`) o en puerto alterno (`:8001` bajo `api.scisenselab.local`).
+Frontends / Auxiliares locales: Gestionados por PM2 (senselab-erp, senselab-landing, senselab-mobile, senselab-portal).
 
----
+Entorno de Trabajo Diario: Tu workspace en rama feat/... o fix/... corriendo pruebas aisladas con SQLite (docker compose exec php php artisan test) antes de desplegar.
 
-## 🌅 Fase 1 — Arranque y Pre-Flight Check (2 minutos)
-
+🌅 Fase 1 — Arranque y Pre-Flight Check (2 minutos)
 Antes de abrir Antigravity o tocar código:
 
-```bash
-# 1. Levantar proxy Caddy (enrutamiento local / túnel)
+Bash
+
+# 1. Asegurar que el demonio de Docker esté activo en Lubuntu
+
+sudo systemctl start docker
+
+# 2. Levantar proxy Caddy (enrutamiento local / túnel)
+
 sudo caddy start --config /home/dawnweaber/Workspace/Caddyfile
 
-# 2. Levantar servicios base (Docker si usas contenedores, o PM2)
-# docker compose up -d
-pm2 start /home/dawnweaber/Workspace/ecosystem.config.js
+# 3. Levantar servicios PM2 auxiliares (sin arrancar senselab-api en :8000)
 
-# 3. Verificar estado integral de la API y el ecosistema
+pm2 start /home/dawnweaber/Workspace/ecosystem.config.js
+pm2 stop senselab-api
+
+# 4. Levantar stack completo de Senselab Core API con Docker Compose v5 (con espacio, NUNCA docker-compose)
+
 cd /home/dawnweaber/Workspace/Senselab_Core_API
+docker compose up -d
+
+# 5. Verificar estado integral de la API y el ecosistema
+
 bash scripts/morning_check.sh
 
-# 4. Abrir herramientas de desarrollo
-antigravity &
-antigravity-ide &
-```
+# 6. Abrir Antigravity IDE en el workspace de Senselab
 
-### Qué verifica `scripts/morning_check.sh` cada mañana
-1. **Procesos críticos:** Caddy, PM2, `cloudflared` (túnel Cloudflare) y Docker.
-2. **Salud local y pública:** `http://127.0.0.1:8000/api/health/live`, `/api/health/ready` y `https://api.scisenselab.com/api/health/live`.
-3. **Extensiones PHP:** Verifica que `bcmath` y `redis` estén presentes (alerta si faltan).
-4. **Base de datos y colas:** `php artisan migrate:status` (detecta migraciones pendientes) y `php artisan queue:failed` (detecta webhooks o envíos a Hacienda fallidos).
-5. **Errores recientes:** Últimas líneas `ERROR` / `CRITICAL` de `storage/logs/laravel.log`.
-6. **Higiene Git:** Rama activa y cambios sin commitear.
+antigravity-ide /home/dawnweaber/Workspace/Senselab_Core_API &
+Qué verifica scripts/morning_check.sh cada mañana
+Higiene Git: Rama activa (alerta si estás en main) y estado del árbol de trabajo.
 
----
+Procesos críticos: Caddy, cloudflared, PM2 y contenedores Docker de Senselab (mysql, redis, php, nginx).
 
-## 🔧 Fase 2 — Antes de Tocar Código (1 minuto)
+Salud local y pública: [http://127.0.0.1:8000/api/health/live](http://127.0.0.1:8000/api/health/live), [http://127.0.0.1:8000/api/health/ready](http://127.0.0.1:8000/api/health/ready) y [https://api.scisenselab.com/api/health/live](https://api.scisenselab.com/api/health/live) (todos deben dar HTTP 200).
 
-```bash
+Extensiones PHP en Host (informativo): Si usas el stack Docker, bcmath y redis ya viven dentro de senselab_php (puedes ignorar la alerta del PHP del host o validar dentro del contenedor con docker compose exec php php -m).
+
+Base de datos y colas: Migraciones pendientes y trabajos fallidos en cola.
+
+Errores recientes: Últimas entradas ERROR de storage/logs/laravel.log (revisar las marcas de tiempo para distinguir fallos históricos de nuevos).
+
+🔧 Fase 2 — Antes de Tocar Código (1 minuto)
+Ejecuta los comandos de Laravel dentro del contenedor php para usar PHP 8.4 con bcmath, redis y conexión directa a senselab_mysql:
+
+Bash
+cd /home/dawnweaber/Workspace/Senselab_Core_API
+
 # 1. Sincronizar con remoto y crear rama de trabajo
+
 git fetch origin
 git status
 git checkout -b feat/nombre-descriptivo
 
-# 2. Verificar migraciones pendientes y limpiar cachés locales de desarrollo
-php artisan migrate:status
-php artisan optimize:clear
-```
+# 2. Verificar migraciones pendientes y limpiar cachés de desarrollo
 
-> **Tip:** Si hubo cambios en `composer.lock` o `pnpm-lock.yaml` después de un `git pull`, corre `composer install` y `pnpm install` antes de empezar.
+docker compose exec php php artisan migrate:status
+docker compose exec php php artisan optimize:clear
+Tip: Si hubo cambios en composer.lock o pnpm-lock.yaml después de un git pull, reconstruye la imagen PHP (docker compose up -d --build php) y corre pnpm install antes de empezar.
 
----
+💻 Fase 3 — Ciclo de Desarrollo de Features (Orden Obligatorio)
+Cada cambio en Senselab Core API debe seguir el flujo de las 4 reglas del ecosistema:
 
-## 💻 Fase 3 — Ciclo de Desarrollo de Features (Orden Obligatorio)
+Datos y Multi-Tenancy (Regla 1): Migración reversible (compatible con MySQL/PostgreSQL/SQLite) + Modelo con BelongsToTenant y columna empresa_id.
 
-Cada cambio en **Senselab Core API** debe seguir el flujo de las 4 reglas del ecosistema:
+Validación y Lógica (Regla 2): FormRequest / DTO + Service inyectado en el constructor del controlador (cero DB::transaction o queries directas en controladores).
 
-1. **Datos y Multi-Tenancy (Regla 1):** Migración reversible (compatible con MySQL/PostgreSQL/SQLite) + Modelo con `BelongsToTenant` y columna `empresa_id`.
-2. **Validación y Lógica (Regla 2):** `FormRequest` / `DTO` + `Service` inyectado en el constructor del controlador (cero `DB::transaction` o queries directas en controladores).
-3. **Contrato OpenAPI (Regla 3):** Anotaciones PHP 8 `#[OA\Get]`, `#[OA\Post]`, `#[OA\Response]` en cada endpoint nuevo o modificado.
-4. **Código Real (Regla 4):** Cero `TODO`, mocks ni closures en `routes/`.
-5. **Sincronización con Frontends en Vercel:** Cada vez que modifiques o agregues un endpoint, regenera Swagger y los contratos TypeScript:
-   ```bash
-   php artisan l5-swagger:generate
-   pnpm run contracts:generate
-   ```
-   Esto actualiza `storage/api-docs/api-docs.json` y `docs/api/senselab-api.types.d.ts` para copiar/enlazar en `app.scisenselab.com`, `portal.scisenselab.com`, `mobile` y `scisenselab.com`.
+Contrato OpenAPI (Regla 3): Anotaciones PHP 8 #[OA\Get], #[OA\Post], #[OA\Response] en cada endpoint nuevo o modificado.
 
----
+Código Real (Regla 4): Cero TODO, mocks ni closures en routes/.
 
-## ✅ Fase 4 — Quality Gate Antes de Commit / Push (1-2 minutos)
+Sincronización con Frontends en Vercel: Cada vez que modifiques o agregues un endpoint, regenera Swagger y los contratos TypeScript:
 
-Nunca subas cambios sin ejecutar este gate mínimo:
+Bash
+docker compose exec php php artisan l5-swagger:generate
+pnpm run contracts:generate
+Esto actualiza storage/api-docs/api-docs.json y docs/api/senselab-api.types.d.ts para sincronizar con app.scisenselab.com, portal.scisenselab.com, mobile y scisenselab.com.
 
-```bash
+✅ Fase 4 — Quality Gate Antes de Commit / Push (1-2 minutos)
+Nunca subas cambios sin ejecutar este gate dentro del contenedor PHP:
+
+Bash
+
 # 1. Pruebas del módulo afectado (y suite completa antes de merge a main)
-php artisan test --filter=NombreDelTest
+
+docker compose exec php php artisan test --filter=NombreDelTest
 
 # 2. Análisis estático PHPStan Level 8 en archivos tocados
-vendor/bin/phpstan analyse app/Ruta/Archivo.php --memory-limit=1G
+
+docker compose exec php vendor/bin/phpstan analyse app/Ruta/Archivo.php --memory-limit=1G
 
 # 3. Confirmar que NO rompiste route:cache con ningún closure
-php artisan route:cache && php artisan route:clear
+
+docker compose exec php php artisan route:cache && docker compose exec php php artisan route:clear
 
 # 4. Regenerar documentación OpenAPI y contratos TypeScript
-php artisan l5-swagger:generate && pnpm run contracts:generate
+
+docker compose exec php php artisan l5-swagger:generate && pnpm run contracts:generate
 
 # 5. Revisar diff (asegurar cero .env, dd(), dump(), mocks o credenciales)
+
 git status && git diff --stat
-```
+🚀 Fase 5 — Despliegue sin Caída y Cierre del Día (2 minutos)
+Cuando mezcles tu rama a main y actualices la instancia viva detrás del túnel:
 
----
+Bash
+cd /home/dawnweaber/Workspace/Senselab_Core_API
 
-## 🚀 Fase 5 — Despliegue sin Caída y Cierre del Día (2 minutos)
+# 1. Reconstruir y recrear contenedores si cambiaron dependencias o Dockerfile
 
-Cuando mezcles tu rama a `main` y actualices la instancia viva detrás del túnel:
+docker compose up -d --build
 
-```bash
-# 1. Aplicar migraciones y cachés de producción
-php artisan migrate --force
-php artisan config:cache
-php artisan route:cache
-php artisan event:cache
+# 2. Aplicar migraciones y cachés de producción dentro del contenedor PHP
 
-# 2. Recargar procesos sin cortes bruscos
-# Si usas Docker: docker compose --profile production up -d --build
-# Si usas PM2:    pm2 reload senselab-api && pm2 save
-# Si tocaste Caddyfile:
+docker compose exec php php artisan migrate --force
+docker compose exec php php artisan config:cache
+docker compose exec php php artisan route:cache
+docker compose exec php php artisan event:cache
+
+# 3. Si tocaste Caddyfile, validar y recargar sin cortar conexiones
+
 sudo caddy validate --config /home/dawnweaber/Workspace/Caddyfile && sudo caddy reload --config /home/dawnweaber/Workspace/Caddyfile
 
-# 3. Smoke test final desde Internet (a través de Cloudflare Tunnel)
+# 4. Smoke test final (local + Internet a través de Cloudflare Tunnel)
+
+curl -fsS http://127.0.0.1:8000/api/health/ready
 curl -fsS https://api.scisenselab.com/api/health/live
-```
+Checklist Semanal (Viernes / Mantenimiento Preventivo)
+Seguridad de dependencias: docker compose exec php composer audit --locked && pnpm audit
 
-### Checklist Semanal (Viernes / Mantenimiento Preventivo)
-- **Seguridad de dependencias:** `composer audit --locked && pnpm audit`
-- **Colas y Webhooks:** `php artisan queue:failed` (reintentar con `php artisan queue:retry all` si aplica)
-- **Respaldo de Base de Datos:** Verificar que el backup de MySQL (`make backup-db` o cron) se generó y es legible.
-- **Sandbox de Hacienda (si tocaste FE):** `make e2e-hacienda`
-- **Limpieza de logs y discos:** Revisar tamaño de `storage/logs/` y `pm2 flush` si los logs crecieron demasiado.
+Colas y Webhooks: docker compose exec php php artisan queue:failed (reintentar con queue:retry all si aplica)
 
----
+Respaldo de Base de Datos: Ejecutar dump desde el contenedor MySQL (docker compose exec mysql mysqldump -u root -p senselab*landlord > backup*$(date +%F).sql) y verificar integridad.
 
-## 💾 Plan de Backups y Migración a Otra PC
+Limpieza Docker & Logs: Revisar espacio de imágenes huérfanas (docker image prune -f) y tamaño de storage/logs/laravel.log.
 
-Todo tu código fuente principal ya está en GitHub, pero **estas rutas NO están en GitHub** y son indispensables para restaurar el ecosistema en una PC nueva sin pérdida de datos:
-
-### Nivel 1 — Crítico (Respaldo diario y SIEMPRE cifrado)
-1. **Dump lógico de MySQL (`senselab_landlord` + tenants):** `mysqldump --all-databases --single-transaction --routines --triggers`.
-2. **Certificados Hacienda y archivos subidos:** `Senselab_Core_API/storage/app/` (incluye `certificates/**/*.p12`, logos y XMLs).
-3. **Orquestación raíz fuera de Git:** `/home/dawnweaber/Workspace/Caddyfile` y `/home/dawnweaber/Workspace/ecosystem.config.js`.
-4. **Cloudflare Tunnel:** `/home/dawnweaber/.cloudflared/` y `/home/dawnweaber/.config/systemd/user/cloudflared.service`.
-5. **Archivos `.env` (contienen `APP_KEY`, claves Hacienda, Gemini, Stripe y OAuth):**
-   - `Senselab_Core_API/.env`, `.env.docker`, `.env.testing`
-   - `senselab_erp_frontend/.env`, `.env.production`
-   - `SciSenselab.com-PAGE/.env.local`
-   - `SDC-ursol(contabilidad)/.env`
-   - `whatsapp_bot/.env`
-6. **Llaves criptográficas:** `/home/dawnweaber/.ssh/` y `Senselab_Core_API/aws-pem/`.
-
-### Nivel 2 — Conveniente para migración rápida (Respaldo semanal)
-- `/home/dawnweaber/.pm2/dump.pm2`
-- Entradas `*.scisenselab.local` de `/etc/hosts`
-- `/etc/caddy/` y `/home/dawnweaber/.local/share/caddy/`
-- Proyectos locales sin repositorio Git (ej. `/home/dawnweaber/Workspace/ArtemisaPetweb(Senselab)`).
-
-### Nivel 3 — Excluir siempre de backups
-- `vendor/`, `node_modules/`, `storage/logs/`, `storage/framework/cache/`, `.pm2/logs/` (todo se regenera con `composer install` / `pnpm install`).
-
+Revisión PM2 (eon-ai): Verificar pm2 status y revisar pm2 logs eon-ai --lines 30 si sigue reiniciándose.

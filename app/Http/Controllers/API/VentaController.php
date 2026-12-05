@@ -11,6 +11,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Requests\StoreVentaRequest;
 use App\Http\Requests\UpdateVentaRequest;
+use App\Http\Requests\VentaReportePdfRequest;
+use App\Http\Requests\VentaTotalPeriodoRequest;
+use Illuminate\Http\Response;
 use App\Http\Resources\VentaResource;
 use App\Traits\HasEmpresaContext;
 use OpenApi\Attributes as OA;
@@ -243,15 +246,11 @@ class VentaController extends Controller
             new OA\Response(response: 403, description: 'No autorizado')
         ]
     )]
-    public function totalPeriodo(Request $request): JsonResponse
+    public function totalPeriodo(VentaTotalPeriodoRequest $request): JsonResponse
     {
-        $request->validate([
-            'fecha_inicio' => 'required|date',
-            'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
-        ]);
-
-        $inicio = new \DateTime($request->input('fecha_inicio'));
-        $fin = new \DateTime($request->input('fecha_fin'));
+        $validated = $request->validated();
+        $inicio = new \DateTime((string) $validated['fecha_inicio']);
+        $fin = new \DateTime((string) $validated['fecha_fin']);
 
         $total = $this->ventaService->totalEnPeriodo($inicio, $fin);
 
@@ -261,6 +260,39 @@ class VentaController extends Controller
                 'inicio' => $inicio->format('Y-m-d'),
                 'fin' => $fin->format('Y-m-d'),
             ],
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/ventas/reportes/pdf',
+        operationId: 'generateVentasPdfReport',
+        summary: 'Generar reporte de ventas en PDF',
+        description: 'Genera y descarga un reporte PDF con el listado y total acumulado de ventas del tenant en el rango indicado.',
+        security: [['sanctum' => []]],
+        tags: ['Ventas', 'Reportes'],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'fecha_inicio', type: 'string', format: 'date', example: '2026-01-01'),
+                    new OA\Property(property: 'fecha_fin', type: 'string', format: 'date', example: '2026-12-31'),
+                    new OA\Property(property: 'estado', type: 'string', example: 'Completada'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Archivo PDF generado'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function generatePdfReport(VentaReportePdfRequest $request): Response
+    {
+        $this->authorize('viewAny', Venta::class);
+        $pdfBinary = $this->ventaService->generarReportePdf($this->getEmpresaId(), $request->validated());
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="reporte-ventas-' . now()->format('Ymd-His') . '.pdf"',
         ]);
     }
 }

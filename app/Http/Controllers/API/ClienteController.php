@@ -424,4 +424,64 @@ class ClienteController extends Controller
             'message' => 'Cliente eliminado exitosamente'
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/clientes/{cliente}/saldo',
+        operationId: 'getClienteSaldo',
+        summary: 'Consultar saldo pendiente de cliente',
+        security: [['sanctum' => []]],
+        tags: ['Clientes'],
+        parameters: [new OA\Parameter(name: 'cliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Saldo pendiente calculado'),
+            new OA\Response(response: 404, description: 'Cliente no encontrado'),
+        ]
+    )]
+    public function saldo(int $cliente): JsonResponse
+    {
+        $modelo = $this->service->obtener($cliente);
+        $this->authorize('view', $modelo);
+
+        $saldo = $this->service->calcularSaldoPendiente($modelo);
+
+        return response()->json([
+            'data' => [
+                'cliente_id' => $modelo->id,
+                'saldo_pendiente' => round($saldo, 2),
+                'limite_credito' => (float) ($modelo->limite_credito ?? 0),
+                'credito_disponible' => max(0.0, round((float) ($modelo->limite_credito ?? 0) - $saldo, 2)),
+            ],
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/clientes/buscar/identificacion',
+        operationId: 'buscarClientePorIdentificacion',
+        summary: 'Buscar cliente por número de identificación',
+        security: [['sanctum' => []]],
+        tags: ['Clientes'],
+        parameters: [new OA\Parameter(name: 'numero_identificacion', in: 'query', required: true, schema: new OA\Schema(type: 'string', example: '1-1234-5678'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Cliente encontrado'),
+            new OA\Response(response: 404, description: 'Cliente no encontrado'),
+            new OA\Response(response: 422, description: 'Parámetro de identificación requerido'),
+        ]
+    )]
+    public function buscarPorIdentificacion(Request $request): JsonResponse|ClienteResource
+    {
+        $this->authorize('viewAny', Cliente::class);
+        $identificacion = (string) ($request->query('numero_identificacion') ?? $request->query('identificacion') ?? '');
+
+        if (trim($identificacion) === '') {
+            return response()->json(['message' => 'Debe indicar el parámetro numero_identificacion'], 422);
+        }
+
+        $cliente = $this->service->buscarPorIdentificacion($identificacion);
+
+        if (!$cliente) {
+            return response()->json(['message' => 'Cliente no encontrado'], 404);
+        }
+
+        return new ClienteResource($cliente);
+    }
 }

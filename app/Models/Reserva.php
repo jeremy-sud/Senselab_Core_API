@@ -34,17 +34,26 @@ class Reserva extends Model
         'monto_total' => 'decimal:2',
     ];
 
-    public function empresa()
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Empresa, $this>
+     */
+    public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
-    public function cliente()
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Cliente, $this>
+     */
+    public function cliente(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Cliente::class);
     }
 
-    public function usuario()
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Usuario, $this>
+     */
+    public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Usuario::class);
     }

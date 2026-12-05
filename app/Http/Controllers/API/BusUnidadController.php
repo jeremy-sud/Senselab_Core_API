@@ -410,4 +410,23 @@ class BusUnidadController extends Controller
 
         return BusUnidadResource::collection($buses);
     }
+
+    #[OA\Get(
+        path: '/api/buses-unidades/resumen/flota',
+        operationId: 'resumenFlotaBuses',
+        summary: 'Resumen de flota de buses',
+        description: 'Retorna métricas agregadas de unidades activas, capacidad total y distribución por modelo para el tenant.',
+        security: [['sanctum' => []]],
+        tags: ['Transporte'],
+        responses: [
+            new OA\Response(response: 200, description: 'Resumen de flota obtenido exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function resumenFlota(): JsonResponse
+    {
+        return response()->json([
+            'data' => $this->service->resumenFlota($this->getEmpresaId()),
+        ]);
+    }
 }

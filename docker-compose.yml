@@ -141,7 +141,7 @@ services:
     profiles:
       - development
 
-  # Queue Worker - Procesamiento de colas (Producción)
+  # Queue Worker - Procesamiento multi-cola priorizado (Producción)
   queue:
     build:
       context: .
@@ -152,10 +152,19 @@ services:
     volumes:
       - ./:/var/www/html:delegated
     environment:
-      - APP_ENV=${APP_ENV:-local}
+      - APP_ENV=${APP_ENV:-production}
       - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-api_db}
+      - DB_USERNAME=${DB_USERNAME:-senselab_user}
+      - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
-    command: php artisan queue:work --tries=3 --timeout=90 --sleep=3
+      - REDIS_PORT=6379
+      - CACHE_STORE=redis
+      - CACHE_DRIVER=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan queue:work --queue=hacienda,webhooks,emails,reports,imports,maintenance,default --tries=3 --backoff=10,30,90 --timeout=120 --sleep=3 --max-jobs=500 --max-time=3600
     depends_on:
       mysql:
         condition: service_healthy
@@ -177,7 +186,7 @@ services:
     volumes:
       - ./:/var/www/html:delegated
     environment:
-      - APP_ENV=${APP_ENV:-local}
+      - APP_ENV=${APP_ENV:-production}
       - DB_HOST=mysql
       - DB_PORT=3306
       - DB_DATABASE=${DB_DATABASE:-api_db}
@@ -185,7 +194,11 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-    command: sh -c "while true; do php artisan schedule:run --verbose --no-interaction & sleep 60; done"
+      - CACHE_STORE=redis
+      - CACHE_DRIVER=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan schedule:work
     depends_on:
       mysql:
         condition: service_healthy

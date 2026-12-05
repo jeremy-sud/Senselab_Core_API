@@ -156,6 +156,26 @@ class AsientoContableService
     }
 
     /**
+     * Mayorizar (aprobar definitivamente) un asiento contable balanceado
+     */
+    public function mayorizar(AsientoContable $asiento): AsientoContable
+    {
+        if ($asiento->estado === 'Mayorizado') {
+            throw new \App\Exceptions\BusinessException('El asiento contable ya se encuentra mayorizado');
+        }
+
+        if (!$this->validarBalanceo($asiento)) {
+            throw \App\Exceptions\ContabilidadException::asientoDesbalanceado(
+                (float) $asiento->total_debe,
+                (float) $asiento->total_haber
+            );
+        }
+
+        $asiento->update(['estado' => 'Mayorizado']);
+        return $asiento->fresh(['detalles.cuentaContable']) ?? $asiento;
+    }
+
+    /**
      * Generar número de asiento correlativo por empresa y año.
      */
     private function generarNumeroAsiento(?int $empresaId): string

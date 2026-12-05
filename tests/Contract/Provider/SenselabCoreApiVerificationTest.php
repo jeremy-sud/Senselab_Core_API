@@ -27,6 +27,10 @@ class SenselabCoreApiVerificationTest extends TestCase
 {
     public function testPactVerifyConsumerContracts(): void
     {
+        if (!extension_loaded('ffi')) {
+            $this->markTestSkipped('Pact PHP provider verification requiere la extensión ext-ffi habilitada.');
+        }
+
         $config = new VerifierConfig();
         $config->getProviderInfo()
             ->setName('SenselabCoreApi')

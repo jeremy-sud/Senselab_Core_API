@@ -101,8 +101,10 @@ class TenantMigrateAllCommand extends Command
 
     /**
      * Migra inquilinos secuencialmente
+     *
+     * @param \Illuminate\Support\Collection<int, Empresa> $tenants
      */
-    protected function migrateSequentially($tenants): int
+    protected function migrateSequentially(\Illuminate\Support\Collection $tenants): int
     {
         $results = [];
         $startTime = microtime(true);
@@ -152,8 +154,10 @@ class TenantMigrateAllCommand extends Command
 
     /**
      * Migra inquilinos concurrentemente usando pool de procesos
+     *
+     * @param \Illuminate\Support\Collection<int, Empresa> $tenants
      */
-    protected function migrateInParallel($tenants, int $threads): int
+    protected function migrateInParallel(\Illuminate\Support\Collection $tenants, int $threads): int
     {
         $this->info(sprintf('Executing concurrent migrations with %d worker threads...', $threads));
         $startTime = microtime(true);
@@ -181,7 +185,8 @@ class TenantMigrateAllCommand extends Command
 
             foreach ($chunk as $tenant) {
                 $key = "tenant_{$tenant->id}";
-                $response = $responses[$key] ?? null;
+                /** @var \Illuminate\Contracts\Process\ProcessResult|null $response */
+                $response = $responses->offsetExists($key) ? $responses->offsetGet($key) : null;
                 $success = $response && $response->successful();
 
                 $allResults[] = [

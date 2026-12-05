@@ -282,4 +282,62 @@ class PagoCuentaPagarController extends Controller
             'message' => 'Pago anulado exitosamente'
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/pagos-cuentas-pagar/cuenta/{cuentaId}',
+        operationId: 'pagosCuentaPagarPorCuenta',
+        summary: 'Listar pagos de una cuenta por pagar',
+        security: [['sanctum' => []]],
+        tags: ['Pagos Cuentas por Pagar'],
+        parameters: [new OA\Parameter(name: 'cuentaId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Pagos de la cuenta por pagar')]
+    )]
+    public function porCuenta(Request $request, int $cuentaId): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('viewAny', PagoCuentaPagar::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->service->porCuenta($cuentaId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/pagos-cuentas-pagar/forma-pago/{formaPagoId}',
+        operationId: 'pagosCuentaPagarPorFormaPago',
+        summary: 'Listar pagos a cuentas por pagar por forma de pago',
+        security: [['sanctum' => []]],
+        tags: ['Pagos Cuentas por Pagar'],
+        parameters: [new OA\Parameter(name: 'formaPagoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Pagos filtrados por forma de pago')]
+    )]
+    public function porFormaPago(Request $request, int $formaPagoId): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('viewAny', PagoCuentaPagar::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->service->porFormaPago($formaPagoId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/pagos-cuentas-pagar/resumen/por-fecha',
+        operationId: 'pagosCuentaPagarResumenPorFecha',
+        summary: 'Resumen de pagos a proveedores agrupados por fecha',
+        security: [['sanctum' => []]],
+        tags: ['Pagos Cuentas por Pagar'],
+        parameters: [
+            new OA\Parameter(name: 'fecha_inicio', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'fecha_fin', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Resumen agrupado por fecha')]
+    )]
+    public function resumenPorFecha(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('viewAny', PagoCuentaPagar::class);
+
+        return response()->json([
+            'data' => $this->service->resumenPorFecha(
+                $request->filled('fecha_inicio') ? (string) $request->query('fecha_inicio') : null,
+                $request->filled('fecha_fin') ? (string) $request->query('fecha_fin') : null
+            ),
+        ]);
+    }
 }

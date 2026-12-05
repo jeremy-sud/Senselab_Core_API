@@ -15,7 +15,9 @@ class TipoCambioHistorialPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('tipos_cambio_historial.index');
+        return $user->hasAnyRole(['Administrador', 'Super Administrador'])
+            || $user->hasPermission('ver-tipos_cambio')
+            || $user->hasPermission('tipos_cambio_historial.index');
     }
 
     /**

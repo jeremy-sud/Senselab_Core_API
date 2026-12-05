@@ -225,4 +225,75 @@ class AsientoContableController extends Controller
             ], 500);
         }
     }
+
+    #[OA\Post(
+        path: '/api/asientos-contables/{id}/mayorizar',
+        operationId: 'mayorizarAsientoContable',
+        summary: 'Mayorizar asiento contable',
+        description: 'Valida el balanceo en partida doble y marca el asiento como Mayorizado.',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Asiento mayorizado exitosamente'),
+            new OA\Response(response: 404, description: 'Asiento no encontrado'),
+            new OA\Response(response: 422, description: 'Asiento desbalanceado o ya mayorizado'),
+        ]
+    )]
+    public function mayorizar(int $id): JsonResponse
+    {
+        $asiento = $this->asientoService->obtener($id);
+
+        if (!$asiento) {
+            return response()->json(['message' => 'Asiento no encontrado'], 404);
+        }
+
+        $this->authorize('update', $asiento);
+        $this->assertEmpresa($asiento);
+
+        $mayorizado = $this->asientoService->mayorizar($asiento);
+
+        return response()->json([
+            'message' => 'Asiento mayorizado exitosamente',
+            'data' => AsientoContableResource::make($mayorizado)->resolve(),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/asientos-contables/{id}/validar',
+        operationId: 'validarAsientoContable',
+        summary: 'Validar balanceo de asiento contable',
+        description: 'Verifica si total_debe y total_haber cumplen partida doble exacta.',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Resultado de validación de balanceo'),
+            new OA\Response(response: 404, description: 'Asiento no encontrado'),
+        ]
+    )]
+    public function validar(int $id): JsonResponse
+    {
+        $asiento = $this->asientoService->obtener($id);
+
+        if (!$asiento) {
+            return response()->json(['message' => 'Asiento no encontrado'], 404);
+        }
+
+        $this->authorize('view', $asiento);
+        $this->assertEmpresa($asiento);
+
+        $balanceado = $this->asientoService->validarBalanceo($asiento);
+
+        return response()->json([
+            'data' => [
+                'asiento_id' => $asiento->id,
+                'balanceado' => $balanceado,
+                'total_debe' => (float) $asiento->total_debe,
+                'total_haber' => (float) $asiento->total_haber,
+                'diferencia' => round((float) $asiento->total_debe - (float) $asiento->total_haber, 2),
+                'estado' => $asiento->estado,
+            ],
+        ]);
+    }
 }

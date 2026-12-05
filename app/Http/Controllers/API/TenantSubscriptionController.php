@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveTenantPaymentMethodRequest;
+use App\Http\Requests\UpgradeTenantSubscriptionRequest;
 use App\Models\Subscription;
 use App\Models\TenantUsage;
 use App\Models\Usuario;
@@ -257,7 +259,8 @@ class TenantSubscriptionController extends Controller
             $customer = $stripe->customers->retrieve($subscription->stripe_customer_id, [
                 'expand' => ['invoice_settings.default_payment_method']
             ]);
-            $defaultPmId = $customer->invoice_settings->default_payment_method ? $customer->invoice_settings->default_payment_method->id : null;
+            $defaultPm = $customer->invoice_settings?->default_payment_method;
+            $defaultPmId = is_object($defaultPm) && isset($defaultPm->id) ? (string) $defaultPm->id : (is_string($defaultPm) ? $defaultPm : null);
 
             $pms = $stripe->paymentMethods->all([
                 'customer' => $subscription->stripe_customer_id,
@@ -265,12 +268,14 @@ class TenantSubscriptionController extends Controller
             ]);
 
             $formatted = collect($pms->data)->map(function ($pm) use ($defaultPmId) {
+                $card = $pm->card;
+
                 return [
                     'id' => $pm->id,
-                    'brand' => $pm->card->brand,
-                    'last4' => $pm->card->last4,
-                    'exp_month' => $pm->card->exp_month,
-                    'exp_year' => $pm->card->exp_year,
+                    'brand' => $card?->brand,
+                    'last4' => $card?->last4,
+                    'exp_month' => $card?->exp_month,
+                    'exp_year' => $card?->exp_year,
                     'is_default' => $pm->id === $defaultPmId
                 ];
             });
@@ -287,16 +292,29 @@ class TenantSubscriptionController extends Controller
     /**
      * Asociar un PaymentMethod (tarjeta tokenizada) al cliente en Stripe.
      */
-    public function savePaymentMethod(Request $request): JsonResponse
+    #[OA\Post(
+        path: '/api/v5/billing/payment-methods',
+        operationId: 'saveTenantPaymentMethod',
+        summary: 'Asociar método de pago Stripe al tenant',
+        description: 'Asocia un PaymentMethod tokenizado de Stripe como método predeterminado del cliente.',
+        security: [['sanctum' => []]],
+        tags: ['Suscripciones'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'payment_method_id', type: 'string', example: 'pm_1Q2w3e4r5t6y'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Método de pago registrado exitosamente'),
+            new OA\Response(response: 422, description: 'Datos inválidos o error de Stripe'),
+            new OA\Response(response: 503, description: 'Pasarela Stripe no configurada'),
+        ]
+    )]
+    public function savePaymentMethod(SaveTenantPaymentMethodRequest $request): JsonResponse
     {
-        $request->validate([
-            'payment_method_id' => 'required_without:card_number|string',
-            'card_number' => 'nullable|string',
-            'card_name' => 'nullable|string',
-            'card_expiry' => 'nullable|string',
-            'card_cvv' => 'nullable|string'
-        ]);
-
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
         $tenantId = 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
@@ -317,12 +335,10 @@ class TenantSubscriptionController extends Controller
 
         $stripe = $this->getStripeClient();
         if (!$stripe) {
-            // ── Modo Simulado (Fallback) ──
-            Log::info("[Stripe Mock] Tarjeta registrada localmente para tenant " . $tenantId);
             return response()->json([
-                'success' => true,
-                'message' => 'Método de pago simulado guardado exitosamente.'
-            ]);
+                'success' => false,
+                'message' => 'Pasarela de pagos Stripe no configurada en este entorno.',
+            ], 503);
         }
 
         try {
@@ -371,40 +387,56 @@ class TenantSubscriptionController extends Controller
     /**
      * Crear o actualizar la suscripción del inquilino en Stripe.
      */
-    public function upgradeSubscription(Request $request): JsonResponse
+    #[OA\Post(
+        path: '/api/v5/billing/subscription/upgrade',
+        operationId: 'upgradeTenantSubscription',
+        summary: 'Actualizar plan de suscripción del tenant',
+        description: 'Cambia el plan SaaS del tenant y recalcula sus cuotas de usuarios, facturas mensuales y consultas IA.',
+        security: [['sanctum' => []]],
+        tags: ['Suscripciones'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['plan'],
+                properties: [
+                    new OA\Property(property: 'plan', type: 'string', enum: ['free', 'starter', 'pro', 'business', 'enterprise'], example: 'business'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Suscripción actualizada'),
+            new OA\Response(response: 422, description: 'Plan inválido'),
+        ]
+    )]
+    public function upgradeSubscription(UpgradeTenantSubscriptionRequest $request): JsonResponse
     {
-        $request->validate([
-            'plan' => 'required|in:free,starter,pro,business,enterprise'
-        ]);
-
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
         $tenantId = 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
-        $plan = $request->input('plan');
+        $plan = (string) $request->validated('plan');
 
         // Configurar los límites correspondientes al plan seleccionado
-        $maxUsers = match($plan) {
-            'free' => 1,
-            'starter' => 1,
+        $maxUsers = match ($plan) {
+            'free', 'starter' => 1,
             'pro' => 3,
-            'business' => 999999,
-            'enterprise' => 999999
+            'business', 'enterprise' => 999999,
+            default => 1,
         };
 
-        $maxInvoices = match($plan) {
+        $maxInvoices = match ($plan) {
             'free' => 10,
             'starter' => 50,
             'pro' => 250,
-            'business' => 999999,
-            'enterprise' => 999999
+            'business', 'enterprise' => 999999,
+            default => 50,
         };
 
-        $maxAi = match($plan) {
+        $maxAi = match ($plan) {
             'free' => 5,
             'starter' => 10,
             'pro' => 100,
-            'business' => 999999,
-            'enterprise' => 999999
+            'business', 'enterprise' => 999999,
+            default => 10,
         };
 
         $stripe = $this->getStripeClient();

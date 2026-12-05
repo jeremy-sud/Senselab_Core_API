@@ -160,4 +160,19 @@ class CuentaPorCobrarService
             'total_pendiente' => (float) $totalPendiente,
         ];
     }
+
+    /**
+     * Listar cuentas por cobrar de un cliente específico dentro del tenant
+     *
+     * @return LengthAwarePaginator<int, CuentaPorCobrar>
+     */
+    public function porCliente(int $empresaId, int $clienteId, int $perPage = 15): LengthAwarePaginator
+    {
+        return CuentaPorCobrar::with(['cliente', 'venta'])
+            ->where('empresa_id', $empresaId)
+            ->where('cliente_id', $clienteId)
+            ->where('eliminado', 0)
+            ->orderByDesc('fecha_vencimiento')
+            ->paginate($perPage);
+    }
 }

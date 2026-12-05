@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTenantApiKeyRequest;
 use App\Models\ApiKey;
 use App\Models\Usuario;
 use App\Services\TenantApiKeyService;
@@ -72,12 +73,9 @@ class TenantApiKeyController extends Controller
             new OA\Response(response: 422, description: 'Datos inválidos'),
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreTenantApiKeyRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'environment' => ['required', 'in:live,sandbox'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();

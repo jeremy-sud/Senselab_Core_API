@@ -58,7 +58,7 @@ class TipoCambioHistorial extends Model
      * Nombres personalizados de las marcas de tiempo.
      */
     const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    const UPDATED_AT = null;
 
     /**
      * Scope para filtrar por moneda origen y destino.

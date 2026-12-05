@@ -10,6 +10,8 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\NominaEmpleado;
+use App\Services\NominaEmpleadoService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
@@ -23,7 +25,7 @@ class NominaEmpleadoController extends Controller
     protected array $cacheTags = ['nomina_empleados', 'nomina', 'rrhh'];
     protected int $cacheTTL = 900; // 15 minutos
 
-    public function __construct()
+    public function __construct(private readonly NominaEmpleadoService $service)
     {
         $this->middleware('auth:sanctum');
     }
@@ -361,5 +363,57 @@ class NominaEmpleadoController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/nomina-empleados/periodo/{periodoId}',
+        operationId: 'nominaEmpleadosPorPeriodo',
+        summary: 'Listar nóminas de empleados por período',
+        security: [['sanctum' => []]],
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'periodoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Nóminas del período')]
+    )]
+    public function porPeriodo(Request $request, int $periodoId): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->service->porPeriodo($periodoId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/nomina-empleados/empleado/{empleadoId}',
+        operationId: 'nominaEmpleadosPorEmpleado',
+        summary: 'Listar histórico de nóminas de un empleado',
+        security: [['sanctum' => []]],
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'empleadoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Nóminas del empleado')]
+    )]
+    public function porEmpleado(Request $request, int $empleadoId): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->service->porEmpleado($empleadoId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/nomina-empleados/resumen/periodo/{periodoId}',
+        operationId: 'nominaEmpleadosResumenPorPeriodo',
+        summary: 'Resumen consolidado de nómina por período',
+        security: [['sanctum' => []]],
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'periodoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Totales consolidados del período')]
+    )]
+    public function resumenPorPeriodo(int $periodoId): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+
+        return response()->json([
+            'data' => $this->service->resumenPorPeriodo($periodoId),
+        ]);
     }
 }

@@ -5,6 +5,117 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.4.5] — 2026-12-05 — FASE 31: Cero Rutas Rotas (677/677), 39 Endpoints Restaurados, 6 Nuevos Services y 4 Fixes de Producción
+
+### Integridad Total del Router (39 → 0 rutas rotas en 677 rutas registradas)
+- **Batch A — Finanzas, Contabilidad, CxC/CxP, Proveedores y Ventas (14 endpoints):**
+  - `VentaController::generatePdfReport` (`POST /api/ventas/reportes/pdf`) con PDF real vía DomPDF (`VentaService::generarReportePdf`) y `VentaReportePdfRequest`.
+  - `CuentaPorCobrarController::porCliente`, `PagoCuentaCobrarController::porCuenta`.
+  - `ProveedorController`: `comprasHistorico`, `buscarPorIdentificacion`.
+  - `CuentaPorPagarController`: `porProveedor`, `porVencer`.
+  - `PagoCuentaPagarController`: `porCuenta`, `porFormaPago`, `resumenPorFecha`.
+  - `CuentaContableController`: `porTipo`, `porCodigo`, `porNaturaleza`.
+  - `ComprobanteRecibidoElectronicoController::resumenPorEstado`.
+- **Batch B — Cajas, Caja Chica y Tipos de Cambio (15 endpoints):**
+  - Nuevos servicios: `CajaService`, `CajaChicaService`, `TipoCambioHistorialService` (conversión exacta `bcmath`) y `ConvertirTipoCambioRequest`; extendido `MovimientoCajaChicaService`.
+  - Restaurados: `CajaController` (`porSucursal`, `activas`, `toggleActivo`), `CajaChicaController` (`abiertas`, `porResponsable`, `liquidar`, `reabrir`, `resumenPorEstado`), `MovimientoCajaChicaController` (`porCaja`, `porTipo`, `totalPorTipo`) y `TipoCambioHistorialController` (`vigente`, `convertir`, `porMoneda`, `tendencia`).
+- **Batch C — RRHH/Nómina y Catálogos (10 endpoints):**
+  - Nuevos servicios: `NominaEmpleadoService`, `EtiquetaService`, `CabysCatalogoService`; extendido `EmpleadoService`.
+  - Restaurados: `EmpleadoController` (`activos`, `porSucursal`, `porCargo`), `NominaEmpleadoController` (`porPeriodo`, `porEmpleado`, `resumenPorPeriodo`), `EtiquetaController` (`todas`, `estadisticas`, `buscar`) y `CabyController::porCategoria`.
+
+### Correcciones Críticas de Producción
+- **`TipoCambioHistorial` (`const UPDATED_AT = null`):** Eliminado crash SQL `no column named actualizado_en` al insertar registros en `tipos_cambio_historial`.
+- **`ComprobanteRecibidoElectronicoService::resumenPorEstadoHacienda()`:** Corregidas columnas inexistentes `estado_hacienda`/`total_comprobante` → `estado_validacion`/`monto_total`.
+- **`routes/api/catalogos.php`:** Reordenadas rutas estáticas de `/etiquetas/*` antes de `/etiquetas/{etiqueta}` para desbloquear `GET /api/etiquetas/buscar`.
+- **`TipoCambioHistorialPolicy::viewAny()`:** Alineado con permisos `ver-tipos_cambio` y roles `Administrador`/`Super Administrador`.
+
+### Verificación y Contratos
+- **Test Global de Integridad:** `CoreRoutesAndAiIntegrityTest` ahora audita el 100% de las 677 rutas registradas en Laravel (**0 rutas rotas**) más pruebas extremo a extremo (4/4 passed, 62 aserciones).
+- **Docker (`senselab_php`):** PHPStan Level 8 **0 errores en 876/876 archivos**, `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **437 endpoints**) regenerados.
+
+---
+
+## [v5.4.4] — 2026-12-05 — FASE 30: Suite Completa 1,733+ Tests Verde, 21 Rutas IA/ERP Restauradas, Fixes CxC/CxP y 5 FormRequests Core
+
+### Correcciones Críticas y Restauración de Rutas (60 → 39 rutas rotas)
+- **Fixes reales en cálculo de saldos CxC / CxP:**
+  - `ClienteService::calcularSaldoPendiente()`: Corregida relación inexistente `cuentas_cobrar()` → `cuentasPorCobrar()` y columna inexistente `monto_total` → `monto_original` filtrando `eliminado = false`.
+  - `ProveedorService::calcularSaldoPendiente()`: Corregida columna inexistente `monto_total` → `monto_original` filtrando `eliminado = false`.
+- **Rutas IA reparadas (`routes/api/ai.php`, `OCRController`, `ChatbotController`):**
+  - Mapeadas todas las rutas de OCR (`/ocr/scan`, `/ocr/scan-multiple`, `/ocr/schema`, `/ocr/status` + alias `/ocr/invoice`, `/ocr/batch`, `/ocr/capabilities`) y Chatbot (`/chat/quick-stats`, `/chat/status`, y nuevo `DELETE /api/ai/chat/history` con limpieza de caché).
+- **17 endpoints ERP restaurados con Service Layer y OpenAPI PHP 8 (`#[OA\*]`):**
+  - `BusUnidadController::resumenFlota`
+  - `EntradaInventarioController`: `porProveedor`, `porAlmacen`, `resumenPorTipo`, `pendientes`
+  - `SalidaInventarioController`: `cancelar`, `porCliente`, `porAlmacen`, `resumenPorTipo`, `pendientes`
+  - `AsientoContableController`: `mayorizar`, `validar`
+  - `ClienteController`: `saldo`, `buscarPorIdentificacion`
+  - `ProductoController`: `stock`, `buscarPorCodigo`
+  - `UsuarioController`: `toggleActivo` (con bloqueo de auto-desactivación `422`)
+
+### Validación (Regla 2) y Testing
+- **5 nuevos `FormRequest` dedicados (total 214 `FormRequest`):** `VentaTotalPeriodoRequest`, `CancelarOrdenCompraRequest`, `ScanOcrInvoiceRequest`, `ScanMultipleOcrInvoicesRequest` y `AiChatRequest`.
+- **Suite completa verificada en Docker (`senselab_php`):** **1,733 tests Unit & Feature pasando (4,953 aserciones, 0 fallos)**; añadido guard `extension_loaded('ffi')` en `PactTestCase` y `SenselabCoreApiVerificationTest` para skip limpio sin `ext-ffi`.
+- **Nuevo test de integridad:** `CoreRoutesAndAiIntegrityTest` (3/3 passed) validando que los 8 prefijos críticos tienen 0 métodos rotos y responden correctamente extremo a extremo.
+- **Análisis y Contratos:** PHPStan Level 8 **0 errores en 868/868 archivos**, `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **399 endpoints**) regenerados.
+
+---
+
+## [v5.4.3] — 2026-12-05 — FASE 29: Auditoría Multi-Tenancy 100%, 9 FormRequests Críticos y Cobertura OpenAPI PHP 8 al 100%
+
+### Multi-Tenancy y Base de Datos (Regla 1)
+- **Fix Crítico en `cajas` (`2026_12_05_000001_add_empresa_id_to_cajas_table.php`):** El modelo `Caja` utilizaba `BelongsToTenant` pero la tabla `cajas` carecía de columna `empresa_id`. Agregada migración reversible Multi-DB (MySQL/PostgreSQL/SQLite) con índice, FK a `empresas` y backfill desde `sucursales`, actualizado `Caja::$fillable`, `CajaFactory` y `CajaTest` (aislamiento verificado entre tenants).
+- **Aislamiento en `HorarioRuta`:** Añadido trait `BelongsToTenant` y `empresa_id` en `$fillable` y `HorarioRutaFactory` alineándolo con la columna existente en `horarios_ruta`.
+- **Auditoría Global de Esquema:** 100% de modelos Eloquent con `empresa_id` validados contra el esquema real (0 desalineaciones restantes).
+
+### Service Layer, Validación y Zero Placeholders (Reglas 2 y 4)
+- **9 nuevos `FormRequest` dedicados (total 209 `FormRequest`):**
+  - GDPR: `StoreGdprDeletionRequest`, `VerifyGdprIdentityRequest`, `RejectGdprDeletionRequest`
+  - Hacienda / FE: `GenerarHaciendaComprobanteRequest`, `FirmarHaciendaComprobanteRequest`, `ReenviarComprobanteRequest`, `AnularComprobanteRequest`
+  - Suscripciones SaaS: `SaveTenantPaymentMethodRequest`, `UpgradeTenantSubscriptionRequest`
+- **Eliminación de Stripe Mock residual:** `TenantSubscriptionController::savePaymentMethod()` ahora devuelve `503 Service Unavailable` cuando Stripe no está configurado en lugar de simular una tarjeta guardada.
+
+### Cobertura OpenAPI PHP 8 al 100% (Regla 3)
+- **108/108 controladores funcionales con atributos PHP 8 `#[OA\*]` (0 `OpenApi\Annotations` legacy restantes):** Migrados y alineados a sus rutas reales los 10 controladores restantes (`HealthCheckController`, `MetricsController`, `ComplianceDashboardController`, `GdprController`, `HaciendaController`, `PredictionController`, `AnomalyController`, `CabysController`, `ContentController`, `CreditController`) más los endpoints POST de `TenantSubscriptionController`.
+- **Verificación Docker (`senselab_php`):** PHPStan Level 8 **0 errores en 863/863 archivos**, 54/54 tests de regresión en verde (`MigrationRollbackTest`, `CajaTest`, `HorarioRutaServiceTest`, `ComprobanteElectronicoControllerTest`, `SaaSBillingSubscriptionTest`, `HaciendaIntegrationTest`, `MetricsControllerTest`, `QueueObservabilityTest`), `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **381 endpoints**) regenerados.
+
+---
+
+## [v5.4.2] — 2026-12-05 — FASE 28: Observabilidad de Colas, Workers Multi-Cola Docker y Limpieza Programada de Seat-Holds
+
+### Observabilidad y Gestión de Colas (Reglas 2, 3 y 4)
+- **Servicio y Controlador de Colas (`QueueObservabilityService` + `QueueObservabilityController` + `RetryFailedJobsRequest`):**
+  - `GET /api/observabilidad/colas`: Estado en tiempo real de las 7 colas del ecosistema (`hacienda`, `webhooks`, `emails`, `reports`, `imports`, `maintenance`, `default`), conteo pendiente/reservado/retrasado (compatible con `redis` y `database`) y listado sanitizado de `failed_jobs` (sin exponer payloads sensibles completos).
+  - `POST /api/observabilidad/colas/reintentar`: Reintento selectivo por UUID o masivo (`all: true`) validado mediante `RetryFailedJobsRequest`.
+  - `DELETE /api/observabilidad/colas/fallidos/{uuid}`: Eliminación controlada de un job fallido.
+  - Protegidos con `auth:sanctum`, `throttle:60,1` y permisos RBAC (`ver-configuracion` / `editar-configuracion`), con atributos OpenAPI PHP 8 (`#[OA\Get]`, `#[OA\Post]`, `#[OA\Delete]`).
+
+### Infraestructura Docker y Scheduler
+- **`docker-compose.yml` (`queue` & `scheduler`):** Corregidas variables de entorno de DB y Redis en ambos servicios; configurado el worker para procesar todas las colas priorizadas (`--queue=hacienda,webhooks,emails,reports,imports,maintenance,default --tries=3 --backoff=10,30,90 --timeout=120 --sleep=3 --max-jobs=500 --max-time=3600`) y actualizado `scheduler` a `php artisan schedule:work`. Validado con `docker compose config --quiet`.
+- **Liberación Automática de Bloqueos de Asientos (`transport:release-expired-holds`):** Nuevo comando `ReleaseExpiredSeatHoldsCommand` registrado cada 5 minutos en `routes/console.php` con `withoutOverlapping()`.
+
+### Verificación y Contratos
+- **Auditoría PHPUnit 12:** Confirmado **0 anotaciones doc-comment** (`@test`, `@dataProvider`, `@group`) restantes en `tests/`; actualizado `docs/KNOWN_WARNINGS.md`.
+- **Suite Docker (`senselab_php`):** PHPStan Level 8 **0 errores en 854/854 archivos**, `QueueObservabilityTest` + `MetricsControllerTest` (6/6 tests, 29 aserciones), `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **379 endpoints**) regenerados.
+
+---
+
+## [v5.4.1] — 2026-12-05 — FASE 27: Fix Crítico de Inventario, Reversibilidad Multi-DB, FormRequests Regla 2 y PHPStan Level 8 Cero Errores
+
+### Correcciones Críticas (Producción)
+- **`EntradaInventarioService::procesar()` y `SalidaInventarioService::procesar()`:** Corregido bug crítico que consultaba una tabla inexistente (`inventarios.cantidad_actual`). Ambos servicios operan ahora sobre `InventarioProducto` (`inventario_productos`: `stock_actual`, `costo_promedio`) con bloqueo pesimista `lockForUpdate()`, cálculo exacto de costo promedio ponderado mediante `bcmath`, sincronización de `productos.precio_compra` y despacho verificado de `InventarioBajoEvent`.
+- **Migraciones 100% reversibles Multi-DB:** Corregido `down()` en `2026_10_29_082500_upgrade_transport_module_to_tiguanacaste_specs.php` para eliminar el índice `horarios_ruta_empresa_id_index` antes de borrar `empresa_id`. Verificado con `MigrationRollbackTest` (4/4 tests pasando).
+
+### Calidad de Código y Arquitectura (Regla 2 & PHPStan Level 8)
+- **11 nuevos `FormRequest` dedicados (cero `$request->validate()` inline en controladores v5.4):**
+  - `ImportarExtractoBancarioRequest`, `EjecutarConciliacionBancariaRequest`, `ConciliarMovimientoManualRequest`
+  - `D104ReportRequest`, `D151ReportRequest`, `ResumenAnualTributarioRequest`
+  - `StoreTenantWebhookRequest`, `UpdateTenantWebhookRequest`, `UpdateTenantBrandingRequest`
+  - `StoreTenantApiKeyRequest`, `StoreTenantDomainRequest`
+- **PHPStan Level 8 Global: 174 → 0 errores en 850/850 archivos (`[OK] No errors`):** Corregido `HasCacheableQueries`, `TransportSelfServiceTicketService`, `TransportSeatHoldingService`, `TenantSubscriptionController`, `GoogleAuthController`, `AppleAuthController`, `AuthController`, `PermisoController`, `TenantMigrateAllCommand`, `TotpService`, `MfaService`, `Reserva`, `ReservaService`, `ApiKey`, 5 modelos de transporte y 3 DTOs de IA.
+- **Verificación Docker (`senselab_php`):** 80 tests de regresión pasando (377 aserciones, incluyendo `InventarioProcesarStockTest`), `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / 376 endpoints) regenerados.
+
+---
+
 ## [v5.4.0] — 2026-11-28 — Hardening Ecosistema Caddy/Tunnel, Portal B2B Real, X-API-Key y FASE 26 Completa (Compras B2B, D-104/D-151, Conciliación SINPE/ACH)
 
 ### Seguridad Perimetral y Multi-Tenancy

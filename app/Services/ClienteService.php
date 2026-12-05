@@ -127,9 +127,21 @@ class ClienteService
      */
     public function calcularSaldoPendiente(Cliente $cliente): float
     {
+        $query = $cliente->cuentasPorCobrar()->where('eliminado', false);
+
         return (float) (
-            $cliente->cuentas_cobrar()->sum('monto_total') -
-            $cliente->cuentas_cobrar()->sum('monto_pagado')
+            $query->sum('monto_original') -
+            $query->sum('monto_pagado')
         );
+    }
+
+    /**
+     * Buscar cliente activo por número de identificación dentro del tenant actual
+     */
+    public function buscarPorIdentificacion(string $identificacion): ?Cliente
+    {
+        return Cliente::where('eliminado', false)
+            ->where('numero_identificacion', trim($identificacion))
+            ->first();
     }
 }

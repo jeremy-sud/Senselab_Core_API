@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Exceptions\InventarioException;
 use App\Models\EntradaInventario;
+use App\Models\InventarioProducto;
+use App\Models\Producto;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -114,7 +116,7 @@ class EntradaInventarioService
     }
 
     /**
-     * Procesar entrada y actualizar stock
+     * Procesar entrada y actualizar stock + costo promedio ponderado en `inventario_productos`.
      */
     public function procesar(EntradaInventario $entrada): EntradaInventario
     {
@@ -130,24 +132,54 @@ class EntradaInventarioService
 
         return DB::transaction(function () use ($entrada) {
             foreach ($entrada->detalles as $detalle) {
-                $inventario = DB::table('inventarios')
+                $cantidadStr = number_format((float) $detalle->cantidad, 4, '.', '');
+                $costoUnitarioStr = number_format((float) ($detalle->costo_unitario ?? 0), 4, '.', '');
+
+                $inventario = InventarioProducto::query()
                     ->where('producto_id', $detalle->producto_id)
                     ->where('almacen_id', $entrada->almacen_id)
+                    ->lockForUpdate()
                     ->first();
 
-                if ($inventario) {
-                    DB::table('inventarios')
-                        ->where('id', $inventario->id)
-                        ->increment('cantidad_actual', (float) $detalle->cantidad);
+                $stockAnterior = $inventario ? number_format((float) $inventario->stock_actual, 4, '.', '') : '0.0000';
+                $costoAnterior = $inventario ? number_format((float) $inventario->costo_promedio, 4, '.', '') : '0.0000';
+                $nuevoStock = bcadd($stockAnterior, $cantidadStr, 4);
+
+                if (bccomp($nuevoStock, '0', 4) > 0) {
+                    $valorAnterior = bcmul($stockAnterior, $costoAnterior, 6);
+                    $valorEntrante = bcmul($cantidadStr, $costoUnitarioStr, 6);
+                    $nuevoCosto = bcdiv(bcadd($valorAnterior, $valorEntrante, 6), $nuevoStock, 4);
                 } else {
-                    DB::table('inventarios')->insert([
-                        'producto_id' => $detalle->producto_id,
-                        'almacen_id' => $entrada->almacen_id,
-                        'cantidad_actual' => (float) $detalle->cantidad,
-                        'cantidad_minima' => 0,
-                        'created_at' => now(),
-                        'updated_at' => now()
+                    $nuevoCosto = $costoUnitarioStr;
+                }
+
+                $stockFinal = round((float) $nuevoStock, 2);
+                $costoFinal = round((float) $nuevoCosto, 2);
+
+                if ($inventario) {
+                    $inventario->update([
+                        'stock_actual' => $stockFinal,
+                        'costo_promedio' => $costoFinal,
+                        'activo' => true,
+                        'eliminado' => false,
                     ]);
+                } else {
+                    InventarioProducto::create([
+                        'almacen_id' => $entrada->almacen_id,
+                        'producto_id' => $detalle->producto_id,
+                        'stock_actual' => $stockFinal,
+                        'costo_promedio' => $costoFinal,
+                        'stock_minimo' => 0,
+                        'stock_maximo' => 0,
+                        'activo' => true,
+                        'eliminado' => false,
+                    ]);
+                }
+
+                if ($costoFinal > 0) {
+                    Producto::withoutGlobalScopes()
+                        ->where('id', $detalle->producto_id)
+                        ->update(['precio_compra' => $costoFinal]);
                 }
             }
 
@@ -167,5 +199,40 @@ class EntradaInventarioService
 
         $entrada->update(['estado' => 'Cancelada']);
         return $entrada->fresh() ?? $entrada;
+    }
+
+    /**
+     * Listar entradas pendientes de procesar
+     *
+     * @return LengthAwarePaginator<int, EntradaInventario>
+     */
+    public function pendientes(int $perPage = 15): LengthAwarePaginator
+    {
+        return EntradaInventario::with(['proveedor', 'almacen'])
+            ->where('eliminado', false)
+            ->whereIn('estado', ['Pendiente', 'pendiente', 'Borrador'])
+            ->orderByDesc('fecha_entrada')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Resumen agrupado de entradas por tipo
+     *
+     * @return array<int, array{tipo_entrada: string, total_registros: int, monto_total: float}>
+     */
+    public function resumenPorTipo(): array
+    {
+        return EntradaInventario::query()
+            ->selectRaw('tipo_entrada, COUNT(*) as total_registros, COALESCE(SUM(monto_total), 0) as monto_total')
+            ->where('eliminado', false)
+            ->groupBy('tipo_entrada')
+            ->get()
+            ->map(static fn (EntradaInventario $row): array => [
+                'tipo_entrada' => (string) ($row->tipo_entrada ?? 'Sin clasificar'),
+                'total_registros' => (int) ($row->getAttribute('total_registros') ?? 0),
+                'monto_total' => (float) ($row->getAttribute('monto_total') ?? 0),
+            ])
+            ->values()
+            ->all();
     }
 }

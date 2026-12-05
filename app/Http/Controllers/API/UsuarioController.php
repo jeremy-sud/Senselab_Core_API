@@ -304,4 +304,40 @@ class UsuarioController extends Controller
             'message' => 'Contraseña actualizada exitosamente'
         ], 200);
     }
+
+    #[OA\Post(
+        path: '/api/usuarios/{usuario}/toggle-activo',
+        operationId: 'toggleUsuarioActivo',
+        summary: 'Activar o desactivar cuenta de usuario',
+        description: 'Alterna el estado activo del usuario dentro del tenant. No permite desactivar la cuenta propia.',
+        security: [['sanctum' => []]],
+        tags: ['Usuarios'],
+        parameters: [new OA\Parameter(name: 'usuario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Estado de usuario actualizado'),
+            new OA\Response(response: 404, description: 'Usuario no encontrado'),
+            new OA\Response(response: 422, description: 'No puedes desactivar tu propia cuenta'),
+        ]
+    )]
+    public function toggleActivo(int $usuario): JsonResponse
+    {
+        $empresaId = auth('sanctum')->user()->empresa_id;
+        $modelo = Usuario::where('empresa_id', $empresaId)->findOrFail($usuario);
+
+        $this->authorize('update', $modelo);
+
+        if ($modelo->id === auth('sanctum')->id()) {
+            return response()->json([
+                'message' => 'No puedes cambiar el estado activo de tu propia cuenta',
+            ], 422);
+        }
+
+        $actualizado = $this->service->toggleActivo($modelo);
+        $this->flushCache();
+
+        return response()->json([
+            'message' => $actualizado->activo ? 'Usuario activado exitosamente' : 'Usuario desactivado exitosamente',
+            'data' => new UsuarioResource($actualizado),
+        ]);
+    }
 }

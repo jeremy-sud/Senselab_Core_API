@@ -163,4 +163,36 @@ class CuentaPorPagarService
             'total_pendiente' => (float) $totalPendiente,
         ];
     }
+
+    /**
+     * Listar cuentas por pagar de un proveedor específico dentro del tenant
+     *
+     * @return LengthAwarePaginator<int, CuentaPorPagar>
+     */
+    public function porProveedor(int $empresaId, int $proveedorId, int $perPage = 15): LengthAwarePaginator
+    {
+        return CuentaPorPagar::with(['proveedor', 'ordenCompra'])
+            ->where('empresa_id', $empresaId)
+            ->where('proveedor_id', $proveedorId)
+            ->where('eliminado', 0)
+            ->orderByDesc('fecha_vencimiento')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Listar cuentas por pagar próximas a vencer en los próximos N días
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, CuentaPorPagar>
+     */
+    public function porVencer(int $empresaId, int $dias = 15): \Illuminate\Database\Eloquent\Collection
+    {
+        return CuentaPorPagar::with(['proveedor'])
+            ->where('empresa_id', $empresaId)
+            ->where('eliminado', 0)
+            ->whereIn('estado', ['Pendiente', 'Pagada Parcialmente'])
+            ->whereDate('fecha_vencimiento', '>=', now()->toDateString())
+            ->whereDate('fecha_vencimiento', '<=', now()->addDays(max(1, $dias))->toDateString())
+            ->orderBy('fecha_vencimiento')
+            ->get();
+    }
 }

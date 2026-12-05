@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComprobanteElectronicoFe;
+use App\Http\Requests\AnularComprobanteRequest;
+use App\Http\Requests\ReenviarComprobanteRequest;
 use App\Http\Requests\StoreComprobanteElectronicoRequest;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Services\ComprobanteElectronicoService;
@@ -424,7 +426,7 @@ class ComprobanteElectronicoController extends Controller
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
         ]
     )]
-    public function reenviar(int $id, Request $request): JsonResponse
+    public function reenviar(int $id, ReenviarComprobanteRequest $request): JsonResponse
     {
         $comprobante = ComprobanteElectronicoFe::findOrFail($id);
 
@@ -442,9 +444,7 @@ class ComprobanteElectronicoController extends Controller
             ], 400);
         }
 
-        $request->validate([
-            'certificado_id' => 'required|integer|exists:fe_certificados_digitales,id',
-        ]);
+        $certificadoId = (int) $request->validated('certificado_id');
 
         // Reiniciar estado
         $comprobante->update([
@@ -453,7 +453,7 @@ class ComprobanteElectronicoController extends Controller
         ]);
 
         // Disparar job
-        EnviarComprobanteJob::dispatch($comprobante->id, $request->certificado_id);
+        EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId);
 
         Log::info('Comprobante reenviado', [
             'comprobante_id' => $comprobante->id,
@@ -518,7 +518,7 @@ class ComprobanteElectronicoController extends Controller
             new OA\Response(response: 500, description: 'Error al crear nota crédito'),
         ]
     )]
-    public function anular(int $id, Request $request): JsonResponse
+    public function anular(int $id, AnularComprobanteRequest $request): JsonResponse
     {
         $comprobanteOriginal = ComprobanteElectronicoFe::with(['empresa', 'lineasDetalle.impuestos', 'lineasDetalle.descuentos'])->findOrFail($id);
 
@@ -536,16 +536,13 @@ class ComprobanteElectronicoController extends Controller
             ], 400);
         }
 
-        $request->validate([
-            'razon_anulacion' => 'required|string|max:180',
-            'certificado_id' => 'required|integer|exists:fe_certificados_digitales,id',
-        ]);
+        $validated = $request->validated();
 
         try {
             $notaCredito = $this->service->anular(
                 $comprobanteOriginal,
-                $request->razon_anulacion,
-                $request->certificado_id
+                (string) $validated['razon_anulacion'],
+                (int) $validated['certificado_id']
             );
 
             return response()->json([

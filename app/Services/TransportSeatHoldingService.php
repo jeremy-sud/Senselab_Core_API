@@ -34,6 +34,7 @@ class TransportSeatHoldingService
         $totalPisos = (int) ($bus->cantidad_pisos ?? 1);
 
         // 1. Tiquetes confirmados/vendidos (No cancelados)
+        /** @var array<int|string, int|string> $bookedSeats */
         $bookedSeats = TiqueteDetalle::where('horario_ruta_id', $tripId)
             ->where('eliminado', 0)
             ->where('estado', '!=', 'Cancelado')
@@ -77,7 +78,7 @@ class TransportSeatHoldingService
                 } elseif (!empty($seatNumber) && isset($activeHolds[$seatNumber])) {
                     $hold = $activeHolds[$seatNumber];
                     $status = 'locked';
-                    $lockedUntil = $hold->expira_en?->toIso8601String();
+                    $lockedUntil = $hold->expira_en->toIso8601String();
                     $remainingSeconds = max(0, now()->diffInSeconds($hold->expira_en, false));
                     $isCurrentSession = ($currentSessionId && $hold->session_id === $currentSessionId);
                 } elseif (!$celda->activo) {
@@ -117,12 +118,12 @@ class TransportSeatHoldingService
                     $remainingSeconds = 0;
                     $isCurrentSession = false;
 
-                    if (isset($bookedSeats[$seatNumber])) {
+                    if (array_key_exists($seatNumber, $bookedSeats)) {
                         $status = 'booked';
                     } elseif (isset($activeHolds[$seatNumber])) {
                         $hold = $activeHolds[$seatNumber];
                         $status = 'locked';
-                        $lockedUntil = $hold->expira_en?->toIso8601String();
+                        $lockedUntil = $hold->expira_en->toIso8601String();
                         $remainingSeconds = max(0, now()->diffInSeconds($hold->expira_en, false));
                         $isCurrentSession = ($currentSessionId && $hold->session_id === $currentSessionId);
                     }
@@ -151,21 +152,23 @@ class TransportSeatHoldingService
         $totalLocked = $activeHolds->count();
         $totalAvailable = max(0, $totalCapacidad - ($totalBooked + $totalLocked));
 
+        $ruta = $trip->ruta;
+
         return [
             'trip' => [
                 'id' => $trip->id,
                 'ruta_id' => $trip->ruta_id,
-                'ruta_nombre' => $trip->ruta?->nombre ?? 'Ruta Express',
-                'origen' => $trip->ruta?->origen ?? 'San José',
-                'destino' => $trip->ruta?->destino ?? 'Guanacaste',
-                'fecha_salida' => $trip->fecha_salida?->format('Y-m-d'),
+                'ruta_nombre' => $ruta ? ($ruta->nombre ?? 'Ruta Express') : 'Ruta Express',
+                'origen' => $ruta ? ($ruta->origen ?? 'San José') : 'San José',
+                'destino' => $ruta ? ($ruta->destino ?? 'Guanacaste') : 'Guanacaste',
+                'fecha_salida' => $trip->fecha_salida->format('Y-m-d'),
                 'hora_salida' => $trip->hora_salida,
-                'precio_base' => (float) ($trip->ruta?->tarifa_base ?? 5000),
+                'precio_base' => (float) ($ruta ? ($ruta->tarifa_base ?? 5000) : 5000),
                 'estado' => $trip->estado,
             ],
             'bus_configuration' => [
                 'bus_id' => $bus?->id,
-                'placa' => $bus?->placa ?? 'N/D',
+                'placa' => $bus ? ($bus->placa ?? 'N/D') : 'N/D',
                 'total_decks' => $totalPisos,
                 'total_rows' => $totalFilas,
                 'total_columns' => $totalColumnas,

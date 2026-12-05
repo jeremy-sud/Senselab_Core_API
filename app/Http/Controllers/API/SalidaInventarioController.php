@@ -239,4 +239,102 @@ class SalidaInventarioController extends Controller
             'Salida procesada exitosamente, stock actualizado'
         );
     }
+
+    #[OA\Post(
+        path: '/api/salidas-inventario/{id}/cancelar',
+        operationId: 'cancelarSalidaInventario',
+        summary: 'Cancelar salida de inventario',
+        description: 'Cambia el estado a Cancelada. Solo permitido para salidas pendientes.',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Salidas'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Salida cancelada exitosamente'),
+            new OA\Response(response: 404, description: 'Salida no encontrada'),
+            new OA\Response(response: 422, description: 'Salida ya procesada'),
+        ]
+    )]
+    public function cancelar(int $id): JsonResponse
+    {
+        $salida = $this->salidaService->obtener($id);
+
+        if (!$salida) {
+            return $this->errorResponse('Salida no encontrada', 404);
+        }
+
+        $this->authorize('update', $salida);
+        $this->assertEmpresa($salida);
+
+        $salida = $this->salidaService->cancelar($salida);
+
+        return $this->successResponse(
+            SalidaInventarioResource::make($salida)->resolve(),
+            'Salida cancelada exitosamente'
+        );
+    }
+
+    #[OA\Get(
+        path: '/api/salidas-inventario/cliente/{clienteId}',
+        operationId: 'salidasInventarioPorCliente',
+        summary: 'Listar salidas de inventario por cliente',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Salidas'],
+        parameters: [new OA\Parameter(name: 'clienteId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Salidas del cliente')]
+    )]
+    public function porCliente(Request $request, int $clienteId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', SalidaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return SalidaInventarioResource::collection($this->salidaService->porCliente($clienteId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/salidas-inventario/almacen/{almacenId}',
+        operationId: 'salidasInventarioPorAlmacen',
+        summary: 'Listar salidas de inventario por almacén',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Salidas'],
+        parameters: [new OA\Parameter(name: 'almacenId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Salidas del almacén')]
+    )]
+    public function porAlmacen(Request $request, int $almacenId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', SalidaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return SalidaInventarioResource::collection($this->salidaService->porAlmacen($almacenId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/salidas-inventario/resumen/por-tipo',
+        operationId: 'salidasInventarioResumenPorTipo',
+        summary: 'Resumen de salidas de inventario por tipo',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Salidas'],
+        responses: [new OA\Response(response: 200, description: 'Resumen agrupado por tipo de salida')]
+    )]
+    public function resumenPorTipo(): JsonResponse
+    {
+        $this->authorize('viewAny', SalidaInventario::class);
+
+        return $this->successResponse($this->salidaService->resumenPorTipo());
+    }
+
+    #[OA\Get(
+        path: '/api/salidas-inventario/pendientes/list',
+        operationId: 'salidasInventarioPendientes',
+        summary: 'Listar salidas de inventario pendientes',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Salidas'],
+        responses: [new OA\Response(response: 200, description: 'Salidas pendientes de procesar')]
+    )]
+    public function pendientes(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', SalidaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return SalidaInventarioResource::collection($this->salidaService->pendientes($perPage));
+    }
 }

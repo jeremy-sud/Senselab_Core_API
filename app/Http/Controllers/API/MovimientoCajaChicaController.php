@@ -286,4 +286,57 @@ class MovimientoCajaChicaController extends Controller
             'message' => 'Movimiento anulado exitosamente',
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/movimientos-caja-chica/caja/{cajaChicaId}',
+        operationId: 'movimientosCajaChicaPorCaja',
+        summary: 'Listar movimientos de una caja chica',
+        security: [['sanctum' => []]],
+        tags: ['Movimientos Caja Chica'],
+        parameters: [new OA\Parameter(name: 'cajaChicaId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Movimientos de la caja chica')]
+    )]
+    public function porCaja(Request $request, int $cajaChicaId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', MovimientoCajaChica::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return MovimientoCajaChicaResource::collection($this->service->porCaja($cajaChicaId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/movimientos-caja-chica/tipo/{tipo}',
+        operationId: 'movimientosCajaChicaPorTipo',
+        summary: 'Listar movimientos de caja chica por tipo (Ingreso/Egreso)',
+        security: [['sanctum' => []]],
+        tags: ['Movimientos Caja Chica'],
+        parameters: [new OA\Parameter(name: 'tipo', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'Egreso'))],
+        responses: [new OA\Response(response: 200, description: 'Movimientos filtrados por tipo')]
+    )]
+    public function porTipo(Request $request, string $tipo): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', MovimientoCajaChica::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return MovimientoCajaChicaResource::collection($this->service->porTipo($tipo, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/movimientos-caja-chica/resumen/totales',
+        operationId: 'movimientosCajaChicaTotalPorTipo',
+        summary: 'Resumen de totales de caja chica por tipo de movimiento',
+        security: [['sanctum' => []]],
+        tags: ['Movimientos Caja Chica'],
+        parameters: [new OA\Parameter(name: 'caja_chica_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Totales agrupados por tipo')]
+    )]
+    public function totalPorTipo(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', MovimientoCajaChica::class);
+        $cajaChicaId = $request->filled('caja_chica_id') ? (int) $request->query('caja_chica_id') : null;
+
+        return response()->json([
+            'data' => $this->service->totalPorTipo($cajaChicaId),
+        ]);
+    }
 }

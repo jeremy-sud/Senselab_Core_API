@@ -29,7 +29,7 @@ class GoogleAuthController extends Controller
             new OA\Response(response: 302, description: 'Redirección hacia Google OAuth'),
         ]
     )]
-    public function redirectToGoogle(Request $request)
+    public function redirectToGoogle(Request $request): \Illuminate\Http\RedirectResponse
     {
         $redirectOrigin = $request->query('redirect_origin', 'https://scisenselab.com');
 
@@ -55,7 +55,7 @@ class GoogleAuthController extends Controller
             new OA\Response(response: 302, description: 'Redirección al frontend del ecosistema con sesión/token'),
         ]
     )]
-    public function handleCallback(Request $request)
+    public function handleCallback(Request $request): \Illuminate\Http\RedirectResponse
     {
         try {
             // Desencriptar el estado para obtener la URL de redirección del frontend
@@ -158,7 +158,7 @@ class GoogleAuthController extends Controller
             }
 
             // Verificar si el usuario está inactivo o eliminado
-            if (!$usuario->activo || $usuario->eliminado) {
+            if ((bool) $usuario->getAttribute('activo') === false || (bool) $usuario->getAttribute('eliminado') === true) {
                 return redirect()->away($redirectOrigin . '?error=user_inactive');
             }
 
@@ -188,12 +188,12 @@ class GoogleAuthController extends Controller
 
         } catch (\Illuminate\Database\QueryException|\PDOException $e) {
             Log::error('Error de base de datos en proceso de autenticación de Google: ' . $e->getMessage());
-            $origin = (isset($redirectOrigin) && !empty($redirectOrigin)) ? $redirectOrigin : 'https://scisenselab.com';
+            $origin = $redirectOrigin !== '' ? $redirectOrigin : 'https://scisenselab.com';
             $sep = str_contains($origin, '?') ? '&' : '?';
             return redirect()->away($origin . $sep . 'error=database_unavailable');
         } catch (\Exception $e) {
             Log::error('Error en el proceso de autenticación de Google: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-            $origin = (isset($redirectOrigin) && !empty($redirectOrigin)) ? $redirectOrigin : 'https://scisenselab.com';
+            $origin = $redirectOrigin !== '' ? $redirectOrigin : 'https://scisenselab.com';
             $sep = str_contains($origin, '?') ? '&' : '?';
             return redirect()->away($origin . $sep . 'error=oauth_exception');
         }

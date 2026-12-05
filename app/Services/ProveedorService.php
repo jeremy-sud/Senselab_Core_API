@@ -123,9 +123,34 @@ class ProveedorService
      */
     public function calcularSaldoPendiente(Proveedor $proveedor): float
     {
+        $query = $proveedor->cuentasPorPagar()->where('eliminado', false);
+
         return (float) (
-            $proveedor->cuentasPorPagar()->sum('monto_total') -
-            $proveedor->cuentasPorPagar()->sum('monto_pagado')
+            $query->sum('monto_original') -
+            $query->sum('monto_pagado')
         );
+    }
+
+    /**
+     * Buscar proveedor por número de identificación dentro del tenant actual
+     */
+    public function buscarPorIdentificacion(string $identificacion): ?Proveedor
+    {
+        return Proveedor::where('eliminado', false)
+            ->where('numero_identificacion', trim($identificacion))
+            ->first();
+    }
+
+    /**
+     * Histórico de órdenes de compra de un proveedor dentro del tenant actual
+     *
+     * @return LengthAwarePaginator<int, \App\Models\OrdenCompra>
+     */
+    public function comprasHistorico(Proveedor $proveedor, int $perPage = 15): LengthAwarePaginator
+    {
+        return \App\Models\OrdenCompra::where('proveedor_id', $proveedor->id)
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_orden')
+            ->paginate($perPage);
     }
 }

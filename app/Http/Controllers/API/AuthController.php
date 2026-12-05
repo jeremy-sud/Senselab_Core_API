@@ -93,12 +93,15 @@ class AuthController extends Controller
     {
         try {
             $result = $this->authService->attempt($request->email, $request->password);
-        } catch (\Illuminate\Database\QueryException|\PDOException $e) {
-            Log::error('Fallo de conexión a base de datos en login: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'El servicio de base de datos no está disponible. Asegúrese de que el servicio o contenedor de base de datos MySQL esté iniciado.',
-            ], 503);
+        } catch (\Throwable $e) {
+            if ($e instanceof \Illuminate\Database\QueryException || $e instanceof \PDOException) {
+                Log::error('Fallo de conexión a base de datos en login: ' . $e->getMessage());
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El servicio de base de datos no está disponible. Asegúrese de que el servicio o contenedor de base de datos MySQL esté iniciado.',
+                ], 503);
+            }
+            throw $e;
         }
 
         if ($result['mfa_required']) {

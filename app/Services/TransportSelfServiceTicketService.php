@@ -109,14 +109,17 @@ class TransportSelfServiceTicketService
         }
 
         // 5. Transacción atómica: verificar disponibilidad del nuevo asiento, liberar el actual y emitir comprobante
-        return DB::transaction(function () use (
+        /** @var array<string, mixed> $resultadoCambio */
+        $resultadoCambio = [];
+        DB::transaction(function () use (
             $ticket,
             $horarioActual,
             $newTrip,
             $newSeatNumber,
             $motivo,
-            $salidaOriginal
-        ) {
+            $salidaOriginal,
+            &$resultadoCambio
+        ): void {
             // Verificar si el nuevo asiento ya está vendido
             $occupiedInNewTrip = TiqueteDetalle::where('horario_ruta_id', $newTrip->id)
                 ->where('asiento_numero', $newSeatNumber)
@@ -143,7 +146,8 @@ class TransportSelfServiceTicketService
 
             // 6. Cálculo de diferencia tarifaria
             $precioAnterior = (float) $ticket->precio_final_tiquete;
-            $precioNuevo = (float) ($newTrip->ruta?->precio_general ?? $newTrip->ruta?->precio ?? $precioAnterior);
+            $rutaNueva = $newTrip->ruta;
+            $precioNuevo = (float) ($rutaNueva ? ($rutaNueva->getAttribute('precio_general') ?? $rutaNueva->getAttribute('precio') ?? $precioAnterior) : $precioAnterior);
             $diferencia = round($precioNuevo - $precioAnterior, 2);
 
             // 7. Generar nuevo código de boleto
@@ -210,7 +214,7 @@ class TransportSelfServiceTicketService
                 'diferencia' => $diferencia,
             ]);
 
-            return [
+            $resultadoCambio = [
                 'success' => true,
                 'mensaje' => 'Cambio de viaje procesado con éxito.',
                 'comprobante_cambio' => [
@@ -221,8 +225,8 @@ class TransportSelfServiceTicketService
                     'tarifa_nueva' => $precioNuevo,
                     'diferencia_tarifa' => $diferencia,
                     'tipo_liquidacion' => $diferencia > 0 ? 'cobro_adicional' : ($diferencia < 0 ? 'saldo_a_favor' : 'sin_diferencia'),
-                    'monto_adicional_a_pagar' => max(0, $diferencia),
-                    'saldo_a_favor' => max(0, -$diferencia),
+                    'monto_adicional_a_pagar' => max(0.0, $diferencia),
+                    'saldo_a_favor' => max(0.0, -$diferencia),
                     'nota_credito' => $notaCredito,
                 ],
                 'boleto_anterior' => [
@@ -238,8 +242,8 @@ class TransportSelfServiceTicketService
                     'codigo_boleto' => $nuevoCodigoBoleto,
                     'asiento_numero' => $nuevoTiquete->asiento_numero,
                     'horario_ruta_id' => $newTrip->id,
-                    'ruta' => ($newTrip->ruta?->origen ?? 'Origen') . ' - ' . ($newTrip->ruta?->destino ?? 'Destino'),
-                    'fecha_salida' => $newTrip->fecha_salida?->format('Y-m-d'),
+                    'ruta' => ($rutaNueva ? (string) ($rutaNueva->origen ?? 'Origen') : 'Origen') . ' - ' . ($rutaNueva ? (string) ($rutaNueva->destino ?? 'Destino') : 'Destino'),
+                    'fecha_salida' => $newTrip->fecha_salida->format('Y-m-d'),
                     'hora_salida' => $newTrip->hora_salida,
                     'pasajero' => $nuevoTiquete->nombre_pasajero,
                     'identificacion' => $nuevoTiquete->identificacion_pasajero,
@@ -248,6 +252,8 @@ class TransportSelfServiceTicketService
                 ],
             ];
         });
+
+        return $resultadoCambio;
     }
 
     /**
@@ -302,7 +308,7 @@ class TransportSelfServiceTicketService
         $estadoCobro = 'confirmado'; // En auditoría de banco/pasarela la referencia existe
         $estadoEmision = 'no_emitido';
         $diagnostico = '';
-        $empresaId = $bloqueo?->empresa_id ?? $tiquete?->empresa_id ?? $venta?->empresa_id ?? 1;
+        $empresaId = (int) ($bloqueo ? $bloqueo->empresa_id : ($tiquete ? $tiquete->empresa_id : ($venta ? $venta->empresa_id : 1)));
 
         if ($tiquete && $tiquete->estado === 'Vendido') {
             $estadoEmision = 'emitido_correctamente';
@@ -322,8 +328,8 @@ class TransportSelfServiceTicketService
 
         if ($action === 'reissue') {
             // Reemitir el boleto
-            $targetTripId = $tripId ?? $bloqueo?->horario_ruta_id ?? $tiquete?->horario_ruta_id;
-            $targetSeat = $seatNumber ?? $bloqueo?->asiento_numero ?? $tiquete?->asiento_numero;
+            $targetTripId = $tripId ?? ($bloqueo ? $bloqueo->horario_ruta_id : ($tiquete ? $tiquete->horario_ruta_id : null));
+            $targetSeat = $seatNumber ?? ($bloqueo ? $bloqueo->asiento_numero : ($tiquete ? $tiquete->asiento_numero : null));
 
             if (!$targetTripId || !$targetSeat) {
                 throw new FailedBookingAuditException("No es posible reemitir el boleto sin identificar el viaje y asiento solicitado.", 422);
@@ -361,9 +367,9 @@ class TransportSelfServiceTicketService
                     [
                         'empresa_id' => $empresaId,
                         'codigo_boleto' => $codigoBoleto,
-                        'nombre_pasajero' => $bloqueo?->cliente?->nombre ?? 'Pasajero TIG (Auditoría)',
-                        'identificacion_pasajero' => $bloqueo?->cliente?->identificacion ?? 'N/A',
-                        'precio_final_tiquete' => $bloqueo?->monto_pago ?? $trip->ruta?->precio_general ?? 3500,
+                        'nombre_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->nombre ?? 'Pasajero TIG (Auditoría)') : 'Pasajero TIG (Auditoría)',
+                        'identificacion_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->getAttribute('identificacion') ?? $bloqueo->cliente->numero_identificacion ?? 'N/A') : 'N/A',
+                        'precio_final_tiquete' => (float) ($bloqueo ? ($bloqueo->getAttribute('monto_pago') ?? ($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500) : (($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500)),
                         'estado' => 'Vendido',
                         'estado_pago' => 'pagado',
                         'motivo_cambio' => "Reemisión automática por resolución de reserva fallida (Ref: {$referencia})",
@@ -391,7 +397,7 @@ class TransportSelfServiceTicketService
                 'evento' => 'transport.booking.refund_triggered',
                 'referencia_pasarela' => $referencia,
                 'fecha_solicitud' => now()->toIso8601String(),
-                'monto' => $bloqueo?->monto_pago ?? $tiquete?->precio_final_tiquete ?? 0,
+                'monto' => (float) ($bloqueo ? ($bloqueo->getAttribute('monto_pago') ?? ($tiquete ? $tiquete->precio_final_tiquete : 0)) : ($tiquete ? $tiquete->precio_final_tiquete : 0)),
                 'motivo' => 'Reserva fallida / Fallo de sincronización en emisión de boleto',
                 'viaje_id' => $tripId ?? $bloqueo?->horario_ruta_id,
                 'asiento_numero' => $seatNumber ?? $bloqueo?->asiento_numero,

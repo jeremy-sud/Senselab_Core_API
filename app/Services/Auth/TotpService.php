@@ -96,7 +96,8 @@ class TotpService
         $hash = hash_hmac('sha1', pack('J', $counter), $key, true);
 
         $offset = ord($hash[19]) & 0x0F;
-        $binary = unpack('N', substr($hash, $offset, 4))[1] & 0x7FFFFFFF;
+        $unpacked = unpack('N', substr($hash, $offset, 4));
+        $binary = (is_array($unpacked) ? (int) $unpacked[1] : 0) & 0x7FFFFFFF;
 
         return str_pad((string) ($binary % (10 ** self::DIGITS)), self::DIGITS, '0', STR_PAD_LEFT);
     }
@@ -110,7 +111,8 @@ class TotpService
 
         $encoded = '';
         foreach (str_split($bits, 5) as $chunk) {
-            $encoded .= self::BASE32_ALPHABET[bindec(str_pad($chunk, 5, '0', STR_PAD_RIGHT))];
+            $index = (int) bindec(str_pad($chunk, 5, '0', STR_PAD_RIGHT));
+            $encoded .= self::BASE32_ALPHABET[$index];
         }
 
         return $encoded;

@@ -141,8 +141,8 @@ class ComprobanteRecibidoElectronicoService extends BaseService
     public function resumenPorEstadoHacienda(int $empresaId): \Illuminate\Support\Collection
     {
         return ComprobanteRecibidoElectronico::where('empresa_id', $empresaId)
-            ->selectRaw('estado_hacienda, COUNT(*) as total_comprobantes, SUM(total_comprobante) as monto_total')
-            ->groupBy('estado_hacienda')
+            ->selectRaw('estado_validacion, COUNT(*) as total_comprobantes, COALESCE(SUM(monto_total), 0) as monto_total')
+            ->groupBy('estado_validacion')
             ->get();
     }
 

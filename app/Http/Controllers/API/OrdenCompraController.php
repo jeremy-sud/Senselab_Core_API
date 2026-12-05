@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CancelarOrdenCompraRequest;
 use App\Http\Requests\RecibirOrdenCompraRequest;
 use App\Http\Requests\StoreOrdenCompraRequest;
 use App\Http\Requests\UpdateOrdenCompraRequest;
@@ -301,14 +302,12 @@ class OrdenCompraController extends Controller
             new OA\Response(response: 409, description: 'No se puede cancelar en el estado actual'),
         ]
     )]
-    public function cancelar(Request $request, int $ordenCompra): OrdenCompraResource
+    public function cancelar(CancelarOrdenCompraRequest $request, int $ordenCompra): OrdenCompraResource
     {
         $orden = OrdenCompra::findOrFail($ordenCompra);
         $this->authorize('update', $orden);
 
-        $validated = $request->validate([
-            'motivo' => ['nullable', 'string', 'max:500'],
-        ]);
+        $validated = $request->validated();
 
         $cancelada = $this->ordenCompraService->cancelar(
             $orden,

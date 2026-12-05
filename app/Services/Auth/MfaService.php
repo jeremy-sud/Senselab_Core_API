@@ -182,7 +182,10 @@ class MfaService
 
         return DB::transaction(function () use ($usuario, $hash) {
             $fresh = Usuario::query()->whereKey($usuario->getKey())->lockForUpdate()->first();
-            $stored = $fresh?->mfa_recovery_codes ?? [];
+            if (! $fresh) {
+                return false;
+            }
+            $stored = $fresh->mfa_recovery_codes ?? [];
 
             $index = null;
             foreach ($stored as $i => $candidate) {

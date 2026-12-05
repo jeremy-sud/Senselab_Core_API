@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\API\AI;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ScanMultipleOcrInvoicesRequest;
+use App\Http\Requests\ScanOcrInvoiceRequest;
 use App\Services\AI\OCRService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 /**
@@ -34,7 +35,7 @@ class OCRController extends Controller
         summary: 'Escanear factura de proveedor',
         description: 'Analiza una imagen o PDF de factura y extrae automáticamente los datos estructurados',
         tags: ['IA - OCR'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
@@ -110,18 +111,8 @@ class OCRController extends Controller
             new OA\Response(response: 500, description: 'Error del servidor'),
         ]
     )]
-    public function scan(Request $request): JsonResponse
+    public function scan(ScanOcrInvoiceRequest $request): JsonResponse
     {
-        $request->validate([
-            'file' => [
-                'required',
-                'file',
-                'mimes:jpeg,jpg,png,webp,pdf',
-                'max:20480', // 20MB
-            ],
-            'validate' => 'boolean',
-        ]);
-
         $file = $request->file('file');
         $shouldValidate = $request->boolean('validate', true);
 
@@ -149,7 +140,7 @@ class OCRController extends Controller
         summary: 'Escanear múltiples facturas',
         description: 'Analiza múltiples archivos de facturas en una sola petición',
         tags: ['IA - OCR'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
@@ -184,17 +175,8 @@ class OCRController extends Controller
             new OA\Response(response: 401, description: 'No autenticado'),
         ]
     )]
-    public function scanMultiple(Request $request): JsonResponse
+    public function scanMultiple(ScanMultipleOcrInvoicesRequest $request): JsonResponse
     {
-        $request->validate([
-            'files' => 'required|array|max:5',
-            'files.*' => [
-                'file',
-                'mimes:jpeg,jpg,png,webp,pdf',
-                'max:20480',
-            ],
-        ]);
-
         $files = $request->file('files');
         $result = $this->ocrService->scanMultiple($files);
 
@@ -209,7 +191,7 @@ class OCRController extends Controller
         summary: 'Obtener schema de extracción',
         description: 'Retorna la estructura de datos que el OCR extrae de las facturas',
         tags: ['IA - OCR'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -238,7 +220,7 @@ class OCRController extends Controller
         summary: 'Estado del servicio OCR',
         description: 'Verifica si el servicio de OCR está disponible y configurado',
         tags: ['IA - OCR'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         responses: [
             new OA\Response(
                 response: 200,

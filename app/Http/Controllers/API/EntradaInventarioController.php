@@ -275,4 +275,69 @@ class EntradaInventarioController extends Controller
             'Entrada cancelada exitosamente'
         );
     }
+
+    #[OA\Get(
+        path: '/api/entradas-inventario/proveedor/{proveedorId}',
+        operationId: 'entradasInventarioPorProveedor',
+        summary: 'Listar entradas de inventario por proveedor',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Entradas'],
+        parameters: [new OA\Parameter(name: 'proveedorId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Entradas del proveedor')]
+    )]
+    public function porProveedor(Request $request, int $proveedorId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', EntradaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return EntradaInventarioResource::collection($this->entradaService->porProveedor($proveedorId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/entradas-inventario/almacen/{almacenId}',
+        operationId: 'entradasInventarioPorAlmacen',
+        summary: 'Listar entradas de inventario por almacén',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Entradas'],
+        parameters: [new OA\Parameter(name: 'almacenId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Entradas del almacén')]
+    )]
+    public function porAlmacen(Request $request, int $almacenId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', EntradaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return EntradaInventarioResource::collection($this->entradaService->porAlmacen($almacenId, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/entradas-inventario/resumen/por-tipo',
+        operationId: 'entradasInventarioResumenPorTipo',
+        summary: 'Resumen de entradas de inventario por tipo',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Entradas'],
+        responses: [new OA\Response(response: 200, description: 'Resumen agrupado por tipo de entrada')]
+    )]
+    public function resumenPorTipo(): JsonResponse
+    {
+        $this->authorize('viewAny', EntradaInventario::class);
+
+        return $this->successResponse($this->entradaService->resumenPorTipo());
+    }
+
+    #[OA\Get(
+        path: '/api/entradas-inventario/pendientes/list',
+        operationId: 'entradasInventarioPendientes',
+        summary: 'Listar entradas de inventario pendientes',
+        security: [['sanctum' => []]],
+        tags: ['Inventario - Entradas'],
+        responses: [new OA\Response(response: 200, description: 'Entradas pendientes de procesar')]
+    )]
+    public function pendientes(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', EntradaInventario::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return EntradaInventarioResource::collection($this->entradaService->pendientes($perPage));
+    }
 }

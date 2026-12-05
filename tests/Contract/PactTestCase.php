@@ -26,6 +26,10 @@ abstract class PactTestCase extends TestCase
     {
         parent::setUp();
 
+        if (!extension_loaded('ffi')) {
+            $this->markTestSkipped('Pact PHP contract tests requieren la extensión ext-ffi habilitada.');
+        }
+
         $this->config = new MockServerConfig();
         $this->config->setConsumer($this->getConsumerName());
         $this->config->setProvider('SenselabCoreApi');

@@ -28,7 +28,7 @@ class AppleAuthController extends Controller
             new OA\Response(response: 302, description: 'Redirección hacia Apple ID'),
         ]
     )]
-    public function redirectToApple(Request $request)
+    public function redirectToApple(Request $request): \Illuminate\Http\RedirectResponse
     {
         $redirectOrigin = $request->query('redirect_origin', 'https://scisenselab.com');
         $state = encrypt(['redirect_origin' => $redirectOrigin]);
@@ -57,7 +57,7 @@ class AppleAuthController extends Controller
             new OA\Response(response: 302, description: 'Redirección al frontend del ecosistema con sesión/token'),
         ]
     )]
-    public function handleCallback(Request $request)
+    public function handleCallback(Request $request): \Illuminate\Http\RedirectResponse
     {
         try {
             // Desencriptar el estado para obtener la URL de redirección del frontend
@@ -171,7 +171,7 @@ class AppleAuthController extends Controller
             }
 
             // Verificar si el usuario está inactivo o eliminado
-            if (!$usuario->activo || $usuario->eliminado) {
+            if ((bool) $usuario->getAttribute('activo') === false || (bool) $usuario->getAttribute('eliminado') === true) {
                 return redirect()->away($redirectOrigin . '?error=user_inactive');
             }
 

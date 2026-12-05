@@ -105,4 +105,52 @@ class EmpleadoService
     {
         return (bool) $empleado->delete();
     }
+
+    /**
+     * Listar empleados activos del tenant actual
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Empleado>
+     */
+    public function activos(): \Illuminate\Database\Eloquent\Collection
+    {
+        return Empleado::with(['departamento', 'cargo'])
+            ->where('activo', true)
+            ->where('eliminado', false)
+            ->orderBy('nombre')
+            ->get();
+    }
+
+    /**
+     * Listar empleados asociados a una sucursal del tenant actual
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Empleado>
+     */
+    public function porSucursal(int $sucursalId): \Illuminate\Database\Eloquent\Collection
+    {
+        $sucursal = \App\Models\Sucursal::findOrFail($sucursalId);
+
+        $query = Empleado::with(['departamento', 'cargo'])
+            ->where('empresa_id', $sucursal->empresa_id)
+            ->where('eliminado', false);
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('empleados', 'sucursal_id')) {
+            $query->where('sucursal_id', $sucursalId);
+        }
+
+        return $query->orderBy('nombre')->get();
+    }
+
+    /**
+     * Listar empleados filtrados por cargo
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Empleado>
+     */
+    public function porCargo(int $cargoId): \Illuminate\Database\Eloquent\Collection
+    {
+        return Empleado::with(['departamento', 'cargo'])
+            ->where('cargo_id', $cargoId)
+            ->where('eliminado', false)
+            ->orderBy('nombre')
+            ->get();
+    }
 }

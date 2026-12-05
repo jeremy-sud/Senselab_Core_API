@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\D104ReportRequest;
+use App\Http\Requests\D151ReportRequest;
+use App\Http\Requests\ResumenAnualTributarioRequest;
 use App\Models\Usuario;
 use App\Services\TaxReportingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use OpenApi\Attributes as OA;
 
@@ -45,14 +47,9 @@ class TaxReportingController extends Controller
             new OA\Response(response: 422, description: 'Parámetros fiscales inválidos'),
         ]
     )]
-    public function d104(Request $request): JsonResponse
+    public function d104(D104ReportRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'anio' => ['nullable', 'integer', 'min:2020', 'max:2100'],
-            'mes' => ['nullable', 'integer', 'min:1', 'max:12'],
-            'guardar_borrador' => ['nullable', 'boolean'],
-            'incluir_ordenes_compra' => ['nullable', 'boolean'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -99,13 +96,9 @@ class TaxReportingController extends Controller
             new OA\Response(response: 422, description: 'Parámetros inválidos'),
         ]
     )]
-    public function d151(Request $request): JsonResponse|Response
+    public function d151(D151ReportRequest $request): JsonResponse|Response
     {
-        $validated = $request->validate([
-            'anio' => ['nullable', 'integer', 'min:2020', 'max:2100'],
-            'umbral' => ['nullable', 'numeric', 'min:0'],
-            'formato' => ['nullable', 'in:json,csv'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();
@@ -150,11 +143,9 @@ class TaxReportingController extends Controller
             new OA\Response(response: 403, description: 'Sin permiso ver-reportes'),
         ]
     )]
-    public function resumenAnual(Request $request): JsonResponse
+    public function resumenAnual(ResumenAnualTributarioRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'anio' => ['nullable', 'integer', 'min:2020', 'max:2100'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();

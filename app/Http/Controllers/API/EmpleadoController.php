@@ -229,4 +229,51 @@ class EmpleadoController extends Controller
 
         return response()->json(['message' => 'Empleado eliminado exitosamente']);
     }
+
+    #[OA\Get(
+        path: '/api/empleados/activos/list',
+        operationId: 'empleadosActivos',
+        summary: 'Listar empleados activos del tenant',
+        security: [['sanctum' => []]],
+        tags: ['Empleados'],
+        responses: [new OA\Response(response: 200, description: 'Empleados activos')]
+    )]
+    public function activos(): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Empleado::class);
+
+        return EmpleadoResource::collection($this->empleadoService->activos());
+    }
+
+    #[OA\Get(
+        path: '/api/empleados/sucursal/{sucursalId}',
+        operationId: 'empleadosPorSucursal',
+        summary: 'Listar empleados asociados a una sucursal',
+        security: [['sanctum' => []]],
+        tags: ['Empleados'],
+        parameters: [new OA\Parameter(name: 'sucursalId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Empleados de la sucursal')]
+    )]
+    public function porSucursal(int $sucursalId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Empleado::class);
+
+        return EmpleadoResource::collection($this->empleadoService->porSucursal($sucursalId));
+    }
+
+    #[OA\Get(
+        path: '/api/empleados/cargo/{cargoId}',
+        operationId: 'empleadosPorCargo',
+        summary: 'Listar empleados por cargo',
+        security: [['sanctum' => []]],
+        tags: ['Empleados'],
+        parameters: [new OA\Parameter(name: 'cargoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Empleados del cargo')]
+    )]
+    public function porCargo(int $cargoId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Empleado::class);
+
+        return EmpleadoResource::collection($this->empleadoService->porCargo($cargoId));
+    }
 }

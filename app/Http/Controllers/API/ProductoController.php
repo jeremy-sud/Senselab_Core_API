@@ -343,4 +343,57 @@ class ProductoController extends Controller
             'message' => 'Producto eliminado exitosamente'
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/productos/{producto}/stock',
+        operationId: 'getProductoStock',
+        summary: 'Consultar stock consolidado y por almacén de un producto',
+        security: [['sanctum' => []]],
+        tags: ['Productos'],
+        parameters: [new OA\Parameter(name: 'producto', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Stock del producto obtenido'),
+            new OA\Response(response: 404, description: 'Producto no encontrado'),
+        ]
+    )]
+    public function stock(int $producto): JsonResponse
+    {
+        $modelo = $this->service->obtener($producto);
+        $this->authorize('view', $modelo);
+
+        return response()->json([
+            'data' => $this->service->obtenerStockPorAlmacen($modelo),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/productos/buscar/codigo',
+        operationId: 'buscarProductoPorCodigo',
+        summary: 'Buscar producto por código interno o código de barras',
+        security: [['sanctum' => []]],
+        tags: ['Productos'],
+        parameters: [new OA\Parameter(name: 'codigo', in: 'query', required: true, schema: new OA\Schema(type: 'string', example: 'SKU-001'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Producto encontrado'),
+            new OA\Response(response: 404, description: 'Producto no encontrado'),
+            new OA\Response(response: 422, description: 'Parámetro codigo requerido'),
+        ]
+    )]
+    public function buscarPorCodigo(Request $request): JsonResponse|ProductoResource
+    {
+        $this->authorize('viewAny', Producto::class);
+        $codigo = (string) $request->query('codigo', '');
+
+        if (trim($codigo) === '') {
+            return response()->json(['message' => 'Debe indicar el parámetro codigo'], 422);
+        }
+
+        $producto = $this->service->buscarPorCodigo($codigo);
+
+        if (!$producto) {
+            return response()->json(['message' => 'Producto no encontrado'], 404);
+        }
+
+        return new ProductoResource($producto);
+    }
 }

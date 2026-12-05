@@ -6,6 +6,9 @@ use App\Models\Reserva;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @extends BaseService<Reserva>
+ */
 class ReservaService extends BaseService
 {
     protected string $modelClass = Reserva::class;

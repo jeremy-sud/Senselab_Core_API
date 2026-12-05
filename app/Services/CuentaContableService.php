@@ -180,4 +180,48 @@ class CuentaContableService
             ->orderBy('codigo')
             ->get();
     }
+
+    /**
+     * Obtener cuentas contables filtradas por tipo de cuenta
+     *
+     * @return Collection<int, CuentaContable>
+     */
+    public function porTipo(int $empresaId, int $tipoCuentaId): Collection
+    {
+        return CuentaContable::with('tipoCuenta')
+            ->where('empresa_id', $empresaId)
+            ->where('tipo_cuenta_id', $tipoCuentaId)
+            ->where('eliminado', 0)
+            ->orderBy('codigo')
+            ->get();
+    }
+
+    /**
+     * Buscar cuenta contable exacta por código dentro del tenant
+     */
+    public function porCodigo(int $empresaId, string $codigo): ?CuentaContable
+    {
+        return CuentaContable::with(['tipoCuenta', 'cuentaPadre'])
+            ->where('empresa_id', $empresaId)
+            ->where('codigo', trim($codigo))
+            ->where('eliminado', 0)
+            ->first();
+    }
+
+    /**
+     * Obtener cuentas contables por naturaleza (Deudora / Acreedora)
+     *
+     * @return Collection<int, CuentaContable>
+     */
+    public function porNaturaleza(int $empresaId, string $naturaleza): Collection
+    {
+        return CuentaContable::with('tipoCuenta')
+            ->where('empresa_id', $empresaId)
+            ->where('eliminado', 0)
+            ->whereHas('tipoCuenta', static function ($query) use ($naturaleza) {
+                $query->whereRaw('LOWER(naturaleza) = ?', [mb_strtolower(trim($naturaleza))]);
+            })
+            ->orderBy('codigo')
+            ->get();
+    }
 }

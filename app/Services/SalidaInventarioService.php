@@ -131,28 +131,31 @@ class SalidaInventarioService
             $productosBajoStock = [];
 
             foreach ($salida->detalles as $detalle) {
-                $inventario = DB::table('inventarios')
+                $inventario = \App\Models\InventarioProducto::query()
                     ->where('producto_id', $detalle->producto_id)
                     ->where('almacen_id', $salida->almacen_id)
+                    ->where('eliminado', false)
+                    ->lockForUpdate()
                     ->first();
 
-                if (!$inventario || $inventario->cantidad_actual < $detalle->cantidad) {
+                $stockActualStr = $inventario ? number_format((float) $inventario->stock_actual, 4, '.', '') : '0.0000';
+                $cantidadSalidaStr = number_format((float) $detalle->cantidad, 4, '.', '');
+
+                if (! $inventario || bccomp($stockActualStr, $cantidadSalidaStr, 4) < 0) {
                     throw InventarioException::stockInsuficiente($detalle->producto_id);
                 }
 
-                DB::table('inventarios')
-                    ->where('id', $inventario->id)
-                    ->decrement('cantidad_actual', (float) $detalle->cantidad);
+                $nuevoStock = round((float) bcsub($stockActualStr, $cantidadSalidaStr, 4), 2);
+                $inventario->update(['stock_actual' => $nuevoStock]);
 
-                $nuevaCantidad = $inventario->cantidad_actual - $detalle->cantidad;
                 $producto = Producto::find($detalle->producto_id);
-                if ($producto && $producto->stock_minimo > 0 && $nuevaCantidad <= $producto->stock_minimo) {
+                if ($producto && (float) $producto->stock_minimo > 0 && $nuevoStock <= (float) $producto->stock_minimo) {
                     $productosBajoStock[] = [
                         'producto_id' => $producto->id,
                         'nombre' => $producto->nombre,
                         'codigo' => $producto->codigo,
-                        'stock_actual' => $nuevaCantidad,
-                        'stock_minimo' => $producto->stock_minimo,
+                        'stock_actual' => $nuevoStock,
+                        'stock_minimo' => (float) $producto->stock_minimo,
                         'almacen_id' => $salida->almacen_id,
                     ];
                 }
@@ -167,5 +170,53 @@ class SalidaInventarioService
 
             return $resultado;
         });
+    }
+
+    /**
+     * Cancelar salida de inventario (solo si no está procesada)
+     */
+    public function cancelar(SalidaInventario $salida): SalidaInventario
+    {
+        if ($salida->estado === 'Procesada') {
+            throw InventarioException::salidaYaProcesada();
+        }
+
+        $salida->update(['estado' => 'Cancelada']);
+        return $salida->fresh() ?? $salida;
+    }
+
+    /**
+     * Listar salidas pendientes de procesar
+     *
+     * @return LengthAwarePaginator<int, SalidaInventario>
+     */
+    public function pendientes(int $perPage = 15): LengthAwarePaginator
+    {
+        return SalidaInventario::with(['cliente', 'almacen'])
+            ->where('eliminado', false)
+            ->whereIn('estado', ['Pendiente', 'pendiente', 'Borrador'])
+            ->orderByDesc('fecha_salida')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Resumen agrupado de salidas por tipo
+     *
+     * @return array<int, array{tipo_salida: string, total_registros: int, monto_total: float}>
+     */
+    public function resumenPorTipo(): array
+    {
+        return SalidaInventario::query()
+            ->selectRaw('tipo_salida, COUNT(*) as total_registros, COALESCE(SUM(monto_total), 0) as monto_total')
+            ->where('eliminado', false)
+            ->groupBy('tipo_salida')
+            ->get()
+            ->map(static fn (SalidaInventario $row): array => [
+                'tipo_salida' => (string) ($row->tipo_salida ?? 'Sin clasificar'),
+                'total_registros' => (int) ($row->getAttribute('total_registros') ?? 0),
+                'monto_total' => (float) ($row->getAttribute('monto_total') ?? 0),
+            ])
+            ->values()
+            ->all();
     }
 }

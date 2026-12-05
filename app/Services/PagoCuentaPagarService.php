@@ -72,4 +72,70 @@ class PagoCuentaPagarService extends BaseService
             return true;
         });
     }
+
+    /**
+     * Listar pagos de una cuenta por pagar específica
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, PagoCuentaPagar>
+     */
+    public function porCuenta(int $cuentaId, int $perPage = 15): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        CuentaPorPagar::findOrFail($cuentaId);
+
+        return PagoCuentaPagar::with($this->getRelationsForDetail())
+            ->where('cuenta_por_pagar_id', $cuentaId)
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_pago')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Listar pagos por forma de pago filtrados al tenant actual vía cuenta por pagar
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, PagoCuentaPagar>
+     */
+    public function porFormaPago(int $formaPagoId, int $perPage = 15): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return PagoCuentaPagar::with($this->getRelationsForDetail())
+            ->whereHas('cuentaPorPagar')
+            ->where('forma_pago_id', $formaPagoId)
+            ->where('eliminado', false)
+            ->orderByDesc('fecha_pago')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Resumen de pagos a cuentas por pagar agrupados por fecha
+     *
+     * @return array<int, array{fecha: string, total_pagos: int, monto_total: float}>
+     */
+    public function resumenPorFecha(?string $fechaInicio = null, ?string $fechaFin = null): array
+    {
+        $query = PagoCuentaPagar::query()
+            ->whereHas('cuentaPorPagar')
+            ->where('eliminado', false);
+
+        if ($fechaInicio) {
+            $query->whereDate('fecha_pago', '>=', $fechaInicio);
+        }
+        if ($fechaFin) {
+            $query->whereDate('fecha_pago', '<=', $fechaFin);
+        }
+
+        $rows = $query->selectRaw('DATE(fecha_pago) as fecha, COUNT(*) as total_pagos, COALESCE(SUM(monto_pago), 0) as monto_total')
+            ->groupByRaw('DATE(fecha_pago)')
+            ->orderByDesc('fecha')
+            ->get();
+
+        $resultado = [];
+        foreach ($rows as $row) {
+            $resultado[] = [
+                'fecha' => (string) ($row->getAttribute('fecha') ?? ''),
+                'total_pagos' => (int) ($row->getAttribute('total_pagos') ?? 0),
+                'monto_total' => (float) ($row->getAttribute('monto_total') ?? 0),
+            ];
+        }
+
+        return $resultado;
+    }
 }

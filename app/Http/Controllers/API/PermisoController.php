@@ -86,21 +86,20 @@ class PermisoController extends Controller
 
         $cacheKey = $this->getCacheKey('grouped', []);
 
-        $permisos = $this->cacheQueryIfEnabled($cacheKey, function(): \Illuminate\Support\Collection {
-            /** @var \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, array{id: int, nombre: string, slug: string, descripcion: string|null}>> */
+        $permisos = $this->cacheQueryIfEnabled($cacheKey, function (): \Illuminate\Support\Collection {
             return Permiso::where('activo', true)
                 ->where('eliminado', false)
                 ->get()
                 ->groupBy('modulo')
-                ->map(function ($group) {
-                    return $group->map(function ($permiso) {
+                ->map(static function (\Illuminate\Support\Collection $group): \Illuminate\Support\Collection {
+                    return $group->map(static function (Permiso $permiso): array {
                         return [
                             'id' => $permiso->id,
                             'nombre' => $permiso->nombre,
                             'slug' => $permiso->slug,
                             'descripcion' => $permiso->descripcion,
                         ];
-                    });
+                    })->values();
                 });
         });
 

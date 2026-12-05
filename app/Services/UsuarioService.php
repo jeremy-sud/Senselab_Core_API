@@ -124,4 +124,13 @@ class UsuarioService extends BaseService
         $usuario->password_hash = Hash::make($passwordNueva);
         $usuario->save();
     }
+
+    public function toggleActivo(Usuario $usuario): Usuario
+    {
+        $usuario->activo = !$usuario->activo;
+        $usuario->save();
+
+        /** @var Usuario */
+        return $usuario->fresh(['roles']) ?? $usuario;
+    }
 }

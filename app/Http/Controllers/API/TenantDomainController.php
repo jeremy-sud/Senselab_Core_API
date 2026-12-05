@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTenantDomainRequest;
 use App\Models\Usuario;
 use App\Services\TenantDomainService;
 use Illuminate\Http\JsonResponse;
@@ -62,11 +63,9 @@ class TenantDomainController extends Controller
             new OA\Response(response: 422, description: 'Dominio inválido'),
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreTenantDomainRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'domain' => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/'],
-        ]);
+        $validated = $request->validated();
 
         /** @var Usuario $user */
         $user = $request->user();

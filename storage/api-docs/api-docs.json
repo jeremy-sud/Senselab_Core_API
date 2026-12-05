@@ -115,7 +115,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -164,7 +164,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -213,7 +213,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -251,7 +251,30 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/chat/history": {
+            "delete": {
+                "tags": [
+                    "IA - Chatbot"
+                ],
+                "summary": "Limpiar historial de conversación del chatbot",
+                "description": "Elimina el historial en caché del chatbot para el usuario autenticado dentro de su tenant.",
+                "operationId": "clearAiChatHistory",
+                "responses": {
+                    "200": {
+                        "description": "Historial limpiado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
                     }
                 ]
             }
@@ -383,7 +406,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -456,7 +479,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -488,7 +511,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -532,7 +555,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -568,38 +591,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Predicción generada exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "producto": {
-                                            "type": "object"
-                                        },
-                                        "stock_actual": {
-                                            "type": "number"
-                                        },
-                                        "estadisticas": {
-                                            "type": "object"
-                                        },
-                                        "prediccion": {
-                                            "type": "object"
-                                        },
-                                        "inventario": {
-                                            "type": "object"
-                                        },
-                                        "alerta": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Predicción generada exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -613,7 +605,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -640,46 +632,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Alertas obtenidas exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "total_alertas": {
-                                            "type": "integer"
-                                        },
-                                        "resumen": {
-                                            "properties": {
-                                                "critico": {
-                                                    "type": "integer"
-                                                },
-                                                "alto": {
-                                                    "type": "integer"
-                                                },
-                                                "medio": {
-                                                    "type": "integer"
-                                                },
-                                                "bajo": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "alertas": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Alertas obtenidas exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -687,7 +640,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -702,53 +655,7 @@
                 "operationId": "getPurchaseRecommendations",
                 "responses": {
                     "200": {
-                        "description": "Recomendaciones generadas exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "generado_por": {
-                                            "type": "string",
-                                            "example": "ia"
-                                        },
-                                        "recomendaciones": {
-                                            "properties": {
-                                                "prioridad_inmediata": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                },
-                                                "proximos_7_dias": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                },
-                                                "proximos_30_dias": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                },
-                                                "recomendaciones_generales": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "string"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Recomendaciones generadas exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -756,7 +663,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -783,41 +690,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Tendencias analizadas exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "periodo": {
-                                            "type": "object"
-                                        },
-                                        "categorias": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "top_crecimiento": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "top_decrecimiento": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Tendencias analizadas exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -825,7 +698,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -852,56 +725,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Predicción generada exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "periodo_historico": {
-                                            "type": "object"
-                                        },
-                                        "estadisticas": {
-                                            "type": "object"
-                                        },
-                                        "prediccion": {
-                                            "properties": {
-                                                "dias": {
-                                                    "type": "integer"
-                                                },
-                                                "ingreso_estimado": {
-                                                    "type": "number"
-                                                },
-                                                "rango_minimo": {
-                                                    "type": "number"
-                                                },
-                                                "rango_maximo": {
-                                                    "type": "number"
-                                                },
-                                                "confianza": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "analisis_semanal": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "moneda": {
-                                            "type": "string",
-                                            "example": "CRC"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Predicción generada exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -912,7 +736,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -927,29 +751,7 @@
                 "operationId": "getPredictionsDashboard",
                 "responses": {
                     "200": {
-                        "description": "Dashboard generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "alertas_inventario": {
-                                            "type": "object"
-                                        },
-                                        "prediccion_ingresos": {
-                                            "type": "object"
-                                        },
-                                        "tendencias_categorias": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Dashboard generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -957,7 +759,7 @@
                 },
                 "security": [
                     {
-                        "bearerAuth": []
+                        "sanctum": []
                     }
                 ]
             }
@@ -1624,6 +1426,75 @@
                     },
                     "404": {
                         "description": "Recurso no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/asientos-contables/{id}/mayorizar": {
+            "post": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Mayorizar asiento contable",
+                "description": "Valida el balanceo en partida doble y marca el asiento como Mayorizado.",
+                "operationId": "mayorizarAsientoContable",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Asiento mayorizado exitosamente"
+                    },
+                    "404": {
+                        "description": "Asiento no encontrado"
+                    },
+                    "422": {
+                        "description": "Asiento desbalanceado o ya mayorizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/asientos-contables/{id}/validar": {
+            "get": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Validar balanceo de asiento contable",
+                "description": "Verifica si total_debe y total_haber cumplen partida doble exacta.",
+                "operationId": "validarAsientoContable",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultado de validación de balanceo"
+                    },
+                    "404": {
+                        "description": "Asiento no encontrado"
                     }
                 },
                 "security": [
@@ -2628,6 +2499,29 @@
                 ]
             }
         },
+        "/api/buses-unidades/resumen/flota": {
+            "get": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Resumen de flota de buses",
+                "description": "Retorna métricas agregadas de unidades activas, capacidad total y distribución por modelo para el tenant.",
+                "operationId": "resumenFlotaBuses",
+                "responses": {
+                    "200": {
+                        "description": "Resumen de flota obtenido exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/cabys": {
             "get": {
                 "tags": [
@@ -3094,6 +2988,36 @@
                 ]
             }
         },
+        "/api/cabys/categoria/{categoriaId}": {
+            "get": {
+                "tags": [
+                    "Catálogos Fiscales"
+                ],
+                "summary": "Listar códigos CAByS por prefijo de categoría fiscal",
+                "operationId": "cabysPorCategoria",
+                "parameters": [
+                    {
+                        "name": "categoriaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "43"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Códigos CAByS de la categoría"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/caja-chica": {
             "get": {
                 "tags": [
@@ -3390,6 +3314,137 @@
                 ]
             }
         },
+        "/api/caja-chica/abiertas/list": {
+            "get": {
+                "tags": [
+                    "Caja Chica"
+                ],
+                "summary": "Listar fondos de caja chica abiertos",
+                "operationId": "cajaChicaAbiertas",
+                "responses": {
+                    "200": {
+                        "description": "Fondos abiertos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/caja-chica/responsable/{responsableId}": {
+            "get": {
+                "tags": [
+                    "Caja Chica"
+                ],
+                "summary": "Listar fondos de caja chica por responsable",
+                "operationId": "cajaChicaPorResponsable",
+                "parameters": [
+                    {
+                        "name": "responsableId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Fondos del responsable"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/caja-chica/{cajaChica}/liquidar": {
+            "post": {
+                "tags": [
+                    "Caja Chica"
+                ],
+                "summary": "Liquidar fondo de caja chica",
+                "operationId": "liquidarCajaChica",
+                "parameters": [
+                    {
+                        "name": "cajaChica",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Fondo liquidado exitosamente"
+                    },
+                    "422": {
+                        "description": "Fondo ya liquidado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/caja-chica/{cajaChica}/reabrir": {
+            "post": {
+                "tags": [
+                    "Caja Chica"
+                ],
+                "summary": "Reabrir fondo de caja chica",
+                "operationId": "reabrirCajaChica",
+                "parameters": [
+                    {
+                        "name": "cajaChica",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Fondo reabierto exitosamente"
+                    },
+                    "422": {
+                        "description": "Fondo ya se encuentra abierto"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/caja-chica/resumen/por-estado": {
+            "get": {
+                "tags": [
+                    "Caja Chica"
+                ],
+                "summary": "Resumen de fondos de caja chica agrupados por estado",
+                "operationId": "cajaChicaResumenPorEstado",
+                "responses": {
+                    "200": {
+                        "description": "Resumen por estado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/cajas": {
             "get": {
                 "tags": [
@@ -3620,6 +3675,86 @@
                 "responses": {
                     "200": {
                         "description": "Caja eliminada exitosamente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cajas/sucursal/{sucursalId}": {
+            "get": {
+                "tags": [
+                    "Cajas"
+                ],
+                "summary": "Listar cajas por sucursal",
+                "operationId": "cajasPorSucursal",
+                "parameters": [
+                    {
+                        "name": "sucursalId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cajas de la sucursal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cajas/activas/list": {
+            "get": {
+                "tags": [
+                    "Cajas"
+                ],
+                "summary": "Listar cajas activas del tenant",
+                "operationId": "cajasActivas",
+                "responses": {
+                    "200": {
+                        "description": "Cajas activas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cajas/{caja}/toggle-activo": {
+            "post": {
+                "tags": [
+                    "Cajas"
+                ],
+                "summary": "Activar o desactivar una caja registradora",
+                "operationId": "toggleCajaActivo",
+                "parameters": [
+                    {
+                        "name": "caja",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado de caja actualizado"
+                    },
+                    "404": {
+                        "description": "Caja no encontrada"
                     }
                 },
                 "security": [
@@ -4826,6 +4961,74 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/clientes/{cliente}/saldo": {
+            "get": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Consultar saldo pendiente de cliente",
+                "operationId": "getClienteSaldo",
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Saldo pendiente calculado"
+                    },
+                    "404": {
+                        "description": "Cliente no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/clientes/buscar/identificacion": {
+            "get": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Buscar cliente por número de identificación",
+                "operationId": "buscarClientePorIdentificacion",
+                "parameters": [
+                    {
+                        "name": "numero_identificacion",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "1-1234-5678"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cliente encontrado"
+                    },
+                    "404": {
+                        "description": "Cliente no encontrado"
+                    },
+                    "422": {
+                        "description": "Parámetro de identificación requerido"
                     }
                 },
                 "security": [
@@ -6380,6 +6583,98 @@
                 ]
             }
         },
+        "/api/cuentas-contables/tipo/{tipoCuentaId}": {
+            "get": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Listar cuentas contables por tipo de cuenta",
+                "operationId": "cuentasContablesPorTipo",
+                "parameters": [
+                    {
+                        "name": "tipoCuentaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuentas contables del tipo especificado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cuentas-contables/codigo/{codigo}": {
+            "get": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Buscar cuenta contable por código",
+                "operationId": "cuentaContablePorCodigo",
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "1101"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuenta contable encontrada"
+                    },
+                    "404": {
+                        "description": "Cuenta no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cuentas-contables/naturaleza/{naturaleza}": {
+            "get": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Listar cuentas contables por naturaleza (Deudora/Acreedora)",
+                "operationId": "cuentasContablesPorNaturaleza",
+                "parameters": [
+                    {
+                        "name": "naturaleza",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "Deudora"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuentas contables filtradas por naturaleza"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/cuentas-por-cobrar": {
             "get": {
                 "tags": [
@@ -6722,6 +7017,35 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cuentas-por-cobrar/cliente/{clienteId}": {
+            "get": {
+                "tags": [
+                    "Cuentas por Cobrar"
+                ],
+                "summary": "Listar cuentas por cobrar de un cliente",
+                "operationId": "cuentasPorCobrarPorCliente",
+                "parameters": [
+                    {
+                        "name": "clienteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuentas por cobrar del cliente"
                     }
                 },
                 "security": [
@@ -7077,6 +7401,65 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cuentas-por-pagar/proveedor/{proveedorId}": {
+            "get": {
+                "tags": [
+                    "Cuentas por Pagar"
+                ],
+                "summary": "Listar cuentas por pagar de un proveedor",
+                "operationId": "cuentasPorPagarPorProveedor",
+                "parameters": [
+                    {
+                        "name": "proveedorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuentas por pagar del proveedor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cuentas-por-pagar/por-vencer/list": {
+            "get": {
+                "tags": [
+                    "Cuentas por Pagar"
+                ],
+                "summary": "Listar cuentas por pagar próximas a vencer",
+                "operationId": "cuentasPorPagarPorVencer",
+                "parameters": [
+                    {
+                        "name": "dias",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cuentas por vencer obtenidas"
                     }
                 },
                 "security": [
@@ -9825,6 +10208,83 @@
                 ]
             }
         },
+        "/api/empleados/activos/list": {
+            "get": {
+                "tags": [
+                    "Empleados"
+                ],
+                "summary": "Listar empleados activos del tenant",
+                "operationId": "empleadosActivos",
+                "responses": {
+                    "200": {
+                        "description": "Empleados activos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/empleados/sucursal/{sucursalId}": {
+            "get": {
+                "tags": [
+                    "Empleados"
+                ],
+                "summary": "Listar empleados asociados a una sucursal",
+                "operationId": "empleadosPorSucursal",
+                "parameters": [
+                    {
+                        "name": "sucursalId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Empleados de la sucursal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/empleados/cargo/{cargoId}": {
+            "get": {
+                "tags": [
+                    "Empleados"
+                ],
+                "summary": "Listar empleados por cargo",
+                "operationId": "empleadosPorCargo",
+                "parameters": [
+                    {
+                        "name": "cargoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Empleados del cargo"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/empresas": {
             "get": {
                 "tags": [
@@ -10371,6 +10831,102 @@
                 ]
             }
         },
+        "/api/entradas-inventario/proveedor/{proveedorId}": {
+            "get": {
+                "tags": [
+                    "Inventario - Entradas"
+                ],
+                "summary": "Listar entradas de inventario por proveedor",
+                "operationId": "entradasInventarioPorProveedor",
+                "parameters": [
+                    {
+                        "name": "proveedorId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Entradas del proveedor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/entradas-inventario/almacen/{almacenId}": {
+            "get": {
+                "tags": [
+                    "Inventario - Entradas"
+                ],
+                "summary": "Listar entradas de inventario por almacén",
+                "operationId": "entradasInventarioPorAlmacen",
+                "parameters": [
+                    {
+                        "name": "almacenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Entradas del almacén"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/entradas-inventario/resumen/por-tipo": {
+            "get": {
+                "tags": [
+                    "Inventario - Entradas"
+                ],
+                "summary": "Resumen de entradas de inventario por tipo",
+                "operationId": "entradasInventarioResumenPorTipo",
+                "responses": {
+                    "200": {
+                        "description": "Resumen agrupado por tipo de entrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/entradas-inventario/pendientes/list": {
+            "get": {
+                "tags": [
+                    "Inventario - Entradas"
+                ],
+                "summary": "Listar entradas de inventario pendientes",
+                "operationId": "entradasInventarioPendientes",
+                "responses": {
+                    "200": {
+                        "description": "Entradas pendientes de procesar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/etiquetas": {
             "get": {
                 "tags": [
@@ -10589,6 +11145,74 @@
                 "responses": {
                     "200": {
                         "description": "Etiqueta eliminada exitosamente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/etiquetas/todas/list": {
+            "get": {
+                "tags": [
+                    "Etiquetas"
+                ],
+                "summary": "Listar todas las etiquetas activas sin paginar",
+                "operationId": "etiquetasTodas",
+                "responses": {
+                    "200": {
+                        "description": "Listado completo de etiquetas activas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/etiquetas/estadisticas/uso": {
+            "get": {
+                "tags": [
+                    "Etiquetas"
+                ],
+                "summary": "Estadísticas de uso de etiquetas por entidad",
+                "operationId": "etiquetasEstadisticasUso",
+                "responses": {
+                    "200": {
+                        "description": "Conteo de asignaciones por etiqueta"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/etiquetas/buscar": {
+            "get": {
+                "tags": [
+                    "Etiquetas"
+                ],
+                "summary": "Buscar etiquetas por nombre",
+                "operationId": "buscarEtiquetas",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "VIP"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Etiquetas encontradas"
                     }
                 },
                 "security": [
@@ -13507,6 +14131,94 @@
                 ]
             }
         },
+        "/api/movimientos-caja-chica/caja/{cajaChicaId}": {
+            "get": {
+                "tags": [
+                    "Movimientos Caja Chica"
+                ],
+                "summary": "Listar movimientos de una caja chica",
+                "operationId": "movimientosCajaChicaPorCaja",
+                "parameters": [
+                    {
+                        "name": "cajaChicaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimientos de la caja chica"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/movimientos-caja-chica/tipo/{tipo}": {
+            "get": {
+                "tags": [
+                    "Movimientos Caja Chica"
+                ],
+                "summary": "Listar movimientos de caja chica por tipo (Ingreso/Egreso)",
+                "operationId": "movimientosCajaChicaPorTipo",
+                "parameters": [
+                    {
+                        "name": "tipo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "Egreso"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimientos filtrados por tipo"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/movimientos-caja-chica/resumen/totales": {
+            "get": {
+                "tags": [
+                    "Movimientos Caja Chica"
+                ],
+                "summary": "Resumen de totales de caja chica por tipo de movimiento",
+                "operationId": "movimientosCajaChicaTotalPorTipo",
+                "parameters": [
+                    {
+                        "name": "caja_chica_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Totales agrupados por tipo"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/nomina-empleados": {
             "get": {
                 "tags": [
@@ -13778,6 +14490,93 @@
                 "responses": {
                     "200": {
                         "description": "Nómina eliminada exitosamente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/periodo/{periodoId}": {
+            "get": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Listar nóminas de empleados por período",
+                "operationId": "nominaEmpleadosPorPeriodo",
+                "parameters": [
+                    {
+                        "name": "periodoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nóminas del período"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/empleado/{empleadoId}": {
+            "get": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Listar histórico de nóminas de un empleado",
+                "operationId": "nominaEmpleadosPorEmpleado",
+                "parameters": [
+                    {
+                        "name": "empleadoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nóminas del empleado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/resumen/periodo/{periodoId}": {
+            "get": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Resumen consolidado de nómina por período",
+                "operationId": "nominaEmpleadosResumenPorPeriodo",
+                "parameters": [
+                    {
+                        "name": "periodoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Totales consolidados del período"
                     }
                 },
                 "security": [
@@ -15051,6 +15850,38 @@
                 ]
             }
         },
+        "/api/pagos-cuentas-cobrar/cuenta/{cuentaId}": {
+            "get": {
+                "tags": [
+                    "Pagos Cuentas por Cobrar"
+                ],
+                "summary": "Listar pagos de una cuenta por cobrar",
+                "operationId": "pagosCuentaCobrarPorCuenta",
+                "parameters": [
+                    {
+                        "name": "cuentaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagos de la cuenta por cobrar"
+                    },
+                    "404": {
+                        "description": "Cuenta no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/pagos-cuentas-pagar": {
             "get": {
                 "tags": [
@@ -15317,6 +16148,103 @@
                 "responses": {
                     "200": {
                         "description": "Pago anulado exitosamente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pagos-cuentas-pagar/cuenta/{cuentaId}": {
+            "get": {
+                "tags": [
+                    "Pagos Cuentas por Pagar"
+                ],
+                "summary": "Listar pagos de una cuenta por pagar",
+                "operationId": "pagosCuentaPagarPorCuenta",
+                "parameters": [
+                    {
+                        "name": "cuentaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagos de la cuenta por pagar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pagos-cuentas-pagar/forma-pago/{formaPagoId}": {
+            "get": {
+                "tags": [
+                    "Pagos Cuentas por Pagar"
+                ],
+                "summary": "Listar pagos a cuentas por pagar por forma de pago",
+                "operationId": "pagosCuentaPagarPorFormaPago",
+                "parameters": [
+                    {
+                        "name": "formaPagoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagos filtrados por forma de pago"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pagos-cuentas-pagar/resumen/por-fecha": {
+            "get": {
+                "tags": [
+                    "Pagos Cuentas por Pagar"
+                ],
+                "summary": "Resumen de pagos a proveedores agrupados por fecha",
+                "operationId": "pagosCuentaPagarResumenPorFecha",
+                "parameters": [
+                    {
+                        "name": "fecha_inicio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "fecha_fin",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resumen agrupado por fecha"
                     }
                 },
                 "security": [
@@ -17400,6 +18328,74 @@
                 ]
             }
         },
+        "/api/productos/{producto}/stock": {
+            "get": {
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Consultar stock consolidado y por almacén de un producto",
+                "operationId": "getProductoStock",
+                "parameters": [
+                    {
+                        "name": "producto",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock del producto obtenido"
+                    },
+                    "404": {
+                        "description": "Producto no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/productos/buscar/codigo": {
+            "get": {
+                "tags": [
+                    "Productos"
+                ],
+                "summary": "Buscar producto por código interno o código de barras",
+                "operationId": "buscarProductoPorCodigo",
+                "parameters": [
+                    {
+                        "name": "codigo",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "SKU-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Producto encontrado"
+                    },
+                    "404": {
+                        "description": "Producto no encontrado"
+                    },
+                    "422": {
+                        "description": "Parámetro codigo requerido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/proveedores": {
             "get": {
                 "tags": [
@@ -17704,6 +18700,187 @@
                     },
                     "404": {
                         "description": "Proveedor no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/proveedores/{proveedor}/compras-historico": {
+            "get": {
+                "tags": [
+                    "Proveedores"
+                ],
+                "summary": "Histórico de compras de un proveedor",
+                "operationId": "proveedorComprasHistorico",
+                "parameters": [
+                    {
+                        "name": "proveedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Órdenes de compra históricas del proveedor"
+                    },
+                    "404": {
+                        "description": "Proveedor no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/proveedores/buscar/identificacion": {
+            "get": {
+                "tags": [
+                    "Proveedores"
+                ],
+                "summary": "Buscar proveedor por número de identificación",
+                "operationId": "buscarProveedorPorIdentificacion",
+                "parameters": [
+                    {
+                        "name": "numero_identificacion",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "3-101-123456"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Proveedor encontrado"
+                    },
+                    "404": {
+                        "description": "Proveedor no encontrado"
+                    },
+                    "422": {
+                        "description": "Parámetro requerido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/observabilidad/colas": {
+            "get": {
+                "tags": [
+                    "Observabilidad"
+                ],
+                "summary": "Consultar profundidad de colas del ecosistema y jobs fallidos recientes",
+                "description": "Retorna el estado operacional de las 7 colas de Senselab (hacienda, webhooks, emails, reports, imports, maintenance, default) y los últimos failed_jobs sanitizados.",
+                "operationId": "obtenerEstadoColas",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado de colas obtenido exitosamente"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/observabilidad/colas/reintentar": {
+            "post": {
+                "tags": [
+                    "Observabilidad"
+                ],
+                "summary": "Reintentar uno o todos los jobs fallidos",
+                "operationId": "reintentarJobsFallidos",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "uuid": {
+                                        "type": "string",
+                                        "example": "9d5c8a72-1f4e-4b3e-8d12-123456789abc",
+                                        "nullable": true
+                                    },
+                                    "all": {
+                                        "type": "boolean",
+                                        "example": false,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Reintento solicitado correctamente"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    },
+                    "422": {
+                        "description": "Debe indicar uuid o all=true"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/observabilidad/colas/fallidos/{uuid}": {
+            "delete": {
+                "tags": [
+                    "Observabilidad"
+                ],
+                "summary": "Descartar un job fallido específico por UUID",
+                "operationId": "eliminarJobFallido",
+                "parameters": [
+                    {
+                        "name": "uuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Job fallido eliminado"
+                    },
+                    "404": {
+                        "description": "Job fallido no encontrado"
                     }
                 },
                 "security": [
@@ -19679,6 +20856,138 @@
                 ]
             }
         },
+        "/api/salidas-inventario/{id}/cancelar": {
+            "post": {
+                "tags": [
+                    "Inventario - Salidas"
+                ],
+                "summary": "Cancelar salida de inventario",
+                "description": "Cambia el estado a Cancelada. Solo permitido para salidas pendientes.",
+                "operationId": "cancelarSalidaInventario",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Salida cancelada exitosamente"
+                    },
+                    "404": {
+                        "description": "Salida no encontrada"
+                    },
+                    "422": {
+                        "description": "Salida ya procesada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/salidas-inventario/cliente/{clienteId}": {
+            "get": {
+                "tags": [
+                    "Inventario - Salidas"
+                ],
+                "summary": "Listar salidas de inventario por cliente",
+                "operationId": "salidasInventarioPorCliente",
+                "parameters": [
+                    {
+                        "name": "clienteId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Salidas del cliente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/salidas-inventario/almacen/{almacenId}": {
+            "get": {
+                "tags": [
+                    "Inventario - Salidas"
+                ],
+                "summary": "Listar salidas de inventario por almacén",
+                "operationId": "salidasInventarioPorAlmacen",
+                "parameters": [
+                    {
+                        "name": "almacenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Salidas del almacén"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/salidas-inventario/resumen/por-tipo": {
+            "get": {
+                "tags": [
+                    "Inventario - Salidas"
+                ],
+                "summary": "Resumen de salidas de inventario por tipo",
+                "operationId": "salidasInventarioResumenPorTipo",
+                "responses": {
+                    "200": {
+                        "description": "Resumen agrupado por tipo de salida"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/salidas-inventario/pendientes/list": {
+            "get": {
+                "tags": [
+                    "Inventario - Salidas"
+                ],
+                "summary": "Listar salidas de inventario pendientes",
+                "operationId": "salidasInventarioPendientes",
+                "responses": {
+                    "200": {
+                        "description": "Salidas pendientes de procesar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/sucursales": {
             "get": {
                 "tags": [
@@ -21205,6 +22514,97 @@
                 ]
             }
         },
+        "/api/v5/billing/payment-methods": {
+            "post": {
+                "tags": [
+                    "Suscripciones"
+                ],
+                "summary": "Asociar método de pago Stripe al tenant",
+                "description": "Asocia un PaymentMethod tokenizado de Stripe como método predeterminado del cliente.",
+                "operationId": "saveTenantPaymentMethod",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "payment_method_id": {
+                                        "type": "string",
+                                        "example": "pm_1Q2w3e4r5t6y"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Método de pago registrado exitosamente"
+                    },
+                    "422": {
+                        "description": "Datos inválidos o error de Stripe"
+                    },
+                    "503": {
+                        "description": "Pasarela Stripe no configurada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/billing/subscription/upgrade": {
+            "post": {
+                "tags": [
+                    "Suscripciones"
+                ],
+                "summary": "Actualizar plan de suscripción del tenant",
+                "description": "Cambia el plan SaaS del tenant y recalcula sus cuotas de usuarios, facturas mensuales y consultas IA.",
+                "operationId": "upgradeTenantSubscription",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "plan"
+                                ],
+                                "properties": {
+                                    "plan": {
+                                        "type": "string",
+                                        "enum": [
+                                            "free",
+                                            "starter",
+                                            "pro",
+                                            "business",
+                                            "enterprise"
+                                        ],
+                                        "example": "business"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Suscripción actualizada"
+                    },
+                    "422": {
+                        "description": "Plan inválido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/tipos-cambio-historial": {
             "get": {
                 "tags": [
@@ -21529,6 +22929,216 @@
                 "responses": {
                     "200": {
                         "description": "Tipo de cambio obtenido exitosamente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tipos-cambio/vigente": {
+            "get": {
+                "tags": [
+                    "Tipos Cambio Historial"
+                ],
+                "summary": "Obtener tipo de cambio vigente más reciente",
+                "operationId": "tipoCambioVigente",
+                "parameters": [
+                    {
+                        "name": "moneda_origen",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "USD"
+                        }
+                    },
+                    {
+                        "name": "moneda_destino",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "CRC"
+                        }
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tipo de cambio vigente"
+                    },
+                    "404": {
+                        "description": "No existe tipo de cambio registrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tipos-cambio/convertir": {
+            "post": {
+                "tags": [
+                    "Tipos Cambio Historial"
+                ],
+                "summary": "Convertir monto entre monedas con precisión bcmath",
+                "operationId": "convertirMonedaTipoCambio",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "monto",
+                                    "moneda_origen",
+                                    "moneda_destino"
+                                ],
+                                "properties": {
+                                    "monto": {
+                                        "type": "number",
+                                        "example": 100
+                                    },
+                                    "moneda_origen": {
+                                        "type": "string",
+                                        "example": "USD"
+                                    },
+                                    "moneda_destino": {
+                                        "type": "string",
+                                        "example": "CRC"
+                                    },
+                                    "tipo_tasa": {
+                                        "type": "string",
+                                        "enum": [
+                                            "compra",
+                                            "venta"
+                                        ],
+                                        "example": "venta"
+                                    },
+                                    "fecha": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Monto convertido exitosamente"
+                    },
+                    "422": {
+                        "description": "Datos inválidos o tasa no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tipos-cambio/moneda": {
+            "get": {
+                "tags": [
+                    "Tipos Cambio Historial"
+                ],
+                "summary": "Histórico de tipo de cambio por par de monedas",
+                "operationId": "tipoCambioPorMoneda",
+                "parameters": [
+                    {
+                        "name": "moneda_origen",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "USD"
+                        }
+                    },
+                    {
+                        "name": "moneda_destino",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "CRC"
+                        }
+                    },
+                    {
+                        "name": "limite",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Histórico por moneda"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tipos-cambio/tendencia": {
+            "get": {
+                "tags": [
+                    "Tipos Cambio Historial"
+                ],
+                "summary": "Análisis de tendencia de tipo de cambio en ventana de días",
+                "operationId": "tipoCambioTendencia",
+                "parameters": [
+                    {
+                        "name": "moneda_origen",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "USD"
+                        }
+                    },
+                    {
+                        "name": "moneda_destino",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "CRC"
+                        }
+                    },
+                    {
+                        "name": "dias",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tendencia calculada"
                     }
                 },
                 "security": [
@@ -24292,6 +25902,42 @@
                 ]
             }
         },
+        "/api/usuarios/{usuario}/toggle-activo": {
+            "post": {
+                "tags": [
+                    "Usuarios"
+                ],
+                "summary": "Activar o desactivar cuenta de usuario",
+                "description": "Alterna el estado activo del usuario dentro del tenant. No permite desactivar la cuenta propia.",
+                "operationId": "toggleUsuarioActivo",
+                "parameters": [
+                    {
+                        "name": "usuario",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado de usuario actualizado"
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado"
+                    },
+                    "422": {
+                        "description": "No puedes desactivar tu propia cuenta"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/ventas": {
             "get": {
                 "tags": [
@@ -24437,6 +26083,56 @@
                     },
                     "403": {
                         "description": "No autorizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ventas/reportes/pdf": {
+            "post": {
+                "tags": [
+                    "Ventas",
+                    "Reportes"
+                ],
+                "summary": "Generar reporte de ventas en PDF",
+                "description": "Genera y descarga un reporte PDF con el listado y total acumulado de ventas del tenant en el rango indicado.",
+                "operationId": "generateVentasPdfReport",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "fecha_inicio": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "fecha_fin": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-31"
+                                    },
+                                    "estado": {
+                                        "type": "string",
+                                        "example": "Completada"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Archivo PDF generado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
                     }
                 },
                 "security": [
@@ -24931,7 +26627,7 @@
                 ]
             }
         },
-        "/api/v1/ai/anomalies/sales": {
+        "/api/ai/anomalies/sales": {
             "post": {
                 "tags": [
                     "AI - Detección de Anomalías"
@@ -24976,48 +26672,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Anomalías detectadas exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        },
-                                        "meta": {
-                                            "properties": {
-                                                "period": {
-                                                    "properties": {
-                                                        "start": {
-                                                            "type": "string",
-                                                            "format": "date"
-                                                        },
-                                                        "end": {
-                                                            "type": "string",
-                                                            "format": "date"
-                                                        }
-                                                    },
-                                                    "type": "object"
-                                                },
-                                                "sensitivity": {
-                                                    "type": "string"
-                                                },
-                                                "analyzed_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Anomalías detectadas exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25036,7 +26691,7 @@
                 ]
             }
         },
-        "/api/v1/ai/anomalies/cash-flow": {
+        "/api/ai/anomalies/cash-flow": {
             "post": {
                 "tags": [
                     "AI - Detección de Anomalías"
@@ -25072,23 +26727,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Anomalías de flujo de caja detectadas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Anomalías de flujo de caja detectadas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25107,7 +26746,7 @@
                 ]
             }
         },
-        "/api/v1/ai/anomalies/accounting": {
+        "/api/ai/anomalies/accounting": {
             "post": {
                 "tags": [
                     "AI - Detección de Anomalías"
@@ -25143,23 +26782,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Anomalías contables detectadas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Anomalías contables detectadas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25178,7 +26801,7 @@
                 ]
             }
         },
-        "/api/v1/ai/anomalies/full-audit": {
+        "/api/ai/anomalies/audit": {
             "post": {
                 "tags": [
                     "AI - Detección de Anomalías"
@@ -25218,45 +26841,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Auditoría completa ejecutada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        },
-                                        "meta": {
-                                            "properties": {
-                                                "audit_date": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                },
-                                                "period": {
-                                                    "properties": {
-                                                        "start": {
-                                                            "type": "string",
-                                                            "format": "date"
-                                                        },
-                                                        "end": {
-                                                            "type": "string",
-                                                            "format": "date"
-                                                        }
-                                                    },
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Auditoría completa ejecutada"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25275,7 +26860,7 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/classify": {
+        "/api/ai/cabys/classify": {
             "post": {
                 "tags": [
                     "AI - Clasificación CABYS"
@@ -25317,37 +26902,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Producto clasificado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "codigo": {
-                                                    "type": "string",
-                                                    "example": "1010101000100"
-                                                },
-                                                "descripcion": {
-                                                    "type": "string"
-                                                },
-                                                "confianza": {
-                                                    "type": "number",
-                                                    "format": "float",
-                                                    "example": 0.95
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Producto clasificado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25366,12 +26921,12 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/batch": {
+        "/api/ai/cabys/batch": {
             "post": {
                 "tags": [
                     "AI - Clasificación CABYS"
                 ],
-                "summary": "Clasificar múltiples productos",
+                "summary": "Clasificar múltiples productos en CABYS",
                 "description": "Clasifica un lote de hasta 50 productos en códigos CABYS",
                 "operationId": "batchClassifyCabys",
                 "requestBody": {
@@ -25410,26 +26965,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Productos clasificados exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Productos clasificados exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25448,7 +26984,7 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/search": {
+        "/api/ai/cabys/search": {
             "get": {
                 "tags": [
                     "AI - Clasificación CABYS"
@@ -25483,26 +27019,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Resultados de búsqueda CABYS",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Resultados de búsqueda CABYS"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25521,7 +27038,7 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/validate/{code}": {
+        "/api/ai/cabys/validate/{code}": {
             "get": {
                 "tags": [
                     "AI - Clasificación CABYS"
@@ -25543,34 +27060,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Código validado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "valid": {
-                                                    "type": "boolean"
-                                                },
-                                                "code": {
-                                                    "type": "string"
-                                                },
-                                                "description": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Código validado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25589,7 +27079,7 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/suggest/{productoId}": {
+        "/api/ai/cabys/suggest/{productoId}": {
             "get": {
                 "tags": [
                     "AI - Clasificación CABYS"
@@ -25610,29 +27100,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Sugerencias generadas exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "current_code": {
-                                                    "type": "string",
-                                                    "nullable": true
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Sugerencias generadas exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25696,7 +27164,7 @@
                 ]
             }
         },
-        "/api/v1/ai/content/payment-reminder": {
+        "/api/ai/content/payment-reminder": {
             "post": {
                 "tags": [
                     "AI - Generación de Contenido"
@@ -25740,34 +27208,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Recordatorio generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "subject": {
-                                                    "type": "string"
-                                                },
-                                                "body": {
-                                                    "type": "string"
-                                                },
-                                                "type": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Recordatorio generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25789,7 +27230,7 @@
                 ]
             }
         },
-        "/api/v1/ai/content/thank-you": {
+        "/api/ai/content/thank-you": {
             "post": {
                 "tags": [
                     "AI - Generación de Contenido"
@@ -25828,31 +27269,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Mensaje generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string"
-                                                },
-                                                "type": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Mensaje generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25871,7 +27288,7 @@
                 ]
             }
         },
-        "/api/v1/ai/content/invoice-email": {
+        "/api/ai/content/invoice-email": {
             "post": {
                 "tags": [
                     "AI - Generación de Contenido"
@@ -25904,31 +27321,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Email generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "subject": {
-                                                    "type": "string"
-                                                },
-                                                "body": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Email generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -25950,12 +27343,12 @@
                 ]
             }
         },
-        "/api/v1/ai/content/report": {
+        "/api/ai/content/report": {
             "post": {
                 "tags": [
                     "AI - Generación de Contenido"
                 ],
-                "summary": "Generar reporte con IA",
+                "summary": "Generar reporte narrativo con IA",
                 "description": "Genera un reporte narrativo sobre un período específico usando IA",
                 "operationId": "generateAIReport",
                 "requestBody": {
@@ -25996,35 +27389,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Reporte generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        },
-                                        "meta": {
-                                            "properties": {
-                                                "generated_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                },
-                                                "period": {
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Reporte generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26043,7 +27408,7 @@
                 ]
             }
         },
-        "/api/v1/ai/content/custom": {
+        "/api/ai/content/custom": {
             "post": {
                 "tags": [
                     "AI - Generación de Contenido"
@@ -26088,23 +27453,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Contenido generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Contenido generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26123,7 +27472,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/{clienteId}/score": {
+        "/api/ai/credit/score/{clienteId}": {
             "get": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26144,36 +27493,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Score calculado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "score": {
-                                                    "type": "integer",
-                                                    "example": 75
-                                                },
-                                                "risk_level": {
-                                                    "type": "string",
-                                                    "example": "medium"
-                                                },
-                                                "factors": {
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Score calculado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26192,7 +27512,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/{clienteId}/analysis": {
+        "/api/ai/credit/analysis/{clienteId}": {
             "get": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26213,33 +27533,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Análisis detallado generado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "detailed": {
-                                                    "type": "boolean",
-                                                    "example": true
-                                                },
-                                                "analyzed_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Análisis detallado generado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26258,7 +27552,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/{clienteId}/limit": {
+        "/api/ai/credit/limit/{clienteId}": {
             "get": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26279,32 +27573,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Límite de crédito recomendado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "recommended_limit": {
-                                                    "type": "number",
-                                                    "format": "float"
-                                                },
-                                                "risk_assessment": {
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Límite de crédito recomendado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26323,7 +27592,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/batch": {
+        "/api/ai/credit/batch": {
             "post": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26356,34 +27625,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Scores calculados",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "results": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                },
-                                                "processed": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Scores calculados"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26402,7 +27644,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/ranking": {
+        "/api/ai/credit/ranking": {
             "get": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26438,7 +27680,6 @@
                     {
                         "name": "risk_level",
                         "in": "query",
-                        "description": "Filtrar por nivel de riesgo",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -26452,26 +27693,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Ranking obtenido",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Ranking obtenido"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26490,7 +27712,7 @@
                 ]
             }
         },
-        "/api/v1/ai/credit/evaluate-transaction": {
+        "/api/ai/credit/evaluate": {
             "post": {
                 "tags": [
                     "AI - Credit Scoring"
@@ -26532,32 +27754,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Riesgo evaluado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "approved": {
-                                                    "type": "boolean"
-                                                },
-                                                "risk_score": {
-                                                    "type": "number",
-                                                    "format": "float"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Riesgo evaluado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26594,12 +27791,10 @@
                                 ],
                                 "properties": {
                                     "comprobante_id": {
-                                        "description": "ID del comprobante electrónico FE",
                                         "type": "integer",
                                         "example": 1
                                     },
                                     "tipo": {
-                                        "description": "Tipo de comprobante: 01=FE, 03=NC, 04=ND, 05=Tiquete, 07=MR",
                                         "type": "string",
                                         "enum": [
                                             "01",
@@ -26618,42 +27813,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Comprobante generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "clave": {
-                                                    "type": "string",
-                                                    "example": "50601042600310123456700100001010000000001199999999"
-                                                },
-                                                "estado": {
-                                                    "type": "string",
-                                                    "example": "pending"
-                                                },
-                                                "tipo": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Comprobante generado exitosamente"
                     },
                     "200": {
                         "description": "Comprobante ya existe previamente"
@@ -26696,34 +27856,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "XML generado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "xml_preview": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "XML generado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26771,7 +27904,6 @@
                                 ],
                                 "properties": {
                                     "certificado_id": {
-                                        "description": "ID del certificado digital .p12",
                                         "type": "integer",
                                         "example": 1
                                     }
@@ -26783,35 +27915,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Comprobante firmado exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "estado": {
-                                                    "type": "string",
-                                                    "example": "signed"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Comprobante firmado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26820,7 +27924,7 @@
                         "description": "Comprobante no encontrado"
                     },
                     "422": {
-                        "description": "XML no generado aún"
+                        "description": "XML no generado o certificado inválido"
                     },
                     "500": {
                         "description": "Error interno del servidor"
@@ -26854,41 +27958,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Comprobante enviado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "clave": {
-                                                    "type": "string"
-                                                },
-                                                "estado": {
-                                                    "type": "string",
-                                                    "example": "sent"
-                                                },
-                                                "respuesta": {
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Comprobante enviado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26931,35 +28001,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Estado obtenido exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "ind-estado": {
-                                                    "type": "string",
-                                                    "example": "aceptado"
-                                                },
-                                                "clave": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Estado obtenido exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -26981,62 +28023,17 @@
                 ]
             }
         },
-        "/api/v1/hacienda/estadisticas": {
+        "/api/v1/hacienda/estadisticas/resumen": {
             "get": {
                 "tags": [
                     "Hacienda - Facturación Electrónica"
                 ],
-                "summary": "Estadísticas de comprobantes",
+                "summary": "Estadísticas de comprobantes Hacienda",
                 "description": "Obtiene estadísticas de comprobantes enviados a Hacienda agrupados por estado",
                 "operationId": "estadisticasHacienda",
                 "responses": {
                     "200": {
-                        "description": "Estadísticas obtenidas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "total": {
-                                                    "type": "integer",
-                                                    "example": 150
-                                                },
-                                                "pending": {
-                                                    "type": "integer",
-                                                    "example": 5
-                                                },
-                                                "signed": {
-                                                    "type": "integer",
-                                                    "example": 3
-                                                },
-                                                "sent": {
-                                                    "type": "integer",
-                                                    "example": 10
-                                                },
-                                                "accepted": {
-                                                    "type": "integer",
-                                                    "example": 120
-                                                },
-                                                "rejected": {
-                                                    "type": "integer",
-                                                    "example": 12
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Estadísticas obtenidas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27064,7 +28061,6 @@
                     {
                         "name": "estado",
                         "in": "query",
-                        "description": "Filtrar por estado",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -27081,7 +28077,6 @@
                     {
                         "name": "tipo",
                         "in": "query",
-                        "description": "Filtrar por tipo de comprobante",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -27105,7 +28100,6 @@
                     {
                         "name": "clave",
                         "in": "query",
-                        "description": "Buscar por clave numérica de 50 dígitos",
                         "required": false,
                         "schema": {
                             "type": "string"
@@ -27123,23 +28117,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Listado paginado de comprobantes",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Listado paginado de comprobantes"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27176,51 +28154,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Detalle del comprobante",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "comprobante_id": {
-                                                    "type": "integer"
-                                                },
-                                                "empresa_id": {
-                                                    "type": "integer"
-                                                },
-                                                "clave": {
-                                                    "type": "string"
-                                                },
-                                                "tipo_comprobante": {
-                                                    "type": "string"
-                                                },
-                                                "estado": {
-                                                    "type": "string"
-                                                },
-                                                "created_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                },
-                                                "respuesta_hacienda": {
-                                                    "type": "object",
-                                                    "nullable": true
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Detalle del comprobante"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27249,47 +28183,7 @@
                 "operationId": "getComplianceDashboard",
                 "responses": {
                     "200": {
-                        "description": "Dashboard obtenido exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "dashboard": {
-                                            "properties": {
-                                                "audit_logs": {
-                                                    "type": "object"
-                                                },
-                                                "gdpr_requests": {
-                                                    "type": "object"
-                                                },
-                                                "retention_policies": {
-                                                    "type": "object"
-                                                },
-                                                "data_protection": {
-                                                    "type": "object"
-                                                },
-                                                "recent_sensitive_changes": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "timestamp": {
-                                            "type": "string",
-                                            "format": "date-time"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Dashboard obtenido exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27314,13 +28208,12 @@
                     "Compliance"
                 ],
                 "summary": "Listar audit logs",
-                "description": "Obtiene logs de auditoría con filtros complejos: acción, usuario, modelo, datos sensibles, rango de fechas",
+                "description": "Obtiene logs de auditoría con filtros complejos: acción, usuario, modelo, datos sensibles y fechas",
                 "operationId": "getComplianceAuditLogs",
                 "parameters": [
                     {
                         "name": "action",
                         "in": "query",
-                        "description": "Filtrar por acción",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -27393,43 +28286,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Logs obtenidos",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "pagination": {
-                                            "properties": {
-                                                "total": {
-                                                    "type": "integer"
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "last_page": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Logs obtenidos"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27469,47 +28326,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Detalle del log",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "string"
-                                                },
-                                                "summary": {
-                                                    "type": "string"
-                                                },
-                                                "changes": {
-                                                    "type": "object"
-                                                },
-                                                "user": {
-                                                    "type": "object"
-                                                },
-                                                "context": {
-                                                    "type": "object"
-                                                },
-                                                "sensitive_data": {
-                                                    "type": "boolean"
-                                                },
-                                                "created_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Detalle del log"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27549,37 +28366,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Políticas listadas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "pagination": {
-                                            "properties": {
-                                                "total": {
-                                                    "type": "integer"
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Políticas listadas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27619,44 +28406,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Detalle de política",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "properties": {
-                                                "id": {
-                                                    "type": "string"
-                                                },
-                                                "name": {
-                                                    "type": "string"
-                                                },
-                                                "description": {
-                                                    "type": "string"
-                                                },
-                                                "configuration": {
-                                                    "type": "object"
-                                                },
-                                                "statistics": {
-                                                    "type": "object"
-                                                },
-                                                "creator": {
-                                                    "type": "object",
-                                                    "nullable": true
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Detalle de política"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -27696,34 +28446,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Política ejecutada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "details": {
-                                            "properties": {
-                                                "action": {
-                                                    "type": "string"
-                                                },
-                                                "affected_rows": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Política ejecutada"
                     },
                     "400": {
                         "description": "Política deshabilitada"
@@ -27777,40 +28500,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Reporte generado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "report": {
-                                            "properties": {
-                                                "period": {
-                                                    "type": "object"
-                                                },
-                                                "deletion_requests": {
-                                                    "type": "object"
-                                                },
-                                                "sensitive_data_access": {
-                                                    "type": "object"
-                                                },
-                                                "data_retention_compliance": {
-                                                    "type": "object"
-                                                },
-                                                "user_activity": {
-                                                    "type": "object"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Reporte generado"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29151,43 +29841,7 @@
                 "operationId": "listGdprRequests",
                 "responses": {
                     "200": {
-                        "description": "Solicitudes listadas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object"
-                                            }
-                                        },
-                                        "pagination": {
-                                            "properties": {
-                                                "total": {
-                                                    "type": "integer"
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "last_page": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Solicitudes listadas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29207,7 +29861,7 @@
                     "GDPR"
                 ],
                 "summary": "Crear solicitud de eliminación GDPR",
-                "description": "Crea una nueva solicitud de eliminación de datos personales. Envía un código de verificación por email",
+                "description": "Crea una nueva solicitud de eliminación de datos personales y envía código de verificación por email",
                 "operationId": "createGdprRequest",
                 "requestBody": {
                     "required": true,
@@ -29250,34 +29904,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Solicitud creada exitosamente",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "request_id": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "pending"
-                                        },
-                                        "next_step": {
-                                            "type": "string",
-                                            "example": "verify_identity"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Solicitud creada exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29308,7 +29935,7 @@
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID de la solicitud GDPR (o gdpr_request_id)",
+                        "description": "ID de la solicitud GDPR",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -29317,47 +29944,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Solicitud encontrada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "request": {
-                                            "type": "object"
-                                        },
-                                        "details": {
-                                            "properties": {
-                                                "created_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                },
-                                                "updated_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                },
-                                                "deadline": {
-                                                    "type": "string",
-                                                    "format": "date-time",
-                                                    "nullable": true
-                                                },
-                                                "action_log": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "type": "object"
-                                                    }
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Solicitud encontrada"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29382,7 +29969,7 @@
                     "GDPR"
                 ],
                 "summary": "Verificar identidad del usuario",
-                "description": "Verifica la identidad del solicitante mediante código enviado por email. Requerido antes de aprobación",
+                "description": "Verifica la identidad del solicitante mediante código enviado por email antes de aprobación",
                 "operationId": "verifyGdprIdentity",
                 "parameters": [
                     {
@@ -29426,31 +30013,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Identidad verificada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "verified"
-                                        },
-                                        "next_step": {
-                                            "type": "string",
-                                            "example": "wait_approval"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Identidad verificada"
                     },
                     "400": {
                         "description": "Código expirado, incorrecto o ya verificado"
@@ -29493,32 +30056,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Solicitud aprobada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "approved"
-                                        },
-                                        "deadline": {
-                                            "type": "string",
-                                            "format": "date-time",
-                                            "nullable": true
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Solicitud aprobada"
                     },
                     "400": {
                         "description": "Identidad no verificada"
@@ -29584,27 +30122,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Solicitud rechazada",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "example": "rejected"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Solicitud rechazada"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29629,7 +30147,7 @@
                 ]
             }
         },
-        "/api/gdpr/stats": {
+        "/api/gdpr/requests/admin/stats": {
             "get": {
                 "tags": [
                     "GDPR"
@@ -29639,52 +30157,7 @@
                 "operationId": "getGdprStats",
                 "responses": {
                     "200": {
-                        "description": "Estadísticas obtenidas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "stats": {
-                                            "properties": {
-                                                "total_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "pending_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "approved_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "completed_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "failed_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "rejected_requests": {
-                                                    "type": "integer"
-                                                },
-                                                "requests_last_30_days": {
-                                                    "type": "integer"
-                                                },
-                                                "due_today": {
-                                                    "type": "integer"
-                                                },
-                                                "no_identity_verified": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Estadísticas obtenidas"
                     },
                     "401": {
                         "description": "No autenticado"
@@ -29703,7 +30176,7 @@
                 ]
             }
         },
-        "/health/liveness": {
+        "/api/health/live": {
             "get": {
                 "tags": [
                     "Health Check"
@@ -29728,7 +30201,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "5.0.1"
+                                            "example": "5.4.3"
                                         },
                                         "environment": {
                                             "type": "string",
@@ -29743,7 +30216,7 @@
                 }
             }
         },
-        "/health/readiness": {
+        "/api/health/ready": {
             "get": {
                 "tags": [
                     "Health Check"
@@ -29793,31 +30266,12 @@
                         }
                     },
                     "503": {
-                        "description": "Servicio no disponible",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "string",
-                                            "example": "not_ready"
-                                        },
-                                        "error": {
-                                            "type": "string"
-                                        },
-                                        "checks": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Servicio no disponible"
                     }
                 }
             }
         },
-        "/health/details": {
+        "/api/health/details": {
             "get": {
                 "tags": [
                     "Health Check"
@@ -29827,55 +30281,7 @@
                 "operationId": "healthDetails",
                 "responses": {
                     "200": {
-                        "description": "Detalles de salud",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "string",
-                                            "example": "ok"
-                                        },
-                                        "application": {
-                                            "properties": {
-                                                "name": {
-                                                    "type": "string"
-                                                },
-                                                "version": {
-                                                    "type": "string"
-                                                },
-                                                "environment": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "php": {
-                                            "properties": {
-                                                "version": {
-                                                    "type": "string"
-                                                },
-                                                "memory_used_mb": {
-                                                    "type": "number",
-                                                    "format": "float"
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "database": {
-                                            "type": "object"
-                                        },
-                                        "cache": {
-                                            "type": "object"
-                                        },
-                                        "server": {
-                                            "type": "object"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Detalles de salud del servidor"
                     },
                     "403": {
                         "description": "Solo administradores"
@@ -29891,56 +30297,30 @@
                 ]
             }
         },
-        "/health/metrics": {
+        "/api/health/metrics": {
             "get": {
                 "tags": [
                     "Health Check"
                 ],
                 "summary": "Métricas rápidas de monitoreo",
-                "description": "Información simplificada de métricas del sistema para dashboards",
+                "description": "Información simplificada de métricas del sistema para dashboards (protegido por metrics.auth)",
                 "operationId": "healthMetrics",
                 "responses": {
                     "200": {
-                        "description": "Métricas obtenidas",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "metrics": {
-                                            "properties": {
-                                                "uptime_seconds": {
-                                                    "type": "integer"
-                                                },
-                                                "memory_used_mb": {
-                                                    "type": "number",
-                                                    "format": "float"
-                                                },
-                                                "database_ok": {
-                                                    "type": "boolean"
-                                                },
-                                                "cache_ok": {
-                                                    "type": "boolean"
-                                                },
-                                                "storage_writable": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "timestamp": {
-                                            "type": "string",
-                                            "format": "date-time"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Métricas obtenidas"
+                    },
+                    "403": {
+                        "description": "Acceso restringido a métricas internas"
                     },
                     "500": {
                         "description": "Error al recopilar métricas"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/inventario-producto": {
@@ -30163,13 +30543,13 @@
                 ]
             }
         },
-        "/metrics": {
+        "/api/metrics": {
             "get": {
                 "tags": [
                     "Metrics"
                 ],
                 "summary": "Métricas Prometheus",
-                "description": "Expone métricas del sistema en formato Prometheus text/plain 0.0.4",
+                "description": "Expone métricas del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)",
                 "operationId": "getPrometheusMetrics",
                 "responses": {
                     "200": {
@@ -30178,24 +30558,32 @@
                             "text/plain": {
                                 "schema": {
                                     "type": "string",
-                                    "example": "# HELP app_health_check gauge\\n# TYPE app_health_check gauge\\napp_health_check 1"
+                                    "example": "# HELP app_health_check gauge\n# TYPE app_health_check gauge\napp_health_check 1"
                                 }
                             }
                         }
                     },
+                    "403": {
+                        "description": "Acceso restringido a métricas internas"
+                    },
                     "500": {
                         "description": "Error generando métricas"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
-        "/metrics/health": {
+        "/api/metrics/health": {
             "get": {
                 "tags": [
                     "Metrics"
                 ],
-                "summary": "Health check simplificado",
-                "description": "Endpoint de health check rápido para monitoreo externo",
+                "summary": "Health check simplificado de métricas",
+                "description": "Endpoint de health check rápido para monitoreo interno (protegido por metrics.auth)",
                 "operationId": "getMetricsHealth",
                 "responses": {
                     "200": {
@@ -30218,27 +30606,18 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "Acceso restringido a métricas internas"
+                    },
                     "503": {
-                        "description": "Sistema no saludable",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "healthy": {
-                                            "type": "boolean",
-                                            "example": false
-                                        },
-                                        "timestamp": {
-                                            "type": "string",
-                                            "format": "date-time"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                        "description": "Sistema no saludable"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/rol-permiso": {
@@ -34049,8 +34428,16 @@
             "description": "Pagos Cuentas Cobrar"
         },
         {
+            "name": "Pagos Cuentas por Cobrar",
+            "description": "Pagos Cuentas por Cobrar"
+        },
+        {
             "name": "Pagos Cuentas Pagar",
             "description": "Pagos Cuentas Pagar"
+        },
+        {
+            "name": "Pagos Cuentas por Pagar",
+            "description": "Pagos Cuentas por Pagar"
         },
         {
             "name": "Nómina",
@@ -34063,6 +34450,10 @@
         {
             "name": "Proveedores",
             "description": "Proveedores"
+        },
+        {
+            "name": "Observabilidad",
+            "description": "Observabilidad"
         },
         {
             "name": "Regímenes Tributarios",

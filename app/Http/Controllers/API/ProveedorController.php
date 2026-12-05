@@ -207,4 +207,56 @@ class ProveedorController extends Controller
 
         return response()->json(['message' => 'Proveedor eliminado exitosamente']);
     }
+
+    #[OA\Get(
+        path: '/api/proveedores/{proveedor}/compras-historico',
+        operationId: 'proveedorComprasHistorico',
+        summary: 'Histórico de compras de un proveedor',
+        security: [['sanctum' => []]],
+        tags: ['Proveedores'],
+        parameters: [new OA\Parameter(name: 'proveedor', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Órdenes de compra históricas del proveedor'),
+            new OA\Response(response: 404, description: 'Proveedor no encontrado'),
+        ]
+    )]
+    public function comprasHistorico(Request $request, int $proveedor): JsonResponse
+    {
+        $modelo = $this->proveedorService->obtener($proveedor);
+        $this->authorize('view', $modelo);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->proveedorService->comprasHistorico($modelo, $perPage));
+    }
+
+    #[OA\Get(
+        path: '/api/proveedores/buscar/identificacion',
+        operationId: 'buscarProveedorPorIdentificacion',
+        summary: 'Buscar proveedor por número de identificación',
+        security: [['sanctum' => []]],
+        tags: ['Proveedores'],
+        parameters: [new OA\Parameter(name: 'numero_identificacion', in: 'query', required: true, schema: new OA\Schema(type: 'string', example: '3-101-123456'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Proveedor encontrado'),
+            new OA\Response(response: 404, description: 'Proveedor no encontrado'),
+            new OA\Response(response: 422, description: 'Parámetro requerido'),
+        ]
+    )]
+    public function buscarPorIdentificacion(Request $request): JsonResponse|ProveedorResource
+    {
+        $this->authorize('viewAny', Proveedor::class);
+        $identificacion = (string) ($request->query('numero_identificacion') ?? $request->query('identificacion') ?? '');
+
+        if (trim($identificacion) === '') {
+            return response()->json(['message' => 'Debe indicar el parámetro numero_identificacion'], 422);
+        }
+
+        $proveedor = $this->proveedorService->buscarPorIdentificacion($identificacion);
+
+        if (!$proveedor) {
+            return response()->json(['message' => 'Proveedor no encontrado'], 404);
+        }
+
+        return new ProveedorResource($proveedor);
+    }
 }

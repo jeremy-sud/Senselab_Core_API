@@ -284,4 +284,24 @@ class PagoCuentaCobrarController extends Controller
             'message' => 'Pago anulado exitosamente'
         ]);
     }
+
+    #[OA\Get(
+        path: '/api/pagos-cuentas-cobrar/cuenta/{cuentaId}',
+        operationId: 'pagosCuentaCobrarPorCuenta',
+        summary: 'Listar pagos de una cuenta por cobrar',
+        security: [['sanctum' => []]],
+        tags: ['Pagos Cuentas por Cobrar'],
+        parameters: [new OA\Parameter(name: 'cuentaId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Pagos de la cuenta por cobrar'),
+            new OA\Response(response: 404, description: 'Cuenta no encontrada'),
+        ]
+    )]
+    public function porCuenta(Request $request, int $cuentaId): \Illuminate\Http\JsonResponse
+    {
+        $this->authorize('viewAny', PagoCuentaCobrar::class);
+        $perPage = (int) $request->input('per_page', 15);
+
+        return response()->json($this->service->porCuenta($cuentaId, $perPage));
+    }
 }

@@ -83,6 +83,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-etiquetas');
     Route::post('/etiquetas', [EtiquetaController::class, 'store'])
         ->middleware('permission:crear-etiquetas');
+    Route::get('/etiquetas/todas/list', [EtiquetaController::class, 'todas'])
+        ->middleware('permission:ver-etiquetas');
+    Route::get('/etiquetas/estadisticas/uso', [EtiquetaController::class, 'estadisticas'])
+        ->middleware('permission:ver-etiquetas');
+    Route::get('/etiquetas/buscar', [EtiquetaController::class, 'buscar'])
+        ->middleware('permission:ver-etiquetas');
     Route::get('/etiquetas/{etiqueta}', [EtiquetaController::class, 'show'])
         ->middleware('permission:ver-etiquetas');
     Route::put('/etiquetas/{etiqueta}', [EtiquetaController::class, 'update'])
@@ -91,12 +97,6 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-etiquetas');
     Route::delete('/etiquetas/{etiqueta}', [EtiquetaController::class, 'destroy'])
         ->middleware('permission:eliminar-etiquetas');
-    Route::get('/etiquetas/todas/list', [EtiquetaController::class, 'todas'])
-        ->middleware('permission:ver-etiquetas');
-    Route::get('/etiquetas/estadisticas/uso', [EtiquetaController::class, 'estadisticas'])
-        ->middleware('permission:ver-etiquetas');
-    Route::get('/etiquetas/buscar', [EtiquetaController::class, 'buscar'])
-        ->middleware('permission:ver-etiquetas');
 
     // Entidades-Etiquetas (Relación Polimórfica)
     Route::get('/entidad-etiquetas', [EntidadEtiquetaController::class, 'index'])

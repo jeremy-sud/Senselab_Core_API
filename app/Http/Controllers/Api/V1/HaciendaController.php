@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\FirmarHaciendaComprobanteRequest;
+use App\Http\Requests\GenerarHaciendaComprobanteRequest;
 use App\Models\ComprobanteElectronicoFe;
 use App\Models\HaciendaComprobante;
 use App\Services\Hacienda\HaciendaApiClient;
@@ -9,21 +11,15 @@ use App\Services\Hacienda\Xml\FirmaDigitalService;
 use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use OpenApi\Annotations as OA;
+use OpenApi\Attributes as OA;
 
 /**
  * API Controller - Integración con Hacienda Costa Rica
- *
- * Endpoints para envío, validación y seguimiento de comprobantes electrónicos
- * hacia el sistema del Ministerio de Hacienda.
- *
- * @OA\Tag(
- *     name="Hacienda - Facturación Electrónica",
- *     description="Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4"
- * )
- *
- * @package App\Http\Controllers\Api\V1
  */
+#[OA\Tag(
+    name: 'Hacienda - Facturación Electrónica',
+    description: 'Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4'
+)]
 class HaciendaController extends ApiController
 {
     public function __construct(
@@ -32,52 +28,38 @@ class HaciendaController extends ApiController
         protected HaciendaApiClient $apiClient,
     ) {}
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/hacienda/generar",
-     *     summary="Generar comprobante electrónico",
-     *     description="Genera un comprobante electrónico para envío a Hacienda a partir de un comprobante existente",
-     *     operationId="generarComprobanteHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"comprobante_id"},
-     *             @OA\Property(property="comprobante_id", type="integer", example=1, description="ID del comprobante electrónico FE"),
-     *             @OA\Property(property="tipo", type="string", enum={"01","03","04","05","07"}, example="01", description="Tipo de comprobante: 01=FE, 03=NC, 04=ND, 05=Tiquete, 07=MR")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=201,
-     *         description="Comprobante generado exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer"),
-     *                 @OA\Property(property="clave", type="string", example="50601042600310123456700100001010000000001199999999"),
-     *                 @OA\Property(property="estado", type="string", example="pending"),
-     *                 @OA\Property(property="tipo", type="string")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="Comprobante ya existe previamente"),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=422, description="Datos de validación inválidos"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
-    public function generar(Request $request): JsonResponse
+    #[OA\Post(
+        path: '/api/v1/hacienda/generar',
+        operationId: 'generarComprobanteHacienda',
+        summary: 'Generar comprobante electrónico',
+        description: 'Genera un comprobante electrónico para envío a Hacienda a partir de un comprobante existente',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['comprobante_id'],
+                properties: [
+                    new OA\Property(property: 'comprobante_id', type: 'integer', example: 1),
+                    new OA\Property(property: 'tipo', type: 'string', enum: ['01', '03', '04', '05', '07'], example: '01'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Comprobante generado exitosamente'),
+            new OA\Response(response: 200, description: 'Comprobante ya existe previamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 422, description: 'Datos de validación inválidos'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
+    public function generar(GenerarHaciendaComprobanteRequest $request): JsonResponse
     {
         try {
-            $request->validate([
-                'comprobante_id' => 'required|integer|exists:comprobantes_electronicos_fe,id',
-                'tipo' => 'sometimes|string|in:01,03,04,05,07',
-            ]);
+            $validated = $request->validated();
 
-            $comprobante = ComprobanteElectronicoFe::findOrFail($request->input('comprobante_id'));
-            $tipo = $request->input('tipo', '01');
+            $comprobante = ComprobanteElectronicoFe::findOrFail((int) $validated['comprobante_id']);
+            $tipo = (string) ($validated['tipo'] ?? '01');
 
             // Verificar si ya existe en Hacienda
             $existing = HaciendaComprobante::where('comprobante_id', $comprobante->id)->first();
@@ -109,38 +91,23 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/hacienda/{id}/generar-xml",
-     *     summary="Generar XML del comprobante",
-     *     description="Genera el XML conforme a la especificación DGT v4.4 para un comprobante de Hacienda",
-     *     operationId="generarXmlHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         description="ID del comprobante Hacienda",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="XML generado exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer"),
-     *                 @OA\Property(property="xml_preview", type="string")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Comprobante no encontrado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Post(
+        path: '/api/v1/hacienda/{id}/generar-xml',
+        operationId: 'generarXmlHacienda',
+        summary: 'Generar XML del comprobante',
+        description: 'Genera el XML conforme a la especificación DGT v4.4 para un comprobante de Hacienda',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'XML generado exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Comprobante no encontrado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function generarXml(int $id): JsonResponse
     {
         try {
@@ -160,52 +127,37 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/hacienda/{id}/firmar",
-     *     summary="Firmar comprobante con certificado digital",
-     *     description="Firma el XML del comprobante con certificado digital XAdES-EPES según norma DGT-R-000-2024",
-     *     operationId="firmarComprobanteHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         description="ID del comprobante Hacienda",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"certificado_id"},
-     *             @OA\Property(property="certificado_id", type="integer", example=1, description="ID del certificado digital .p12")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Comprobante firmado exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer"),
-     *                 @OA\Property(property="estado", type="string", example="signed")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Comprobante no encontrado"),
-     *     @OA\Response(response=422, description="XML no generado aún"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
-    public function firmar(int $id, Request $request): JsonResponse
+    #[OA\Post(
+        path: '/api/v1/hacienda/{id}/firmar',
+        operationId: 'firmarComprobanteHacienda',
+        summary: 'Firmar comprobante con certificado digital',
+        description: 'Firma el XML del comprobante con certificado digital XAdES-EPES según norma DGT-R-000-2024',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['certificado_id'],
+                properties: [
+                    new OA\Property(property: 'certificado_id', type: 'integer', example: 1),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Comprobante firmado exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Comprobante no encontrado'),
+            new OA\Response(response: 422, description: 'XML no generado o certificado inválido'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
+    public function firmar(int $id, FirmarHaciendaComprobanteRequest $request): JsonResponse
     {
         try {
-            $request->validate([
-                'certificado_id' => 'required|integer|exists:fe_certificados_digitales,id',
-            ]);
+            $certificadoId = (int) $request->validated('certificado_id');
 
             $haciendaComprobante = HaciendaComprobante::findOrFail($id);
 
@@ -215,7 +167,7 @@ class HaciendaController extends ApiController
 
             $xmlFirmado = $this->firmaService->firmar(
                 $haciendaComprobante->xml_contenido,
-                $request->input('certificado_id')
+                $certificadoId
             );
 
             $haciendaComprobante->markAsSigned();
@@ -230,41 +182,24 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/hacienda/{id}/enviar",
-     *     summary="Enviar comprobante a Hacienda",
-     *     description="Envía el comprobante firmado a la API de recepción del Ministerio de Hacienda CR",
-     *     operationId="enviarComprobanteHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         description="ID del comprobante Hacienda",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Comprobante enviado",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer"),
-     *                 @OA\Property(property="clave", type="string"),
-     *                 @OA\Property(property="estado", type="string", example="sent"),
-     *                 @OA\Property(property="respuesta", type="object")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Comprobante no encontrado"),
-     *     @OA\Response(response=422, description="Comprobante no está firmado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Post(
+        path: '/api/v1/hacienda/{id}/enviar',
+        operationId: 'enviarComprobanteHacienda',
+        summary: 'Enviar comprobante a Hacienda',
+        description: 'Envía el comprobante firmado a la API de recepción del Ministerio de Hacienda CR',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Comprobante enviado'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Comprobante no encontrado'),
+            new OA\Response(response: 422, description: 'Comprobante no está firmado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function enviar(int $id): JsonResponse
     {
         try {
@@ -307,39 +242,24 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/v1/hacienda/{id}/estado",
-     *     summary="Consultar estado en Hacienda",
-     *     description="Consulta el estado actual del comprobante en la API de Hacienda y sincroniza el estado local",
-     *     operationId="getEstadoHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         description="ID del comprobante Hacienda",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Estado obtenido exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="ind-estado", type="string", example="aceptado"),
-     *                 @OA\Property(property="clave", type="string")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Comprobante no encontrado"),
-     *     @OA\Response(response=422, description="No se pudo obtener el estado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/v1/hacienda/{id}/estado',
+        operationId: 'getEstadoHacienda',
+        summary: 'Consultar estado en Hacienda',
+        description: 'Consulta el estado actual del comprobante en la API de Hacienda y sincroniza el estado local',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Estado obtenido exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Comprobante no encontrado'),
+            new OA\Response(response: 422, description: 'No se pudo obtener el estado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function getEstado(int $id): JsonResponse
     {
         try {
@@ -371,34 +291,19 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/v1/hacienda/estadisticas",
-     *     summary="Estadísticas de comprobantes",
-     *     description="Obtiene estadísticas de comprobantes enviados a Hacienda agrupados por estado",
-     *     operationId="estadisticasHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Estadísticas obtenidas",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string"),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="total", type="integer", example=150),
-     *                 @OA\Property(property="pending", type="integer", example=5),
-     *                 @OA\Property(property="signed", type="integer", example=3),
-     *                 @OA\Property(property="sent", type="integer", example=10),
-     *                 @OA\Property(property="accepted", type="integer", example=120),
-     *                 @OA\Property(property="rejected", type="integer", example=12)
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/v1/hacienda/estadisticas/resumen',
+        operationId: 'estadisticasHacienda',
+        summary: 'Estadísticas de comprobantes Hacienda',
+        description: 'Obtiene estadísticas de comprobantes enviados a Hacienda agrupados por estado',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        responses: [
+            new OA\Response(response: 200, description: 'Estadísticas obtenidas'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function estadisticas(): JsonResponse
     {
         try {
@@ -417,37 +322,26 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/v1/hacienda",
-     *     summary="Listar comprobantes Hacienda",
-     *     description="Lista comprobantes enviados a Hacienda con filtros por estado, tipo, empresa y clave",
-     *     operationId="indexHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(name="estado", in="query", required=false, description="Filtrar por estado",
-     *         @OA\Schema(type="string", enum={"pending","signed","sent","accepted","rejected","error"})
-     *     ),
-     *     @OA\Parameter(name="tipo", in="query", required=false, description="Filtrar por tipo de comprobante",
-     *         @OA\Schema(type="string", enum={"01","03","04","05","07"})
-     *     ),
-     *     @OA\Parameter(name="empresa_id", in="query", required=false, @OA\Schema(type="integer")),
-     *     @OA\Parameter(name="clave", in="query", required=false, description="Buscar por clave numérica de 50 dígitos",
-     *         @OA\Schema(type="string")
-     *     ),
-     *     @OA\Parameter(name="per_page", in="query", required=false, @OA\Schema(type="integer", default=15)),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Listado paginado de comprobantes",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="data", type="object")
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/v1/hacienda',
+        operationId: 'indexHacienda',
+        summary: 'Listar comprobantes Hacienda',
+        description: 'Lista comprobantes enviados a Hacienda con filtros por estado, tipo, empresa y clave',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'estado', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'signed', 'sent', 'accepted', 'rejected', 'error'])),
+            new OA\Parameter(name: 'tipo', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['01', '03', '04', '05', '07'])),
+            new OA\Parameter(name: 'empresa_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'clave', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Listado paginado de comprobantes'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function index(Request $request): JsonResponse
     {
         try {
@@ -481,46 +375,23 @@ class HaciendaController extends ApiController
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/v1/hacienda/{id}",
-     *     summary="Detalle de comprobante Hacienda",
-     *     description="Obtiene los detalles completos de un comprobante, incluyendo la respuesta de Hacienda",
-     *     operationId="showHacienda",
-     *     tags={"Hacienda - Facturación Electrónica"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         required=true,
-     *         description="ID del comprobante Hacienda",
-     *         @OA\Schema(type="integer")
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Detalle del comprobante",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer"),
-     *                 @OA\Property(property="comprobante_id", type="integer"),
-     *                 @OA\Property(property="empresa_id", type="integer"),
-     *                 @OA\Property(property="clave", type="string"),
-     *                 @OA\Property(property="tipo_comprobante", type="string"),
-     *                 @OA\Property(property="estado", type="string"),
-     *                 @OA\Property(property="created_at", type="string", format="date-time"),
-     *                 @OA\Property(property="respuesta_hacienda", type="object", nullable=true)
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=404, description="Comprobante no encontrado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     *
-     * @param HaciendaComprobante $haciendaComprobante
-     * @return JsonResponse
-     */
+    #[OA\Get(
+        path: '/api/v1/hacienda/{id}',
+        operationId: 'showHacienda',
+        summary: 'Detalle de comprobante Hacienda',
+        description: 'Obtiene los detalles completos de un comprobante, incluyendo la respuesta de Hacienda',
+        security: [['sanctum' => []]],
+        tags: ['Hacienda - Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Detalle del comprobante'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 404, description: 'Comprobante no encontrado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor'),
+        ]
+    )]
     public function show(HaciendaComprobante $haciendaComprobante): JsonResponse
     {
         try {

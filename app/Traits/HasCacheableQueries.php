@@ -73,9 +73,11 @@ trait HasCacheableQueries
      */
     protected function getCacheTTL(): int
     {
-        /** @var int $ttl */
-        $ttl = $this->cacheTTL ?? 3600;
-        return $ttl;
+        $vars = get_object_vars($this);
+
+        return isset($vars['cacheTTL']) && is_int($vars['cacheTTL'])
+            ? $vars['cacheTTL']
+            : 3600;
     }
 
     /**
@@ -86,8 +88,11 @@ trait HasCacheableQueries
      */
     protected function getCacheTags(): array
     {
+        $vars = get_object_vars($this);
         /** @var array<int, string> $baseTags */
-        $baseTags = $this->cacheTags ?? [$this->getCachePrefix(), 'catalogos'];
+        $baseTags = isset($vars['cacheTags']) && is_array($vars['cacheTags'])
+            ? array_values(array_filter($vars['cacheTags'], static fn (mixed $tag): bool => is_string($tag)))
+            : [$this->getCachePrefix(), 'catalogos'];
         $tenantId = $this->getTenantId();
 
         return array_map(

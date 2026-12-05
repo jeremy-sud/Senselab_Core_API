@@ -26,13 +26,19 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1', 'enforce.limits:ai'])->prefix('ai')->group(function () {
 
     // ------------------------------------------------------------------------
-    // OCR - Escaneo de Facturas con GPT-4 Vision
+    // OCR - Escaneo de Facturas con IA Vision
     // ------------------------------------------------------------------------
-    Route::post('/ocr/invoice', [OCRController::class, 'scanInvoice'])
+    Route::post('/ocr/scan', [OCRController::class, 'scan'])
         ->middleware('throttle:30,1');
-    Route::post('/ocr/batch', [OCRController::class, 'batchScan'])
+    Route::post('/ocr/invoice', [OCRController::class, 'scan'])
+        ->middleware('throttle:30,1');
+    Route::post('/ocr/scan-multiple', [OCRController::class, 'scanMultiple'])
         ->middleware('throttle:10,1');
-    Route::get('/ocr/capabilities', [OCRController::class, 'capabilities']);
+    Route::post('/ocr/batch', [OCRController::class, 'scanMultiple'])
+        ->middleware('throttle:10,1');
+    Route::get('/ocr/schema', [OCRController::class, 'schema']);
+    Route::get('/ocr/status', [OCRController::class, 'status']);
+    Route::get('/ocr/capabilities', [OCRController::class, 'status']);
 
     // ------------------------------------------------------------------------
     // Chatbot - Asistente Virtual ERP
@@ -40,6 +46,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'enforce.limits:ai'])->pref
     Route::post('/chat', [ChatbotController::class, 'chat'])
         ->middleware('throttle:60,1');
     Route::get('/chat/suggestions', [ChatbotController::class, 'suggestions']);
+    Route::get('/chat/quick-stats', [ChatbotController::class, 'quickStats']);
+    Route::get('/chat/status', [ChatbotController::class, 'status']);
     Route::delete('/chat/history', [ChatbotController::class, 'clearHistory']);
 
     // ------------------------------------------------------------------------

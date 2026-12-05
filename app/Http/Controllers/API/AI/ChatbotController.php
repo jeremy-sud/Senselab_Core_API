@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\API\AI;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AiChatRequest;
 use App\Services\AI\ChatbotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use OpenApi\Attributes as OA;
 
 /**
@@ -34,7 +36,7 @@ class ChatbotController extends Controller
         summary: 'Enviar mensaje al chatbot',
         description: 'Envía un mensaje en lenguaje natural y recibe una respuesta contextualizada con datos del ERP',
         tags: ['IA - Chatbot'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -88,25 +90,20 @@ class ChatbotController extends Controller
             new OA\Response(response: 500, description: 'Error del servidor'),
         ]
     )]
-    public function chat(Request $request): JsonResponse
+    public function chat(AiChatRequest $request): JsonResponse
     {
-        $request->validate([
-            'message' => 'required|string|max:2000',
-            'history' => 'array|max:20',
-            'history.*.role' => 'required_with:history|string|in:user,assistant',
-            'history.*.content' => 'required_with:history|string',
-        ]);
-
         // Obtener empresa del usuario autenticado
         $user = $request->user();
         if ($user && $user->empresa_id) {
             $this->chatbotService->setEmpresa($user->empresa_id);
         }
 
+        $validated = $request->validated();
+
         $result = $this->chatbotService->processMessage(
-            $request->input('message'),
+            (string) $validated['message'],
             [
-                'history' => $request->input('history', []),
+                'history' => $validated['history'] ?? [],
                 'user' => $user ? [
                     'id' => $user->id,
                     'nombre' => $user->nombre,
@@ -129,7 +126,7 @@ class ChatbotController extends Controller
         summary: 'Obtener sugerencias de preguntas',
         description: 'Retorna una lista de preguntas sugeridas que el usuario puede hacer',
         tags: ['IA - Chatbot'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -224,7 +221,7 @@ class ChatbotController extends Controller
         summary: 'Obtener estadísticas rápidas',
         description: 'Retorna estadísticas clave del negocio para mostrar en dashboard',
         tags: ['IA - Chatbot'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -273,7 +270,7 @@ class ChatbotController extends Controller
         summary: 'Estado del servicio de chatbot',
         description: 'Verifica si el chatbot está disponible y configurado',
         tags: ['IA - Chatbot'],
-        security: [['bearerAuth' => []]],
+        security: [['sanctum' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -297,6 +294,31 @@ class ChatbotController extends Controller
             'enabled' => config('openai.features.chatbot.enabled', false),
             'api_configured' => !empty($apiKey),
             'model' => config('openai.models.chat', 'gpt-4o'),
+        ]);
+    }
+
+    #[OA\Delete(
+        path: '/api/ai/chat/history',
+        operationId: 'clearAiChatHistory',
+        summary: 'Limpiar historial de conversación del chatbot',
+        description: 'Elimina el historial en caché del chatbot para el usuario autenticado dentro de su tenant.',
+        tags: ['IA - Chatbot'],
+        security: [['sanctum' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Historial limpiado exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function clearHistory(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user) {
+            Cache::forget("ai_chat_history_{$user->empresa_id}_{$user->id}");
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Historial de chat limpiado exitosamente',
         ]);
     }
 }

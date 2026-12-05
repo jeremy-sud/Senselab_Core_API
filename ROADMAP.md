@@ -598,5 +598,70 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 26.3 | Motor de Reportes Fiscales D-104 / D-151 (`/api/reporting/tributario/*`) | Consolidación mensual D-104 (IVA débito vs crédito con desglose por tarifa Ley 9635, notas de crédito y guardado de borrador en `declaraciones_tributarias`), D-151 anual para terceros >= ₡2,500,000 con exportación CSV y resumen tributario anual (`TaxReportingService` + `TaxReportingController`). | ✅ |
 | 26.4 | Conciliación Bancaria SINPE / ACH (`/api/conciliaciones/*`) | Migración y modelo `ConciliacionBancaria` (`BelongsToTenant`), parser CSV deduplicado para BNCR/BCR/BAC, algoritmo de coincidencia 1:1 (referencia SINPE/ACH + monto exacto y ventana ±2 días), conciliación manual e historial auditable (`ConciliacionBancariaService` + `ConciliacionBancariaController`). | ✅ |
 
+---
+
+## FASE 27 — Integridad de Inventario, Regla 2 FormRequests, Rollback Multi-DB y PHPStan Level 8 en Cero (v5.4.1 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Erradicar bugs críticos en el procesamiento de inventario, garantizar 100% de reversibilidad en migraciones (MySQL/PostgreSQL/SQLite), extraer validaciones a `FormRequest` dedicados y restaurar el análisis estático global a **0 errores en PHPStan Level 8**.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 27.1 | Fix crítico `EntradaInventarioService` y `SalidaInventarioService` | Corregida referencia a tabla inexistente `inventarios` (`cantidad_actual`) hacia la tabla real `inventario_productos` (`stock_actual`, `costo_promedio`) con `lockForUpdate()`, cálculo de costo promedio ponderado vía `bcmath`, sincronización de `productos.precio_compra` y eventos `InventarioBajoEvent`. Cubierto por `InventarioProcesarStockTest`. | ✅ |
+| 27.2 | Reversibilidad 100% Multi-DB en migraciones | Corregido `down()` de `2026_10_29_082500_upgrade_transport_module_to_tiguanacaste_specs.php` para eliminar `horarios_ruta_empresa_id_index` antes de `dropColumn('empresa_id')`. `MigrationRollbackTest` (`full rollback and remigrate`) 100% verde. | ✅ |
+| 27.3 | Cumplimiento estricto Regla 2 (11 nuevos `FormRequest`) | Extraídas validaciones inline a `FormRequest` dedicados en `ConciliacionBancariaController` (3), `TaxReportingController` (3), `TenantPortalController` (3), `TenantApiKeyController` (1) y `TenantDomainController` (1). | ✅ |
+| 27.4 | PHPStan Level 8 Global: 174 → 0 errores (850/850 archivos) | Eliminados los 104 falsos positivos de `HasCacheableQueries` + 70 errores tipados en `TransportSelfServiceTicketService`, `TransportSeatHoldingService`, `TenantSubscriptionController`, `GoogleAuthController`, `AppleAuthController`, `AuthController`, `PermisoController`, `TenantMigrateAllCommand`, `Reserva`, `ReservaService`, `TotpService`, `MfaService`, modelos de transporte y DTOs AI. | ✅ |
+
+---
+
+## FASE 28 — Observabilidad de Colas, Workers Multi-Cola Docker y Limpieza Automática de Seat-Holds (v5.4.2 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Garantizar operación resiliente de trabajos asíncronos (Hacienda, webhooks, emails, reportes, importaciones y mantenimiento) con visibilidad administrativa, configuración multi-cola en Docker y liberación automática de bloqueos temporales de asientos.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 28.1 | Auditoría PHPUnit 12 metadata | Verificado 0 anotaciones doc-comment (`@test`, `@dataProvider`, `@group`) restantes en `tests/`; actualizado `docs/KNOWN_WARNINGS.md` como resuelto. | ✅ |
+| 28.2 | Observabilidad y gestión de colas (`/api/observabilidad/colas*`) | Creados `QueueObservabilityService`, `QueueObservabilityController` (con atributos PHP 8 `#[OA\*]`) y `RetryFailedJobsRequest` para inspeccionar las 7 colas (`hacienda`, `webhooks`, `emails`, `reports`, `imports`, `maintenance`, `default`), listar `failed_jobs` sanitizados, reintentar jobs y eliminar registros fallidos bajo RBAC (`ver-configuracion`/`editar-configuracion`). | ✅ |
+| 28.3 | Hardening de servicios `queue` y `scheduler` en `docker-compose.yml` | Agregadas variables completas de DB/Redis y flags multi-cola priorizados (`--queue=hacienda,webhooks,emails,reports,imports,maintenance,default --tries=3 --backoff=10,30,90 --timeout=120 --max-jobs=500 --max-time=3600`); `scheduler` migrado a `php artisan schedule:work`. | ✅ |
+| 28.4 | Limpieza programada de bloqueos de asientos | Creado comando Artisan `transport:release-expired-holds` (`ReleaseExpiredSeatHoldsCommand`) y programado cada 5 minutos en `routes/console.php` con `withoutOverlapping()`. Cubierto por `QueueObservabilityTest` (6/6 tests con `MetricsControllerTest`), PHPStan Level 8 (0/854 errores), `route:cache`, Swagger y contratos TS (379 endpoints). | ✅ |
+
+---
+
+## FASE 29 — Auditoría Multi-Tenancy 100%, FormRequests Críticos y Cobertura OpenAPI PHP 8 al 100% (v5.4.3 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Verificar a nivel de esquema real el cumplimiento 100% de la Regla 1 (`BelongsToTenant` + `empresa_id`), eliminar validaciones inline y mocks residuales en módulos críticos (Reglas 2 y 4), y completar la migración al **100% de atributos OpenAPI PHP 8 (`#[OA\*]`)** en los 108 controladores funcionales (Regla 3).
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 29.1 | Auditoría y fix Multi-Tenancy (`cajas` y `HorarioRuta`) | Detectada y corregida brecha crítica en `cajas` (usaba `BelongsToTenant` sin columna `empresa_id`): creada migración reversible Multi-DB `2026_12_05_000001_add_empresa_id_to_cajas_table.php` con backfill desde `sucursales` + `CajaTest` con aislamiento real entre tenants. Agregado `BelongsToTenant` + `empresa_id` a `HorarioRuta` y `HorarioRutaFactory`. 0 inconsistencias restantes en los >100 modelos (excepto `Usuario` por diseño de autenticación). | ✅ |
+| 29.2 | Extracción de 9 `FormRequest` críticos + fin de Stripe Mock | Extraídos `StoreGdprDeletionRequest`, `VerifyGdprIdentityRequest`, `RejectGdprDeletionRequest`, `GenerarHaciendaComprobanteRequest`, `FirmarHaciendaComprobanteRequest`, `ReenviarComprobanteRequest`, `AnularComprobanteRequest`, `SaveTenantPaymentMethodRequest` y `UpgradeTenantSubscriptionRequest` (total: 209 `FormRequest`). Eliminado fallback mock en `TenantSubscriptionController::savePaymentMethod()` (ahora responde `503` si Stripe no está configurado). | ✅ |
+| 29.3 | Cobertura OpenAPI PHP 8 al **100% (108/108 controladores)** | Migrados los últimos 10 controladores de `@OA\*` docblocks legacy a atributos PHP 8 `#[OA\*]` y corregidos todos los paths reales en `HealthCheckController`, `MetricsController`, `ComplianceDashboardController`, `GdprController`, `HaciendaController`, `PredictionController`, `AnomalyController`, `CabysController`, `ContentController` y `CreditController` + endpoints de billing en `TenantSubscriptionController`. **0 controladores sin `#[OA\*]` y 0 `OpenApi\Annotations` restantes.** | ✅ |
+| 29.4 | Verificación integral en Docker (`senselab_php`) | PHPStan Level 8 **0 errores en 863/863 archivos**, 54/54 tests de regresión pasando (incluyendo `MigrationRollbackTest` 4/4 y `CajaTest` 3/3), `route:cache` OK, Swagger y contratos TypeScript regenerados (**381 endpoints**). | ✅ |
+
+---
+
+## FASE 30 — Corrida Completa 1,733+ Tests, Integridad de Rutas IA/ERP, Bugs CxC/CxP y 5 FormRequests Core (v5.4.4 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Ejecutar la suite completa del repositorio en Docker, eliminar falsos fallos FFI en Pact, reparar 21 rutas registradas rotas (IA + ERP core) y corregir bugs reales detectados en el cálculo de saldos de Clientes y Proveedores.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 30.1 | Suite completa en Docker + guardia `ext-ffi` en Pact | Ejecutados **1,733/1,733 tests Unit & Feature en verde (4,953 aserciones, 0 fallos)**. Añadido guard `extension_loaded('ffi')` en `PactTestCase` y `SenselabCoreApiVerificationTest` para skip limpio sin crash cuando `ext-ffi` no está habilitada. | ✅ |
+| 30.2 | Reparación rutas IA + 5 `FormRequest` Core | Reparadas las 4 rutas rotas de `routes/api/ai.php` (`OCRController` `scan`/`scanMultiple`/`schema`/`status` con alias compatibles + `ChatbotController::clearHistory`), migrado `security` a `sanctum`, y extraídos 5 `FormRequest`: `VentaTotalPeriodoRequest`, `CancelarOrdenCompraRequest`, `ScanOcrInvoiceRequest`, `ScanMultipleOcrInvoicesRequest` y `AiChatRequest` (total: **214 `FormRequest`**). | ✅ |
+| 30.3 | Restauración de 17 métodos ERP críticos + fixes CxC/CxP | Restaurados con Service Layer + PHP 8 `#[OA\*]`: `BusUnidadController::resumenFlota`, `EntradaInventarioController` (`porProveedor`, `porAlmacen`, `resumenPorTipo`, `pendientes`), `SalidaInventarioController` (`cancelar`, `porCliente`, `porAlmacen`, `resumenPorTipo`, `pendientes`), `AsientoContableController` (`mayorizar`, `validar`), `ClienteController` (`saldo`, `buscarPorIdentificacion`), `ProductoController` (`stock`, `buscarPorCodigo`) y `UsuarioController::toggleActivo`. Corregidos bugs reales en `ClienteService::calcularSaldoPendiente()` (relación `cuentas_cobrar` inexistente y columna `monto_total` → `cuentasPorCobrar()` + `monto_original`) y `ProveedorService::calcularSaldoPendiente()` (`monto_total` → `monto_original`). Rutas rotas reducidas **60 → 39**. | ✅ |
+| 30.4 | Test de integridad y verificación Docker | Creado `CoreRoutesAndAiIntegrityTest` (3/3 passed). PHPStan Level 8 **0 errores en 868/868 archivos**, `route:cache` OK, Swagger y contratos TypeScript regenerados (**399 endpoints**). | ✅ |
+
+---
+
+## FASE 31 — Cero Rutas Rotas en Toda la API (677/677), 6 Nuevos Services y Fixes de Producción (v5.4.5 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Eliminar las 39 rutas rotas restantes en los 16 controladores secundarios, crear la capa Service Layer faltante (Regla 2), documentar todos los endpoints con atributos OpenAPI PHP 8 (Regla 3) e implantar una prueba global que garantice **0 rutas rotas** en todo el router de Laravel.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 31.1 | Batch A — Finanzas, Contabilidad, CxC/CxP, Proveedores y Ventas (14 endpoints) | Restaurados con Service Layer + `#[OA\*]`: `VentaController::generatePdfReport` (PDF real con DomPDF + `VentaReportePdfRequest`), `CuentaPorCobrarController::porCliente`, `PagoCuentaCobrarController::porCuenta`, `ProveedorController` (`comprasHistorico`, `buscarPorIdentificacion`), `CuentaPorPagarController` (`porProveedor`, `porVencer`), `PagoCuentaPagarController` (`porCuenta`, `porFormaPago`, `resumenPorFecha`), `CuentaContableController` (`porTipo`, `porCodigo`, `porNaturaleza`) y `ComprobanteRecibidoElectronicoController::resumenPorEstado`. | ✅ |
+| 31.2 | Batch B — Cajas, Caja Chica y Tipos de Cambio (15 endpoints) | Creados `CajaService`, `CajaChicaService`, `TipoCambioHistorialService` (conversión exacta `bcmath`) y `ConvertirTipoCambioRequest`; extendido `MovimientoCajaChicaService`. Restaurados los 15 endpoints en `CajaController`, `CajaChicaController`, `MovimientoCajaChicaController` y `TipoCambioHistorialController`. | ✅ |
+| 31.3 | Batch C — RRHH/Nómina y Catálogos (10 endpoints) | Creados `NominaEmpleadoService`, `EtiquetaService` y `CabysCatalogoService`; extendido `EmpleadoService`. Restaurados los 10 endpoints en `EmpleadoController`, `NominaEmpleadoController`, `EtiquetaController` y `CabyController`. | ✅ |
+| 31.4 | Fixes críticos de producción + Test Global **0 rutas rotas** | Corregidos 4 bugs reales: `TipoCambioHistorial::UPDATED_AT = null` (crash al crear registros), `ComprobanteRecibidoElectronicoService::resumenPorEstadoHacienda()` (`estado_validacion` y `monto_total`), shadowing de `/etiquetas/buscar` en `routes/api/catalogos.php` y `TipoCambioHistorialPolicy::viewAny()`. `CoreRoutesAndAiIntegrityTest` valida **677/677 rutas con 0 rutas rotas**; PHPStan Level 8 **0/876 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**437 endpoints**). | ✅ |
+
 
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EtiquetaResource;
 use App\Models\Etiqueta;
+use App\Services\EtiquetaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,7 +21,7 @@ class EtiquetaController extends Controller
     protected array $cacheTags = ['etiquetas', 'catalogos'];
     protected int $cacheTTL = 7200; // 2 horas
 
-    public function __construct()
+    public function __construct(private readonly EtiquetaService $service)
     {
         $this->middleware('auth:sanctum');
     }
@@ -301,5 +302,54 @@ class EtiquetaController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/etiquetas/todas/list',
+        operationId: 'etiquetasTodas',
+        summary: 'Listar todas las etiquetas activas sin paginar',
+        security: [['sanctum' => []]],
+        tags: ['Etiquetas'],
+        responses: [new OA\Response(response: 200, description: 'Listado completo de etiquetas activas')]
+    )]
+    public function todas(): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Etiqueta::class);
+
+        return EtiquetaResource::collection($this->service->todas());
+    }
+
+    #[OA\Get(
+        path: '/api/etiquetas/estadisticas/uso',
+        operationId: 'etiquetasEstadisticasUso',
+        summary: 'Estadísticas de uso de etiquetas por entidad',
+        security: [['sanctum' => []]],
+        tags: ['Etiquetas'],
+        responses: [new OA\Response(response: 200, description: 'Conteo de asignaciones por etiqueta')]
+    )]
+    public function estadisticas(): JsonResponse
+    {
+        $this->authorize('viewAny', Etiqueta::class);
+
+        return response()->json([
+            'data' => $this->service->estadisticas(),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/etiquetas/buscar',
+        operationId: 'buscarEtiquetas',
+        summary: 'Buscar etiquetas por nombre',
+        security: [['sanctum' => []]],
+        tags: ['Etiquetas'],
+        parameters: [new OA\Parameter(name: 'q', in: 'query', required: false, schema: new OA\Schema(type: 'string', example: 'VIP'))],
+        responses: [new OA\Response(response: 200, description: 'Etiquetas encontradas')]
+    )]
+    public function buscar(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Etiqueta::class);
+        $termino = (string) ($request->query('q') ?? $request->query('buscar') ?? $request->query('nombre') ?? '');
+
+        return EtiquetaResource::collection($this->service->buscar($termino));
     }
 }

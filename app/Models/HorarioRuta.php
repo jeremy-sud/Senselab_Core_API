@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,13 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HorarioRuta extends Model
 {
     /** @use HasFactory<\Database\Factories\HorarioRutaFactory> */
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
     const CREATED_AT = 'creado_en';
     const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'horarios_ruta';
 
     protected $fillable = [
+        'empresa_id',
         'ruta_id',
         'bus_id',
         'fecha_salida',

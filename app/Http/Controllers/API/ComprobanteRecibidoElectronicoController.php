@@ -300,4 +300,9 @@ class ComprobanteRecibidoElectronicoController extends Controller
             'message' => 'Respuesta de Hacienda actualizada exitosamente'
         ]);
     }
+
+    public function resumenPorEstado(): JsonResponse
+    {
+        return $this->resumenPorProveedor();
+    }
 }

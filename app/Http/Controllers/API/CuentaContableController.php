@@ -274,4 +274,64 @@ class CuentaContableController extends Controller
         return CuentaContableResource::collection($cuentas)
             ->additional(['success' => true]);
     }
+
+    #[OA\Get(
+        path: '/api/cuentas-contables/tipo/{tipoCuentaId}',
+        operationId: 'cuentasContablesPorTipo',
+        summary: 'Listar cuentas contables por tipo de cuenta',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'tipoCuentaId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Cuentas contables del tipo especificado')]
+    )]
+    public function porTipo(int $tipoCuentaId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CuentaContable::class);
+
+        return CuentaContableResource::collection(
+            $this->cuentaContableService->porTipo($this->getEmpresaId(), $tipoCuentaId)
+        );
+    }
+
+    #[OA\Get(
+        path: '/api/cuentas-contables/codigo/{codigo}',
+        operationId: 'cuentaContablePorCodigo',
+        summary: 'Buscar cuenta contable por código',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'codigo', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: '1101'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Cuenta contable encontrada'),
+            new OA\Response(response: 404, description: 'Cuenta no encontrada'),
+        ]
+    )]
+    public function porCodigo(string $codigo): JsonResponse|CuentaContableResource
+    {
+        $this->authorize('viewAny', CuentaContable::class);
+        $cuenta = $this->cuentaContableService->porCodigo($this->getEmpresaId(), $codigo);
+
+        if (!$cuenta) {
+            return response()->json(['message' => 'Cuenta contable no encontrada'], 404);
+        }
+
+        return new CuentaContableResource($cuenta);
+    }
+
+    #[OA\Get(
+        path: '/api/cuentas-contables/naturaleza/{naturaleza}',
+        operationId: 'cuentasContablesPorNaturaleza',
+        summary: 'Listar cuentas contables por naturaleza (Deudora/Acreedora)',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'naturaleza', in: 'path', required: true, schema: new OA\Schema(type: 'string', example: 'Deudora'))],
+        responses: [new OA\Response(response: 200, description: 'Cuentas contables filtradas por naturaleza')]
+    )]
+    public function porNaturaleza(string $naturaleza): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', CuentaContable::class);
+
+        return CuentaContableResource::collection(
+            $this->cuentaContableService->porNaturaleza($this->getEmpresaId(), $naturaleza)
+        );
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Caja;
+use App\Services\CajaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
@@ -20,7 +21,7 @@ class CajaController extends Controller
     protected array $cacheTags = ['cajas', 'sucursales', 'configuracion'];
     protected int $cacheTTL = 3600; // 1 hora
 
-    public function __construct()
+    public function __construct(private readonly CajaService $service)
     {
         $this->middleware('auth:sanctum');
     }
@@ -309,5 +310,62 @@ class CajaController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/cajas/sucursal/{sucursalId}',
+        operationId: 'cajasPorSucursal',
+        summary: 'Listar cajas por sucursal',
+        security: [['sanctum' => []]],
+        tags: ['Cajas'],
+        parameters: [new OA\Parameter(name: 'sucursalId', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Cajas de la sucursal')]
+    )]
+    public function porSucursal(int $sucursalId): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Caja::class);
+
+        return CajaResource::collection($this->service->porSucursal($sucursalId));
+    }
+
+    #[OA\Get(
+        path: '/api/cajas/activas/list',
+        operationId: 'cajasActivas',
+        summary: 'Listar cajas activas del tenant',
+        security: [['sanctum' => []]],
+        tags: ['Cajas'],
+        responses: [new OA\Response(response: 200, description: 'Cajas activas')]
+    )]
+    public function activas(): AnonymousResourceCollection
+    {
+        $this->authorize('viewAny', Caja::class);
+
+        return CajaResource::collection($this->service->activas());
+    }
+
+    #[OA\Post(
+        path: '/api/cajas/{caja}/toggle-activo',
+        operationId: 'toggleCajaActivo',
+        summary: 'Activar o desactivar una caja registradora',
+        security: [['sanctum' => []]],
+        tags: ['Cajas'],
+        parameters: [new OA\Parameter(name: 'caja', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Estado de caja actualizado'),
+            new OA\Response(response: 404, description: 'Caja no encontrada'),
+        ]
+    )]
+    public function toggleActivo(int $caja): JsonResponse
+    {
+        $modelo = Caja::findOrFail($caja);
+        $this->authorize('update', $modelo);
+
+        $actualizada = $this->service->toggleActivo($modelo);
+        $this->clearCache();
+
+        return response()->json([
+            'message' => $actualizada->activo ? 'Caja activada exitosamente' : 'Caja desactivada exitosamente',
+            'data' => new CajaResource($actualizada),
+        ]);
     }
 }
