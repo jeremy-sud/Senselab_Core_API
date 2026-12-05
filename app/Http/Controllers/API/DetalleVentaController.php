@@ -9,14 +9,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetalleVenta;
-use App\Models\Venta;
+use App\Http\Requests\StoreDetalleVentaRequest;
+use App\Http\Requests\UpdateDetalleVentaRequest;
 use App\Http\Resources\DetalleVentaResource;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Models\DetalleVenta;
+use App\Services\DetalleVentaService;
 use App\Traits\HasCacheableQueries;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
 
 class DetalleVentaController extends Controller
@@ -27,8 +28,9 @@ class DetalleVentaController extends Controller
     protected array $cacheTags = ['detalle_ventas', 'ventas', 'transacciones'];
     protected int $cacheTTL = 600; // 10 minutos (datos muy dinámicos)
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly DetalleVentaService $detalleVentaService
+    ) {
         $this->middleware('auth:sanctum');
     }
 
@@ -159,43 +161,18 @@ class DetalleVentaController extends Controller
             new OA\Response(response: 422, description: 'Error de validación')
         ]
     )]
-    public function store(Request $request): DetalleVentaResource|JsonResponse
+    public function store(StoreDetalleVentaRequest $request): DetalleVentaResource|JsonResponse
     {
         $this->authorize('create', DetalleVenta::class);
 
-        $validated = $request->validate([
-            'venta_id' => 'required|exists:ventas,id',
-            'producto_id' => 'required|exists:productos,id',
-            'numero_linea' => 'nullable|integer|min:1',
-            'cantidad' => 'required|numeric|min:0.01',
-            'precio_unitario' => 'required|numeric|min:0',
-            'porcentaje_descuento' => 'nullable|numeric|min:0|max:100',
-            'tipo_impuesto_id' => 'nullable|exists:tipos_impuesto,id',
-            'tasa_impuesto' => 'nullable|numeric|min:0',
-            'detalle_adicional' => 'nullable|string',
-        ]);
-
-        DB::beginTransaction();
         try {
-            // Auto-asignar número de línea si no viene
-            if (!isset($validated['numero_linea'])) {
-                $maxLinea = DetalleVenta::where('venta_id', $validated['venta_id'])->max('numero_linea') ?? 0;
-                $validated['numero_linea'] = $maxLinea + 1;
-            }
-
-            $detalle = DetalleVenta::create($validated);
-
-            // Actualizar totales de la venta
-            $this->actualizarTotalesVenta($detalle->venta_id);
-
-            DB::commit();
+            $detalle = $this->detalleVentaService->crear($request->validated());
             $this->clearCache();
 
-            return (new DetalleVentaResource($detalle->load(['venta', 'producto', 'tipoImpuesto'])))
+            return (new DetalleVentaResource($detalle))
                 ->additional(['message' => 'Detalle de venta creado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al crear detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -284,34 +261,19 @@ class DetalleVentaController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): DetalleVentaResource|JsonResponse
+    public function update(UpdateDetalleVentaRequest $request, string $id): DetalleVentaResource|JsonResponse
     {
         $detalle = DetalleVenta::findOrFail($id);
         $this->authorize('update', $detalle);
 
-        $validated = $request->validate([
-            'cantidad' => 'sometimes|numeric|min:0.01',
-            'precio_unitario' => 'sometimes|numeric|min:0',
-            'porcentaje_descuento' => 'nullable|numeric|min:0|max:100',
-            'tasa_impuesto' => 'nullable|numeric|min:0',
-            'detalle_adicional' => 'nullable|string',
-        ]);
-
-        DB::beginTransaction();
         try {
-            $detalle->update($validated);
-
-            // Actualizar totales de la venta
-            $this->actualizarTotalesVenta($detalle->venta_id);
-
-            DB::commit();
+            $detalleActualizado = $this->detalleVentaService->actualizar($detalle, $request->validated());
             $this->clearCache();
 
-            return (new DetalleVentaResource($detalle->fresh(['venta', 'producto', 'tipoImpuesto'])))
+            return (new DetalleVentaResource($detalleActualizado))
                 ->additional(['message' => 'Detalle de venta actualizado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al actualizar detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -352,19 +314,8 @@ class DetalleVentaController extends Controller
         $detalle = DetalleVenta::findOrFail($id);
         $this->authorize('delete', $detalle);
 
-        DB::beginTransaction();
         try {
-            $ventaId = $detalle->venta_id;
-
-            $detalle->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
-
-            // Actualizar totales de la venta
-            $this->actualizarTotalesVenta($ventaId);
-
-            DB::commit();
+            $this->detalleVentaService->eliminar($detalle);
             $this->clearCache();
 
             return response()->json([
@@ -372,40 +323,10 @@ class DetalleVentaController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al eliminar detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
-    }
-
-    /**
-     * Actualizar totales de la venta recalculando desde los detalles activos
-     *
-     * @param int|string $ventaId
-     */
-    private function actualizarTotalesVenta(int|string $ventaId): void
-    {
-        $venta = Venta::findOrFail($ventaId);
-
-        $detalles = DetalleVenta::where('venta_id', $ventaId)
-            ->where('activo', true)
-            ->where('eliminado', false)
-            ->get();
-
-        $subtotalBruto = $detalles->sum('subtotal_linea');
-        $montoDescuento = $detalles->sum('monto_descuento');
-        $subtotalNeto = $detalles->sum('subtotal_con_descuento');
-        $montoImpuesto = $detalles->sum('monto_impuesto');
-        $montoTotal = $detalles->sum('total_linea');
-
-        $venta->update([
-            'subtotal_bruto_total' => $subtotalBruto,
-            'monto_descuento_total' => $montoDescuento,
-            'subtotal_neto_total' => $subtotalNeto,
-            'monto_impuesto_total' => $montoImpuesto,
-            'monto_total_venta' => $montoTotal,
-        ]);
     }
 }

@@ -19,21 +19,18 @@ class UpdateCategoriaProductoRequest extends FormRequest
      */
     public function rules(): array
     {
-        $categoriaId = $this->route('categoria_producto') ?? $this->route('id');
+        $routeParam = $this->route('categorias_producto') ?? $this->route('categoria_producto') ?? $this->route('id');
+        $categoriaId = $routeParam instanceof \Illuminate\Database\Eloquent\Model ? $routeParam->getKey() : $routeParam;
 
         return [
             'nombre' => [
                 'sometimes',
                 'string',
                 'max:255',
-                Rule::unique('categorias_productos', 'nombre')->where(function ($query) use ($categoriaId) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
-                                 ->where('eliminado', 0)
-                                 ->where('id', '!=', $categoriaId);
-                })
+                Rule::unique('categorias_productos', 'nombre')->ignore($categoriaId),
             ],
             'descripcion' => ['nullable', 'string', 'max:1000'],
-            'activo' => ['sometimes', 'boolean']
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 

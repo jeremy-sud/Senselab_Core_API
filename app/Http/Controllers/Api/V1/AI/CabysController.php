@@ -315,26 +315,28 @@ class CabysController extends Controller
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/v1/ai/cabys/categories",
-     *     summary="Categorías principales CABYS",
-     *     description="Obtiene las categorías principales del catálogo CABYS",
-     *     operationId="getCabysCategories",
-     *     tags={"AI - Clasificación CABYS"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Categorías obtenidas exitosamente",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="No autenticado"),
-     *     @OA\Response(response=500, description="Error interno del servidor")
-     * )
-     */
+    #[OA\Get(
+        path: '/api/ai/cabys/categories',
+        operationId: 'getCabysCategories',
+        summary: 'Categorías principales CABYS',
+        description: 'Obtiene las categorías principales del catálogo CABYS',
+        security: [['sanctum' => []]],
+        tags: ['AI - Clasificación CABYS'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Categorías obtenidas exitosamente',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object'))
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 500, description: 'Error interno del servidor')
+        ]
+    )]
     public function getCategories(): JsonResponse
     {
         try {

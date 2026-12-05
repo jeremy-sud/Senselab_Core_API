@@ -9,15 +9,18 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Archivo;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use App\Traits\HasCacheableQueries;
-use OpenApi\Attributes as OA;
+use App\Http\Requests\StoreArchivoRequest;
+use App\Http\Requests\UpdateArchivoRequest;
 use App\Http\Resources\ArchivoResource;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use App\Models\Archivo;
+use App\Services\ArchivoService;
+use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use OpenApi\Attributes as OA;
 
 class ArchivoController extends Controller
 {
@@ -27,8 +30,9 @@ class ArchivoController extends Controller
     protected array $cacheTags = ['archivos', 'documentos'];
     protected int $cacheTTL = 1800; // 30 minutos
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ArchivoService $archivoService
+    ) {
         $this->middleware('auth:sanctum');
     }
 
@@ -152,55 +156,29 @@ class ArchivoController extends Controller
             )
         ]
     )]
-    public function store(Request $request): ArchivoResource|JsonResponse
+    public function store(StoreArchivoRequest $request): ArchivoResource|JsonResponse
     {
         $this->authorize('create', Archivo::class);
 
-        $validated = $request->validate([
-            'archivo' => 'required|file|max:10240', // 10MB
-            'entidad_tipo' => 'required|string',
-            'entidad_id' => 'required|integer',
-            'categoria' => 'nullable|string|max:50',
-        ]);
+        $file = $request->file('archivo');
+        if (!$file instanceof UploadedFile) {
+            return response()->json(['message' => 'Archivo inválido'], 422);
+        }
 
-        DB::beginTransaction();
         try {
-            $file = $request->file('archivo');
-
-            // Generar nombre único
-            $nombreOriginal = $file->getClientOriginalName();
-            $extension = $file->getClientOriginalExtension();
-            $nombreAlmacenado = uniqid() . '_' . time() . '.' . $extension;
-
-            // Almacenar archivo
-            $ruta = $file->storeAs('archivos', $nombreAlmacenado, 'private');
-
-            // Calcular hash
-            $hashSha256 = hash_file('sha256', $file->getRealPath());
-
-            $archivo = Archivo::create([
-                'empresa_id' => auth('sanctum')->user()->empresa_id,
-                'usuario_id' => auth('sanctum')->id(),
-                'entidad_tipo' => $validated['entidad_tipo'],
-                'entidad_id' => $validated['entidad_id'],
-                'nombre_original' => $nombreOriginal,
-                'nombre_almacenado' => $nombreAlmacenado,
-                'ruta' => $ruta,
-                'tipo_mime' => $file->getMimeType(),
-                'extension' => $extension,
-                'tamano_bytes' => $file->getSize(),
-                'categoria' => $validated['categoria'] ?? 'general',
-                'hash_sha256' => $hashSha256,
-            ]);
-
-            DB::commit();
+            $user = auth('sanctum')->user();
+            $archivo = $this->archivoService->subir(
+                $file,
+                $request->validated(),
+                (int) ($user->empresa_id ?? 0),
+                (int) (auth('sanctum')->id() ?? 0)
+            );
             $this->clearCache();
 
-            return (new ArchivoResource($archivo->load(['empresa', 'usuario'])))
+            return (new ArchivoResource($archivo))
                 ->additional(['message' => 'Archivo subido exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al subir archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -319,27 +297,19 @@ class ArchivoController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): ArchivoResource|JsonResponse
+    public function update(UpdateArchivoRequest $request, string $id): ArchivoResource|JsonResponse
     {
         $archivo = Archivo::findOrFail($id);
         $this->authorize('update', $archivo);
 
-        $validated = $request->validate([
-            'categoria' => 'sometimes|string|max:50',
-        ]);
-
-        DB::beginTransaction();
         try {
-            $archivo->update($validated);
-
-            DB::commit();
+            $archivoActualizado = $this->archivoService->actualizar($archivo, $request->validated());
             $this->clearCache();
 
-            return (new ArchivoResource($archivo->fresh(['empresa', 'usuario'])))
+            return (new ArchivoResource($archivoActualizado))
                 ->additional(['message' => 'Archivo actualizado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al actualizar archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -377,20 +347,8 @@ class ArchivoController extends Controller
         $archivo = Archivo::findOrFail($id);
         $this->authorize('delete', $archivo);
 
-        DB::beginTransaction();
         try {
-            // Eliminar archivo físico
-            if (Storage::disk('private')->exists($archivo->ruta)) {
-                Storage::disk('private')->delete($archivo->ruta);
-            }
-
-            // Soft delete del registro
-            $archivo->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
-
-            DB::commit();
+            $this->archivoService->eliminar($archivo);
             $this->clearCache();
 
             return response()->json([
@@ -398,7 +356,6 @@ class ArchivoController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al eliminar archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

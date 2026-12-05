@@ -7,11 +7,11 @@ use App\Http\Requests\StorePagoNominaRequest;
 use App\Http\Requests\UpdatePagoNominaRequest;
 use App\Http\Resources\PagoNominaResource;
 use App\Models\PagoNomina;
+use App\Services\PagoNominaService;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 /**
@@ -23,6 +23,11 @@ use OpenApi\Attributes as OA;
 class PagoNominaController extends Controller
 {
     use HasEmpresaContext;
+
+    public function __construct(
+        private readonly PagoNominaService $pagoNominaService
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/pagos-nomina',
@@ -78,17 +83,10 @@ class PagoNominaController extends Controller
     {
         $this->authorize('create', PagoNomina::class);
 
-        DB::beginTransaction();
-        $pago = PagoNomina::create([
-            'empresa_id' => $this->getEmpresaId(),
-            ...$request->validated(),
-            'estado' => $request->estado ?? 'pendiente',
-            'activo' => 1
-        ]);
-        DB::commit();
+        $pago = $this->pagoNominaService->crear($request->validated(), $this->getEmpresaId());
 
         return $this->createdResponse(
-            PagoNominaResource::make($pago->load(['empleado', 'periodoNomina', 'metodoPago']))->resolve(),
+            PagoNominaResource::make($pago)->resolve(),
             'Pago creado exitosamente'
         );
     }
@@ -140,12 +138,10 @@ class PagoNominaController extends Controller
             return $this->errorResponse('No se puede modificar un pago ya pagado', 422);
         }
 
-        DB::beginTransaction();
-        $pago->update($request->validated());
-        DB::commit();
+        $pagoActualizado = $this->pagoNominaService->actualizar($pago, $request->validated());
 
         return $this->successResponse(
-            PagoNominaResource::make($pago->fresh(['empleado', 'periodoNomina', 'metodoPago']))->resolve(),
+            PagoNominaResource::make($pagoActualizado)->resolve(),
             'Pago actualizado exitosamente'
         );
     }
@@ -173,7 +169,7 @@ class PagoNominaController extends Controller
             return $this->errorResponse('No se puede eliminar un pago ya pagado', 422);
         }
 
-        $pago->update(['eliminado' => 1, 'activo' => 0]);
+        $this->pagoNominaService->eliminar($pago);
         return $this->deletedResponse('Pago eliminado exitosamente');
     }
 
@@ -198,10 +194,10 @@ class PagoNominaController extends Controller
             return response()->json(['message' => 'Este pago ya está marcado como pagado'], 422);
         }
 
-        $pago->update(['estado' => 'pagado', 'fecha_pago' => $request->fecha_pago ?? now()]);
+        $pagoActualizado = $this->pagoNominaService->marcarPagado($pago, $request->fecha_pago);
 
         return response()->json([
-            'data' => PagoNominaResource::make($pago->fresh(['empleado', 'periodoNomina', 'metodoPago']))->resolve(),
+            'data' => PagoNominaResource::make($pagoActualizado)->resolve(),
             'message' => 'Pago marcado como pagado'
         ]);
     }

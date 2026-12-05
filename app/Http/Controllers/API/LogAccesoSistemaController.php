@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreLogAccesoSistemaRequest;
+use App\Http\Requests\UpdateLogAccesoSistemaRequest;
 use App\Http\Resources\LogAccesoSistemaResource;
 use App\Models\LogAccesoSistema;
 use App\Traits\HasCacheableQueries;
@@ -92,22 +94,11 @@ class LogAccesoSistemaController extends Controller
         ]
     )]
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreLogAccesoSistemaRequest $request): JsonResponse
     {
         $this->authorize('create', LogAccesoSistema::class);
 
-        $validated = $request->validate([
-            'usuario_id' => 'nullable|exists:usuarios,id',
-            'email' => 'required|email',
-            'tipo_evento' => 'required|in:login_exitoso,login_fallido,logout',
-            'ip_address' => 'nullable|ip',
-            'user_agent' => 'nullable|string',
-            'metodo_autenticacion' => 'nullable|string|max:50',
-            'razon_fallo' => 'nullable|string|max:255',
-            'sesion_id' => 'nullable|string|max:100'
-        ]);
-
-        $log = LogAccesoSistema::create($validated);
+        $log = LogAccesoSistema::create($request->validated());
 
         $this->flushCache();
 
@@ -158,17 +149,11 @@ class LogAccesoSistemaController extends Controller
         ]
     )]
 
-    public function update(Request $request, LogAccesoSistema $logAccesoSistema): LogAccesoSistemaResource
+    public function update(UpdateLogAccesoSistemaRequest $request, LogAccesoSistema $logAccesoSistema): LogAccesoSistemaResource
     {
         $this->authorize('update', $logAccesoSistema);
 
-        $validated = $request->validate([
-            'duracion_sesion' => 'nullable|integer|min:0',
-            'pais' => 'nullable|string|max:100',
-            'ciudad' => 'nullable|string|max:100'
-        ]);
-
-        $logAccesoSistema->update($validated);
+        $logAccesoSistema->update($request->validated());
 
         $this->flushCache();
 

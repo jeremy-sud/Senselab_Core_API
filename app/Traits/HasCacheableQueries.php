@@ -101,6 +101,11 @@ trait HasCacheableQueries
         );
     }
 
+    protected function supportsCacheTags(): bool
+    {
+        return Cache::getStore() instanceof \Illuminate\Cache\TaggableStore;
+    }
+
     /**
      * Ejecuta una consulta con cache
      *
@@ -111,10 +116,20 @@ trait HasCacheableQueries
      */
     protected function cacheQuery(string $cacheKey, callable $callback): mixed
     {
-        $cacheTags = $this->getCacheTags();
         $cacheTTL = $this->getCacheTTL();
 
-        return Cache::tags($cacheTags)->remember($cacheKey, $cacheTTL, $callback);
+        if ($this->supportsCacheTags()) {
+            return Cache::tags($this->getCacheTags())->remember($cacheKey, $cacheTTL, $callback);
+        }
+
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        $value = $callback();
+        Cache::put($cacheKey, $value, $cacheTTL);
+
+        return $value;
     }
 
     /**
@@ -124,7 +139,9 @@ trait HasCacheableQueries
      */
     protected function flushCache(): void
     {
-        Cache::tags($this->getCacheTags())->flush();
+        if ($this->supportsCacheTags()) {
+            Cache::tags($this->getCacheTags())->flush();
+        }
     }
 
     /**
@@ -135,7 +152,12 @@ trait HasCacheableQueries
      */
     protected function forgetCacheKey(string $key): void
     {
-        Cache::tags($this->getCacheTags())->forget($key);
+        if ($this->supportsCacheTags()) {
+            Cache::tags($this->getCacheTags())->forget($key);
+            return;
+        }
+
+        Cache::forget($key);
     }
 
     /**

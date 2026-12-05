@@ -26,11 +26,12 @@ class UpdateCodigoActividadEconomicaRequest extends FormRequest
      */
     public function rules(): array
     {
-        $id = $this->route('codigo_actividad_economica');
-        
+        $routeParam = $this->route('codigos_actividad_economica') ?? $this->route('codigo_actividad_economica');
+        $id = $routeParam instanceof \Illuminate\Database\Eloquent\Model ? $routeParam->getKey() : $routeParam;
+
         return [
-            'codigo' => ['sometimes', 'string', 'max:10', 'unique:codigos_actividad_economica,codigo,' . $id],
-            'descripcion' => ['sometimes', 'string', 'max:255'],
+            'codigo' => ['sometimes', 'string', 'max:20', 'unique:codigos_actividad_economica,codigo,' . $id],
+            'descripcion' => ['sometimes', 'string', 'max:500'],
             'categoria_principal' => ['nullable', 'string', 'max:100'],
             'activo' => ['boolean'],
         ];

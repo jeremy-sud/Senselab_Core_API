@@ -36,7 +36,7 @@ class UpdateLogAccesoSistemaRequest extends FormRequest
             'razon_fallo' => ['nullable', 'string', 'max:255'],
             'sesion_id' => ['nullable', 'string', 'max:191'],
             'duracion_sesion' => ['nullable', 'integer', 'min:0'],
-            'pais' => ['nullable', 'string', 'size:2'],
+            'pais' => ['nullable', 'string', 'max:100'],
             'ciudad' => ['nullable', 'string', 'max:100'],
         ];
     }

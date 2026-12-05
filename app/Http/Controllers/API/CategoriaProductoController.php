@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCategoriaProductoRequest;
+use App\Http\Requests\UpdateCategoriaProductoRequest;
 use App\Http\Resources\CategoriaProductoResource;
 use App\Models\CategoriaProducto;
+use App\Services\CategoriaProductoService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 /**
@@ -25,6 +27,11 @@ class CategoriaProductoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['categorias-productos', 'catalogos'];
     protected int $cacheTTL = 3600; // 1 hora
+
+    public function __construct(
+        private readonly CategoriaProductoService $categoriaProductoService
+    ) {
+    }
     /**
      * Listar todas las categorías de la empresa
      */
@@ -119,28 +126,18 @@ class CategoriaProductoController extends Controller
             )
         ]
     )]
-    public function store(Request $request): CategoriaProductoResource|JsonResponse
+    public function store(StoreCategoriaProductoRequest $request): CategoriaProductoResource|JsonResponse
     {
         $this->authorize('create', CategoriaProducto::class);
 
-        $validated = $request->validate([
-            'nombre' => 'required|string|max:100|unique:categorias_productos,nombre',
-            'descripcion' => 'nullable|string',
-            'activo' => 'boolean'
-        ]);
-
-        DB::beginTransaction();
         try {
-            $categoria = CategoriaProducto::create($validated);
-
-            DB::commit();
+            $categoria = $this->categoriaProductoService->crear($request->validated());
             $this->clearCache();
 
             return (new CategoriaProductoResource($categoria))
                 ->additional(['message' => 'Categoría creada exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al crear categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -242,29 +239,19 @@ class CategoriaProductoController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): CategoriaProductoResource|JsonResponse
+    public function update(UpdateCategoriaProductoRequest $request, string $id): CategoriaProductoResource|JsonResponse
     {
         $categoria = CategoriaProducto::findOrFail($id);
         $this->authorize('update', $categoria);
 
-        $validated = $request->validate([
-            'nombre' => 'sometimes|string|max:100|unique:categorias_productos,nombre,' . $id,
-            'descripcion' => 'nullable|string',
-            'activo' => 'sometimes|boolean'
-        ]);
-
-        DB::beginTransaction();
         try {
-            $categoria->update($validated);
-
-            DB::commit();
+            $categoriaActualizada = $this->categoriaProductoService->actualizar($categoria, $request->validated());
             $this->clearCache();
 
-            return (new CategoriaProductoResource($categoria->fresh()))
+            return (new CategoriaProductoResource($categoriaActualizada))
                 ->additional(['message' => 'Categoría actualizada exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al actualizar categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -316,11 +303,8 @@ class CategoriaProductoController extends Controller
         $categoria = CategoriaProducto::findOrFail($id);
         $this->authorize('delete', $categoria);
 
-        DB::beginTransaction();
         try {
-            $categoria->delete();
-
-            DB::commit();
+            $this->categoriaProductoService->eliminar($categoria);
             $this->clearCache();
 
             return response()->json([
@@ -328,7 +312,6 @@ class CategoriaProductoController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al eliminar categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

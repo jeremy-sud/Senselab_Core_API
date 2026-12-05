@@ -628,6 +628,7 @@ export interface SenselabApiPaths {
   "/api/ai/anomalies/cash-flow": { POST: { operationId: "detectCashFlowAnomalies" } };
   "/api/ai/anomalies/sales": { POST: { operationId: "detectSalesAnomalies" } };
   "/api/ai/cabys/batch": { POST: { operationId: "batchClassifyCabys" } };
+  "/api/ai/cabys/categories": { GET: { operationId: "getCabysCategories" } };
   "/api/ai/cabys/classify": { POST: { operationId: "classifyProduct" } };
   "/api/ai/cabys/search": { GET: { operationId: "searchCabys" } };
   "/api/ai/cabys/suggest/{productoId}": { GET: { operationId: "suggestCabysForProduct" } };
@@ -1013,7 +1014,6 @@ export interface SenselabApiPaths {
   "/api/usuarios/{id}/cambiar-password": { POST: { operationId: "b751f9ab072e96a8b8aefe1932f62cc4" } };
   "/api/usuarios/{id}/roles": { POST: { operationId: "beab58b29a45bf05117aa199295dc10d" } };
   "/api/usuarios/{usuario}/toggle-activo": { POST: { operationId: "toggleUsuarioActivo" } };
-  "/api/v1/ai/cabys/categories": { GET: { operationId: "getCabysCategories" } };
   "/api/v1/hacienda": { GET: { operationId: "indexHacienda" } };
   "/api/v1/hacienda/estadisticas/resumen": { GET: { operationId: "estadisticasHacienda" } };
   "/api/v1/hacienda/generar": { POST: { operationId: "generarComprobanteHacienda" } };

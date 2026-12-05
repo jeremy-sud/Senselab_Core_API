@@ -3,8 +3,8 @@
 **Fecha de creación:** 6 de marzo 2026  
 **Basado en:** Auditoría profunda del código fuente (no solo documentación)  
 **Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.0.2 (Deuda técnica + Service Layer — 18 abr 2026)
-**Última FASE completada:** FASE 22 — Escalabilidad (Read Replicas, Horizon, ETags, OpenTelemetry)
+**Versión actual:** v5.4.8 (FASE 34: 8 Nuevas Suites Feature, 7 Fixes Críticos de Producción y Suite Global 1,767/1,767 Verde — 05 dic 2026)
+**Última FASE completada:** FASE 34 — Blindaje Feature en 8 Módulos, Reparación de Descargas Binarias y Suite Completa 1,767 Tests Verde
 ---
 
 ## Estado Verificado del Proyecto (conteos reales del código — 19 abr 2026)
@@ -662,6 +662,47 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 31.2 | Batch B — Cajas, Caja Chica y Tipos de Cambio (15 endpoints) | Creados `CajaService`, `CajaChicaService`, `TipoCambioHistorialService` (conversión exacta `bcmath`) y `ConvertirTipoCambioRequest`; extendido `MovimientoCajaChicaService`. Restaurados los 15 endpoints en `CajaController`, `CajaChicaController`, `MovimientoCajaChicaController` y `TipoCambioHistorialController`. | ✅ |
 | 31.3 | Batch C — RRHH/Nómina y Catálogos (10 endpoints) | Creados `NominaEmpleadoService`, `EtiquetaService` y `CabysCatalogoService`; extendido `EmpleadoService`. Restaurados los 10 endpoints en `EmpleadoController`, `NominaEmpleadoController`, `EtiquetaController` y `CabyController`. | ✅ |
 | 31.4 | Fixes críticos de producción + Test Global **0 rutas rotas** | Corregidos 4 bugs reales: `TipoCambioHistorial::UPDATED_AT = null` (crash al crear registros), `ComprobanteRecibidoElectronicoService::resumenPorEstadoHacienda()` (`estado_validacion` y `monto_total`), shadowing de `/etiquetas/buscar` en `routes/api/catalogos.php` y `TipoCambioHistorialPolicy::viewAny()`. `CoreRoutesAndAiIntegrityTest` valida **677/677 rutas con 0 rutas rotas**; PHPStan Level 8 **0/876 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**437 endpoints**). | ✅ |
+
+---
+
+## FASE 32 — Migración Masiva a Regla 2 (Service Layer + FormRequests en 9 Controladores) y Fixes de Producción (v5.4.6 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Eliminar transacciones `DB::beginTransaction()` y validaciones `$request->validate()` inline en 9 controladores de alto uso delegando en sus Services y `FormRequest` dedicados (Regla 2), además de blindar `HasCacheableQueries` para cualquier driver de caché.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 32.1 | Refactor Service Layer + `FormRequest` en 5 controladores con transacciones | Eliminados los 16 `DB::beginTransaction()` y 11 `$request->validate()` de `CajaController`, `CajaChicaController`, `TipoCambioHistorialController`, `EtiquetaController` y `NominaEmpleadoController`, moviendo `crear`/`actualizar`/`eliminar`/`cerrar`/`porFecha` a `CajaService`, `CajaChicaService`, `TipoCambioHistorialService`, `EtiquetaService` y `NominaEmpleadoService` + nuevo `TipoCambioPorFechaRequest`. | ✅ |
+| 32.2 | Cableado de `FormRequest` en 4 controladores adicionales | Cableados `Store/UpdateEmpleadoRequest`, `Store/UpdatePagoCuentaCobrarRequest`, `Store/UpdatePagoCuentaPagarRequest` y `Store/UpdateMovimientoCajaChicaRequest`. Inline `$request->validate()` reducidos **36 → 17 (-53%)** y `DB::beginTransaction()` en controladores **45 → 29 (-36%)**. | ✅ |
+| 32.3 | 4 fixes reales en FormRequests y `HasCacheableQueries` | Corregido `StoreEmpleadoRequest::withValidator()` (signo negativo en `diffInYears` de Carbon 3), `StorePagoCuentaCobrarRequest` y `StorePagoCuentaPagarRequest` (columna inexistente `saldo_pendiente` → `monto_pendiente`/`monto_original - monto_pagado`) y `HasCacheableQueries` (guard `TaggableStore` para no lanzar `BadMethodCallException` en drivers `file`/`database`). | ✅ |
+| 32.4 | Verificación integral en Docker (`senselab_php`) | PHPStan Level 8 **0 errores en 877/877 archivos**, **62/62 tests** en verde en 9 suites Feature (152 aserciones), `route:cache` OK, Swagger y contratos TS sincronizados (**437 endpoints**). | ✅ |
+
+---
+
+## FASE 33 — Cumplimiento 100% de las 4 Reglas del Ecosistema: 0 Validaciones Inline y 0 Transacciones DB en Controladores (v5.4.7 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Eliminar los últimos **17 `$request->validate()`** inline y los últimos **29 `DB::beginTransaction()`** en toda la carpeta `app/Http/Controllers/`, completando la arquitectura Service Layer + `FormRequest` al **100% en los 110 controladores** (99 Services, 223 FormRequests) y cerrando la última anotación docblock `@OA\Get` en `CabysController::getCategories()`.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 33.1 | Batch 1 — Cableado de 7 `FormRequest` en 4 controladores | Alineados y cableados `Store/UpdateCodigoActividadEconomicaRequest`, `Store/UpdateDeduccionLegalRequest`, `Store/UpdateLogAccesoSistemaRequest` y `StoreNotificacionRequest` en `CodigoActividadEconomicaController`, `DeduccionLegalController`, `LogAccesoSistemaController` y `NotificacionController` (-7 `$request->validate()` inline). | ✅ |
+| 33.2 | Batch 2 — 5 nuevos Services + 6 nuevos `FormRequest` + 3 fixes | Creados `CategoriaProductoService`, `RegimenTributarioService`, `ArchivoService`, `DetalleVentaService` y `DetalleOrdenCompraService`; creados `Store/UpdateArchivoRequest`, `Store/UpdateDetalleVentaRequest`, `Store/UpdateDetalleOrdenCompraRequest`; corregidos `Store/UpdateCategoriaProductoRequest` (eliminado filtro inexistente `empresa_id` en catálogo global) y `UpdateRegimenTributarioRequest` (`activo`). Refactorizados los 5 controladores (-10 `$request->validate()`, -15 `DB::beginTransaction()`). | ✅ |
+| 33.3 | Batch 3 — Extracción de las últimas 14 transacciones DB en 6 controladores | Creados `DetalleEntradaInventarioService`, `DetalleSalidaInventarioService`, `EmpresaService`, `MovimientoBancarioService`, `PagoNominaService` y `TiqueteDetalleService` y refactorizados sus 6 controladores (`DetalleEntradaInventarioController`, `DetalleSalidaInventarioController`, `EmpresaController`, `MovimientoBancarioController`, `PagoNominaController`, `TiqueteDetalleController`). Migrado el último docblock `@OA\Get` en `CabysController::getCategories()` a atributo PHP 8 `#[OA\Get]`. | ✅ |
+| 33.4 | Auditoría 0/0 y verificación integral en Docker (`senselab_php`) | Verificado **0 `$request->validate()` inline** y **0 `DB::beginTransaction()`/`DB::transaction()`** en `app/Http/Controllers/`. Total: **99 Services** y **223 FormRequests**. PHPStan Level 8 **0 errores en 894/894 archivos**, **49/49 tests Feature** pasando (152 aserciones, incluyendo `CoreRoutesAndAiIntegrityTest` 677/677 rutas con 0 rotas), `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 437 endpoints**). | ✅ |
+
+---
+
+## FASE 34 — 8 Nuevas Suites Feature, 7 Fixes Críticos de Producción y Corrida Global 1,767/1,767 Verde (v5.4.8 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Cubrir con pruebas Feature extremo a extremo los 8 módulos refactorizados en Fase 33 que carecían de suite dedicada, corregir todos los bugs reales de esquema/rutas/middleware detectados al ejercitarlos y ejecutar la suite completa del repositorio en Docker.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 34.1 | 8 nuevas suites Feature (+30 tests, +130 aserciones) | Creadas `RegimenTributarioTest`, `ArchivoTest`, `LogAccesoSistemaTest`, `DetalleVentaTest`, `DetalleOrdenCompraTest`, `DetalleEntradaInventarioTest`, `DetalleSalidaInventarioTest` y `TiqueteDetalleTest` (cubriendo CRUD, 401/422, recálculo de totales, liberación/bloqueo de asientos y descargas privadas). Añadido trait `HasFactory` en `RegimenTributario` y `DetalleOrdenCompra`, y completados los permisos RBAC en `TestCase::seedPermisos()`. | ✅ |
+| 34.2 | Montaje de 4 grupos de rutas faltantes + fix binding (`677 → 696` rutas) | Montados en `routes/api/` los recursos ya documentados en OpenAPI: `regimenes-tributarios` (`catalogos.php`), `archivos` + `/archivos/{id}/descargar` (`configuracion.php`), `detalle-ventas` (`ventas.php`), `POST`/`PUT`/`PATCH /tiquetes-detalle` (`transporte.php`). Corregido parámetro de implicit binding `logs-acceso-sistema` (`logAccesoSistema`) y soporte de `{ordenCompraId}` en `DetalleOrdenCompraController::index()`. | ✅ |
+| 34.3 | Fixes críticos en middleware de descargas e inventario | Corregido crash 500 en **todas las descargas de archivos (`BinaryFileResponse`/`StreamedResponse`)** reemplazando `$response->status()` / `$response->header()` por `$response->getStatusCode()` / `$response->headers->set()` en `RequestMetricsMiddleware` y `LogRequest`. Corregidas columnas reales (`total_linea`, `costo_unitario`) en `DetalleEntradaInventarioService`, `DetalleSalidaInventarioService` y sus `FormRequest`, y la relación eager-load rota `producto.categoriaProducto` → `producto.categoria` en ambos controladores. | ✅ |
+| 34.4 | Verificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,767/1,767 tests pasando (5,301 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, **696/696 rutas con 0 rotas**, PHPStan Level 8 **0 errores en 894/894 archivos**, `route:cache` OK, Swagger y contratos TypeScript regenerados (**34 schemas / 437 endpoints**). | ✅ |
+
+
 
 
 

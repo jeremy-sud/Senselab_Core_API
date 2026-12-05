@@ -20,9 +20,10 @@ class UpdateDetalleSalidaInventarioRequest extends FormRequest
     {
         return [
             'cantidad' => 'required|numeric|min:0.01',
-            'costo_unitario_salida' => 'required|numeric|min:0',
-            'lote' => 'nullable|string|max:50',
-            'fecha_vencimiento' => 'nullable|date'
+            'costo_unitario' => 'required_without:costo_unitario_salida|numeric|min:0',
+            'costo_unitario_salida' => 'required_without:costo_unitario|numeric|min:0',
+            'lote' => 'nullable|string|max:100',
+            'observaciones' => 'nullable|string'
         ];
     }
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePagoCuentaPagarRequest;
+use App\Http\Requests\UpdatePagoCuentaPagarRequest;
 use App\Models\PagoCuentaPagar;
 use App\Services\PagoCuentaPagarService;
 use Illuminate\Http\Request;
@@ -132,21 +134,11 @@ class PagoCuentaPagarController extends Controller
             )
         ]
     )]
-    public function store(Request $request): \Illuminate\Http\JsonResponse
+    public function store(StorePagoCuentaPagarRequest $request): \Illuminate\Http\JsonResponse
     {
         $this->authorize('create', PagoCuentaPagar::class);
 
-        $validated = $request->validate([
-            'cuenta_por_pagar_id' => 'required|exists:cuentas_por_pagar,id',
-            'forma_pago_id' => 'required|exists:formas_pago,id',
-            'fecha_pago' => 'required|date',
-            'monto_pago' => 'required|numeric|min:0.01',
-            'numero_referencia' => 'nullable|string|max:100',
-            'moneda' => 'nullable|string|size:3',
-            'observaciones' => 'nullable|string',
-        ]);
-
-        $pago = $this->service->crear($validated);
+        $pago = $this->service->crear($request->validated());
         $this->clearCache();
 
         return response()->json([
@@ -226,17 +218,12 @@ class PagoCuentaPagarController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): \Illuminate\Http\JsonResponse
+    public function update(UpdatePagoCuentaPagarRequest $request, string $id): \Illuminate\Http\JsonResponse
     {
         $pago = $this->service->obtener((int) $id);
         $this->authorize('update', $pago);
 
-        $validated = $request->validate([
-            'numero_referencia' => 'sometimes|string|max:100',
-            'observaciones' => 'nullable|string',
-        ]);
-
-        $pago = $this->service->actualizar($pago, $validated);
+        $pago = $this->service->actualizar($pago, $request->validated());
         $this->clearCache();
 
         return response()->json([

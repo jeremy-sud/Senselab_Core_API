@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCajaRequest;
+use App\Http\Requests\UpdateCajaRequest;
 use App\Models\Caja;
 use App\Services\CajaService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
 use OpenApi\Attributes as OA;
 use App\Http\Resources\CajaResource;
@@ -129,35 +130,17 @@ class CajaController extends Controller
             )
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreCajaRequest $request): JsonResponse
     {
         $this->authorize('create', Caja::class);
 
-        $validated = $request->validate([
-            'sucursal_id' => 'required|exists:sucursales,id',
-            'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string',
-        ]);
+        $caja = $this->service->crear($request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $caja = Caja::create($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new CajaResource($caja->load('sucursal')))
-                ->additional(['message' => 'Caja creada exitosamente'])
-                ->response()
-                ->setStatusCode(201);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al crear caja',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new CajaResource($caja))
+            ->additional(['message' => 'Caja creada exitosamente'])
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -232,31 +215,16 @@ class CajaController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): CajaResource
+    public function update(UpdateCajaRequest $request, string $id): CajaResource
     {
         $caja = Caja::findOrFail($id);
         $this->authorize('update', $caja);
 
-        $validated = $request->validate([
-            'nombre' => 'sometimes|string|max:100',
-            'descripcion' => 'nullable|string',
-            'activo' => 'sometimes|boolean',
-        ]);
+        $caja = $this->service->actualizar($caja, $request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $caja->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new CajaResource($caja->fresh('sucursal')))
-                ->additional(['message' => 'Caja actualizada exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return (new CajaResource($caja))
+            ->additional(['message' => 'Caja actualizada exitosamente']);
     }
 
     /**
@@ -289,27 +257,12 @@ class CajaController extends Controller
         $caja = Caja::findOrFail($id);
         $this->authorize('delete', $caja);
 
-        DB::beginTransaction();
-        try {
-            $caja->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
+        $this->service->eliminar($caja);
+        $this->clearCache();
 
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Caja eliminada exitosamente'
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al eliminar caja',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Caja eliminada exitosamente'
+        ]);
     }
 
     #[OA\Get(

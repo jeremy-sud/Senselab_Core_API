@@ -74,11 +74,16 @@ class StorePagoCuentaCobrarRequest extends FormRequest
             // Validar que el monto no exceda el saldo pendiente
             if ($this->has('monto_pago') && $this->has('cuenta_por_cobrar_id')) {
                 $cuentaPorCobrar = \App\Models\CuentaPorCobrar::find($this->cuenta_por_cobrar_id);
-                if ($cuentaPorCobrar && $this->monto_pago > $cuentaPorCobrar->saldo_pendiente) {
-                    $validator->errors()->add(
-                        'monto_pago',
-                        'El monto del pago no puede exceder el saldo pendiente (₡' . number_format($cuentaPorCobrar->saldo_pendiente, 2) . ')'
-                    );
+                if ($cuentaPorCobrar) {
+                    $calculado = max(0.0, (float) $cuentaPorCobrar->monto_original - (float) $cuentaPorCobrar->monto_pagado);
+                    $saldoPendiente = max((float) $cuentaPorCobrar->monto_pendiente, $calculado);
+
+                    if ((float) $this->monto_pago > $saldoPendiente) {
+                        $validator->errors()->add(
+                            'monto_pago',
+                            'El monto del pago no puede exceder el saldo pendiente (₡' . number_format($saldoPendiente, 2) . ')'
+                        );
+                    }
                 }
             }
         });

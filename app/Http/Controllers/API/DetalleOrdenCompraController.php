@@ -9,14 +9,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetalleOrdenCompra;
-use App\Models\OrdenCompra;
+use App\Http\Requests\StoreDetalleOrdenCompraRequest;
+use App\Http\Requests\UpdateDetalleOrdenCompraRequest;
 use App\Http\Resources\DetalleOrdenCompraResource;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Models\DetalleOrdenCompra;
+use App\Services\DetalleOrdenCompraService;
 use App\Traits\HasCacheableQueries;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
 
 class DetalleOrdenCompraController extends Controller
@@ -27,8 +28,9 @@ class DetalleOrdenCompraController extends Controller
     protected array $cacheTags = ['detalle_ordenes_compra', 'ordenes_compra', 'compras'];
     protected int $cacheTTL = 1200; // 20 minutos
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly DetalleOrdenCompraService $detalleOrdenCompraService
+    ) {
         $this->middleware('auth:sanctum');
     }
 
@@ -91,20 +93,23 @@ class DetalleOrdenCompraController extends Controller
             )
         ]
     )]
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, ?int $ordenCompraId = null): AnonymousResourceCollection
     {
         $this->authorize('viewAny', DetalleOrdenCompra::class);
 
-        $cacheKey = $this->generateCacheKey('detalle_ordenes_compra.index', $request->all());
+        $ordenId = $ordenCompraId ?? $request->input('orden_compra_id');
+        $cacheKey = $this->generateCacheKey('detalle_ordenes_compra.index', array_merge($request->all(), [
+            'orden_compra_id' => $ordenId,
+        ]));
 
-        return $this->getCached($cacheKey, function () use ($request) {
+        return $this->getCached($cacheKey, function () use ($request, $ordenId) {
             $perPage = $request->input('per_page', 15);
 
             $query = DetalleOrdenCompra::with(['ordenCompra', 'producto'])
                 ->activos();
 
-            if ($request->filled('orden_compra_id')) {
-                $query->where('orden_compra_id', $request->orden_compra_id);
+            if ($ordenId !== null && $ordenId !== '') {
+                $query->where('orden_compra_id', $ordenId);
             }
 
             if ($request->filled('producto_id')) {
@@ -154,42 +159,18 @@ class DetalleOrdenCompraController extends Controller
             )
         ]
     )]
-    public function store(Request $request): DetalleOrdenCompraResource|JsonResponse
+    public function store(StoreDetalleOrdenCompraRequest $request): DetalleOrdenCompraResource|JsonResponse
     {
         $this->authorize('create', DetalleOrdenCompra::class);
 
-        $validated = $request->validate([
-            'orden_compra_id' => 'required|exists:ordenes_compra,id',
-            'producto_id' => 'required|exists:productos,id',
-            'numero_linea' => 'nullable|integer|min:1',
-            'cantidad' => 'required|numeric|min:0.01',
-            'precio_unitario' => 'required|numeric|min:0',
-            'porcentaje_impuesto' => 'nullable|numeric|min:0',
-            'detalle_adicional' => 'nullable|string',
-        ]);
-
-        DB::beginTransaction();
         try {
-            // Auto-asignar número de línea si no viene
-            if (!isset($validated['numero_linea'])) {
-                $maxLinea = DetalleOrdenCompra::where('orden_compra_id', $validated['orden_compra_id'])
-                    ->max('numero_linea') ?? 0;
-                $validated['numero_linea'] = $maxLinea + 1;
-            }
-
-            $detalle = DetalleOrdenCompra::create($validated);
-
-            // Actualizar totales de la orden
-            $this->actualizarTotalesOrden($detalle->orden_compra_id);
-
-            DB::commit();
+            $detalle = $this->detalleOrdenCompraService->crear($request->validated());
             $this->clearCache();
 
-            return (new DetalleOrdenCompraResource($detalle->load(['ordenCompra', 'producto'])))
+            return (new DetalleOrdenCompraResource($detalle))
                 ->additional(['message' => 'Detalle de orden de compra creado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al crear detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -270,33 +251,19 @@ class DetalleOrdenCompraController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): DetalleOrdenCompraResource|JsonResponse
+    public function update(UpdateDetalleOrdenCompraRequest $request, string $id): DetalleOrdenCompraResource|JsonResponse
     {
         $detalle = DetalleOrdenCompra::findOrFail($id);
         $this->authorize('update', $detalle);
 
-        $validated = $request->validate([
-            'cantidad' => 'sometimes|numeric|min:0.01',
-            'precio_unitario' => 'sometimes|numeric|min:0',
-            'porcentaje_impuesto' => 'nullable|numeric|min:0',
-            'detalle_adicional' => 'nullable|string',
-        ]);
-
-        DB::beginTransaction();
         try {
-            $detalle->update($validated);
-
-            // Actualizar totales de la orden
-            $this->actualizarTotalesOrden($detalle->orden_compra_id);
-
-            DB::commit();
+            $detalleActualizado = $this->detalleOrdenCompraService->actualizar($detalle, $request->validated());
             $this->clearCache();
 
-            return (new DetalleOrdenCompraResource($detalle->fresh(['ordenCompra', 'producto'])))
+            return (new DetalleOrdenCompraResource($detalleActualizado))
                 ->additional(['message' => 'Detalle actualizado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al actualizar detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -334,19 +301,8 @@ class DetalleOrdenCompraController extends Controller
         $detalle = DetalleOrdenCompra::findOrFail($id);
         $this->authorize('delete', $detalle);
 
-        DB::beginTransaction();
         try {
-            $ordenId = $detalle->orden_compra_id;
-
-            $detalle->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
-
-            // Actualizar totales de la orden
-            $this->actualizarTotalesOrden($ordenId);
-
-            DB::commit();
+            $this->detalleOrdenCompraService->eliminar($detalle);
             $this->clearCache();
 
             return response()->json([
@@ -354,36 +310,10 @@ class DetalleOrdenCompraController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al eliminar detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
             ], 500);
         }
-    }
-
-    /**
-     * Actualizar totales de la orden recalculando desde detalles activos
-     *
-     * @param int|string $ordenId
-     */
-    private function actualizarTotalesOrden(int|string $ordenId): void
-    {
-        $orden = OrdenCompra::findOrFail($ordenId);
-
-        $detalles = DetalleOrdenCompra::where('orden_compra_id', $ordenId)
-            ->where('activo', true)
-            ->where('eliminado', false)
-            ->get();
-
-        $subtotal = $detalles->sum('subtotal_linea');
-        $impuestoTotal = $detalles->sum('monto_impuesto');
-        $total = $detalles->sum('total_linea');
-
-        $orden->update([
-            'subtotal' => $subtotal,
-            'impuesto_total' => $impuestoTotal,
-            'total_orden' => $total,
-        ]);
     }
 }

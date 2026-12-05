@@ -27119,7 +27119,7 @@
                 ]
             }
         },
-        "/api/v1/ai/cabys/categories": {
+        "/api/ai/cabys/categories": {
             "get": {
                 "tags": [
                     "AI - Clasificación CABYS"

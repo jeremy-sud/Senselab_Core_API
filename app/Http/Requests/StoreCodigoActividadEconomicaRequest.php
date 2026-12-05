@@ -27,8 +27,8 @@ class StoreCodigoActividadEconomicaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'codigo' => ['required', 'string', 'max:10', 'unique:codigos_actividad_economica,codigo'],
-            'descripcion' => ['required', 'string', 'max:255'],
+            'codigo' => ['required', 'string', 'max:20', 'unique:codigos_actividad_economica,codigo'],
+            'descripcion' => ['required', 'string', 'max:500'],
             'categoria_principal' => ['nullable', 'string', 'max:100'],
             'activo' => ['boolean'],
         ];

@@ -7,9 +7,65 @@ namespace App\Services;
 use App\Exceptions\BusinessException;
 use App\Models\CajaChica;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CajaChicaService
 {
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function crear(array $data): CajaChica
+    {
+        return DB::transaction(static function () use ($data): CajaChica {
+            $data['saldo_actual'] = $data['monto_inicial'];
+            $data['estado'] = $data['estado'] ?? CajaChica::ESTADO_ABIERTA;
+
+            $fondo = CajaChica::create($data);
+
+            return $fondo->load(['empresa', 'responsable']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function actualizar(CajaChica $fondo, array $data): CajaChica
+    {
+        return DB::transaction(static function () use ($fondo, $data): CajaChica {
+            $fondo->update($data);
+
+            return $fondo->fresh(['empresa', 'responsable']) ?? $fondo;
+        });
+    }
+
+    public function cerrar(CajaChica $fondo): CajaChica
+    {
+        if (!$fondo->estaAbierta()) {
+            throw new BusinessException('Solo se pueden cerrar fondos abiertos');
+        }
+
+        return DB::transaction(static function () use ($fondo): CajaChica {
+            $fondo->update([
+                'estado' => CajaChica::ESTADO_CERRADA,
+                'fecha_cierre' => now(),
+            ]);
+
+            return $fondo->fresh() ?? $fondo;
+        });
+    }
+
+    public function eliminar(CajaChica $fondo): bool
+    {
+        return DB::transaction(static function () use ($fondo): bool {
+            $fondo->update([
+                'eliminado' => true,
+                'activo' => false,
+            ]);
+
+            return true;
+        });
+    }
+
     /**
      * @return Collection<int, CajaChica>
      */

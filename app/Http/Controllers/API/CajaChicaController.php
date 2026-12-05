@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCajaChicaRequest;
+use App\Http\Requests\UpdateCajaChicaRequest;
 use App\Models\CajaChica;
 use App\Services\CajaChicaService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
 use OpenApi\Attributes as OA;
 use App\Http\Resources\CajaChicaResource;
@@ -132,39 +133,15 @@ class CajaChicaController extends Controller
             )
         ]
     )]
-    public function store(Request $request): CajaChicaResource|JsonResponse
+    public function store(StoreCajaChicaRequest $request): CajaChicaResource|JsonResponse
     {
         $this->authorize('create', CajaChica::class);
 
-        $validated = $request->validate([
-            'empresa_id' => 'required|exists:empresas,id',
-            'nombre' => 'required|string|max:200',
-            'monto_inicial' => 'required|numeric|min:0',
-            'responsable_id' => 'required|exists:empleados,id',
-            'fecha_apertura' => 'required|date',
-            'observaciones' => 'nullable|string',
-        ]);
+        $fondo = $this->service->crear($request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $validated['saldo_actual'] = $validated['monto_inicial'];
-            $validated['estado'] = CajaChica::ESTADO_ABIERTA;
-
-            $fondo = CajaChica::create($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new CajaChicaResource($fondo->load(['empresa', 'responsable'])))
-                ->additional(['message' => 'Fondo de caja chica creado exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al crear fondo',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new CajaChicaResource($fondo))
+            ->additional(['message' => 'Fondo de caja chica creado exitosamente']);
     }
 
     /**
@@ -239,35 +216,16 @@ class CajaChicaController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): CajaChicaResource|JsonResponse
+    public function update(UpdateCajaChicaRequest $request, string $id): CajaChicaResource|JsonResponse
     {
         $fondo = CajaChica::findOrFail($id);
         $this->authorize('update', $fondo);
 
-        $validated = $request->validate([
-            'nombre' => 'sometimes|string|max:200',
-            'observaciones' => 'nullable|string',
-            'estado' => 'sometimes|in:Abierta,Cerrada,Liquidada',
-            'fecha_cierre' => 'sometimes|date',
-        ]);
+        $fondo = $this->service->actualizar($fondo, $request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $fondo->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new CajaChicaResource($fondo->fresh(['empresa', 'responsable'])))
-                ->additional(['message' => 'Fondo actualizado exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al actualizar fondo',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new CajaChicaResource($fondo))
+            ->additional(['message' => 'Fondo actualizado exitosamente']);
     }
 
     /**
@@ -300,32 +258,11 @@ class CajaChicaController extends Controller
         $fondo = CajaChica::findOrFail($id);
         $this->authorize('update', $fondo);
 
-        if (!$fondo->estaAbierta()) {
-            return response()->json([
-                'message' => 'Solo se pueden cerrar fondos abiertos'
-            ], 422);
-        }
+        $fondo = $this->service->cerrar($fondo);
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $fondo->update([
-                'estado' => CajaChica::ESTADO_CERRADA,
-                'fecha_cierre' => now()
-            ]);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new CajaChicaResource($fondo->fresh()))
-                ->additional(['message' => 'Fondo cerrado exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al cerrar fondo',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new CajaChicaResource($fondo))
+            ->additional(['message' => 'Fondo cerrado exitosamente']);
     }
 
     /**
@@ -358,27 +295,12 @@ class CajaChicaController extends Controller
         $fondo = CajaChica::findOrFail($id);
         $this->authorize('delete', $fondo);
 
-        DB::beginTransaction();
-        try {
-            $fondo->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
+        $this->service->eliminar($fondo);
+        $this->clearCache();
 
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Fondo eliminado exitosamente'
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al eliminar fondo',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Fondo eliminado exitosamente'
+        ]);
     }
 
     #[OA\Get(

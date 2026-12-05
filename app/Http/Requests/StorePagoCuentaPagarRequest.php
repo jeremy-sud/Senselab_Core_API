@@ -74,11 +74,16 @@ class StorePagoCuentaPagarRequest extends FormRequest
             // Validar que el monto no exceda el saldo pendiente
             if ($this->has('monto_pago') && $this->has('cuenta_por_pagar_id')) {
                 $cuentaPorPagar = \App\Models\CuentaPorPagar::find($this->cuenta_por_pagar_id);
-                if ($cuentaPorPagar && $this->monto_pago > $cuentaPorPagar->saldo_pendiente) {
-                    $validator->errors()->add(
-                        'monto_pago',
-                        'El monto del pago no puede exceder el saldo pendiente (₡' . number_format($cuentaPorPagar->saldo_pendiente, 2) . ')'
-                    );
+                if ($cuentaPorPagar) {
+                    $calculado = max(0.0, (float) $cuentaPorPagar->monto_original - (float) $cuentaPorPagar->monto_pagado);
+                    $saldoPendiente = max((float) $cuentaPorPagar->monto_pendiente, $calculado);
+
+                    if ((float) $this->monto_pago > $saldoPendiente) {
+                        $validator->errors()->add(
+                            'monto_pago',
+                            'El monto del pago no puede exceder el saldo pendiente (₡' . number_format($saldoPendiente, 2) . ')'
+                        );
+                    }
                 }
             }
         });

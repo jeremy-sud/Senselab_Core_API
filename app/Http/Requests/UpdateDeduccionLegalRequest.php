@@ -26,16 +26,17 @@ class UpdateDeduccionLegalRequest extends FormRequest
      */
     public function rules(): array
     {
-        $id = $this->route('deduccion_legal');
-        
+        $routeParam = $this->route('deducciones_legale') ?? $this->route('deduccion_legal');
+        $id = $routeParam instanceof \Illuminate\Database\Eloquent\Model ? $routeParam->getKey() : $routeParam;
+
         return [
-            'codigo' => ['sometimes', 'string', 'max:10', 'unique:deducciones_legales,codigo,' . $id],
+            'codigo' => ['sometimes', 'string', 'max:20', 'unique:deducciones_legales,codigo,' . $id],
             'nombre' => ['sometimes', 'string', 'max:100'],
-            'descripcion' => ['nullable', 'string', 'max:1000'],
-            'tipo' => ['sometimes', 'in:ccss_obrero,ccss_patronal,ins_laboral,ins_lpt,impuesto_renta,asociacion_solidarista,embargo,prestamo,otros'],
+            'descripcion' => ['nullable', 'string', 'max:500'],
+            'tipo' => ['sometimes', 'string', 'max:50'],
             'porcentaje_base' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'monto_fijo' => ['nullable', 'numeric', 'min:0'],
-            'aplica_sobre' => ['sometimes', 'in:salario_bruto,salario_neto,monto_especifico'],
+            'aplica_sobre' => ['nullable', 'string', 'max:50'],
             'es_obligatoria' => ['boolean'],
             'activa' => ['boolean'],
         ];

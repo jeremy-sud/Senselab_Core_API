@@ -7,11 +7,11 @@ use App\Http\Requests\StoreTiqueteDetalleRequest;
 use App\Http\Requests\UpdateTiqueteDetalleRequest;
 use App\Http\Resources\TiqueteDetalleResource;
 use App\Models\TiqueteDetalle;
+use App\Services\TiqueteDetalleService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 /**
@@ -30,6 +30,11 @@ class TiqueteDetalleController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['tiquetes-detalle', 'transporte', 'ventas'];
     protected int $cacheTTL = 600; // 10min - tickets highly volatile
+
+    public function __construct(
+        private readonly TiqueteDetalleService $tiqueteDetalleService
+    ) {
+    }
     /**
      * Listar todos los tiquetes
      *
@@ -172,32 +177,14 @@ class TiqueteDetalleController extends Controller
     {
         $this->authorize('create', TiqueteDetalle::class);
 
-        DB::beginTransaction();
-
         try {
-            $tiquete = TiqueteDetalle::create([
-                'detalle_venta_id' => $request->detalle_venta_id,
-                'horario_ruta_id' => $request->horario_ruta_id,
-                'asiento_numero' => $request->asiento_numero,
-                'nombre_pasajero' => $request->nombre_pasajero,
-                'identificacion_pasajero' => $request->identificacion_pasajero,
-                'precio_final_tiquete' => $request->precio_final_tiquete,
-                'estado' => $request->estado ?? 'Vendido',
-                'activo' => $request->activo ?? 1
-            ]);
-
-            // Actualizar asientos disponibles en el horario
-            $horario = \App\Models\HorarioRuta::findOrFail($request->horario_ruta_id);
-            $horario->decrement('asientos_disponibles');
-
-            DB::commit();
+            $tiquete = $this->tiqueteDetalleService->crear($request->validated());
 
             $this->flushCache();
 
-            return new TiqueteDetalleResource($tiquete->load(['horarioRuta.ruta', 'horarioRuta.bus']));
+            return new TiqueteDetalleResource($tiquete);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             abort(500, 'Error al crear el tiquete: ');
         }
     }
@@ -292,7 +279,7 @@ class TiqueteDetalleController extends Controller
             abort(422, 'No se puede modificar un tiquete que ya ha sido usado');
         }
 
-        $tiquete->update($request->only([
+        $tiqueteActualizado = $this->tiqueteDetalleService->actualizar($tiquete, $request->only([
             'nombre_pasajero',
             'identificacion_pasajero',
             'estado',
@@ -301,7 +288,7 @@ class TiqueteDetalleController extends Controller
 
         $this->flushCache();
 
-        return new TiqueteDetalleResource($tiquete->load(['horarioRuta.ruta', 'horarioRuta.bus']));
+        return new TiqueteDetalleResource($tiqueteActualizado);
     }
 
     /**
@@ -344,8 +331,6 @@ class TiqueteDetalleController extends Controller
     )]
     public function cancelar(int $id): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
             $tiquete = TiqueteDetalle::where('eliminado', 0)
                 ->findOrFail($id);
@@ -356,21 +341,15 @@ class TiqueteDetalleController extends Controller
                 ], 422);
             }
 
-            $tiquete->update(['estado' => 'Cancelado']);
-
-            // Liberar el asiento en el horario
-            $horario = $tiquete->horarioRuta;
-            $horario->increment('asientos_disponibles');
-
-            DB::commit();
+            $tiqueteCancelado = $this->tiqueteDetalleService->cancelar($tiquete);
+            $this->flushCache();
 
             return response()->json([
                 'message' => 'Tiquete cancelado exitosamente',
-                'tiquete' => new TiqueteDetalleResource($tiquete)
+                'tiquete' => new TiqueteDetalleResource($tiqueteCancelado)
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al cancelar el tiquete',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -415,9 +394,10 @@ class TiqueteDetalleController extends Controller
             abort(422, 'Solo se pueden marcar como usados los tiquetes en estado Vendido');
         }
 
-        $tiquete->update(['estado' => 'Usado']);
+        $tiqueteActualizado = $this->tiqueteDetalleService->marcarUsado($tiquete);
+        $this->flushCache();
 
-        return new TiqueteDetalleResource($tiquete->load(['horarioRuta.ruta', 'horarioRuta.bus']));
+        return new TiqueteDetalleResource($tiqueteActualizado);
     }
 
     /**

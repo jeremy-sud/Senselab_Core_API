@@ -22,28 +22,31 @@ class UpdateEmpleadoRequest extends FormRequest
         $empleadoId = $this->route('empleado') ?? $this->route('id');
 
         return [
+            'usuario_id' => ['nullable', 'integer', 'exists:usuarios,id', 'unique:empleados,usuario_id,' . $empleadoId],
             'nombre' => ['sometimes', 'string', 'max:255'],
             'primer_apellido' => ['sometimes', 'string', 'max:255'],
             'segundo_apellido' => ['nullable', 'string', 'max:255'],
-            'tipo_documento' => ['sometimes', 'string', 'in:DNI,PASAPORTE,Cedula_Extranjera,Cedula_Nacional'],
+            'tipo_documento' => ['sometimes', 'string', 'max:50', 'in:cedula,pasaporte,residencia,DNI,PASAPORTE,Cedula_Extranjera,Cedula_Nacional'],
             'numero_documento' => [
                 'sometimes',
                 'string',
-                'max:50',
+                'max:100',
                 Rule::unique('empleados', 'numero_documento')->where(function ($query) use ($empleadoId) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
+                    $empresaId = $this->user()?->empresa_id;
+                    return $query->when($empresaId, fn ($q) => $q->where('empresa_id', $empresaId))
                                  ->where('eliminado', 0)
                                  ->where('id', '!=', $empleadoId);
-                })
+                }),
             ],
-            'fecha_nacimiento' => ['nullable', 'date', 'before:today'],
+            'fecha_nacimiento' => ['sometimes', 'date', 'before:today'],
             'fecha_ingreso' => ['sometimes', 'date'],
-            'cargo_id' => ['nullable', 'integer', 'exists:cargos,id'],
+            'departamento_id' => ['sometimes', 'integer', 'exists:departamentos,id'],
+            'cargo_id' => ['sometimes', 'integer', 'exists:cargos,id'],
             'salario' => ['sometimes', 'numeric', 'min:0', 'max:99999999.99'],
             'direccion' => ['nullable', 'string', 'max:500'],
             'telefono' => ['nullable', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'activo' => ['sometimes', 'boolean']
+            'email' => ['nullable', 'email', 'max:255', 'unique:empleados,email,' . $empleadoId],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 

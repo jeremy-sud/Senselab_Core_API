@@ -9,11 +9,12 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreNominaEmpleadoRequest;
+use App\Http\Requests\UpdateNominaEmpleadoRequest;
 use App\Models\NominaEmpleado;
 use App\Services\NominaEmpleadoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
 use OpenApi\Attributes as OA;
 
@@ -143,63 +144,17 @@ class NominaEmpleadoController extends Controller
             )
         ]
     )]
-    public function store(Request $request): \Illuminate\Http\JsonResponse
+    public function store(StoreNominaEmpleadoRequest $request): \Illuminate\Http\JsonResponse
     {
         $this->authorize('create', NominaEmpleado::class);
 
-        $validated = $request->validate([
-            'periodo_nomina_id' => 'required|exists:periodos_nomina,id',
-            'empleado_id' => 'required|exists:empleados,id',
-            'salario_bruto' => 'required|numeric|min:0',
-            'horas_extras' => 'nullable|numeric|min:0',
-            'monto_horas_extras' => 'nullable|numeric|min:0',
-            'bonificaciones' => 'nullable|numeric|min:0',
-            'deducciones_ccss' => 'nullable|numeric|min:0',
-            'deducciones_impuesto_renta' => 'nullable|numeric|min:0',
-            'otras_deducciones' => 'nullable|numeric|min:0',
-            'observaciones' => 'nullable|string',
-        ]);
+        $nomina = $this->service->crear($request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            // Verificar que no exista ya una nómina para este empleado en este periodo
-            $exists = NominaEmpleado::where('periodo_nomina_id', $validated['periodo_nomina_id'])
-                ->where('empleado_id', $validated['empleado_id'])
-                ->where('activo', true)
-                ->where('eliminado', false)
-                ->exists();
-
-            if ($exists) {
-                return response()->json([
-                    'message' => 'Ya existe una nómina activa para este empleado en este periodo'
-                ], 422);
-            }
-
-            // Establecer valores por defecto
-            $validated['horas_extras'] = $validated['horas_extras'] ?? 0;
-            $validated['monto_horas_extras'] = $validated['monto_horas_extras'] ?? 0;
-            $validated['bonificaciones'] = $validated['bonificaciones'] ?? 0;
-            $validated['deducciones_ccss'] = $validated['deducciones_ccss'] ?? 0;
-            $validated['deducciones_impuesto_renta'] = $validated['deducciones_impuesto_renta'] ?? 0;
-            $validated['otras_deducciones'] = $validated['otras_deducciones'] ?? 0;
-
-            $nomina = NominaEmpleado::create($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Nómina creada exitosamente',
-                'data' => $nomina->load(['periodoNomina', 'empleado'])
-            ], 201);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al crear nómina',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Nómina creada exitosamente',
+            'data' => $nomina
+        ], 201);
     }
 
     /**
@@ -275,41 +230,18 @@ class NominaEmpleadoController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): \Illuminate\Http\JsonResponse
+    public function update(UpdateNominaEmpleadoRequest $request, string $id): \Illuminate\Http\JsonResponse
     {
         $nomina = NominaEmpleado::findOrFail($id);
         $this->authorize('update', $nomina);
 
-        $validated = $request->validate([
-            'salario_bruto' => 'sometimes|numeric|min:0',
-            'horas_extras' => 'sometimes|numeric|min:0',
-            'monto_horas_extras' => 'sometimes|numeric|min:0',
-            'bonificaciones' => 'sometimes|numeric|min:0',
-            'deducciones_ccss' => 'sometimes|numeric|min:0',
-            'deducciones_impuesto_renta' => 'sometimes|numeric|min:0',
-            'otras_deducciones' => 'sometimes|numeric|min:0',
-            'observaciones' => 'nullable|string',
+        $actualizada = $this->service->actualizar($nomina, $request->validated());
+        $this->clearCache();
+
+        return response()->json([
+            'message' => 'Nómina actualizada exitosamente',
+            'data' => $actualizada
         ]);
-
-        DB::beginTransaction();
-        try {
-            $nomina->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Nómina actualizada exitosamente',
-                'data' => $nomina->fresh(['periodoNomina', 'empleado'])
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al actualizar nómina',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
     }
 
     /**
@@ -342,27 +274,12 @@ class NominaEmpleadoController extends Controller
         $nomina = NominaEmpleado::findOrFail($id);
         $this->authorize('delete', $nomina);
 
-        DB::beginTransaction();
-        try {
-            $nomina->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
+        $this->service->eliminar($nomina);
+        $this->clearCache();
 
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Nómina eliminada exitosamente'
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al eliminar nómina',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Nómina eliminada exitosamente'
+        ]);
     }
 
     #[OA\Get(

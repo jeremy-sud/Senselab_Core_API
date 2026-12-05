@@ -7,9 +7,46 @@ namespace App\Services;
 use App\Models\EntidadEtiqueta;
 use App\Models\Etiqueta;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class EtiquetaService
 {
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function crear(array $data): Etiqueta
+    {
+        return DB::transaction(static function () use ($data): Etiqueta {
+            $etiqueta = Etiqueta::create($data);
+
+            return $etiqueta->load('empresa');
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function actualizar(Etiqueta $etiqueta, array $data): Etiqueta
+    {
+        return DB::transaction(static function () use ($etiqueta, $data): Etiqueta {
+            $etiqueta->update($data);
+
+            return $etiqueta->fresh('empresa') ?? $etiqueta;
+        });
+    }
+
+    public function eliminar(Etiqueta $etiqueta): bool
+    {
+        return DB::transaction(static function () use ($etiqueta): bool {
+            $etiqueta->update([
+                'eliminado' => true,
+                'activo' => false,
+            ]);
+
+            return true;
+        });
+    }
+
     /**
      * @return Collection<int, Etiqueta>
      */

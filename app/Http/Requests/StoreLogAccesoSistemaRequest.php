@@ -28,15 +28,15 @@ class StoreLogAccesoSistemaRequest extends FormRequest
     {
         return [
             'usuario_id' => ['nullable', 'exists:usuarios,id'],
-            'email' => ['nullable', 'email', 'max:191'],
+            'email' => ['required', 'email', 'max:191'],
             'tipo_evento' => ['required', 'in:login_exitoso,login_fallido,logout,cambio_password,reset_password,bloqueo_cuenta,desbloqueo_cuenta'],
-            'ip_address' => ['required', 'ip', 'max:45'],
+            'ip_address' => ['nullable', 'ip', 'max:45'],
             'user_agent' => ['nullable', 'string', 'max:255'],
             'metodo_autenticacion' => ['nullable', 'string', 'max:50'],
-            'razon_fallo' => ['nullable', 'string', 'max:255', 'required_if:tipo_evento,login_fallido'],
+            'razon_fallo' => ['nullable', 'string', 'max:255'],
             'sesion_id' => ['nullable', 'string', 'max:191'],
             'duracion_sesion' => ['nullable', 'integer', 'min:0'],
-            'pais' => ['nullable', 'string', 'size:2'],
+            'pais' => ['nullable', 'string', 'max:100'],
             'ciudad' => ['nullable', 'string', 'max:100'],
         ];
     }

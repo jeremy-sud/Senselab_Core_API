@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCodigoActividadEconomicaRequest;
+use App\Http\Requests\UpdateCodigoActividadEconomicaRequest;
 use App\Models\CodigoActividadEconomica;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
@@ -87,18 +89,11 @@ class CodigoActividadEconomicaController extends Controller
         ]
     )]
 
-    public function store(Request $request): CodigoActividadEconomicaResource
+    public function store(StoreCodigoActividadEconomicaRequest $request): CodigoActividadEconomicaResource
     {
         $this->authorize('create', CodigoActividadEconomica::class);
 
-        $validated = $request->validate([
-            'codigo' => 'required|string|max:20|unique:codigos_actividad_economica',
-            'descripcion' => 'required|string|max:500',
-            'categoria_principal' => 'nullable|string|max:100',
-            'activo' => 'boolean'
-        ]);
-
-        $codigo = CodigoActividadEconomica::create($validated);
+        $codigo = CodigoActividadEconomica::create($request->validated());
 
         $this->flushCache();
 
@@ -148,18 +143,11 @@ class CodigoActividadEconomicaController extends Controller
         ]
     )]
 
-    public function update(Request $request, CodigoActividadEconomica $codigoActividadEconomica): CodigoActividadEconomicaResource
+    public function update(UpdateCodigoActividadEconomicaRequest $request, CodigoActividadEconomica $codigoActividadEconomica): CodigoActividadEconomicaResource
     {
         $this->authorize('update', $codigoActividadEconomica);
 
-        $validated = $request->validate([
-            'codigo' => 'sometimes|string|max:20|unique:codigos_actividad_economica,codigo,' . $codigoActividadEconomica->id,
-            'descripcion' => 'sometimes|string|max:500',
-            'categoria_principal' => 'nullable|string|max:100',
-            'activo' => 'boolean'
-        ]);
-
-        $codigoActividadEconomica->update($validated);
+        $codigoActividadEconomica->update($request->validated());
 
         $this->flushCache();
 

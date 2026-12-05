@@ -15,6 +15,7 @@ use App\Http\Controllers\API\CodigoActividadEconomicaController;
 use App\Http\Controllers\API\EtiquetaController;
 use App\Http\Controllers\EntidadEtiquetaController;
 use App\Http\Controllers\API\CabyController;
+use App\Http\Controllers\API\RegimenTributarioController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -72,9 +73,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::apiResource('zonas-geograficas', ZonaGeograficaController::class);
 
     // ------------------------------------------------------------------------
-    // CATÁLOGO: CÓDIGOS DE ACTIVIDAD ECONÓMICA
+    // CATÁLOGO: CÓDIGOS DE ACTIVIDAD ECONÓMICA Y REGÍMENES TRIBUTARIOS
     // ------------------------------------------------------------------------
     Route::apiResource('codigos-actividad-economica', CodigoActividadEconomicaController::class);
+    Route::apiResource('regimenes-tributarios', RegimenTributarioController::class);
 
     // ------------------------------------------------------------------------
     // CATÁLOGO: ETIQUETAS (Sistema de Tags)

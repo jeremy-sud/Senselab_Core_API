@@ -27,15 +27,19 @@ class UpdateRegimenTributarioRequest extends FormRequest
      */
     public function rules(): array
     {
+        $routeParam = $this->route('regimenes_tributario') ?? $this->route('regimenTributario') ?? $this->route('id');
+        $id = $routeParam instanceof \Illuminate\Database\Eloquent\Model ? $routeParam->getKey() : $routeParam;
+
         return [
             'codigo' => [
                 'sometimes',
                 'string',
                 'max:10',
-                Rule::unique('regimenes_tributarios', 'codigo')->ignore($this->route('regimenTributario')),
+                Rule::unique('regimenes_tributarios', 'codigo')->ignore($id),
             ],
             'nombre' => 'sometimes|string|max:255',
             'descripcion' => 'sometimes|nullable|string',
+            'activo' => 'sometimes|boolean',
         ];
     }
 

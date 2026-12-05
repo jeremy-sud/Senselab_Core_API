@@ -4,10 +4,12 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ConvertirTipoCambioRequest;
+use App\Http\Requests\StoreTipoCambioHistorialRequest;
+use App\Http\Requests\TipoCambioPorFechaRequest;
+use App\Http\Requests\UpdateTipoCambioHistorialRequest;
 use App\Models\TipoCambioHistorial;
 use App\Services\TipoCambioHistorialService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -145,50 +147,17 @@ class TipoCambioHistorialController extends Controller
             )
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreTipoCambioHistorialRequest $request): JsonResponse
     {
         $this->authorize('create', TipoCambioHistorial::class);
 
-        $validated = $request->validate([
-            'fecha' => 'required|date',
-            'moneda_origen' => 'required|string|size:3',
-            'moneda_destino' => 'required|string|size:3',
-            'tasa_compra' => 'required|numeric|min:0',
-            'tasa_venta' => 'required|numeric|min:0',
-            'fuente' => 'nullable|string|max:100',
-        ]);
+        $tipoCambio = $this->service->crear($request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            // Verificar que no exista ya un registro para la misma fecha y monedas
-            $existe = TipoCambioHistorial::where('fecha', $validated['fecha'])
-                ->where('moneda_origen', $validated['moneda_origen'])
-                ->where('moneda_destino', $validated['moneda_destino'])
-                ->exists();
-
-            if ($existe) {
-                return response()->json([
-                    'message' => 'Ya existe un tipo de cambio para esta fecha y monedas'
-                ], 422);
-            }
-
-            $tipoCambio = TipoCambioHistorial::create($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Tipo de cambio registrado exitosamente',
-                'data' => $tipoCambio
-            ], 201);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al registrar tipo de cambio',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Tipo de cambio registrado exitosamente',
+            'data' => $tipoCambio
+        ], 201);
     }
 
     /**
@@ -267,18 +236,15 @@ class TipoCambioHistorialController extends Controller
             )
         ]
     )]
-    public function porFecha(Request $request): JsonResponse
+    public function porFecha(TipoCambioPorFechaRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'fecha' => 'required|date',
-            'moneda_origen' => 'required|string|size:3',
-            'moneda_destino' => 'required|string|size:3',
-        ]);
+        $validated = $request->validated();
 
-        $tipoCambio = TipoCambioHistorial::where('fecha', $validated['fecha'])
-            ->where('moneda_origen', $validated['moneda_origen'])
-            ->where('moneda_destino', $validated['moneda_destino'])
-            ->first();
+        $tipoCambio = $this->service->porFecha(
+            (string) $validated['fecha'],
+            (string) $validated['moneda_origen'],
+            (string) $validated['moneda_destino']
+        );
 
         if (!$tipoCambio) {
             return response()->json([
@@ -324,36 +290,18 @@ class TipoCambioHistorialController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): JsonResponse
+    public function update(UpdateTipoCambioHistorialRequest $request, string $id): JsonResponse
     {
         $tipoCambio = TipoCambioHistorial::findOrFail($id);
         $this->authorize('update', $tipoCambio);
 
-        $validated = $request->validate([
-            'tasa_compra' => 'sometimes|numeric|min:0',
-            'tasa_venta' => 'sometimes|numeric|min:0',
-            'fuente' => 'nullable|string|max:100',
+        $actualizado = $this->service->actualizar($tipoCambio, $request->validated());
+        $this->clearCache();
+
+        return response()->json([
+            'message' => 'Tipo de cambio actualizado exitosamente',
+            'data' => $actualizado
         ]);
-
-        DB::beginTransaction();
-        try {
-            $tipoCambio->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Tipo de cambio actualizado exitosamente',
-                'data' => $tipoCambio->fresh()
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al actualizar tipo de cambio',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
     }
 
     /**
@@ -386,24 +334,12 @@ class TipoCambioHistorialController extends Controller
         $tipoCambio = TipoCambioHistorial::findOrFail($id);
         $this->authorize('delete', $tipoCambio);
 
-        DB::beginTransaction();
-        try {
-            $tipoCambio->delete();
+        $this->service->eliminar($tipoCambio);
+        $this->clearCache();
 
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Tipo de cambio eliminado exitosamente'
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al eliminar tipo de cambio',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Tipo de cambio eliminado exitosamente'
+        ]);
     }
 
     #[OA\Get(

@@ -9,6 +9,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreNotificacionRequest;
 use App\Models\Notificacion;
 use Illuminate\Http\Request;
 use App\Services\NotificacionService;
@@ -140,20 +141,11 @@ class NotificacionController extends Controller
             )
         ]
     )]
-    public function store(Request $request): \Illuminate\Http\JsonResponse
+    public function store(StoreNotificacionRequest $request): \Illuminate\Http\JsonResponse
     {
         $this->authorize('create', Notificacion::class);
 
-        $validated = $request->validate([
-            'usuario_id' => 'required|exists:usuarios,id',
-            'tipo' => 'required|in:info,warning,error,success',
-            'titulo' => 'required|string|max:200',
-            'mensaje' => 'required|string',
-            'datos' => 'nullable|array',
-            'url' => 'nullable|string|max:500',
-            'prioridad' => 'nullable|integer|in:0,1,2',
-        ]);
-
+        $validated = $request->validated();
         $validated['empresa_id'] = auth('sanctum')->user()->empresa_id;
 
         $notificacion = $this->service->crear($validated);

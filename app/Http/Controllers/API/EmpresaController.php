@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Empresa;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use App\Http\Requests\StoreEmpresaRequest;
 use App\Http\Requests\UpdateEmpresaRequest;
 use App\Http\Resources\EmpresaResource;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use App\Models\Empresa;
+use App\Services\EmpresaService;
 use App\Traits\HasCacheableQueries;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
 
 class EmpresaController extends Controller
@@ -21,6 +21,11 @@ class EmpresaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['empresas', 'tenants'];
     protected int $cacheTTL = 3600; // 1 hora
+
+    public function __construct(
+        private readonly EmpresaService $empresaService
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *
@@ -158,13 +163,8 @@ class EmpresaController extends Controller
     {
         $this->authorize('create', Empresa::class);
 
-        $validated = $request->validated();
-
-        DB::beginTransaction();
         try {
-            $empresa = Empresa::create($validated);
-
-            DB::commit();
+            $empresa = $this->empresaService->crear($request->validated());
             $this->clearCache();
 
             return (new EmpresaResource($empresa))
@@ -173,7 +173,6 @@ class EmpresaController extends Controller
                 ->setStatusCode(201);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al crear empresa',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -283,22 +282,11 @@ class EmpresaController extends Controller
         $empresa = Empresa::findOrFail($id);
         $this->authorize('update', $empresa);
 
-        $validated = $request->validated();
+        $empresaActualizada = $this->empresaService->actualizar($empresa, $request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $empresa->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new EmpresaResource($empresa->fresh()))
-                ->additional(['message' => 'Empresa actualizada exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return (new EmpresaResource($empresaActualizada))
+            ->additional(['message' => 'Empresa actualizada exitosamente']);
     }
 
     /**
@@ -342,11 +330,7 @@ class EmpresaController extends Controller
         $this->authorize('delete', $empresa);
 
         try {
-            // Soft delete - marcar como inactivo y eliminado
-            $empresa->update([
-                'activo' => false,
-                'eliminado' => true
-            ]);
+            $this->empresaService->eliminar($empresa);
 
             $this->clearCache();
 

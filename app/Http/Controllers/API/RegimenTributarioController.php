@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreRegimenTributarioRequest;
+use App\Http\Requests\UpdateRegimenTributarioRequest;
 use App\Models\RegimenTributario;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\RegimenTributarioService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 class RegimenTributarioController extends Controller
@@ -18,8 +20,9 @@ class RegimenTributarioController extends Controller
     protected array $cacheTags = ['regimenes_tributarios', 'configuracion'];
     protected int $cacheTTL = 86400; // 24 horas (datos muy estables)
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly RegimenTributarioService $regimenTributarioService
+    ) {
         $this->middleware('auth:sanctum');
     }
 
@@ -105,21 +108,12 @@ class RegimenTributarioController extends Controller
             )
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreRegimenTributarioRequest $request): JsonResponse
     {
         $this->authorize('create', RegimenTributario::class);
 
-        $validated = $request->validate([
-            'codigo' => 'required|string|max:10|unique:regimenes_tributarios,codigo',
-            'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string',
-        ]);
-
-        DB::beginTransaction();
         try {
-            $regimen = RegimenTributario::create($validated);
-
-            DB::commit();
+            $regimen = $this->regimenTributarioService->crear($request->validated());
             $this->clearCache();
 
             return response()->json([
@@ -128,7 +122,6 @@ class RegimenTributarioController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al crear régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -208,32 +201,21 @@ class RegimenTributarioController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): JsonResponse
+    public function update(UpdateRegimenTributarioRequest $request, string $id): JsonResponse
     {
         $regimen = RegimenTributario::findOrFail($id);
         $this->authorize('update', $regimen);
 
-        $validated = $request->validate([
-            'codigo' => 'sometimes|string|max:10|unique:regimenes_tributarios,codigo,' . $id,
-            'nombre' => 'sometimes|string|max:100',
-            'descripcion' => 'nullable|string',
-            'activo' => 'sometimes|boolean',
-        ]);
-
-        DB::beginTransaction();
         try {
-            $regimen->update($validated);
-
-            DB::commit();
+            $regimenActualizado = $this->regimenTributarioService->actualizar($regimen, $request->validated());
             $this->clearCache();
 
             return response()->json([
                 'message' => 'Régimen tributario actualizado exitosamente',
-                'data' => $regimen->fresh()
+                'data' => $regimenActualizado
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al actualizar régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -271,14 +253,8 @@ class RegimenTributarioController extends Controller
         $regimen = RegimenTributario::findOrFail($id);
         $this->authorize('delete', $regimen);
 
-        DB::beginTransaction();
         try {
-            $regimen->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
-
-            DB::commit();
+            $this->regimenTributarioService->eliminar($regimen);
             $this->clearCache();
 
             return response()->json([
@@ -286,7 +262,6 @@ class RegimenTributarioController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'message' => 'Error al eliminar régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

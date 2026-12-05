@@ -21,10 +21,11 @@ class StoreDetalleSalidaInventarioRequest extends FormRequest
         return [
             'salida_inventario_id' => 'required|exists:salidas_inventario,id',
             'producto_id' => 'required|exists:productos,id',
-            'numero_linea' => 'required|integer|min:1',
+            'numero_linea' => 'nullable|integer|min:1',
             'cantidad' => 'required|numeric|min:0.01',
-            'costo_unitario' => 'required|numeric|min:0',
-            'total_linea' => 'required|numeric|min:0',
+            'costo_unitario' => 'required_without:costo_unitario_salida|numeric|min:0',
+            'costo_unitario_salida' => 'required_without:costo_unitario|numeric|min:0',
+            'total_linea' => 'nullable|numeric|min:0',
             'lote' => 'nullable|string|max:100',
             'observaciones' => 'nullable|string'
         ];

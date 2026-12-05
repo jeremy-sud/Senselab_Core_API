@@ -20,27 +20,30 @@ class StoreEmpleadoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'usuario_id' => ['nullable', 'integer', 'exists:usuarios,id', 'unique:empleados,usuario_id'],
             'nombre' => ['required', 'string', 'max:255'],
             'primer_apellido' => ['required', 'string', 'max:255'],
             'segundo_apellido' => ['nullable', 'string', 'max:255'],
-            'tipo_documento' => ['required', 'string', 'in:DNI,PASAPORTE,Cedula_Extranjera,Cedula_Nacional'],
+            'tipo_documento' => ['required', 'string', 'max:50', 'in:cedula,pasaporte,residencia,DNI,PASAPORTE,Cedula_Extranjera,Cedula_Nacional'],
             'numero_documento' => [
                 'required',
                 'string',
-                'max:50',
+                'max:100',
                 Rule::unique('empleados', 'numero_documento')->where(function ($query) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
+                    $empresaId = $this->user()?->empresa_id;
+                    return $query->when($empresaId, fn ($q) => $q->where('empresa_id', $empresaId))
                                  ->where('eliminado', 0);
-                })
+                }),
             ],
-            'fecha_nacimiento' => ['nullable', 'date', 'before:today'],
-            'fecha_ingreso' => ['nullable', 'date'],
-            'cargo_id' => ['nullable', 'integer', 'exists:cargos,id'],
+            'fecha_nacimiento' => ['required', 'date', 'before:today'],
+            'fecha_ingreso' => ['required', 'date'],
+            'departamento_id' => ['required', 'integer', 'exists:departamentos,id'],
+            'cargo_id' => ['required', 'integer', 'exists:cargos,id'],
             'salario' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'direccion' => ['nullable', 'string', 'max:500'],
             'telefono' => ['nullable', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'activo' => ['sometimes', 'boolean']
+            'email' => ['nullable', 'email', 'max:255', 'unique:empleados,email'],
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -106,7 +109,7 @@ class StoreEmpleadoRequest extends FormRequest
                 $fechaNac = \Carbon\Carbon::parse($this->fecha_nacimiento);
                 $fechaIngreso = \Carbon\Carbon::parse($this->fecha_ingreso);
                 
-                if ($fechaIngreso->diffInYears($fechaNac) < 15) {
+                if ($fechaNac->diffInYears($fechaIngreso) < 15) {
                     $validator->errors()->add(
                         'fecha_ingreso',
                         'El empleado debe tener al menos 15 años al momento del ingreso'

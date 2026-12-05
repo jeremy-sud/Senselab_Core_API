@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreEtiquetaRequest;
+use App\Http\Requests\UpdateEtiquetaRequest;
 use App\Http\Resources\EtiquetaResource;
 use App\Models\Etiqueta;
 use App\Services\EtiquetaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use App\Traits\HasCacheableQueries;
 use OpenApi\Attributes as OA;
 
@@ -117,36 +118,20 @@ class EtiquetaController extends Controller
             )
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreEtiquetaRequest $request): JsonResponse
     {
         $this->authorize('create', Etiqueta::class);
 
-        $validated = $request->validate([
-            'nombre' => 'required|string|max:100',
-            'color_hex' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-        ]);
+        $validated = $request->validated();
+        $validated['empresa_id'] = auth('sanctum')->user()->empresa_id;
 
-        DB::beginTransaction();
-        try {
-            $validated['empresa_id'] = auth('sanctum')->user()->empresa_id;
+        $etiqueta = $this->service->crear($validated);
+        $this->clearCache();
 
-            $etiqueta = Etiqueta::create($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new EtiquetaResource($etiqueta->load('empresa')))
-                ->additional(['message' => 'Etiqueta creada exitosamente'])
-                ->response()
-                ->setStatusCode(201);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al crear etiqueta',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new EtiquetaResource($etiqueta))
+            ->additional(['message' => 'Etiqueta creada exitosamente'])
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -221,34 +206,16 @@ class EtiquetaController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): EtiquetaResource|JsonResponse
+    public function update(UpdateEtiquetaRequest $request, string $id): EtiquetaResource|JsonResponse
     {
         $etiqueta = Etiqueta::findOrFail($id);
         $this->authorize('update', $etiqueta);
 
-        $validated = $request->validate([
-            'nombre' => 'sometimes|string|max:100',
-            'color_hex' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'activo' => 'sometimes|boolean',
-        ]);
+        $etiqueta = $this->service->actualizar($etiqueta, $request->validated());
+        $this->clearCache();
 
-        DB::beginTransaction();
-        try {
-            $etiqueta->update($validated);
-
-            DB::commit();
-            $this->clearCache();
-
-            return (new EtiquetaResource($etiqueta->fresh('empresa')))
-                ->additional(['message' => 'Etiqueta actualizada exitosamente']);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al actualizar etiqueta',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return (new EtiquetaResource($etiqueta))
+            ->additional(['message' => 'Etiqueta actualizada exitosamente']);
     }
 
     /**
@@ -281,27 +248,12 @@ class EtiquetaController extends Controller
         $etiqueta = Etiqueta::findOrFail($id);
         $this->authorize('delete', $etiqueta);
 
-        DB::beginTransaction();
-        try {
-            $etiqueta->update([
-                'eliminado' => true,
-                'activo' => false
-            ]);
+        $this->service->eliminar($etiqueta);
+        $this->clearCache();
 
-            DB::commit();
-            $this->clearCache();
-
-            return response()->json([
-                'message' => 'Etiqueta eliminada exitosamente'
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
-                'message' => 'Error al eliminar etiqueta',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
-            ], 500);
-        }
+        return response()->json([
+            'message' => 'Etiqueta eliminada exitosamente'
+        ]);
     }
 
     #[OA\Get(

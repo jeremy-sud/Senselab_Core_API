@@ -70,6 +70,8 @@ class LogRequest
             // Calcular duración en milisegundos
             $duration = (microtime(true) - $startTime) * 1000;
 
+            $statusCode = $response->getStatusCode();
+
             // Log de salida de request exitosa
             Log::channel('security')->info('http.request.completed', [
                 'trace_id' => $traceId,
@@ -77,7 +79,7 @@ class LogRequest
                 'empresa_id' => $empresaId,
                 'method' => $request->method(),
                 'path' => $request->path(),
-                'status_code' => $response->status(),
+                'status_code' => $statusCode,
                 'duration_ms' => round($duration, 2),
                 'timestamp' => now()->toIso8601String(),
             ]);
@@ -91,13 +93,15 @@ class LogRequest
                     'duration_ms' => round($duration, 2),
                     'user_id' => $userId,
                     'empresa_id' => $empresaId,
-                    'status_code' => $response->status(),
+                    'status_code' => $statusCode,
                     'threshold_ms' => 1000,
                 ]);
             }
 
             // Agregar trace ID a la respuesta para debugging
-            return $response->header('X-Trace-ID', $traceId);
+            $response->headers->set('X-Trace-ID', $traceId);
+
+            return $response;
 
         } catch (\Throwable $exception) {
             // Calcular duración en caso de excepción

@@ -4,13 +4,68 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\BusinessException;
 use App\Models\Empleado;
 use App\Models\NominaEmpleado;
 use App\Models\PeriodoNomina;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class NominaEmpleadoService
 {
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function crear(array $data): NominaEmpleado
+    {
+        return DB::transaction(static function () use ($data): NominaEmpleado {
+            $exists = NominaEmpleado::where('periodo_nomina_id', $data['periodo_nomina_id'])
+                ->where('empleado_id', $data['empleado_id'])
+                ->where('activo', true)
+                ->where('eliminado', false)
+                ->exists();
+
+            if ($exists) {
+                throw new BusinessException('Ya existe una nómina activa para este empleado en este periodo');
+            }
+
+            $data['horas_extras'] = $data['horas_extras'] ?? 0;
+            $data['monto_horas_extras'] = $data['monto_horas_extras'] ?? 0;
+            $data['bonificaciones'] = $data['bonificaciones'] ?? 0;
+            $data['deducciones_ccss'] = $data['deducciones_ccss'] ?? 0;
+            $data['deducciones_impuesto_renta'] = $data['deducciones_impuesto_renta'] ?? 0;
+            $data['otras_deducciones'] = $data['otras_deducciones'] ?? 0;
+
+            $nomina = NominaEmpleado::create($data);
+
+            return $nomina->load(['periodoNomina', 'empleado']);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function actualizar(NominaEmpleado $nomina, array $data): NominaEmpleado
+    {
+        return DB::transaction(static function () use ($nomina, $data): NominaEmpleado {
+            $nomina->update($data);
+
+            return $nomina->fresh(['periodoNomina', 'empleado']) ?? $nomina;
+        });
+    }
+
+    public function eliminar(NominaEmpleado $nomina): bool
+    {
+        return DB::transaction(static function () use ($nomina): bool {
+            $nomina->update([
+                'eliminado' => true,
+                'activo' => false,
+            ]);
+
+            return true;
+        });
+    }
+
     /**
      * @return LengthAwarePaginator<int, NominaEmpleado>
      */

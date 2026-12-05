@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\MovimientoBancario;
 use App\Http\Requests\StoreMovimientoBancarioRequest;
 use App\Http\Requests\UpdateMovimientoBancarioRequest;
 use App\Http\Resources\MovimientoBancarioResource;
+use App\Models\MovimientoBancario;
+use App\Services\MovimientoBancarioService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 /**
@@ -45,6 +45,11 @@ class MovimientoBancarioController extends Controller
      * @var int
      */
     protected int $cacheTTL = 1800;
+
+    public function __construct(
+        private readonly MovimientoBancarioService $movimientoBancarioService
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *
@@ -218,32 +223,11 @@ class MovimientoBancarioController extends Controller
         $this->authorize('create', MovimientoBancario::class);
 
         try {
-            DB::beginTransaction();
+            $movimiento = $this->movimientoBancarioService->crear(
+                $request->validated(),
+                (int) Auth::user()->empresa_id
+            );
 
-            $data = $request->validated();
-
-            // Asignar empresa_id del usuario autenticado
-            $data['empresa_id'] = Auth::user()->empresa_id;
-
-            // Calcular saldo después del movimiento si no viene
-            if (!isset($data['saldo_despues'])) {
-                $cuentaBancaria = \App\Models\CuentaBancaria::find($data['cuenta_bancaria_id']);
-
-                if (in_array($data['tipo_movimiento'], ['deposito', 'transferencia_entrada', 'interes'])) {
-                    $data['saldo_despues'] = $cuentaBancaria->saldo_actual + $data['monto'];
-                } else {
-                    $data['saldo_despues'] = $cuentaBancaria->saldo_actual - $data['monto'];
-                }
-
-                // Actualizar saldo de la cuenta bancaria
-                $cuentaBancaria->saldo_actual = $data['saldo_despues'];
-                $cuentaBancaria->save();
-            }
-
-            $movimiento = MovimientoBancario::create($data);
-            $movimiento->load(['empresa', 'cuentaBancaria', 'asientoContable']);
-
-            DB::commit();
             $this->flushCache();
 
             return (new MovimientoBancarioResource($movimiento))
@@ -251,8 +235,6 @@ class MovimientoBancarioController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json([
                 'message' => 'Error al crear movimiento bancario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -332,9 +314,10 @@ class MovimientoBancarioController extends Controller
 
             $this->authorize('update', $movimiento);
 
-            $movimiento->update($request->validated());
+            $movimientoActualizado = $this->movimientoBancarioService->actualizar($movimiento, $request->validated());
+            $this->flushCache();
 
-            return (new MovimientoBancarioResource($movimiento))
+            return (new MovimientoBancarioResource($movimientoActualizado))
                 ->additional(['message' => 'Movimiento bancario actualizado exitosamente']);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             abort(404, self::MSG_NOT_FOUND);
@@ -366,40 +349,21 @@ class MovimientoBancarioController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            DB::beginTransaction();
-
             $movimiento = MovimientoBancario::with(['cuentaBancaria'])->findOrFail($id);
 
             $this->authorize('delete', $movimiento);
 
-            // Revertir el saldo de la cuenta bancaria
-            $cuentaBancaria = $movimiento->cuentaBancaria;
-
-            if ($movimiento->esDeposito()) {
-                $cuentaBancaria->saldo_actual -= $movimiento->monto;
-            } else {
-                $cuentaBancaria->saldo_actual += $movimiento->monto;
-            }
-
-            $cuentaBancaria->save();
-
-            // Soft delete
-            $movimiento->update(['eliminado' => true]);
-
-            DB::commit();
+            $this->movimientoBancarioService->eliminar($movimiento);
+            $this->flushCache();
 
             return response()->json([
                 'message' => 'Movimiento bancario eliminado exitosamente'
             ]);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            DB::rollBack();
-
             return response()->json([
                 'message' => self::MSG_NOT_FOUND
             ], 404);
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json([
                 'message' => 'Error al eliminar movimiento bancario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -420,7 +384,8 @@ class MovimientoBancarioController extends Controller
 
             $this->authorize('update', $movimiento);
 
-            $movimiento->conciliar();
+            $movimiento = $this->movimientoBancarioService->conciliar($movimiento);
+            $this->flushCache();
 
             return response()->json([
                 'message' => 'Movimiento conciliado exitosamente',

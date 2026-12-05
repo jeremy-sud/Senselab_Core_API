@@ -16,6 +16,7 @@ use App\Http\Controllers\API\MovimientoBancarioController;
 use App\Http\Controllers\API\RetencionImpuestoController;
 use App\Http\Controllers\API\DeclaracionTributariaController;
 use App\Http\Controllers\API\LogAccesoSistemaController;
+use App\Http\Controllers\API\ArchivoController;
 use App\Http\Controllers\API\UrlShortenerController;
 use Illuminate\Support\Facades\Route;
 
@@ -143,9 +144,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::apiResource('declaraciones-tributarias', DeclaracionTributariaController::class);
 
     // ------------------------------------------------------------------------
-    // LOGS DE ACCESO AL SISTEMA
+    // LOGS DE ACCESO AL SISTEMA Y ARCHIVOS ADJUNTOS
     // ------------------------------------------------------------------------
-    Route::apiResource('logs-acceso-sistema', LogAccesoSistemaController::class);
+    Route::apiResource('logs-acceso-sistema', LogAccesoSistemaController::class)
+        ->parameters(['logs-acceso-sistema' => 'logAccesoSistema']);
+    Route::get('/archivos/{id}/descargar', [ArchivoController::class, 'descargar']);
+    Route::apiResource('archivos', ArchivoController::class);
 
     // ------------------------------------------------------------------------
     // URL SHORTENER (UTILIDAD - SOLO ADMIN)

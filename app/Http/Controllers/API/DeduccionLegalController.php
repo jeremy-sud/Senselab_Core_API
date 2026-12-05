@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreDeduccionLegalRequest;
+use App\Http\Requests\UpdateDeduccionLegalRequest;
 use App\Models\DeduccionLegal;
 use App\Http\Resources\DeduccionLegalResource;
 use App\Traits\HasCacheableQueries;
@@ -87,23 +89,11 @@ class DeduccionLegalController extends Controller
         ]
     )]
 
-    public function store(Request $request): DeduccionLegalResource
+    public function store(StoreDeduccionLegalRequest $request): DeduccionLegalResource
     {
         $this->authorize('create', DeduccionLegal::class);
 
-        $validated = $request->validate([
-            'codigo' => 'required|string|max:20|unique:deducciones_legales',
-            'nombre' => 'required|string|max:100',
-            'descripcion' => 'nullable|string|max:500',
-            'tipo' => 'required|string|max:50',
-            'porcentaje_base' => 'nullable|numeric|min:0|max:100',
-            'monto_fijo' => 'nullable|numeric|min:0',
-            'aplica_sobre' => 'nullable|string|max:50',
-            'es_obligatoria' => 'boolean',
-            'activa' => 'boolean'
-        ]);
-
-        $deduccion = DeduccionLegal::create($validated);
+        $deduccion = DeduccionLegal::create($request->validated());
 
         $this->flushCache();
 
@@ -151,23 +141,11 @@ class DeduccionLegalController extends Controller
         ]
     )]
 
-    public function update(Request $request, DeduccionLegal $deduccionLegal): DeduccionLegalResource
+    public function update(UpdateDeduccionLegalRequest $request, DeduccionLegal $deduccionLegal): DeduccionLegalResource
     {
         $this->authorize('update', $deduccionLegal);
 
-        $validated = $request->validate([
-            'codigo' => 'sometimes|string|max:20|unique:deducciones_legales,codigo,' . $deduccionLegal->id,
-            'nombre' => 'sometimes|string|max:100',
-            'descripcion' => 'nullable|string|max:500',
-            'tipo' => 'sometimes|string|max:50',
-            'porcentaje_base' => 'nullable|numeric|min:0|max:100',
-            'monto_fijo' => 'nullable|numeric|min:0',
-            'aplica_sobre' => 'nullable|string|max:50',
-            'es_obligatoria' => 'boolean',
-            'activa' => 'boolean'
-        ]);
-
-        $deduccionLegal->update($validated);
+        $deduccionLegal->update($request->validated());
 
         $this->flushCache();
 

@@ -553,6 +553,53 @@ abstract class TestCase extends BaseTestCase
             ['nombre' => 'Crear Reportes', 'slug' => 'crear-reportes', 'modulo' => 'Reportes'],
             ['nombre' => 'Editar Reportes', 'slug' => 'editar-reportes', 'modulo' => 'Reportes'],
             ['nombre' => 'Eliminar Reportes', 'slug' => 'eliminar-reportes', 'modulo' => 'Reportes'],
+            // Regímenes Tributarios (Policy: dot-notation)
+            ['nombre' => 'Regímenes Tributarios Index', 'slug' => 'regimenes_tributarios.index', 'modulo' => 'Catálogos'],
+            ['nombre' => 'Regímenes Tributarios Show', 'slug' => 'regimenes_tributarios.show', 'modulo' => 'Catálogos'],
+            ['nombre' => 'Regímenes Tributarios Store', 'slug' => 'regimenes_tributarios.store', 'modulo' => 'Catálogos'],
+            ['nombre' => 'Regímenes Tributarios Update', 'slug' => 'regimenes_tributarios.update', 'modulo' => 'Catálogos'],
+            ['nombre' => 'Regímenes Tributarios Destroy', 'slug' => 'regimenes_tributarios.destroy', 'modulo' => 'Catálogos'],
+            // Archivos (Policy: dot-notation)
+            ['nombre' => 'Archivos Index', 'slug' => 'archivos.index', 'modulo' => 'Sistema'],
+            ['nombre' => 'Archivos Show', 'slug' => 'archivos.show', 'modulo' => 'Sistema'],
+            ['nombre' => 'Archivos Store', 'slug' => 'archivos.store', 'modulo' => 'Sistema'],
+            ['nombre' => 'Archivos Update', 'slug' => 'archivos.update', 'modulo' => 'Sistema'],
+            ['nombre' => 'Archivos Destroy', 'slug' => 'archivos.destroy', 'modulo' => 'Sistema'],
+            ['nombre' => 'Archivos Descargar', 'slug' => 'archivos.descargar', 'modulo' => 'Sistema'],
+            // LogAccesoSistema (Policy: BasePolicy $permission='log_acceso_sistema')
+            ['nombre' => 'Ver Log Acceso', 'slug' => 'ver-log_acceso_sistema', 'modulo' => 'Sistema'],
+            ['nombre' => 'Crear Log Acceso', 'slug' => 'crear-log_acceso_sistema', 'modulo' => 'Sistema'],
+            ['nombre' => 'Editar Log Acceso', 'slug' => 'editar-log_acceso_sistema', 'modulo' => 'Sistema'],
+            ['nombre' => 'Eliminar Log Acceso', 'slug' => 'eliminar-log_acceso_sistema', 'modulo' => 'Sistema'],
+            // DetalleVenta (Policy: dot-notation)
+            ['nombre' => 'Detalle Ventas Index', 'slug' => 'detalle_ventas.index', 'modulo' => 'Ventas'],
+            ['nombre' => 'Detalle Ventas Show', 'slug' => 'detalle_ventas.show', 'modulo' => 'Ventas'],
+            ['nombre' => 'Detalle Ventas Store', 'slug' => 'detalle_ventas.store', 'modulo' => 'Ventas'],
+            ['nombre' => 'Detalle Ventas Update', 'slug' => 'detalle_ventas.update', 'modulo' => 'Ventas'],
+            ['nombre' => 'Detalle Ventas Destroy', 'slug' => 'detalle_ventas.destroy', 'modulo' => 'Ventas'],
+            // DetalleOrdenCompra (Policy: dot-notation)
+            ['nombre' => 'Detalle Órdenes Compra Index', 'slug' => 'detalle_ordenes_compra.index', 'modulo' => 'Compras'],
+            ['nombre' => 'Detalle Órdenes Compra Show', 'slug' => 'detalle_ordenes_compra.show', 'modulo' => 'Compras'],
+            ['nombre' => 'Detalle Órdenes Compra Store', 'slug' => 'detalle_ordenes_compra.store', 'modulo' => 'Compras'],
+            ['nombre' => 'Detalle Órdenes Compra Update', 'slug' => 'detalle_ordenes_compra.update', 'modulo' => 'Compras'],
+            ['nombre' => 'Detalle Órdenes Compra Destroy', 'slug' => 'detalle_ordenes_compra.destroy', 'modulo' => 'Compras'],
+            // DetalleEntradaInventario (Policy: BasePolicy $permission='detalle_entrada_inventario')
+            ['nombre' => 'Ver Detalle Entrada', 'slug' => 'ver-detalle_entrada_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Crear Detalle Entrada', 'slug' => 'crear-detalle_entrada_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Editar Detalle Entrada', 'slug' => 'editar-detalle_entrada_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Eliminar Detalle Entrada', 'slug' => 'eliminar-detalle_entrada_inventario', 'modulo' => 'Inventario'],
+            // DetalleSalidaInventario (Policy: BasePolicy $permission='detalle_salida_inventario')
+            ['nombre' => 'Ver Detalle Salida', 'slug' => 'ver-detalle_salida_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Crear Detalle Salida', 'slug' => 'crear-detalle_salida_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Editar Detalle Salida', 'slug' => 'editar-detalle_salida_inventario', 'modulo' => 'Inventario'],
+            ['nombre' => 'Eliminar Detalle Salida', 'slug' => 'eliminar-detalle_salida_inventario', 'modulo' => 'Inventario'],
+            // TiqueteDetalle + Rutas middleware (Policy: BasePolicy $permission='tiquete_detalle')
+            ['nombre' => 'Crear Rutas Middleware', 'slug' => 'crear-rutas', 'modulo' => 'Transporte'],
+            ['nombre' => 'Editar Rutas Middleware', 'slug' => 'editar-rutas', 'modulo' => 'Transporte'],
+            ['nombre' => 'Ver Tiquete Detalle', 'slug' => 'ver-tiquete_detalle', 'modulo' => 'Transporte'],
+            ['nombre' => 'Crear Tiquete Detalle', 'slug' => 'crear-tiquete_detalle', 'modulo' => 'Transporte'],
+            ['nombre' => 'Editar Tiquete Detalle', 'slug' => 'editar-tiquete_detalle', 'modulo' => 'Transporte'],
+            ['nombre' => 'Eliminar Tiquete Detalle', 'slug' => 'eliminar-tiquete_detalle', 'modulo' => 'Transporte'],
         ];
 
         foreach ($permisos as $permiso) {

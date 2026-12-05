@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMovimientoCajaChicaRequest;
+use App\Http\Requests\UpdateMovimientoCajaChicaRequest;
 use App\Http\Resources\MovimientoCajaChicaResource;
 use App\Models\MovimientoCajaChica;
 use App\Services\MovimientoCajaChicaService;
@@ -135,21 +137,11 @@ class MovimientoCajaChicaController extends Controller
             )
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreMovimientoCajaChicaRequest $request): JsonResponse
     {
         $this->authorize('create', MovimientoCajaChica::class);
 
-        $validated = $request->validate([
-            'caja_chica_id' => 'required|exists:caja_chica,id',
-            'fecha_movimiento' => 'required|date',
-            'tipo_movimiento' => 'required|in:Ingreso,Egreso,Reembolso,Ajuste',
-            'monto' => 'required|numeric|min:0.01',
-            'numero_comprobante' => 'nullable|string|max:100',
-            'concepto' => 'required|string',
-            'cuenta_contable_id' => 'nullable|exists:cuentas_contables,id',
-        ]);
-
-        $movimiento = $this->service->crear($validated);
+        $movimiento = $this->service->crear($request->validated());
         $this->clearCache();
 
         return (new MovimientoCajaChicaResource($movimiento))
@@ -232,17 +224,12 @@ class MovimientoCajaChicaController extends Controller
             )
         ]
     )]
-    public function update(Request $request, string $id): MovimientoCajaChicaResource|JsonResponse
+    public function update(UpdateMovimientoCajaChicaRequest $request, string $id): MovimientoCajaChicaResource|JsonResponse
     {
         $movimiento = $this->service->obtener((int) $id);
         $this->authorize('update', $movimiento);
 
-        $validated = $request->validate([
-            'numero_comprobante' => 'sometimes|string|max:100',
-            'concepto' => 'sometimes|string',
-        ]);
-
-        $movimiento = $this->service->actualizar($movimiento, $validated);
+        $movimiento = $this->service->actualizar($movimiento, $request->validated());
         $this->clearCache();
 
         return (new MovimientoCajaChicaResource($movimiento))

@@ -27,13 +27,13 @@ class StoreDeduccionLegalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'codigo' => ['required', 'string', 'max:10', 'unique:deducciones_legales,codigo'],
+            'codigo' => ['required', 'string', 'max:20', 'unique:deducciones_legales,codigo'],
             'nombre' => ['required', 'string', 'max:100'],
-            'descripcion' => ['nullable', 'string', 'max:1000'],
-            'tipo' => ['required', 'in:ccss_obrero,ccss_patronal,ins_laboral,ins_lpt,impuesto_renta,asociacion_solidarista,embargo,prestamo,otros'],
-            'porcentaje_base' => ['nullable', 'numeric', 'min:0', 'max:100', 'required_without:monto_fijo'],
-            'monto_fijo' => ['nullable', 'numeric', 'min:0', 'required_without:porcentaje_base'],
-            'aplica_sobre' => ['required', 'in:salario_bruto,salario_neto,monto_especifico'],
+            'descripcion' => ['nullable', 'string', 'max:500'],
+            'tipo' => ['required', 'string', 'max:50'],
+            'porcentaje_base' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'monto_fijo' => ['nullable', 'numeric', 'min:0'],
+            'aplica_sobre' => ['nullable', 'string', 'max:50'],
             'es_obligatoria' => ['boolean'],
             'activa' => ['boolean'],
         ];

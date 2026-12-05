@@ -8,6 +8,7 @@
  */
 
 use App\Http\Controllers\API\VentaController;
+use App\Http\Controllers\API\DetalleVentaController;
 use App\Http\Controllers\API\ClienteController;
 use App\Http\Controllers\API\CuentaPorCobrarController;
 use App\Http\Controllers\API\PagoCuentaCobrarController;
@@ -60,6 +61,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware(['permission:editar-ventas', 'throttle:60,1']);
     Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])
         ->middleware(['permission:eliminar-ventas', 'throttle:60,1']);
+
+    // Detalles de Ventas
+    Route::apiResource('detalle-ventas', DetalleVentaController::class);
 
     // ------------------------------------------------------------------------
     // MÓDULO: CUENTAS POR COBRAR

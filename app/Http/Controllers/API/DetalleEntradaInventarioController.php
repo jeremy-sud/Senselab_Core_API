@@ -8,12 +8,12 @@ use App\Http\Requests\UpdateDetalleEntradaInventarioRequest;
 use App\Http\Resources\DetalleEntradaInventarioResource;
 use App\Models\DetalleEntradaInventario;
 use App\Models\EntradaInventario;
+use App\Services\DetalleEntradaInventarioService;
 use App\Traits\HasCacheableQueries;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 /**
@@ -31,6 +31,11 @@ class DetalleEntradaInventarioController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['detalles-entradas-inventario', 'inventario', 'entradas'];
     protected int $cacheTTL = 1800; // 30min - inventory detail semi-dynamic
+
+    public function __construct(
+        private readonly DetalleEntradaInventarioService $detalleEntradaService
+    ) {
+    }
     /**
      * Listar detalles de una entrada específica
      */
@@ -70,7 +75,7 @@ class DetalleEntradaInventarioController extends Controller
             $entrada = EntradaInventario::where('empresa_id', $empresaId)->findOrFail($entradaId);
 
             $detalles = DetalleEntradaInventario::where('entrada_inventario_id', $entradaId)
-                ->with(['producto.unidadMedida', 'producto.categoriaProducto'])
+                ->with(['producto.unidadMedida', 'producto.categoria'])
                 ->get();
 
             return DetalleEntradaInventarioResource::collection($detalles);
@@ -133,32 +138,15 @@ class DetalleEntradaInventarioController extends Controller
             ], 422);
         }
 
-        DB::beginTransaction();
         try {
-            $subtotal = $request->cantidad * $request->costo_unitario;
-
-            $detalle = DetalleEntradaInventario::create([
-                'entrada_inventario_id' => $request->entrada_inventario_id,
-                'producto_id' => $request->producto_id,
-                'cantidad' => $request->cantidad,
-                'costo_unitario' => $request->costo_unitario,
-                'subtotal' => $subtotal,
-                'lote' => $request->lote,
-                'fecha_vencimiento' => $request->fecha_vencimiento
-            ]);
-
-            // Actualizar monto total de la entrada
-            $entrada->increment('monto_total', $subtotal);
-
-            DB::commit();
+            $detalle = $this->detalleEntradaService->crear($entrada, $request->validated());
 
             $this->flushCache();
 
-            return (new DetalleEntradaInventarioResource($detalle->load('producto')))
+            return (new DetalleEntradaInventarioResource($detalle))
                 ->additional(['message' => 'Producto agregado a la entrada exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'success' => false,
                 'message' => 'Error al agregar el producto',
@@ -279,32 +267,15 @@ class DetalleEntradaInventarioController extends Controller
             ], 422);
         }
 
-        DB::beginTransaction();
         try {
-            $subtotalAnterior = $detalle->subtotal;
-            $nuevoSubtotal = $request->cantidad * $request->costo_unitario;
-
-            $detalle->update([
-                'cantidad' => $request->cantidad,
-                'costo_unitario' => $request->costo_unitario,
-                'subtotal' => $nuevoSubtotal,
-                'lote' => $request->lote,
-                'fecha_vencimiento' => $request->fecha_vencimiento
-            ]);
-
-            // Ajustar monto total de la entrada
-            $diferencia = $nuevoSubtotal - $subtotalAnterior;
-            $detalle->entradaInventario->increment('monto_total', $diferencia);
+            $detalleActualizado = $this->detalleEntradaService->actualizar($detalle, $request->validated());
 
             $this->flushCache();
 
-            DB::commit();
-
-            return (new DetalleEntradaInventarioResource($detalle->fresh('producto')))
+            return (new DetalleEntradaInventarioResource($detalleActualizado))
                 ->additional(['message' => 'Detalle actualizado exitosamente']);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'success' => false,
                 'message' => 'Error al actualizar el detalle',
@@ -366,15 +337,10 @@ class DetalleEntradaInventarioController extends Controller
             ], 422);
         }
 
-        DB::beginTransaction();
         try {
-            $subtotal = $detalle->subtotal;
-            $detalle->entradaInventario->decrement('monto_total', $subtotal);
-            $detalle->delete();
+            $this->detalleEntradaService->eliminar($detalle);
 
             $this->flushCache();
-
-            DB::commit();
 
             return response()->json([
                 'success' => true,
@@ -382,7 +348,6 @@ class DetalleEntradaInventarioController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             return response()->json([
                 'success' => false,
                 'message' => 'Error al eliminar el producto',

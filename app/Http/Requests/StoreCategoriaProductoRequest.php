@@ -24,13 +24,10 @@ class StoreCategoriaProductoRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('categorias_productos', 'nombre')->where(function ($query) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
-                                 ->where('eliminado', 0);
-                })
+                Rule::unique('categorias_productos', 'nombre'),
             ],
             'descripcion' => ['nullable', 'string', 'max:1000'],
-            'activo' => ['sometimes', 'boolean']
+            'activo' => ['sometimes', 'boolean'],
         ];
     }
 

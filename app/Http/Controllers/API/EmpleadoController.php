@@ -96,40 +96,16 @@ class EmpleadoController extends Controller
         ),
         responses: [new OA\Response(response: 201, description: 'Empleado creado')]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreEmpleadoRequest $request): JsonResponse
     {
         $this->authorize('create', Empleado::class);
 
-        $validated = $request->validate([
-            'usuario_id' => 'nullable|exists:usuarios,id|unique:empleados,usuario_id',
-            'nombre' => 'required|string|max:255',
-            'primer_apellido' => 'required|string|max:255',
-            'segundo_apellido' => 'nullable|string|max:255',
-            'tipo_documento' => 'required|string|max:50|in:cedula,pasaporte,residencia',
-            'numero_documento' => 'required|string|max:100|unique:empleados,numero_documento',
-            'fecha_nacimiento' => 'required|date',
-            'fecha_ingreso' => 'required|date',
-            'departamento_id' => 'required|exists:departamentos,id',
-            'cargo_id' => 'required|exists:cargos,id',
-            'salario' => 'required|numeric|min:0',
-            'email' => 'nullable|email|unique:empleados,email',
-            'telefono' => 'nullable|string|max:50',
-            'direccion' => 'nullable|string',
-        ]);
+        $empleado = $this->empleadoService->crear($request->validated());
 
-        try {
-            $empleado = $this->empleadoService->crear($validated);
-
-            return (new EmpleadoResource($empleado))
-                ->additional(['message' => 'Empleado creado exitosamente'])
-                ->response()
-                ->setStatusCode(201);
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Error al crear empleado',
-                'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
-            ], 500);
-        }
+        return (new EmpleadoResource($empleado))
+            ->additional(['message' => 'Empleado creado exitosamente'])
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -179,29 +155,12 @@ class EmpleadoController extends Controller
         ),
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
-    public function update(Request $request, string $id): EmpleadoResource
+    public function update(UpdateEmpleadoRequest $request, string $id): EmpleadoResource
     {
         $empleado = Empleado::findOrFail($id);
         $this->authorize('update', $empleado);
 
-        $validated = $request->validate([
-            'usuario_id' => 'nullable|exists:usuarios,id|unique:empleados,usuario_id,' . $id,
-            'nombre' => 'sometimes|string|max:255',
-            'primer_apellido' => 'sometimes|string|max:255',
-            'segundo_apellido' => 'nullable|string|max:255',
-            'tipo_documento' => 'sometimes|string|max:50|in:cedula,pasaporte,residencia',
-            'numero_documento' => 'sometimes|string|max:100|unique:empleados,numero_documento,' . $id,
-            'fecha_nacimiento' => 'sometimes|date',
-            'fecha_ingreso' => 'sometimes|date',
-            'departamento_id' => 'sometimes|exists:departamentos,id',
-            'cargo_id' => 'sometimes|exists:cargos,id',
-            'salario' => 'sometimes|numeric|min:0',
-            'email' => 'nullable|email|unique:empleados,email,' . $id,
-            'telefono' => 'nullable|string|max:50',
-            'direccion' => 'nullable|string',
-        ]);
-
-        $empleado = $this->empleadoService->actualizar($empleado, $validated);
+        $empleado = $this->empleadoService->actualizar($empleado, $request->validated());
 
         return (new EmpleadoResource($empleado))
             ->additional(['message' => 'Empleado actualizado exitosamente']);

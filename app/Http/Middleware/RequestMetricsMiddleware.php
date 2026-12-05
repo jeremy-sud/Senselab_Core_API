@@ -35,7 +35,9 @@ class RequestMetricsMiddleware
         // Obtener información del request
         $method = $request->getMethod();
         $endpoint = $request->path();
-        $statusCode = $response->status();
+        $statusCode = method_exists($response, 'getStatusCode')
+            ? $response->getStatusCode()
+            : (method_exists($response, 'status') ? $response->status() : 200);
 
         // Registrar métrica
         $this->recordMetric($method, $endpoint, $statusCode, $duration, $memoryUsed);

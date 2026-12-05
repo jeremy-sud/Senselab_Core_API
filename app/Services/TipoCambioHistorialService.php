@@ -7,9 +7,56 @@ namespace App\Services;
 use App\Exceptions\BusinessException;
 use App\Models\TipoCambioHistorial;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class TipoCambioHistorialService
 {
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function crear(array $data): TipoCambioHistorial
+    {
+        return DB::transaction(static function () use ($data): TipoCambioHistorial {
+            $existe = TipoCambioHistorial::where('fecha', $data['fecha'])
+                ->where('moneda_origen', $data['moneda_origen'])
+                ->where('moneda_destino', $data['moneda_destino'])
+                ->exists();
+
+            if ($existe) {
+                throw new BusinessException('Ya existe un tipo de cambio para esta fecha y monedas');
+            }
+
+            return TipoCambioHistorial::create($data);
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function actualizar(TipoCambioHistorial $tipoCambio, array $data): TipoCambioHistorial
+    {
+        return DB::transaction(static function () use ($tipoCambio, $data): TipoCambioHistorial {
+            $tipoCambio->update($data);
+
+            return $tipoCambio->fresh() ?? $tipoCambio;
+        });
+    }
+
+    public function eliminar(TipoCambioHistorial $tipoCambio): bool
+    {
+        return DB::transaction(static function () use ($tipoCambio): bool {
+            return (bool) $tipoCambio->delete();
+        });
+    }
+
+    public function porFecha(string $fecha, string $monedaOrigen, string $monedaDestino): ?TipoCambioHistorial
+    {
+        return TipoCambioHistorial::where('fecha', $fecha)
+            ->where('moneda_origen', $monedaOrigen)
+            ->where('moneda_destino', $monedaDestino)
+            ->first();
+    }
+
     public function vigente(string $monedaOrigen = 'USD', string $monedaDestino = 'CRC', ?string $fecha = null): ?TipoCambioHistorial
     {
         $query = TipoCambioHistorial::query()

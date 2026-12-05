@@ -74,16 +74,22 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     Route::get('/tiquetes-detalle', [TiqueteDetalleController::class, 'index'])
         ->middleware('permission:ver-rutas');
-    Route::get('/tiquetes-detalle/{id}', [TiqueteDetalleController::class, 'show'])
-        ->middleware('permission:ver-rutas');
-    Route::post('/tiquetes-detalle/{id}/cancelar', [TiqueteDetalleController::class, 'cancelar'])
-        ->middleware('permission:editar-rutas');
-    Route::post('/tiquetes-detalle/{id}/marcar-usado', [TiqueteDetalleController::class, 'marcarUsado'])
-        ->middleware('permission:editar-rutas');
+    Route::post('/tiquetes-detalle', [TiqueteDetalleController::class, 'store'])
+        ->middleware('permission:crear-rutas');
     Route::get('/tiquetes-detalle/horario-ruta/{horarioRutaId}', [TiqueteDetalleController::class, 'porHorarioRuta'])
         ->middleware('permission:ver-rutas');
     Route::get('/tiquetes-detalle/mapa-asientos/{horarioRutaId}', [TiqueteDetalleController::class, 'mapaAsientos'])
         ->middleware('permission:ver-rutas');
+    Route::get('/tiquetes-detalle/{id}', [TiqueteDetalleController::class, 'show'])
+        ->middleware('permission:ver-rutas');
+    Route::put('/tiquetes-detalle/{id}', [TiqueteDetalleController::class, 'update'])
+        ->middleware('permission:editar-rutas');
+    Route::patch('/tiquetes-detalle/{id}', [TiqueteDetalleController::class, 'update'])
+        ->middleware('permission:editar-rutas');
+    Route::post('/tiquetes-detalle/{id}/cancelar', [TiqueteDetalleController::class, 'cancelar'])
+        ->middleware('permission:editar-rutas');
+    Route::post('/tiquetes-detalle/{id}/marcar-usado', [TiqueteDetalleController::class, 'marcarUsado'])
+        ->middleware('permission:editar-rutas');
 });
 
 // ------------------------------------------------------------------------
