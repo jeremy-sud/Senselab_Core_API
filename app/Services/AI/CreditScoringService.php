@@ -311,7 +311,7 @@ class CreditScoringService
         $compras = DB::table('ventas')
             ->where('cliente_id', $clienteId)
             ->where('empresa_id', $this->empresaId)
-            ->whereNull('deleted_at')
+            ->where('eliminado', false)
             ->selectRaw('COUNT(*) as total, COALESCE(SUM(monto_total_venta), 0) as monto')
             ->first();
 
@@ -319,46 +319,71 @@ class CreditScoringService
         $comprasRecientes = DB::table('ventas')
             ->where('cliente_id', $clienteId)
             ->where('empresa_id', $this->empresaId)
+            ->where('eliminado', false)
             ->where('fecha_venta', '>=', Carbon::now()->subMonths(6))
             ->count();
 
-        // Cuentas por cobrar
-        $cuentas = DB::table('cuentas_por_cobrar')
+        // Cuentas por cobrar (multi-DB compatible usando monto_pendiente real)
+        $cuentasRows = DB::table('cuentas_por_cobrar')
             ->where('cliente_id', $clienteId)
             ->where('empresa_id', $this->empresaId)
-            ->selectRaw('
-                COALESCE(SUM(saldo), 0) as deuda_actual,
-                COUNT(CASE WHEN fecha_vencimiento < NOW() AND saldo > 0 THEN 1 END) as facturas_vencidas,
-                COALESCE(AVG(CASE WHEN fecha_vencimiento < NOW() THEN DATEDIFF(NOW(), fecha_vencimiento) END), 0) as dias_mora_promedio
-            ')
-            ->first();
+            ->where('eliminado', false)
+            ->select(['monto_pendiente', 'fecha_vencimiento'])
+            ->get();
 
-        // Historial de pagos
+        $ahora = Carbon::now();
+        $deudaActual = 0.0;
+        $facturasVencidas = 0;
+        $sumaDiasMora = 0.0;
+        $conteoMora = 0;
+
+        foreach ($cuentasRows as $cuentaRow) {
+            $pendiente = (float) ($cuentaRow->monto_pendiente ?? 0);
+            $deudaActual += $pendiente;
+
+            if (!empty($cuentaRow->fecha_vencimiento)) {
+                $vencimiento = Carbon::parse($cuentaRow->fecha_vencimiento);
+                if ($vencimiento->lt($ahora)) {
+                    $sumaDiasMora += abs((float) $vencimiento->diffInDays($ahora));
+                    $conteoMora++;
+                    if ($pendiente > 0) {
+                        $facturasVencidas++;
+                    }
+                }
+            }
+        }
+
+        $diasMoraPromedio = $conteoMora > 0 ? $sumaDiasMora / $conteoMora : 0.0;
+
+        // Historial de pagos (columna real cuenta_por_cobrar_id y fecha_pago)
         $pagos = DB::table('pagos_cuentas_cobrar as pcc')
-            ->join('cuentas_por_cobrar as cc', 'pcc.cuenta_cobrar_id', '=', 'cc.id')
+            ->join('cuentas_por_cobrar as cc', 'pcc.cuenta_por_cobrar_id', '=', 'cc.id')
             ->where('cc.cliente_id', $clienteId)
             ->where('cc.empresa_id', $this->empresaId)
+            ->where('pcc.eliminado', false)
             ->selectRaw('
                 COUNT(*) as total_pagos,
-                COUNT(CASE WHEN pcc.fecha <= cc.fecha_vencimiento THEN 1 END) as pagos_puntuales
+                SUM(CASE WHEN pcc.fecha_pago <= cc.fecha_vencimiento THEN 1 ELSE 0 END) as pagos_puntuales
             ')
             ->first();
 
-        $pctPagosPuntuales = $pagos->total_pagos > 0
-            ? ($pagos->pagos_puntuales / $pagos->total_pagos) * 100
+        $totalPagos = (int) ($pagos->total_pagos ?? 0);
+        $pagosPuntuales = (int) ($pagos->pagos_puntuales ?? 0);
+        $pctPagosPuntuales = $totalPagos > 0
+            ? ($pagosPuntuales / $totalPagos) * 100
             : 100; // Si no hay pagos, asumimos bien
 
         return [
             'dias_cliente' => $diasCliente,
-            'total_compras' => (int)$compras->total,
-            'monto_total' => (float)$compras->monto,
-            'promedio_compra' => $compras->total > 0 ? $compras->monto / $compras->total : 0,
+            'total_compras' => (int) ($compras->total ?? 0),
+            'monto_total' => (float) ($compras->monto ?? 0),
+            'promedio_compra' => ($compras->total ?? 0) > 0 ? ((float) $compras->monto / (int) $compras->total) : 0,
             'compras_6_meses' => $comprasRecientes,
-            'deuda_actual' => (float)($cuentas->deuda_actual ?? 0),
-            'facturas_vencidas' => (int)($cuentas->facturas_vencidas ?? 0),
-            'dias_mora_promedio' => (float)($cuentas->dias_mora_promedio ?? 0),
-            'total_pagos' => (int)$pagos->total_pagos,
-            'pagos_puntuales' => (int)$pagos->pagos_puntuales,
+            'deuda_actual' => $deudaActual,
+            'facturas_vencidas' => $facturasVencidas,
+            'dias_mora_promedio' => $diasMoraPromedio,
+            'total_pagos' => $totalPagos,
+            'pagos_puntuales' => $pagosPuntuales,
             'pct_pagos_puntuales' => $pctPagosPuntuales,
         ];
     }

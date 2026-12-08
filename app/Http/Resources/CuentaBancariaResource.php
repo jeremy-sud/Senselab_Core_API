@@ -30,8 +30,8 @@ class CuentaBancariaResource extends JsonResource
             'es_principal' => (bool) $this->es_principal,
             'activa' => (bool) $this->activa,
             'notas' => $this->notas,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString(),
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString(),
             
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', fn() => [

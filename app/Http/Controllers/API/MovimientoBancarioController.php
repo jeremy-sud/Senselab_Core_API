@@ -80,7 +80,7 @@ class MovimientoBancarioController extends Controller
             $this->applyFilters($query, $request);
 
             $movimientos = $query->orderBy('fecha_movimiento', 'desc')
-                                 ->orderBy('created_at', 'desc')
+                                 ->orderBy('creado_en', 'desc')
                                  ->paginate($perPage);
 
             return MovimientoBancarioResource::collection($movimientos);

@@ -58,12 +58,12 @@ class NotificacionResource extends JsonResource
             'enviada_push' => $this->enviada_push,
             
             // Timestamps
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->creado_en,
+            'updated_at' => null,
             'expires_at' => $this->expires_at,
             
             // Información adicional
-            'tiempo_transcurrido' => $this->created_at?->diffForHumans(),
+            'tiempo_transcurrido' => $this->creado_en?->diffForHumans(),
             'esta_expirada' => $this->expires_at ? $this->expires_at < now() : false,
         ];
     }

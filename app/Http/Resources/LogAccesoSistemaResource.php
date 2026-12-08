@@ -27,9 +27,9 @@ class LogAccesoSistemaResource extends JsonResource
             'duracion_sesion' => $this->duracion_sesion,
             'pais' => $this->pais,
             'ciudad' => $this->ciudad,
-            'fecha_acceso' => $this->created_at?->toISOString(),
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString(),
+            'fecha_acceso' => $this->creado_en?->toISOString(),
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => null,
             'deleted_at' => $this->deleted_at?->toISOString(),
             
             // Relaciones

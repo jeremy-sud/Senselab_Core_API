@@ -5,6 +5,39 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.4.11] — 2026-12-08 — FASE 37: Fixes SQL en 3 Servicios IA y 26 API Resources con Timestamps Reales
+
+### Correcciones Críticas en Servicios IA (`app/Services/AI/`)
+- **`CreditScoringService::calculateMetrics()`:** Corregido `ventas.deleted_at` → `eliminado = false`, `cuentas_por_cobrar.saldo` → `monto_pendiente` (cálculo multi-DB de mora sin `NOW()`/`DATEDIFF()`) y `pagos_cuentas_cobrar.cuenta_cobrar_id`/`fecha` → `cuenta_por_cobrar_id`/`fecha_pago`.
+- **`CabysClassifierService`:** Corregida columna inexistente `cabys.impuesto` → `impuesto_iva_predeterminado as impuesto` en `searchCabys()`, `getCabysInfo()`, `searchExactMatch()` y `searchByKeywords()`.
+- **`PredictionService`:** Reescritos `getLowStockAlerts()` (tabla real `inventario_productos` + `almacenes`, eliminando tabla inexistente `inventarios` y producto cartesiano) y `analyzeSalesTrends()` (tabla real `categorias_productos` + `detalle_ventas.subtotal_linea`, agregación multi-DB).
+
+### Serialización JSON de Timestamps (`app/Http/Resources/`)
+- Corregidos **26 API Resources** que devolvían `"created_at": null` / `"updated_at": null` (incluidos `LogAccesoSistemaResource::fecha_acceso` y `NotificacionResource::tiempo_transcurrido`) para leer `$this->creado_en` / `$this->actualizado_en` (o `null` en modelos inmutables con `UPDATED_AT = null`), preservando el contrato JSON para frontends Vercel.
+
+### Verificación en Docker (`senselab_php`)
+- Guard automático en `ProductionHardeningRegressionTest` (+2 tests).
+- Verificados **46/46 tests Feature** en verde (172 aserciones en 10 suites), `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**.
+
+---
+
+## [v5.4.10] — 2026-12-08 — FASE 36: Hardening Carbon 3, 9 Fixes SQL (`creado_en`/IA/GDPR) y 100% Policies en `AuthServiceProvider`
+
+### Correcciones Críticas de Producción (Carbon 3 y Esquema SQL Real)
+- **Carbon 3 (`diffInDays` con signo):** Corregidos `Presupuesto::duracionDias()`, `PeriodoNomina::duracionDias()` y `ComplianceDashboardService::getAverageProcessingTime()` para evitar duraciones y promedios negativos.
+- **GDPR Dashboard (`ComplianceDashboardService`):** Corregida llamada al scope inexistente `DataRetentionPolicy::recent()` → `orderByDesc('last_execution_at')`.
+- **SQL `created_at` → `creado_en` en controladores y chatbot:** Corregidos `MovimientoBancarioController::index()`, `AuditoriaActividadController::exportar()`, `DetalleAsientoController` (`index` con whitelist de `sort_by`, `porCuenta`, `libroMayor`) y `ChatbotService::getCustomerStats()`.
+- **Detección de Anomalías IA (`AnomalyDetectionService`):** Reescritas las 5 consultas SQL (`detectSalesAnomalies`, `detectDiscountAnomalies`, `detectCashAnomalies`, `detectUnusualHours`, `detectSuspiciousPatterns`) contra las columnas reales (`fecha_venta`, `monto_total_venta`, `estado_venta`, `eliminado`, `creado_en`, `monto_descuento`, `subtotal_linea` y join `movimientos_caja_chica`↔`caja_chica`) con compatibilidad multi-DB (MySQL/PostgreSQL/SQLite).
+
+### Registro Explícito RBAC (100%)
+- Registradas las 24 Policies faltantes en `AuthServiceProvider::$policies` (**0 Policies sin registro explícito**).
+
+### Blindaje y Verificación en Docker (`senselab_php`)
+- Nuevo `tests/Feature/ProductionHardeningRegressionTest.php` (+5 tests).
+- Verificación: **29/29 tests Feature** en verde (163 aserciones), `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**.
+
+---
+
 ## [v5.4.9] — 2026-12-08 — FASE 35: Consistencia RBAC al 100% (378 Permisos de Producción, 16 Policies Blindadas y Fixes Carbon 3)
 
 ### Seguridad RBAC y Seeders de Producción

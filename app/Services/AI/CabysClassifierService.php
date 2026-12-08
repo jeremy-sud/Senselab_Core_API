@@ -153,7 +153,7 @@ class CabysClassifierService
                 ->where('descripcion', 'LIKE', "%{$query}%")
                 ->orWhere('codigo', 'LIKE', "{$query}%")
                 ->limit($limit)
-                ->select(['id', 'codigo', 'descripcion', 'impuesto'])
+                ->select(['id', 'codigo', 'descripcion', 'impuesto_iva_predeterminado as impuesto'])
                 ->get();
 
             return [
@@ -187,7 +187,7 @@ class CabysClassifierService
             'success' => true,
             'codigo' => $caby->codigo,
             'descripcion' => $caby->descripcion,
-            'impuesto' => $caby->impuesto ?? 13,
+            'impuesto' => $caby->impuesto_iva_predeterminado ?? 13,
             'categoria_principal' => substr($caby->codigo, 0, 1),
             'categoria_nombre' => $this->mainCategories[substr($caby->codigo, 0, 1)]['nombre'] ?? 'Desconocida',
         ];
@@ -244,7 +244,7 @@ class CabysClassifierService
             return [
                 'codigo' => $match->codigo,
                 'descripcion' => $match->descripcion,
-                'impuesto' => $match->impuesto ?? 13,
+                'impuesto' => $match->impuesto_iva_predeterminado ?? 13,
                 'score' => 1.0,
             ];
         }
@@ -277,7 +277,7 @@ class CabysClassifierService
         }
 
         $results = $query->limit(20)
-            ->select(['id', 'codigo', 'descripcion', 'impuesto'])
+            ->select(['id', 'codigo', 'descripcion', 'impuesto_iva_predeterminado as impuesto'])
             ->get();
 
         // Calcular score basado en coincidencias

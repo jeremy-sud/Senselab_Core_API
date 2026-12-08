@@ -64,6 +64,29 @@ use App\Models\UrlShortener;
 use App\Models\Webhook;
 use App\Models\ZonaGeografica;
 use App\Models\InventarioProducto;
+use App\Models\Archivo;
+use App\Models\AuditoriaActividad;
+use App\Models\Caja;
+use App\Models\ComprobanteElectronicoFe;
+use App\Models\ConfiguracionApi;
+use App\Models\ConsecutivoFe;
+use App\Models\DetalleOrdenCompra;
+use App\Models\DetalleVenta;
+use App\Models\EntidadEtiqueta;
+use App\Models\Etiqueta;
+use App\Models\FeCertificadoDigital;
+use App\Models\FeLineaDetalle;
+use App\Models\MovimientoCajaChica;
+use App\Models\NominaEmpleado;
+use App\Models\Notificacion;
+use App\Models\PagoCuentaCobrar;
+use App\Models\PagoCuentaPagar;
+use App\Models\RegimenTributario;
+use App\Models\Reserva;
+use App\Models\RolPermiso;
+use App\Models\RolUsuario;
+use App\Models\SesionUsuario;
+use App\Models\TipoCambioHistorial;
 
 // Policies
 use App\Policies\EmpresaPolicy;
@@ -124,6 +147,29 @@ use App\Policies\UrlShortenerPolicy;
 use App\Policies\WebhookPolicy;
 use App\Policies\ZonaGeograficaPolicy;
 use App\Policies\InventarioPolicy;
+use App\Policies\ArchivoPolicy;
+use App\Policies\AuditoriaActividadPolicy;
+use App\Policies\CajaPolicy;
+use App\Policies\ComprobanteElectronicoFePolicy;
+use App\Policies\ConfiguracionApiPolicy;
+use App\Policies\ConsecutivoFePolicy;
+use App\Policies\DetalleOrdenCompraPolicy;
+use App\Policies\DetalleVentaPolicy;
+use App\Policies\EntidadEtiquetaPolicy;
+use App\Policies\EtiquetaPolicy;
+use App\Policies\FeCertificadoDigitalPolicy;
+use App\Policies\FeLineaDetallePolicy;
+use App\Policies\MovimientoCajaChicaPolicy;
+use App\Policies\NominaEmpleadoPolicy;
+use App\Policies\NotificacionPolicy;
+use App\Policies\PagoCuentaCobrarPolicy;
+use App\Policies\PagoCuentaPagarPolicy;
+use App\Policies\RegimenTributarioPolicy;
+use App\Policies\ReservaPolicy;
+use App\Policies\RolPermisoPolicy;
+use App\Policies\RolUsuarioPolicy;
+use App\Policies\SesionUsuarioPolicy;
+use App\Policies\TipoCambioHistorialPolicy;
 
 /**
  * AuthServiceProvider — Registro de Policies RBAC
@@ -218,6 +264,32 @@ class AuthServiceProvider extends ServiceProvider
 
         // Webhooks
         Webhook::class => WebhookPolicy::class,
+
+        // Catálogos, Auditoría, Finanzas, FE y Sistema adicionales (100% explícito)
+        Archivo::class => ArchivoPolicy::class,
+        AuditoriaActividad::class => AuditoriaActividadPolicy::class,
+        Caja::class => CajaPolicy::class,
+        ComprobanteElectronicoFe::class => ComprobanteElectronicoFePolicy::class,
+        ConfiguracionApi::class => ConfiguracionApiPolicy::class,
+        ConsecutivoFe::class => ConsecutivoFePolicy::class,
+        DetalleOrdenCompra::class => DetalleOrdenCompraPolicy::class,
+        DetalleVenta::class => DetalleVentaPolicy::class,
+        EntidadEtiqueta::class => EntidadEtiquetaPolicy::class,
+        Etiqueta::class => EtiquetaPolicy::class,
+        FeCertificadoDigital::class => FeCertificadoDigitalPolicy::class,
+        FeLineaDetalle::class => FeLineaDetallePolicy::class,
+        MovimientoCajaChica::class => MovimientoCajaChicaPolicy::class,
+        NominaEmpleado::class => NominaEmpleadoPolicy::class,
+        Notificacion::class => NotificacionPolicy::class,
+        PagoCuentaCobrar::class => PagoCuentaCobrarPolicy::class,
+        PagoCuentaPagar::class => PagoCuentaPagarPolicy::class,
+        RegimenTributario::class => RegimenTributarioPolicy::class,
+        Reserva::class => ReservaPolicy::class,
+        RolPermiso::class => RolPermisoPolicy::class,
+        RolUsuario::class => RolUsuarioPolicy::class,
+        SesionUsuario::class => SesionUsuarioPolicy::class,
+        TipoCambioHistorial::class => TipoCambioHistorialPolicy::class,
+        UnidadMedida::class => UnidadMedidaPolicy::class,
     ];
 
     /**

@@ -24,8 +24,8 @@ class ZonaGeograficaResource extends JsonResource
             'provincias_incluidas' => $this->provincias_incluidas,
             'vendedor_asignado_id' => $this->vendedor_asignado_id,
             'activa' => (bool) $this->activa,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString(),
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString(),
             'deleted_at' => $this->deleted_at?->toISOString(),
             
             // Relaciones

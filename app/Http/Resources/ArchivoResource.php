@@ -29,8 +29,8 @@ class ArchivoResource extends JsonResource
             'categoria' => $this->categoria,
             'hash_sha256' => $this->hash_sha256,
             'activo' => $this->activo,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->creado_en,
+            'updated_at' => $this->actualizado_en,
             'empresa' => new EmpresaResource($this->whenLoaded('empresa')),
             'usuario' => new UsuarioResource($this->whenLoaded('usuario')),
         ];

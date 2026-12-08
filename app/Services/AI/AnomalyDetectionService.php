@@ -130,9 +130,16 @@ class AnomalyDetectionService
     {
         $ventas = DB::table('ventas')
             ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
-            ->whereNull('deleted_at')
-            ->select(['id', 'fecha', 'total', 'cliente_id', 'usuario_id', 'created_at'])
+            ->where('fecha_venta', '>=', $startDate)
+            ->where('eliminado', false)
+            ->select([
+                'id',
+                'fecha_venta as fecha',
+                'monto_total_venta as total',
+                'cliente_id',
+                'usuario_id',
+                'creado_en',
+            ])
             ->get();
 
         if ($ventas->count() < $this->thresholds['min_samples']) {
@@ -194,18 +201,20 @@ class AnomalyDetectionService
         $detalles = DB::table('detalle_ventas as dv')
             ->join('ventas as v', 'dv.venta_id', '=', 'v.id')
             ->where('v.empresa_id', $this->empresaId)
-            ->where('v.fecha', '>=', $startDate)
-            ->whereNotNull('dv.descuento')
-            ->where('dv.descuento', '>', 0)
+            ->where('v.eliminado', false)
+            ->where('dv.eliminado', false)
+            ->where('v.fecha_venta', '>=', $startDate)
+            ->whereNotNull('dv.monto_descuento')
+            ->where('dv.monto_descuento', '>', 0)
             ->select([
                 'dv.id',
                 'dv.venta_id',
                 'dv.producto_id',
                 'dv.cantidad',
                 'dv.precio_unitario',
-                'dv.descuento',
-                'dv.subtotal',
-                'v.fecha',
+                'dv.monto_descuento as descuento',
+                'dv.subtotal_linea as subtotal',
+                'v.fecha_venta as fecha',
                 'v.usuario_id',
             ])
             ->get();
@@ -254,10 +263,19 @@ class AnomalyDetectionService
      */
     public function detectCashAnomalies(Carbon $startDate): array
     {
-        $movimientos = DB::table('movimientos_caja_chica')
-            ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
-            ->select(['id', 'fecha', 'monto', 'tipo', 'concepto', 'usuario_id'])
+        $movimientos = DB::table('movimientos_caja_chica as mcc')
+            ->join('caja_chica as cc', 'mcc.caja_chica_id', '=', 'cc.id')
+            ->where('cc.empresa_id', $this->empresaId)
+            ->where('mcc.eliminado', false)
+            ->where('mcc.fecha_movimiento', '>=', $startDate)
+            ->select([
+                'mcc.id',
+                'mcc.fecha_movimiento as fecha',
+                'mcc.monto',
+                'mcc.tipo_movimiento as tipo',
+                'mcc.concepto',
+                'cc.responsable_id as usuario_id',
+            ])
             ->get();
 
         if ($movimientos->count() < 10) {
@@ -312,18 +330,30 @@ class AnomalyDetectionService
     {
         $ventas = DB::table('ventas')
             ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
-            ->whereRaw('HOUR(created_at) >= ? OR HOUR(created_at) < ?', [
-                $this->thresholds['unusual_hour_start'],
-                $this->thresholds['unusual_hour_end'],
+            ->where('eliminado', false)
+            ->where('fecha_venta', '>=', $startDate)
+            ->select([
+                'id',
+                'fecha_venta as fecha',
+                'monto_total_venta as total',
+                'usuario_id',
+                'creado_en',
             ])
-            ->select(['id', 'fecha', 'total', 'usuario_id', 'created_at'])
             ->get();
 
         $anomalies = [];
 
         foreach ($ventas as $venta) {
-            $hora = Carbon::parse($venta->created_at)->format('H:i');
+            if (empty($venta->creado_en)) {
+                continue;
+            }
+            $creado = Carbon::parse($venta->creado_en);
+            $hour = (int) $creado->hour;
+            if ($hour < $this->thresholds['unusual_hour_start'] && $hour >= $this->thresholds['unusual_hour_end']) {
+                continue;
+            }
+
+            $hora = $creado->format('H:i');
 
             $anomalies[] = [
                 'tipo' => 'horario_inusual',
@@ -357,11 +387,17 @@ class AnomalyDetectionService
         // Patrón 1: Ventas duplicadas (mismo cliente, mismo monto, mismo día)
         $duplicadas = DB::table('ventas')
             ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
+            ->where('eliminado', false)
+            ->where('fecha_venta', '>=', $startDate)
             ->whereNotNull('cliente_id')
-            ->groupBy('cliente_id', 'fecha', 'total')
+            ->groupBy('cliente_id', 'fecha_venta', 'monto_total_venta')
             ->havingRaw('COUNT(*) > 1')
-            ->select(['cliente_id', 'fecha', 'total', DB::raw('COUNT(*) as cantidad')])
+            ->select([
+                'cliente_id',
+                'fecha_venta as fecha',
+                'monto_total_venta as total',
+                DB::raw('COUNT(*) as cantidad'),
+            ])
             ->get();
 
         foreach ($duplicadas as $dup) {
@@ -373,15 +409,16 @@ class AnomalyDetectionService
                 'valor' => (float)$dup->total,
                 'cantidad' => $dup->cantidad,
                 'severidad' => $dup->cantidad > 3 ? 'alta' : 'media',
-                'descripcion' => "{$dup->cantidad} ventas idénticas al mismo cliente (₡" . number_format($dup->total, 2) . ")",
+                'descripcion' => "{$dup->cantidad} ventas idénticas al mismo cliente (₡" . number_format((float)$dup->total, 2) . ")",
             ];
         }
 
         // Patrón 2: Anulaciones frecuentes por usuario
         $anulaciones = DB::table('ventas')
             ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
-            ->where('estado', 'anulada')
+            ->where('eliminado', false)
+            ->where('fecha_venta', '>=', $startDate)
+            ->whereIn('estado_venta', ['anulada', 'Anulada'])
             ->groupBy('usuario_id')
             ->havingRaw('COUNT(*) > 5')
             ->select(['usuario_id', DB::raw('COUNT(*) as total_anulaciones')])
@@ -398,26 +435,35 @@ class AnomalyDetectionService
             ];
         }
 
-        // Patrón 3: Secuencias de montos redondos (posible fraude)
-        $montosRedondos = DB::table('ventas')
+        // Patrón 3: Secuencias de montos redondos (posible fraude — multi-DB compatible)
+        $ventasPositivas = DB::table('ventas')
             ->where('empresa_id', $this->empresaId)
-            ->where('fecha', '>=', $startDate)
-            ->whereRaw('MOD(total, 1000) = 0')
-            ->where('total', '>', 0)
-            ->groupBy('usuario_id')
-            ->havingRaw('COUNT(*) > 10')
-            ->select(['usuario_id', DB::raw('COUNT(*) as cantidad_redondos')])
+            ->where('eliminado', false)
+            ->where('fecha_venta', '>=', $startDate)
+            ->where('monto_total_venta', '>', 0)
+            ->select(['usuario_id', 'monto_total_venta'])
             ->get();
 
-        foreach ($montosRedondos as $redondo) {
-            $anomalies[] = [
-                'tipo' => 'montos_redondos_frecuentes',
-                'entidad' => 'usuario',
-                'usuario_id' => $redondo->usuario_id,
-                'valor' => $redondo->cantidad_redondos,
-                'severidad' => 'media',
-                'descripcion' => "Usuario con {$redondo->cantidad_redondos} ventas de montos redondos (múltiplos de ₡1000)",
-            ];
+        $conteoRedondosPorUsuario = [];
+        foreach ($ventasPositivas as $ventaRow) {
+            $monto = (float) $ventaRow->monto_total_venta;
+            if (fmod($monto, 1000.0) === 0.0) {
+                $uid = $ventaRow->usuario_id;
+                $conteoRedondosPorUsuario[$uid] = ($conteoRedondosPorUsuario[$uid] ?? 0) + 1;
+            }
+        }
+
+        foreach ($conteoRedondosPorUsuario as $usuarioId => $cantidadRedondos) {
+            if ($cantidadRedondos > 10) {
+                $anomalies[] = [
+                    'tipo' => 'montos_redondos_frecuentes',
+                    'entidad' => 'usuario',
+                    'usuario_id' => $usuarioId,
+                    'valor' => $cantidadRedondos,
+                    'severidad' => 'media',
+                    'descripcion' => "Usuario con {$cantidadRedondos} ventas de montos redondos (múltiplos de ₡1000)",
+                ];
+            }
         }
 
         return [

@@ -485,7 +485,7 @@ PROMPT;
         return [
             'total' => $query->clone()->where('activo', true)->count(),
             'nuevos_mes' => $query->clone()
-                ->where('created_at', '>=', Carbon::now()->startOfMonth())
+                ->where('creado_en', '>=', Carbon::now()->startOfMonth())
                 ->count(),
         ];
     }

@@ -137,6 +137,6 @@ class PeriodoNomina extends Model
             return null;
         }
 
-        return $this->fecha_fin->diffInDays($this->fecha_inicio) + 1;
+        return (int) abs($this->fecha_inicio->diffInDays($this->fecha_fin)) + 1;
     }
 }

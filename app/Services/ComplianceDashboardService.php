@@ -172,7 +172,7 @@ class ComplianceDashboardService
             'data_retention_compliance' => [
                 'policies_count' => DataRetentionPolicy::active()->count(),
                 'last_executions' => DataRetentionPolicy::whereNotNull('last_execution_at')
-                    ->recent()
+                    ->orderByDesc('last_execution_at')
                     ->limit(5)
                     ->get(['name', 'last_execution_at', 'rows_affected']),
             ],
@@ -274,7 +274,7 @@ class ComplianceDashboardService
 
         $totalDays = 0;
         foreach ($requests as $request) {
-            $diff = $request->completed_at->diffInDays($request->created_at);
+            $diff = abs($request->created_at->diffInDays($request->completed_at));
             $totalDays += $diff;
         }
 

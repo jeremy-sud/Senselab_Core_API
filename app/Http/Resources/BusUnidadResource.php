@@ -41,8 +41,8 @@ class BusUnidadResource extends JsonResource
             'identificador_interno' => $this->identificador_interno,
             'activo' => (bool) $this->activo,
             'total_viajes' => $this->whenCounted('horariosRuta'),
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString()
         ];
     }
 }

@@ -34,8 +34,8 @@ class DetallePresupuestoResource extends JsonResource
             }),
             'monto_presupuestado' => number_format($this->monto_presupuestado, 2),
             'activo' => (bool) $this->activo,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString()
         ];
     }
 }

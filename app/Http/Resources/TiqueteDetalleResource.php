@@ -53,8 +53,8 @@ class TiqueteDetalleResource extends JsonResource
             'precio_final_tiquete' => number_format($this->precio_final_tiquete, 2),
             'estado' => $this->estado,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString()
         ];
     }
 }

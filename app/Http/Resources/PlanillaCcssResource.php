@@ -32,8 +32,8 @@ class PlanillaCcssResource extends JsonResource
             'estado' => $this->estado,
             'fecha_pago' => $this->fecha_pago?->toISOString(),
             'notas' => $this->notas,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString(),
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString(),
             'deleted_at' => $this->deleted_at?->toISOString(),
             
             // Relaciones

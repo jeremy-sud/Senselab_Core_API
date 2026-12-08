@@ -115,6 +115,6 @@ class Presupuesto extends Model
         if (!$this->periodo_inicio || !$this->periodo_fin) {
             return null;
         }
-        return $this->periodo_fin->diffInDays($this->periodo_inicio) + 1;
+        return (int) abs($this->periodo_inicio->diffInDays($this->periodo_fin)) + 1;
     }
 }

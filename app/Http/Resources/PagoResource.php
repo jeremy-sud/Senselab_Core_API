@@ -84,8 +84,8 @@ class PagoResource extends JsonResource
             'referencia' => $this->referencia,
             'estado' => $this->estado,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString()
         ];
     }
 }

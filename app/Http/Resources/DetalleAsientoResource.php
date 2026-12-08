@@ -44,8 +44,8 @@ class DetalleAsientoResource extends JsonResource
             'haber' => number_format($this->haber, 2),
             'descripcion' => $this->descripcion,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString()
+            'created_at' => $this->creado_en?->toISOString(),
+            'updated_at' => $this->actualizado_en?->toISOString()
         ];
     }
 }

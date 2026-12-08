@@ -158,34 +158,53 @@ class PredictionService
         
         /** @var array<string, mixed> $result */
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'], function () use ($limit): array {
-            // Obtener productos con su stock actual y ventas promedio
-            $productos = DB::table('productos as p')
-                ->leftJoin('inventarios as i', function ($join) {
-                    $join->on('p.id', '=', 'i.producto_id')
-                        ->where('i.empresa_id', '=', $this->empresaId);
-                })
-                ->leftJoin('detalle_ventas as dv', 'p.id', '=', 'dv.producto_id')
-                ->leftJoin('ventas as v', function ($join) {
-                    $join->on('dv.venta_id', '=', 'v.id')
-                        ->where('v.empresa_id', '=', $this->empresaId)
-                        ->where('v.fecha_venta', '>=', Carbon::now()->subMonths(3));
-                })
-                ->where('p.empresa_id', $this->empresaId)
-                ->where('p.activo', true)
-                ->groupBy('p.id', 'p.codigo', 'p.nombre', 'p.stock_minimo', 'i.cantidad')
-                ->select([
-                    'p.id',
-                    'p.codigo',
-                    'p.nombre',
-                    'p.stock_minimo',
-                    DB::raw('COALESCE(i.cantidad, 0) as stock_actual'),
-                    DB::raw('COALESCE(SUM(dv.cantidad), 0) as total_vendido'),
-                    DB::raw('COALESCE(SUM(dv.cantidad) / 90, 0) as promedio_diario'),
-                ])
-                ->havingRaw('COALESCE(i.cantidad, 0) <= COALESCE(p.stock_minimo, 0) * 1.5 OR COALESCE(i.cantidad, 0) / NULLIF(COALESCE(SUM(dv.cantidad) / 90, 1), 0) <= ?', [$this->config['safety_stock_days']])
-                ->orderByRaw('COALESCE(i.cantidad, 0) / NULLIF(COALESCE(SUM(dv.cantidad) / 90, 1), 0) ASC')
-                ->limit($limit)
+            // Obtener productos activos de la empresa sin producto cartesiano entre almacenes y ventas
+            $productosBase = DB::table('productos')
+                ->where('empresa_id', $this->empresaId)
+                ->where('activo', true)
+                ->where('eliminado', false)
+                ->select(['id', 'codigo', 'nombre', 'stock_minimo'])
                 ->get();
+
+            $stockPorProducto = DB::table('inventario_productos as ip')
+                ->join('almacenes as a', 'ip.almacen_id', '=', 'a.id')
+                ->where('a.empresa_id', $this->empresaId)
+                ->where('ip.eliminado', false)
+                ->groupBy('ip.producto_id')
+                ->select(['ip.producto_id', DB::raw('COALESCE(SUM(ip.stock_actual), 0) as stock_actual')])
+                ->pluck('stock_actual', 'producto_id');
+
+            $ventasPorProducto = DB::table('detalle_ventas as dv')
+                ->join('ventas as v', 'dv.venta_id', '=', 'v.id')
+                ->where('v.empresa_id', $this->empresaId)
+                ->where('v.eliminado', false)
+                ->where('dv.eliminado', false)
+                ->where('v.fecha_venta', '>=', Carbon::now()->subMonths(3))
+                ->groupBy('dv.producto_id')
+                ->select(['dv.producto_id', DB::raw('COALESCE(SUM(dv.cantidad), 0) as total_vendido')])
+                ->pluck('total_vendido', 'producto_id');
+
+            $safetyDays = (float) $this->config['safety_stock_days'];
+            $productos = $productosBase->map(static function (object $p) use ($stockPorProducto, $ventasPorProducto): object {
+                $stock = (float) ($stockPorProducto[$p->id] ?? 0);
+                $vendido = (float) ($ventasPorProducto[$p->id] ?? 0);
+                $promedio = $vendido / 90.0;
+
+                return (object) [
+                    'id' => $p->id,
+                    'codigo' => $p->codigo,
+                    'nombre' => $p->nombre,
+                    'stock_minimo' => $p->stock_minimo,
+                    'stock_actual' => $stock,
+                    'total_vendido' => $vendido,
+                    'promedio_diario' => $promedio,
+                    'dias_estimados' => $promedio > 0 ? $stock / $promedio : ($stock > 0 ? 999.0 : 0.0),
+                ];
+            })->filter(static function (object $p) use ($safetyDays): bool {
+                $stockMinimo = (float) ($p->stock_minimo ?? 0);
+
+                return $p->stock_actual <= ($stockMinimo * 1.5) || $p->dias_estimados <= $safetyDays;
+            })->sortBy('dias_estimados')->take($limit)->values();
             
             $alerts = [];
             
@@ -344,45 +363,57 @@ PROMPT;
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'] * 2, function () use ($months): array {
             $startDate = Carbon::now()->subMonths($months);
             
-            // Ventas por mes y categoría
-            $salesByMonth = DB::table('ventas as v')
+            // Ventas por mes y categoría (multi-DB compatible usando categorias_productos y subtotal_linea)
+            $rawRows = DB::table('ventas as v')
                 ->join('detalle_ventas as dv', 'v.id', '=', 'dv.venta_id')
                 ->join('productos as p', 'dv.producto_id', '=', 'p.id')
-                ->leftJoin('categorias as c', 'p.categoria_id', '=', 'c.id')
+                ->leftJoin('categorias_productos as c', 'p.categoria_id', '=', 'c.id')
                 ->where('v.empresa_id', $this->empresaId)
+                ->where('v.eliminado', false)
+                ->where('dv.eliminado', false)
                 ->where('v.fecha_venta', '>=', $startDate)
-                ->groupBy(DB::raw('YEAR(v.fecha_venta)'), DB::raw('MONTH(v.fecha_venta)'), 'c.id', 'c.nombre')
                 ->select([
-                    DB::raw('YEAR(v.fecha_venta) as ano'),
-                    DB::raw('MONTH(v.fecha_venta) as mes'),
+                    'v.fecha_venta',
                     'c.id as categoria_id',
-                    DB::raw('COALESCE(c.nombre, "Sin categoría") as categoria'),
-                    DB::raw('SUM(dv.cantidad) as unidades'),
-                    DB::raw('SUM(dv.subtotal) as total'),
+                    'c.nombre as categoria_nombre',
+                    'dv.cantidad',
+                    'dv.subtotal_linea',
                 ])
                 ->get();
-            
-            // Agrupar por categoría
+
+            // Agrupar por categoría y mes en PHP (compatible con MySQL, PostgreSQL y SQLite)
             $trends = [];
-            foreach ($salesByMonth as $row) {
+            foreach ($rawRows as $row) {
                 $catId = $row->categoria_id ?? 0;
                 if (!isset($trends[$catId])) {
                     $trends[$catId] = [
-                        'categoria' => $row->categoria,
+                        'categoria' => $row->categoria_nombre ?? 'Sin categoría',
                         'meses' => [],
                         'total_unidades' => 0,
-                        'total_ventas' => 0,
+                        'total_ventas' => 0.0,
                     ];
                 }
-                
-                $mesKey = "{$row->ano}-" . str_pad($row->mes, 2, '0', STR_PAD_LEFT);
-                $trends[$catId]['meses'][$mesKey] = [
-                    'unidades' => (int)$row->unidades,
-                    'total' => (float)$row->total,
-                ];
-                $trends[$catId]['total_unidades'] += (int)$row->unidades;
-                $trends[$catId]['total_ventas'] += (float)$row->total;
+
+                $mesKey = Carbon::parse($row->fecha_venta)->format('Y-m');
+                if (!isset($trends[$catId]['meses'][$mesKey])) {
+                    $trends[$catId]['meses'][$mesKey] = [
+                        'unidades' => 0,
+                        'total' => 0.0,
+                    ];
+                }
+
+                $unidades = (int) $row->cantidad;
+                $subtotal = (float) $row->subtotal_linea;
+                $trends[$catId]['meses'][$mesKey]['unidades'] += $unidades;
+                $trends[$catId]['meses'][$mesKey]['total'] += $subtotal;
+                $trends[$catId]['total_unidades'] += $unidades;
+                $trends[$catId]['total_ventas'] += $subtotal;
             }
+
+            foreach ($trends as &$trendMeses) {
+                ksort($trendMeses['meses']);
+            }
+            unset($trendMeses);
             
             // Calcular tendencia para cada categoría
             foreach ($trends as &$trend) {

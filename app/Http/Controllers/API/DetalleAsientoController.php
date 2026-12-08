@@ -125,7 +125,7 @@ class DetalleAsientoController extends Controller
             'cuenta_contable_id' => $request->cuenta_contable_id,
             'solo_debe' => $request->solo_debe,
             'solo_haber' => $request->solo_haber,
-            'sort_by' => $request->get('sort_by', 'created_at'),
+            'sort_by' => $request->get('sort_by', 'creado_en'),
             'sort_order' => $request->get('sort_order', 'desc'),
             'per_page' => $request->get('per_page', 15)
         ]);
@@ -157,8 +157,15 @@ class DetalleAsientoController extends Controller
                 $query->where('haber', '>', 0);
             }
 
-            // Ordenamiento
-            $query->orderBy($request->get('sort_by', 'created_at'), $request->get('sort_order', 'desc'));
+            // Ordenamiento (whitelist segura + mapeo legacy created_at -> creado_en)
+            $requestedSort = (string) $request->get('sort_by', 'creado_en');
+            if ($requestedSort === 'created_at') {
+                $requestedSort = 'creado_en';
+            }
+            $allowedSorts = ['id', 'asiento_contable_id', 'cuenta_contable_id', 'debe', 'haber', 'creado_en', 'actualizado_en'];
+            $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'creado_en';
+            $sortOrder = strtolower((string) $request->get('sort_order', 'desc')) === 'asc' ? 'asc' : 'desc';
+            $query->orderBy($sortBy, $sortOrder);
 
             $detalles = $query->paginate($request->get('per_page', 15));
 
@@ -298,7 +305,7 @@ class DetalleAsientoController extends Controller
             });
         }
 
-        $detalles = $query->orderBy('created_at', 'desc')->get();
+        $detalles = $query->orderBy('creado_en', 'desc')->get();
 
         $totalDebe = $detalles->sum('debe');
         $totalHaber = $detalles->sum('haber');
@@ -387,7 +394,7 @@ class DetalleAsientoController extends Controller
             ->where('eliminado', 0)
             ->with(['asientoContable', 'cuentaContable'])
             ->orderBy('cuenta_contable_id')
-            ->orderBy('created_at')
+            ->orderBy('creado_en')
             ->get();
 
         // Agrupar por cuenta contable

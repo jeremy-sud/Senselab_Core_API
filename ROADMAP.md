@@ -3,8 +3,8 @@
 **Fecha de creación:** 6 de marzo 2026  
 **Basado en:** Auditoría profunda del código fuente (no solo documentación)  
 **Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.4.9 (FASE 35: Alineación Total RBAC — 378 Permisos de Producción, 16 Policies Blindadas y Test Automático de Consistencia — 08 dic 2026)
-**Última FASE completada:** FASE 35 — Consistencia RBAC al 100% entre Policies, Middleware de Rutas y Seeders de Producción
+**Versión actual:** v5.4.11 (FASE 37: Fixes SQL en 3 Servicios IA y 26 API Resources con Timestamps Reales `creado_en`/`actualizado_en` — 08 dic 2026)
+**Última FASE completada:** FASE 37 — Esquema Real Multi-DB en `CreditScoring`/`CabysClassifier`/`Prediction` y 0 `created_at` Nulos en API Resources
 ---
 
 ## Estado Verificado del Proyecto (conteos reales del código — 19 abr 2026)
@@ -714,6 +714,34 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 35.2 | Fixes reales en Policies (Carbon 3 y `creado_en`) | Corregido crash de puntero nulo `$model->created_at->isToday()` → `$model->creado_en` en `TipoCambioHistorialPolicy` y `MovimientoCajaChicaPolicy`. Corregido bug de seguridad Carbon 3 (`diffInDays` con signo negativo permitiendo borrar pagos antiguos > 30 días) usando `abs((float) now()->diffInDays(...))` en `PagoCuentaCobrarPolicy` y `PagoCuentaPagarPolicy`. | ✅ |
 | 35.3 | Matriz completa RBAC en `PermisosSeeder` y sync en `RolesSeeder` | Expandido `PermisosSeeder` de 76 → **378 permisos idempotentes** (89 módulos CRUD × 4 + 22 permisos especiales/de ruta) cubriendo el **100% de Policies y middleware `permission:`** (0 faltantes). Actualizado `RolesSeeder` para sincronizar idempotentemente todos los permisos activos en `roles_permisos` a `Super Administrador` y `Administrador` (actualizado `SeederIntegrityTest` con idempotencia de `roles_permisos`). | ✅ |
 | 35.4 | Blindaje automático `RbacConsistencyTest` y verificación Docker | Creado `tests/Feature/RbacConsistencyTest.php` que audita el 100% de rutas y `BasePolicy` contra `MasterDataSeeder`, verifica sync completo de `Super Administrador`/`Administrador`, denegación a usuarios sin permisos y regresión Carbon 3. Verificado en Docker: **78/78 tests passing (1,525 aserciones)** en las 13 suites RBAC/Seeders/Policies, PHPStan Level 8 **0 errores en 894/894 archivos** y `route:cache` OK. | ✅ |
+
+---
+
+## FASE 36 — Hardening Carbon 3, Corrección de 9 Crashes SQL (`creado_en`/IA/GDPR) y 100% Policies Registradas (v5.4.10 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Auditar todo `app/` en busca de bugs silenciosos de Carbon 3 (`diffInDays` con signo negativo), referencias SQL a `created_at` en tablas que usan `creado_en`, consultas rotas contra el esquema real en servicios IA/GDPR, y completar el registro explícito del 100% de las Policies en `AuthServiceProvider`.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 36.1 | Fixes Carbon 3 (`diffInDays` sin signo) | Corregidos 3 cálculos que devolvían valores negativos en Carbon 3: `Presupuesto::duracionDias()`, `PeriodoNomina::duracionDias()` y `ComplianceDashboardService::getAverageProcessingTime()` (`abs(diffInDays)`). Además corregido crash `Builder::recent()` inexistente en `ComplianceDashboardService::getGdprComplianceReport()` → `orderByDesc('last_execution_at')`. | ✅ |
+| 36.2 | Corrección de crashes SQL `created_at` → `creado_en` y esquema IA | Corregidas consultas contra columnas inexistentes en 5 componentes: `MovimientoBancarioController::index()`, `AuditoriaActividadController::exportar()`, `DetalleAsientoController` (`index` con whitelist anti-SQLi + mapeo `created_at`→`creado_en`, `porCuenta`, `libroMayor`), `ChatbotService::getCustomerStats()` (`clientes.creado_en`) y los 5 detectores de `AnomalyDetectionService` (`ventas.fecha_venta`, `monto_total_venta`, `eliminado`, `creado_en`, `detalle_ventas.monto_descuento`/`subtotal_linea`, join `movimientos_caja_chica`↔`caja_chica` y filtros multi-DB compatibles con MySQL/PostgreSQL/SQLite). | ✅ |
+| 36.3 | Registro explícito 100% de Policies en `AuthServiceProvider` | Registradas las 24 Policies restantes en `AuthServiceProvider::$policies` (`Archivo`, `AuditoriaActividad`, `Caja`, `ComprobanteElectronicoFe`, `ConfiguracionApi`, `ConsecutivoFe`, `DetalleOrdenCompra`, `DetalleVenta`, `EntidadEtiqueta`, `Etiqueta`, `FeCertificadoDigital`, `FeLineaDetalle`, `MovimientoCajaChica`, `NominaEmpleado`, `Notificacion`, `PagoCuentaCobrar`, `PagoCuentaPagar`, `RegimenTributario`, `Reserva`, `RolPermiso`, `RolUsuario`, `SesionUsuario`, `TipoCambioHistorial`, `UnidadMedida`) → **0 Policies sin registro explícito**. | ✅ |
+| 36.4 | Suite de regresión y verificación en Docker (`senselab_php`) | Creado `tests/Feature/ProductionHardeningRegressionTest.php` (+5 tests). Verificados **29/29 tests passing (163 aserciones)** en 5 suites (`ProductionHardeningRegressionTest`, `DetalleAsientoTest`, `MovimientoBancarioTest`, `RbacConsistencyTest`, `SeederIntegrityTest`), `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**. | ✅ |
+
+---
+
+## FASE 37 — Fixes SQL Multi-DB en 3 Servicios IA y 26 API Resources con Timestamps Reales (v5.4.11 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Eliminar todos los crashes SQL contra columnas/tablas inexistentes en los servicios restantes de Eón AI (`CreditScoringService`, `CabysClassifierService`, `PredictionService`) y corregir los 26 `API Resources` que devolvían `created_at: null` / `updated_at: null` al consultar modelos con `creado_en`/`actualizado_en`.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 37.1 | Fixes SQL multi-DB en `CreditScoringService` | Corregido `ventas.deleted_at` → `eliminado = false`, `cuentas_por_cobrar.saldo` → `monto_pendiente` (cálculo multi-DB de vencimientos y días de mora sin `NOW()`/`DATEDIFF()`), y join `pagos_cuentas_cobrar.cuenta_por_cobrar_id` + `pcc.fecha_pago`. | ✅ |
+| 37.2 | Fixes SQL en `CabysClassifierService` y `PredictionService` | En `CabysClassifierService`: corregido `cabys.impuesto` → `impuesto_iva_predeterminado as impuesto` en `searchCabys`, `getCabysInfo`, `searchExactMatch` y `searchByKeywords`. En `PredictionService`: reescrito `getLowStockAlerts()` usando `inventario_productos` + `almacenes` (en lugar de tabla inexistente `inventarios` y eliminando producto cartesiano almacenes×ventas) y `analyzeSalesTrends()` usando `categorias_productos` + `detalle_ventas.subtotal_linea` con agregación multi-DB. | ✅ |
+| 37.3 | 26 API Resources con timestamps reales (`creado_en`/`actualizado_en`) | Corregidos los 26 Resources que leían `$this->created_at`/`$this->updated_at` devolviendo `null` (`Archivo`, `AsientoContable`, `AuditoriaActividad`, `BusUnidad`, `ComprobanteRecibidoElectronico`, `Configuracion`, `CuentaBancaria`, `DetalleAsiento`, `DetalleEntradaInventario`, `DetalleOrdenCompra`, `DetallePresupuesto`, `DetalleSalidaInventario`, `DetalleVenta`, `HorarioRuta`, `LogAccesoSistema` [incl. `fecha_acceso`], `MovimientoBancario`, `Notificacion` [incl. `tiempo_transcurrido`], `PagoNomina`, `Pago`, `PlanillaCcss`, `Presupuesto`, `Ruta`, `TasaImpuesto`, `TipoCuenta`, `TiqueteDetalle`, `ZonaGeografica`), manteniendo intactas las claves JSON para frontends. | ✅ |
+| 37.4 | Regresión automatizada y verificación en Docker (`senselab_php`) | Extendido `ProductionHardeningRegressionTest` (+2 tests cubriendo los 3 servicios IA y blindando **0 Resources** con `created_at` sobre modelos `creado_en`). Verificados **46/46 tests passing (172 aserciones)** en 10 suites, `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**. | ✅ |
+
+
 
 
 

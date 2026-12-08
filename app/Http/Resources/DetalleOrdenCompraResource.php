@@ -29,8 +29,8 @@ class DetalleOrdenCompraResource extends JsonResource
             'activo' => $this->activo,
             'orden_compra' => new OrdenCompraResource($this->whenLoaded('ordenCompra')),
             'producto' => new ProductoResource($this->whenLoaded('producto')),
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->creado_en,
+            'updated_at' => $this->actualizado_en,
         ];
     }
 }

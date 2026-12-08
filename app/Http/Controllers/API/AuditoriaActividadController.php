@@ -311,7 +311,7 @@ class AuditoriaActividadController extends Controller
             $query->tabla($request->tabla);
         }
 
-        $auditorias = $query->orderBy('created_at', 'desc')->get();
+        $auditorias = $query->orderBy('creado_en', 'desc')->get();
 
         // Generar CSV
         $csv = "ID,Fecha,Usuario,Empresa,Acción,Tabla,Registro ID,IP,User Agent\n";
@@ -320,7 +320,7 @@ class AuditoriaActividadController extends Controller
             $csv .= sprintf(
                 "%d,%s,%s,%s,%s,%s,%s,%s,%s\n",
                 $auditoria->id,
-                $auditoria->created_at->format('Y-m-d H:i:s'),
+                ($auditoria->creado_en ?? now())->format('Y-m-d H:i:s'),
                 $auditoria->usuario ? $auditoria->usuario->nombre : 'N/A',
                 $auditoria->empresa ? $auditoria->empresa->nombre : 'N/A',
                 $auditoria->accion,
