@@ -3,8 +3,8 @@
 **Fecha de creación:** 6 de marzo 2026  
 **Basado en:** Auditoría profunda del código fuente (no solo documentación)  
 **Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.4.8 (FASE 34: 8 Nuevas Suites Feature, 7 Fixes Críticos de Producción y Suite Global 1,767/1,767 Verde — 05 dic 2026)
-**Última FASE completada:** FASE 34 — Blindaje Feature en 8 Módulos, Reparación de Descargas Binarias y Suite Completa 1,767 Tests Verde
+**Versión actual:** v5.4.9 (FASE 35: Alineación Total RBAC — 378 Permisos de Producción, 16 Policies Blindadas y Test Automático de Consistencia — 08 dic 2026)
+**Última FASE completada:** FASE 35 — Consistencia RBAC al 100% entre Policies, Middleware de Rutas y Seeders de Producción
 ---
 
 ## Estado Verificado del Proyecto (conteos reales del código — 19 abr 2026)
@@ -701,6 +701,20 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 34.2 | Montaje de 4 grupos de rutas faltantes + fix binding (`677 → 696` rutas) | Montados en `routes/api/` los recursos ya documentados en OpenAPI: `regimenes-tributarios` (`catalogos.php`), `archivos` + `/archivos/{id}/descargar` (`configuracion.php`), `detalle-ventas` (`ventas.php`), `POST`/`PUT`/`PATCH /tiquetes-detalle` (`transporte.php`). Corregido parámetro de implicit binding `logs-acceso-sistema` (`logAccesoSistema`) y soporte de `{ordenCompraId}` en `DetalleOrdenCompraController::index()`. | ✅ |
 | 34.3 | Fixes críticos en middleware de descargas e inventario | Corregido crash 500 en **todas las descargas de archivos (`BinaryFileResponse`/`StreamedResponse`)** reemplazando `$response->status()` / `$response->header()` por `$response->getStatusCode()` / `$response->headers->set()` en `RequestMetricsMiddleware` y `LogRequest`. Corregidas columnas reales (`total_linea`, `costo_unitario`) en `DetalleEntradaInventarioService`, `DetalleSalidaInventarioService` y sus `FormRequest`, y la relación eager-load rota `producto.categoriaProducto` → `producto.categoria` en ambos controladores. | ✅ |
 | 34.4 | Verificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,767/1,767 tests pasando (5,301 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, **696/696 rutas con 0 rotas**, PHPStan Level 8 **0 errores en 894/894 archivos**, `route:cache` OK, Swagger y contratos TypeScript regenerados (**34 schemas / 437 endpoints**). | ✅ |
+
+---
+
+## FASE 35 — Consistencia RBAC al 100% entre Policies, Middleware de Rutas y Seeders de Producción (v5.4.9 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Eliminar cualquier riesgo de `403 Forbidden` inesperado en producción sincronizando el 100% de permisos verificados por Policies y middleware de rutas contra `PermisosSeeder`/`RolesSeeder`, desbloquear `Super Administrador` en las 16 Policies que solo aceptaban `Administrador`, y corregir bugs reales de Carbon 3 / timestamps en Policies financieras.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 35.1 | Alineación de 16 Policies (`BasePolicy` + 15 Policies legacy) | Actualizadas `RegimenTributarioPolicy`, `ArchivoPolicy`, `DetalleVentaPolicy`, `DetalleOrdenCompraPolicy`, `CajaPolicy`, `EtiquetaPolicy`, `TipoCambioHistorialPolicy`, `MovimientoCajaChicaPolicy`, `NominaEmpleadoPolicy`, `PagoCuentaCobrarPolicy`, `PagoCuentaPagarPolicy`, `ConsecutivoFePolicy`, `AuditoriaActividadPolicy`, `NotificacionPolicy`, `SesionUsuarioPolicy` y `BasePolicy::forceDelete()` para aceptar permisos estándar `{accion}-{modulo}` (manteniendo retrocompatibilidad dot-notation) y reconocer tanto `Administrador` como `Super Administrador`. | ✅ |
+| 35.2 | Fixes reales en Policies (Carbon 3 y `creado_en`) | Corregido crash de puntero nulo `$model->created_at->isToday()` → `$model->creado_en` en `TipoCambioHistorialPolicy` y `MovimientoCajaChicaPolicy`. Corregido bug de seguridad Carbon 3 (`diffInDays` con signo negativo permitiendo borrar pagos antiguos > 30 días) usando `abs((float) now()->diffInDays(...))` en `PagoCuentaCobrarPolicy` y `PagoCuentaPagarPolicy`. | ✅ |
+| 35.3 | Matriz completa RBAC en `PermisosSeeder` y sync en `RolesSeeder` | Expandido `PermisosSeeder` de 76 → **378 permisos idempotentes** (89 módulos CRUD × 4 + 22 permisos especiales/de ruta) cubriendo el **100% de Policies y middleware `permission:`** (0 faltantes). Actualizado `RolesSeeder` para sincronizar idempotentemente todos los permisos activos en `roles_permisos` a `Super Administrador` y `Administrador` (actualizado `SeederIntegrityTest` con idempotencia de `roles_permisos`). | ✅ |
+| 35.4 | Blindaje automático `RbacConsistencyTest` y verificación Docker | Creado `tests/Feature/RbacConsistencyTest.php` que audita el 100% de rutas y `BasePolicy` contra `MasterDataSeeder`, verifica sync completo de `Super Administrador`/`Administrador`, denegación a usuarios sin permisos y regresión Carbon 3. Verificado en Docker: **78/78 tests passing (1,525 aserciones)** en las 13 suites RBAC/Seeders/Policies, PHPStan Level 8 **0 errores en 894/894 archivos** y `route:cache` OK. | ✅ |
+
 
 
 

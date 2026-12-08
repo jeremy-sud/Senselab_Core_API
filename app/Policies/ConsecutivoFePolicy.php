@@ -2,80 +2,64 @@
 
 namespace App\Policies;
 
-use App\Models\Usuario as User;
 use App\Models\ConsecutivoFe;
+use App\Models\Usuario as User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class ConsecutivoFePolicy
 {
     use HandlesAuthorization;
 
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('consecutivos_fe.index');
+        return $user->hasPermission('ver-facturacion_electronica')
+            || $user->hasPermission('ver-consecutivos_fe')
+            || $user->hasPermission('consecutivos_fe.index');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, ConsecutivoFe $consecutivo): bool
     {
-        return $user->hasPermission('consecutivos_fe.show') &&
-               $user->empresa_id === $consecutivo->empresa_id;
+        return ($user->hasPermission('ver-facturacion_electronica')
+            || $user->hasPermission('ver-consecutivos_fe')
+            || $user->hasPermission('consecutivos_fe.show'))
+            && $user->empresa_id === $consecutivo->empresa_id;
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        // CRÍTICO - Solo administradores pueden crear consecutivos DGT
-        return $user->hasPermission('consecutivos_fe.store') &&
-               $user->hasRole('Administrador');
+        return ($user->hasPermission('crear-facturacion_electronica')
+            || $user->hasPermission('crear-consecutivos_fe')
+            || $user->hasPermission('consecutivos_fe.store'))
+            && $user->hasAnyRole(['Administrador', 'Super Administrador']);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, ConsecutivoFe $consecutivo): bool
     {
-        // CRÍTICO - Solo se permiten actualizaciones limitadas
-        // No se puede modificar: empresa_id, sucursal_id, tipo_comprobante, consecutivo_inicial
-        // Solo se permite: consecutivo_final (expansión de rango)
-        
-        return $user->hasPermission('consecutivos_fe.update') &&
-               $user->empresa_id === $consecutivo->empresa_id &&
-               $user->hasRole('Administrador');
+        return ($user->hasPermission('editar-facturacion_electronica')
+            || $user->hasPermission('editar-consecutivos_fe')
+            || $user->hasPermission('consecutivos_fe.update'))
+            && $user->empresa_id === $consecutivo->empresa_id
+            && $user->hasAnyRole(['Administrador', 'Super Administrador']);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, ConsecutivoFe $consecutivo): bool
     {
-        // CRÍTICO - Nunca se eliminan físicamente (trazabilidad DGT)
-        // Solo soft delete y únicamente si NO se han usado consecutivos (consecutivo_actual === consecutivo_inicial)
-        
         if ($consecutivo->consecutivo_actual > $consecutivo->consecutivo_inicial) {
-            return false; // Ya se usaron consecutivos - NO eliminar
+            return false;
         }
 
-        return $user->hasPermission('consecutivos_fe.destroy') &&
-               $user->empresa_id === $consecutivo->empresa_id &&
-               $user->hasRole('Administrador');
+        return ($user->hasPermission('eliminar-facturacion_electronica')
+            || $user->hasPermission('eliminar-consecutivos_fe')
+            || $user->hasPermission('consecutivos_fe.destroy'))
+            && $user->empresa_id === $consecutivo->empresa_id
+            && $user->hasAnyRole(['Administrador', 'Super Administrador']);
     }
 
-    /**
-     * Determinar si el usuario puede obtener el siguiente consecutivo
-     */
     public function obtenerSiguiente(User $user, ConsecutivoFe $consecutivo): bool
     {
-        // Cualquier usuario con permisos de facturación puede obtener consecutivos
-        return $user->hasPermission('consecutivos_fe.siguiente') &&
-               $user->empresa_id === $consecutivo->empresa_id &&
-               $consecutivo->activo === true;
+        return ($user->hasPermission('crear-facturacion_electronica')
+            || $user->hasPermission('consecutivos_fe.siguiente'))
+            && $user->empresa_id === $consecutivo->empresa_id
+            && $consecutivo->activo === true;
     }
 }

@@ -146,7 +146,7 @@ abstract class BasePolicy
     public function forceDelete(Usuario $user, Model $model): bool
     {
         // Solo administradores pueden forzar eliminación
-        return $user->hasRole('Administrador') &&
+        return $user->hasAnyRole(['Administrador', 'Super Administrador']) &&
                $this->ownsResource($user, $model);
     }
 }

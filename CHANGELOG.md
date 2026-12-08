@@ -5,6 +5,23 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.4.9] — 2026-12-08 — FASE 35: Consistencia RBAC al 100% (378 Permisos de Producción, 16 Policies Blindadas y Fixes Carbon 3)
+
+### Seguridad RBAC y Seeders de Producción
+- **Matriz completa en `PermisosSeeder` (76 → 378 permisos idempotentes):** Agregados todos los módulos CRUD (89 × 4) y los 22 permisos especiales/de middleware de rutas, alcanzando **100% de cobertura (0 permisos faltantes)** entre `app/Policies/`, `routes/api/*.php` y `MasterDataSeeder`.
+- **Sincronización automática en `RolesSeeder`:** Sincronización idempotente de todos los permisos activos en `roles_permisos` para `Super Administrador` y `Administrador` al ejecutar `MasterDataSeeder`.
+- **Alineación de 16 Policies:** `BasePolicy::forceDelete()` y las 15 Policies con dot-notation legacy (`RegimenTributario`, `Archivo`, `DetalleVenta`, `DetalleOrdenCompra`, `Caja`, `Etiqueta`, `TipoCambioHistorial`, `MovimientoCajaChica`, `NominaEmpleado`, `PagoCuentaCobrar`, `PagoCuentaPagar`, `ConsecutivoFe`, `AuditoriaActividad`, `Notificacion`, `SesionUsuario`) ahora aceptan permisos estándar `{accion}-{modulo}` (con retrocompatibilidad) e incluyen `Super Administrador`.
+
+### Correcciones Reales de Producción en Policies
+- **`TipoCambioHistorialPolicy` y `MovimientoCajaChicaPolicy`:** Corregida referencia nula a `$model->created_at->isToday()` usando la columna real `$model->creado_en`.
+- **`PagoCuentaCobrarPolicy` y `PagoCuentaPagarPolicy`:** Corregido bug Carbon 3 de signo negativo en `now()->diffInDays($pago->fecha_pago)` usando `abs(...)`, restaurando el bloqueo real para eliminar pagos con más de 30 días.
+
+### Blindaje y Verificación en Docker (`senselab_php`)
+- Nuevo guard automático `tests/Feature/RbacConsistencyTest.php` (+3 tests) y actualización de `SeederIntegrityTest.php` (incluyendo idempotencia de `roles_permisos`).
+- Verificación: **78/78 tests Feature** en verde (1,525 aserciones en las 13 suites RBAC/Seeders/Policies), PHPStan Level 8 **0 errores en 894/894 archivos** y `route:cache` OK.
+
+---
+
 ## [v5.4.8] — 2026-12-05 — FASE 34: 8 Nuevas Suites Feature, 7 Fixes Críticos de Producción y Suite Completa 1,767/1,767 Verde
 
 ### Nuevas Suites Feature (+30 tests, +130 aserciones)

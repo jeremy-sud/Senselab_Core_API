@@ -26,8 +26,8 @@ class MasterDataSeeder extends Seeder
             CargosSeeder::class,                       // 13 cargos/puestos laborales
 
             // Seguridad: permisos y roles
-            PermisosSeeder::class,                     // 68 permisos CRUD (17 módulos × 4)
-            RolesSeeder::class,                        // 8 roles del sistema
+            PermisosSeeder::class,                     // Matriz completa RBAC (378 permisos)
+            RolesSeeder::class,                        // 8 roles del sistema + sync permisos Admin/SuperAdmin
 
             // Catálogos específicos de Costa Rica (DGT/Hacienda)
             TiposComprobantesFESeeder::class,          // 9 tipos de comprobantes FE

@@ -50,7 +50,7 @@ class SeederIntegrityTest extends BaseTestCase
             'tipos_cuentas' => 8,
             'unidades_medida' => 11,
             'cargos' => 13,
-            'permisos' => 76,
+            'permisos' => \Database\Seeders\PermisosSeeder::TOTAL_PERMISOS,
             'roles' => 8,
             'tipos_comprobantes_fe' => 10,
             'tipos_impuesto' => 6,
@@ -81,7 +81,7 @@ class SeederIntegrityTest extends BaseTestCase
         $countsBefore = [];
         $tables = [
             'regimenes_tributarios', 'formas_pago', 'tipos_cuentas',
-            'unidades_medida', 'cargos', 'permisos', 'roles',
+            'unidades_medida', 'cargos', 'permisos', 'roles', 'roles_permisos',
             'tipos_comprobantes_fe', 'tipos_impuesto', 'tasas_impuesto',
             'deducciones_legales', 'codigos_actividad_economica',
             'zonas_geograficas', 'tipos_clientes',

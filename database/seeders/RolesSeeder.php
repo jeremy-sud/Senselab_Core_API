@@ -70,6 +70,47 @@ class RolesSeeder extends Seeder
             );
         }
 
-        $this->command->info('✓ Roles cargados exitosamente.');
+        // Sincronizar idempotentemente todos los permisos activos a Super Administrador y Administrador
+        $adminRoleIds = DB::table('roles')
+            ->whereIn('nombre', ['Super Administrador', 'Administrador'])
+            ->pluck('id');
+
+        $permisoIds = DB::table('permisos')
+            ->where('activo', true)
+            ->where('eliminado', false)
+            ->pluck('id');
+
+        if ($adminRoleIds->isNotEmpty() && $permisoIds->isNotEmpty()) {
+            $now = now();
+            foreach ($adminRoleIds as $rolId) {
+                $existing = DB::table('roles_permisos')
+                    ->where('rol_id', $rolId)
+                    ->pluck('permiso_id')
+                    ->flip();
+
+                $toInsert = [];
+                foreach ($permisoIds as $permisoId) {
+                    if (!$existing->has($permisoId)) {
+                        $toInsert[] = [
+                            'rol_id' => $rolId,
+                            'permiso_id' => $permisoId,
+                            'activo' => true,
+                            'creado_en' => $now,
+                            'actualizado_en' => $now,
+                        ];
+                    }
+                }
+
+                if ($toInsert !== []) {
+                    foreach (array_chunk($toInsert, 200) as $chunk) {
+                        DB::table('roles_permisos')->insert($chunk);
+                    }
+                }
+            }
+        }
+
+        if ($this->command) {
+            $this->command->info('✓ Roles cargados y sincronizados con permisos RBAC exitosamente.');
+        }
     }
 }

@@ -2,17 +2,14 @@
 
 namespace App\Policies;
 
-use App\Models\Usuario as User;
 use App\Models\TipoCambioHistorial;
+use App\Models\Usuario as User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class TipoCambioHistorialPolicy
 {
     use HandlesAuthorization;
 
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
         return $user->hasAnyRole(['Administrador', 'Super Administrador'])
@@ -20,49 +17,40 @@ class TipoCambioHistorialPolicy
             || $user->hasPermission('tipos_cambio_historial.index');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
     public function view(User $user, TipoCambioHistorial $tipoCambio): bool
     {
-        return $user->hasPermission('tipos_cambio_historial.show');
+        return $user->hasPermission('ver-tipos_cambio')
+            || $user->hasPermission('tipos_cambio_historial.show');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(User $user): bool
     {
-        // Solo admin/tesorería pueden registrar tipos de cambio
-        return $user->hasPermission('tipos_cambio_historial.store') &&
-               $user->hasAnyRole(['Administrador', 'Tesorero']);
+        return ($user->hasPermission('crear-tipos_cambio')
+            || $user->hasPermission('tipos_cambio_historial.store'))
+            && $user->hasAnyRole(['Administrador', 'Super Administrador', 'Tesorero']);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
     public function update(User $user, TipoCambioHistorial $tipoCambio): bool
     {
-        // Solo se permite actualizar el mismo día de registro
-        if (!$tipoCambio->created_at->isToday()) {
+        $fechaCreacion = $tipoCambio->creado_en;
+        if ($fechaCreacion && !$fechaCreacion->isToday()) {
             return false;
         }
 
-        return $user->hasPermission('tipos_cambio_historial.update') &&
-               $user->hasAnyRole(['Administrador', 'Tesorero']);
+        return ($user->hasPermission('editar-tipos_cambio')
+            || $user->hasPermission('tipos_cambio_historial.update'))
+            && $user->hasAnyRole(['Administrador', 'Super Administrador', 'Tesorero']);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
     public function delete(User $user, TipoCambioHistorial $tipoCambio): bool
     {
-        // Solo se puede eliminar el mismo día de registro
-        if (!$tipoCambio->created_at->isToday()) {
+        $fechaCreacion = $tipoCambio->creado_en;
+        if ($fechaCreacion && !$fechaCreacion->isToday()) {
             return false;
         }
 
-        return $user->hasPermission('tipos_cambio_historial.destroy') &&
-               $user->hasRole('Administrador');
+        return ($user->hasPermission('eliminar-tipos_cambio')
+            || $user->hasPermission('tipos_cambio_historial.destroy'))
+            && $user->hasAnyRole(['Administrador', 'Super Administrador']);
     }
 }
