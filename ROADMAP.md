@@ -3,8 +3,8 @@
 **Fecha de creación:** 6 de marzo 2026  
 **Basado en:** Auditoría profunda del código fuente (no solo documentación)  
 **Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.4.11 (FASE 37: Fixes SQL en 3 Servicios IA y 26 API Resources con Timestamps Reales `creado_en`/`actualizado_en` — 08 dic 2026)
-**Última FASE completada:** FASE 37 — Esquema Real Multi-DB en `CreditScoring`/`CabysClassifier`/`Prediction` y 0 `created_at` Nulos en API Resources
+**Versión actual:** v5.5.1 (FASE 40: Enriquecimiento Activo del ERP con APIs CR — FE v4.4 Exoneraciones, Clientes/Proveedores, CAByS Live Fallback y RECOPE Combustible en Rutas — 449 endpoints / PHPStan Level 8 0/902 — 09 dic 2026)
+**Última FASE completada:** FASE 40 — Enriquecimiento Activo del ERP con APIs Públicas CR (FE v4.4, Onboarding Fiscal, CAByS Live y Costeo de Combustible RECOPE)
 ---
 
 ## Estado Verificado del Proyecto (conteos reales del código — 19 abr 2026)
@@ -740,6 +740,92 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | 37.2 | Fixes SQL en `CabysClassifierService` y `PredictionService` | En `CabysClassifierService`: corregido `cabys.impuesto` → `impuesto_iva_predeterminado as impuesto` en `searchCabys`, `getCabysInfo`, `searchExactMatch` y `searchByKeywords`. En `PredictionService`: reescrito `getLowStockAlerts()` usando `inventario_productos` + `almacenes` (en lugar de tabla inexistente `inventarios` y eliminando producto cartesiano almacenes×ventas) y `analyzeSalesTrends()` usando `categorias_productos` + `detalle_ventas.subtotal_linea` con agregación multi-DB. | ✅ |
 | 37.3 | 26 API Resources con timestamps reales (`creado_en`/`actualizado_en`) | Corregidos los 26 Resources que leían `$this->created_at`/`$this->updated_at` devolviendo `null` (`Archivo`, `AsientoContable`, `AuditoriaActividad`, `BusUnidad`, `ComprobanteRecibidoElectronico`, `Configuracion`, `CuentaBancaria`, `DetalleAsiento`, `DetalleEntradaInventario`, `DetalleOrdenCompra`, `DetallePresupuesto`, `DetalleSalidaInventario`, `DetalleVenta`, `HorarioRuta`, `LogAccesoSistema` [incl. `fecha_acceso`], `MovimientoBancario`, `Notificacion` [incl. `tiempo_transcurrido`], `PagoNomina`, `Pago`, `PlanillaCcss`, `Presupuesto`, `Ruta`, `TasaImpuesto`, `TipoCuenta`, `TiqueteDetalle`, `ZonaGeografica`), manteniendo intactas las claves JSON para frontends. | ✅ |
 | 37.4 | Regresión automatizada y verificación en Docker (`senselab_php`) | Extendido `ProductionHardeningRegressionTest` (+2 tests cubriendo los 3 servicios IA y blindando **0 Resources** con `created_at` sobre modelos `creado_en`). Verificados **46/46 tests passing (172 aserciones)** en 10 suites, `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**. | ✅ |
+
+---
+
+## FASE 38 — Auditoría Total SQL en `app/Services/`, 5 Fixes en `ChatbotService` y Certificación Global 1,778/1,778 Verde (v5.4.12 - Diciembre 2026) ✅ COMPLETADA
+
+**Objetivo:** Auditar exhaustivamente todos los servicios y controladores de `app/` contra `deleted_at`, funciones SQL exclusivas de MySQL (`YEAR()`, `MONTH()`, `DATE_FORMAT()`, `DATEDIFF()`, `IFNULL()`) y consultas raw desalineadas con el esquema real, corregir los hallazgos en `ChatbotService` y certificar la suite completa del repositorio en Docker.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 38.1 | Auditoría global SQL multi-DB en `app/Services/` y `app/Http/Controllers/` | Confirmados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`/`MONTH`/`DAY`/`HOUR`/`DATE_FORMAT`/`DATEDIFF`/`TIMESTAMPDIFF`/`CONCAT_WS`/`IFNULL`) en los 99 Services y 110 Controllers. Auditadas todas las expresiones `selectRaw`/`whereRaw`/`DB::raw` del sistema. | ✅ |
+| 38.2 | Corrección de 5 crashes SQL en `ChatbotService` (Eón AI) | Reescritos `getInventoryStatus()` (`inventario_productos` + `almacenes` con `stock_actual`/`costo_promedio` en lugar de `productos.stock`/`precio_costo`), `getPendingInvoices()` (`monto_pendiente` en lugar de `saldo_pendiente`), `getTopProducts()` (`ventas.estado_venta` y `detalle_ventas.subtotal_linea`), `getTopCustomers()` (`ventas.estado_venta`) y `getLowStockProducts()` (`inventario_productos.stock_actual` agrupado por producto). | ✅ |
+| 38.3 | Blindaje de regresión en `ProductionHardeningRegressionTest` | Añadido test `chatbot_service_ejecuta_todos_los_reportes_contra_esquema_real` verificando los 5 reportes del chatbot contra el esquema real (8/8 tests en la suite de hardening). | ✅ |
+| 38.4 | Certificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,778/1,778 tests pasando (5,387 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, PHPStan Level 8 **0 errores en 894/894 archivos**, **696/696 rutas activas (0 rotas)** y `route:cache` OK. | ✅ |
+
+---
+
+## Bloque v5.5 — Integraciones Públicas de Costa Rica (Hacienda, RECOPE, ARESEP y BCCR)
+
+### FASE 39 — Pack Core de APIs Públicas CR (Hacienda + RECOPE) y Sincronización Diaria de Tipo de Cambio (v5.5.0) ✅ COMPLETADA
+
+**Objetivo:** Integrar los endpoints públicos oficiales de Costa Rica (`api.hacienda.go.cr` y `api.recope.go.cr`) mediante capa Service con caché, timeouts, reintentos, OpenAPI PHP 8 (`#[OA\*]`), contratos TypeScript y comando diario programado para automatizar el tipo de cambio en el ERP.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 39.1 | Configuración y `CostaRicaPublicApiService` | Creados `config/costa_rica_apis.php` y `App\Services\CostaRicaPublicApiService` con timeouts, reintentos y caché configurable para Hacienda `/fe/ae`, `/fe/ex`, `/indicadores/tc`, `/fe/cabys` (con hidratación opcional a `cabys`), `/fe/agropecuario`, `/fe/pesca` y RECOPE `/ventas/precio/consumidor` & `/plantel`. | ✅ |
+| 39.2 | Controlador, FormRequests, Rutas y OpenAPI PHP 8 | Creados `CostaRicaPublicApiController` + `ConsultarCabysPublicoRequest`, `ConsultarPreciosCombustibleRequest`, `SyncTipoCambioPublicoRequest` + `routes/api/cr.php` (7 endpoints bajo `/api/cr/*` con `#[OA\*]` y RBAC `ver-catalogos`/`ver-tipos_cambio`/`editar-tipos_cambio`). | ✅ |
+| 39.3 | Comando programado `cr:sync-exchange-rate` | Creado `SyncExchangeRateCommand` y programado diariamente a las `06:15` (`America/Costa_Rica`) en `routes/console.php` para poblar `tipos_cambio_historial` (`USD → CRC` y `EUR → CRC`) de forma idempotente multi-DB. | ✅ |
+| 39.4 | Tests `Http::fake()`, PHPStan Level 8 y Contratos TS | Creado `tests/Feature/CostaRicaPublicApiTest.php` (+8 tests sin red real). Verificados **23/23 tests passing (196 aserciones)** con `CoreRoutesAndAiIntegrityTest` (**703/703 rutas, 0 rotas**), `RbacConsistencyTest` y `ProductionHardeningRegressionTest`, PHPStan Level 8 **0 errores en 900/900 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 444 endpoints**). | ✅ |
+
+---
+
+### FASE 40 — Enriquecimiento Activo del ERP con APIs CR (FE v4.4, Onboarding y Flotilla) (v5.5.1) ✅ COMPLETADA
+
+**Objetivo:** Conectar `CostaRicaPublicApiService` directamente dentro de los flujos de negocio del ERP para reducir errores humanos, rechazos de Hacienda y mejorar el costeo operativo.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 40.1 | Validación oficial de exoneraciones en FE v4.4 | Implementado `ComprobanteElectronicoService::validarExoneracionParaComprobante()` + `ValidarExoneracionFeRequest` + `POST /api/comprobantes/validar-exoneracion` (`ComprobanteElectronicoController::validarExoneracion`, `#[OA\Post]`): verifica en vivo contra Hacienda `/fe/ex` existencia, vigencia, cédula de receptor y códigos CAByS autorizados. | ✅ |
+| 40.2 | Autocompletado fiscal de Clientes y Proveedores | Implementado `enriquecerDesdeHacienda()` en `ClienteService` y `ProveedorService` + endpoints `POST /api/clientes/{cliente}/enriquecer-hacienda` y `POST /api/proveedores/{proveedor}/enriquecer-hacienda` (`#[OA\Post]`): consulta `/fe/ae`, retorna régimen, actividades económicas y estado tributario, y aplica cambios atómicamente en `DB::transaction()` cuando `aplicar=true` con detalle `cambios_aplicados`. | ✅ |
+| 40.3 | Fallback vivo de CAByS local → Hacienda `/fe/cabys` | Implementado `CabysCatalogoService::obtenerOHidratar()` integrado en `GET /api/cabys/{codigo}` (`CabyController::show`, acepta ID local o código CAByS de 13 dígitos) y fallback automático en `CabysClassifierService::getCabysInfo()` que hidrata la tabla local `cabys` desde Hacienda cuando un código no existe localmente. | ✅ |
+| 40.4 | Estimador de costo de combustible por viaje en Transporte | Implementado `RutaService::estimarCostoCombustible()` (cálculo exacto `bcmath` con precios oficiales vigentes RECOPE) + `EstimarCombustibleRutaRequest` + `GET /api/rutas/{id}/estimar-combustible` (`RutaController::estimarCombustible`, `#[OA\Get]`). | ✅ |
+| 40.5 | Tests `Http::fake()`, PHPStan Level 8 y Contratos TS | Creado `tests/Feature/CostaRicaErpEnrichmentTest.php` (+4 tests integrales sin red real) y estabilizado `RbacConsistencyTest` (`forma_pago_id` determinístico). Verificados **59/59 tests passing** en las 8 suites relacionadas (`CostaRicaErpEnrichmentTest`, `CostaRicaPublicApiTest`, `CoreRoutesAndAiIntegrityTest`, `RbacConsistencyTest`, `ClienteTest`, `ProveedorTest`, `RutaTest`, `CabysTest`), PHPStan Level 8 **0 errores en 902/902 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 449 endpoints**). | ✅ |
+
+---
+
+### FASE 41 — ARESEP Transporte Público y BCCR Histórico Multi-Indicador (v5.5.2) ⏳ PLANIFICADA
+
+**Objetivo:** Conectar los servicios abiertos de ARESEP para auditoría regulatoria del módulo de Transporte (TIG) y el Web Service del BCCR para series históricas de tipo de cambio, Tasa Básica Pasiva (TBP) e inflación.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 41.1 | Conector OData/WCF ARESEP (`PliegoTarifario.svc` y `Autobus.svc`) | Crear `AresepTransportService` para consultar tarifas oficiales autorizadas por ruta/ramal y flota autorizada, exponiendo comparativa contra tarifas configuradas en `Ruta` y `TiqueteDetalle`. | ⏳ |
+| 41.2 | Cliente BCCR (`wsindicadoreseconomicos.asmx`) | Crear `BccrIndicadoresService` (opcional vía `BCCR_TOKEN`/`BCCR_EMAIL` en `.env`) como fuente secundaria e histórica para `TipoCambioHistorial`, Tasa Básica Pasiva (317/318/423) e IPC para reportes contables/NIIF. | ⏳ |
+| 41.3 | Verificación integral y sincronización de contratos | Cobertura Feature completa con fixtures `Http::fake()`, PHPStan Level 8 (0 errores), Swagger y sincronización de contratos TS para `app`, `portal` y `mobile`. | ⏳ |
+
+---
+
+## Bloque v5.6 — Auditoría, Corrección y Optimización de Código y Documentación Más Antiguos (Legacy Sweep)
+
+**Criterio de selección (verificado por historial `git log`):** archivos y secciones con **9 a 13+ meses sin modificación** (noviembre 2025 – marzo 2026), donde suelen acumularse desalineaciones de esquema, anotaciones heredadas, N+1 silenciosos, código muerto y documentación desactualizada.
+
+### FASE 42 — Modernización de Schemas OpenAPI, API Resources y Código Core Más Antiguo (v5.6.0) ⏳ PLANIFICADA
+
+**Objetivo:** Auditar, corregir y optimizar los archivos de código de producción más antiguos del repositorio (`app/Http/Schemas/`, `app/Http/Resources/`, `app/Services/`, `app/Models/` y `config/` de nov 2025 – mar 2026) sin romper compatibilidad con los frontends en Vercel.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 42.1 | Auditoría y migración de `app/Http/Schemas/*Schema.php` (nov 2025) | Revisar todos los Schemas OpenAPI con >12 meses sin cambios (`AlmacenSchema`, `ClienteSchema`, `ProductoSchema`, `EmpleadoSchema`, `DetalleVentaSchema`, `CuentaPorCobrarSchema`, etc.): migrar bloques `@OA\Schema` legacy a PHP 8 `#[OA\Schema]`, alinear propiedades con columnas reales actuales (ej. `empresa_id`, `creado_en`, Hacienda v4.4) y regenerar `api-docs.json` + `senselab-api.types.d.ts`. | ⏳ |
+| 42.2 | Optimización de `API Resources` más antiguos (nov 2025) | Revisar los 14 Resources intactos desde nov 2025 (`AlmacenResource`, `ClienteResource`, `OrdenCompraResource`, `ProductoResource`, `ProveedorResource`, `SucursalResource`, `CajaResource`, `RegimenTributarioResource`, `CajaChicaResource`, `MovimientoCajaChicaResource`, `RolPermisoResource`, `TipoCambioHistorialResource`, `EtiquetaResource`, `EntidadEtiquetaResource`): blindar `whenLoaded()` contra N+1, verificar tipos numéricos/fechas y eliminar campos obsoletos o nulos. | ⏳ |
+| 42.3 | Revisión de `Services`, `Controllers` y `Models` más antiguos (dic 2025 – mar 2026) | Auditar y optimizar archivos core sin cambios en ~10 meses (`ApiConstants.php`, `Api/V1/ApiController.php`, `AuditService`, `EncryptionService`, `RateLimitingService`, `SentryService`, `AlmacenService`, `PeriodoNominaService`, `AlmacenController`, `PlanillaCcssController`, `FeCertificadoDigitalController`, `MensajeHaciendaController` y modelos base feb 2026): eliminar código muerto, añadir `declare(strict_types=1)`, validar `$fillable`/casts/relaciones contra el esquema real y optimizar consultas. | ⏳ |
+| 42.4 | Auditoría de `config/` base (nov 2025) y verificación integral | Revisar `config/cache.php`, `config/filesystems.php` y `config/mail.php` (intactos desde el setup inicial nov 2025) por seguridad, defaults de producción y compatibilidad Docker/Redis. Verificar con PHPStan Level 8 (0 errores), `route:cache` y suite Feature/Unit completa. | ⏳ |
+
+---
+
+### FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/` y Guías) (v5.6.1) ⏳ PLANIFICADA
+
+**Objetivo:** Auditar y corregir los documentos técnicos más antiguos (desde dic 2025) para eliminar contradicciones, archivar documentación superada y asegurar que toda documentación activa refleje la arquitectura real v5.5+.
+
+| # | Tarea | Detalle | Estado |
+|---|---|---|---|
+| 43.1 | Auditoría de `docs/` más antiguos (dic 2025) | Revisar `docs/api/MODELS_WITH_TRAITS.md` y carpetas `docs/api/`, `docs/guides/`, `docs/hacienda/` y `docs/archive/`: detectar referencias rotas a archivos eliminados (ej. CQRS eliminado en v3.0, rutas antiguas o comandos inexistentes), actualizar los documentos vivos y etiquetar claramente los históricos en `docs/archive/`. | ⏳ |
+| 43.2 | Actualización integral de `README.md` y métricas reales | Sincronizar `README.md`, la tabla de conteos en `ROADMAP.md` y `ESTADO_ACTUAL_PROYECTO.md` con las métricas verificadas en código (controladores, servicios, FormRequests, rutas activas, endpoints OpenAPI/TS, tests totales y comandos Artisan/Docker vigentes). | ⏳ |
+| 43.3 | Validación de enlaces, comandos y contratos | Verificar que todos los comandos documentados (`docker compose`, `artisan`, `pnpm run contracts:generate`, `phpstan`, `test`) y referencias de archivos en `README.md` y `docs/` existan y funcionen exactamente como están escritos. | ⏳ |
+
+
+
 
 
 

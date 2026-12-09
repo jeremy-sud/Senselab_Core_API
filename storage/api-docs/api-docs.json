@@ -2727,23 +2727,23 @@
                 ]
             }
         },
-        "/api/cabys/{id}": {
+        "/api/cabys/{codigo}": {
             "get": {
                 "tags": [
                     "Catálogos Fiscales"
                 ],
                 "summary": "Obtener código CAByS",
-                "description": "Obtiene los detalles de un código CAByS específico.",
-                "operationId": "d3c9ef2178fc2c14bca287ca23314261",
+                "description": "Obtiene los detalles de un código CAByS por su ID local o por código CAByS de 13 dígitos (si no existe localmente, consulta y sincroniza automáticamente desde Hacienda /fe/cabys).",
+                "operationId": "23135bfd621c1b1c0cbd726ccad50463",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "codigo",
                         "in": "path",
-                        "description": "ID del código CAByS",
+                        "description": "ID local o código CAByS de 13 dígitos",
                         "required": true,
                         "schema": {
-                            "type": "integer",
-                            "example": 1
+                            "type": "string",
+                            "example": "4111100000000"
                         }
                     }
                 ],
@@ -2779,7 +2779,9 @@
                         "sanctum": []
                     }
                 ]
-            },
+            }
+        },
+        "/api/cabys/{id}": {
             "put": {
                 "tags": [
                     "Catálogos Fiscales"
@@ -5038,6 +5040,61 @@
                 ]
             }
         },
+        "/api/clientes/{cliente}/enriquecer-hacienda": {
+            "post": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Enriquecer datos fiscales de un cliente desde Hacienda (/fe/ae)",
+                "operationId": "enriquecerClienteDesdeHacienda",
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "aplicar",
+                        "in": "query",
+                        "description": "Si es true, actualiza nombre y tipo_identificacion del cliente",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": true
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Datos fiscales consultados/enriquecidos exitosamente"
+                    },
+                    "404": {
+                        "description": "Cliente o contribuyente no encontrado"
+                    },
+                    "422": {
+                        "description": "Cliente sin identificación registrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/codigo-actividad-economica": {
             "get": {
                 "tags": [
@@ -6083,6 +6140,349 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/contribuyentes/{identificacion}": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar contribuyente en Hacienda CR (/fe/ae)",
+                "description": "Obtiene nombre legal, tipo de identificación, régimen tributario, situación tributaria (moroso/omiso) y actividades económicas oficiales.",
+                "operationId": "3f8f4344782197c3c8d28dd43f443cdb",
+                "parameters": [
+                    {
+                        "name": "identificacion",
+                        "in": "path",
+                        "description": "Cédula física, jurídica o NITE (con o sin guiones)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "3101102835"
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "description": "Forzar consulta fresca omitiendo caché",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Contribuyente encontrado"
+                    },
+                    "404": {
+                        "description": "Contribuyente no encontrado"
+                    },
+                    "422": {
+                        "description": "Identificación inválida"
+                    },
+                    "502": {
+                        "description": "Error en API pública de Hacienda"
+                    },
+                    "503": {
+                        "description": "Servicio de Hacienda no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/exoneraciones/{autorizacion}": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Validar exoneración tributaria en Hacienda CR (/fe/ex)",
+                "description": "Consulta la vigencia, porcentaje de exoneración, institución emisora y códigos CAByS autorizados de un documento de exoneración.",
+                "operationId": "ccdbdb7e61005cf9f0154cdb33df2114",
+                "parameters": [
+                    {
+                        "name": "autorizacion",
+                        "in": "path",
+                        "description": "Número de autorización de exoneración (ej. AL-00000000-00)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "AL-00012345-26"
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exoneración validada"
+                    },
+                    "404": {
+                        "description": "Exoneración no encontrada"
+                    },
+                    "502": {
+                        "description": "Error en API pública de Hacienda"
+                    },
+                    "503": {
+                        "description": "Servicio de Hacienda no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/tipo-cambio": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar tipo de cambio oficial del día (Hacienda/BCCR)",
+                "description": "Obtiene el tipo de cambio oficial de compra/venta del USD y conversión del EUR desde la API pública de Hacienda.",
+                "operationId": "d5189060a5c4139d443cabf0f14d3a2b",
+                "parameters": [
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tipo de cambio obtenido exitosamente"
+                    },
+                    "502": {
+                        "description": "Error en API pública de Hacienda"
+                    },
+                    "503": {
+                        "description": "Servicio de Hacienda no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/tipo-cambio/sincronizar": {
+            "post": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Sincronizar tipo de cambio oficial en tipos_cambio_historial",
+                "description": "Consulta el tipo de cambio oficial USD/EUR en Hacienda/BCCR y actualiza de forma idempotente la tabla tipos_cambio_historial.",
+                "operationId": "3c6055cc50dd463447184a0fcf231c6b",
+                "responses": {
+                    "200": {
+                        "description": "Tipo de cambio sincronizado correctamente"
+                    },
+                    "403": {
+                        "description": "Sin permisos para editar tipos de cambio"
+                    },
+                    "502": {
+                        "description": "Error en API pública de Hacienda"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/cabys/consultar": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar catálogo CAByS oficial en vivo (Hacienda /fe/cabys)",
+                "description": "Busca códigos CAByS directamente en Hacienda por descripción (q) o código exacto (codigo) y permite sincronizarlos opcionalmente al catálogo local.",
+                "operationId": "a3d02b67118ab11c95550d8ef293fc8a",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Texto a buscar en descripción CAByS",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "cafe"
+                        }
+                    },
+                    {
+                        "name": "codigo",
+                        "in": "query",
+                        "description": "Código CAByS de hasta 13 dígitos",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "4111100000000"
+                        }
+                    },
+                    {
+                        "name": "top",
+                        "in": "query",
+                        "description": "Máximo de resultados (1-50)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    },
+                    {
+                        "name": "sincronizar",
+                        "in": "query",
+                        "description": "Guardar/actualizar resultados en la tabla local cabys",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultados CAByS obtenidos"
+                    },
+                    "422": {
+                        "description": "Error de validación (requiere q o codigo)"
+                    },
+                    "502": {
+                        "description": "Error en API pública de Hacienda"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/combustibles/precios": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar precios oficiales vigentes de combustibles (RECOPE)",
+                "description": "Retorna los precios oficiales vigentes por litro en CRC de RECOPE (consumidor o plantel) para costeo de flotilla y auditoría de facturas.",
+                "operationId": "e42a163fb6504448430dce99bd66f1f0",
+                "parameters": [
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "consumidor",
+                            "enum": [
+                                "consumidor",
+                                "plantel"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Precios de combustibles obtenidos"
+                    },
+                    "422": {
+                        "description": "Tipo inválido"
+                    },
+                    "502": {
+                        "description": "Error en API pública de RECOPE"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/regimen-especial/{tipo}/{identificacion}": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar registro oficial Agropecuario (MAG) o Pesca (INCOPESCA)",
+                "description": "Verifica si un contribuyente está activo en el registro agropecuario MAG (/fe/agropecuario) o pesquero/acuicultor INCOPESCA (/fe/pesca).",
+                "operationId": "c2b22f39f1ebb2b861a454521285d27c",
+                "parameters": [
+                    {
+                        "name": "tipo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "agropecuario",
+                                "pesca"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "identificacion",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "3101102835"
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registro encontrado"
+                    },
+                    "404": {
+                        "description": "Registro no encontrado"
+                    },
+                    "422": {
+                        "description": "Tipo de registro inválido"
                     }
                 },
                 "security": [
@@ -18777,6 +19177,61 @@
                 ]
             }
         },
+        "/api/proveedores/{proveedor}/enriquecer-hacienda": {
+            "post": {
+                "tags": [
+                    "Proveedores"
+                ],
+                "summary": "Enriquecer datos fiscales de un proveedor desde Hacienda (/fe/ae)",
+                "operationId": "enriquecerProveedorDesdeHacienda",
+                "parameters": [
+                    {
+                        "name": "proveedor",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "aplicar",
+                        "in": "query",
+                        "description": "Si es true, actualiza nombre y tipo_identificacion del proveedor",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": true
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Datos fiscales consultados/enriquecidos exitosamente"
+                    },
+                    "404": {
+                        "description": "Proveedor o contribuyente no encontrado"
+                    },
+                    "422": {
+                        "description": "Proveedor sin identificación registrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/observabilidad/colas": {
             "get": {
                 "tags": [
@@ -20694,6 +21149,77 @@
                     },
                     "401": {
                         "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/rutas/{id}/estimar-combustible": {
+            "get": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Estimar costo de combustible de la ruta usando RECOPE",
+                "description": "Calcula litros y costo estimado en CRC (ida e ida/vuelta) con base en distancia_km de la ruta, rendimiento km/L y el precio oficial vigente de RECOPE.",
+                "operationId": "dd34658261cf1efa49ab7c584ba1ba53",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "rendimiento_km_litro",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "format": "float",
+                            "default": 3.5,
+                            "example": 3.5
+                        }
+                    },
+                    {
+                        "name": "tipo_combustible",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "diesel",
+                            "enum": [
+                                "diesel",
+                                "super",
+                                "regular"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estimación de combustible calculada"
+                    },
+                    "404": {
+                        "description": "Ruta o combustible no encontrado"
+                    },
+                    "422": {
+                        "description": "Ruta sin distancia_km o parámetros inválidos"
                     }
                 },
                 "security": [
@@ -29440,6 +29966,65 @@
                 ]
             }
         },
+        "/api/comprobantes/validar-exoneracion": {
+            "post": {
+                "tags": [
+                    "Facturación Electrónica"
+                ],
+                "summary": "Validar autorización de exoneración para FE v4.4",
+                "description": "Verifica en vivo contra la API pública de Hacienda (/fe/ex) que la exoneración exista, esté vigente, corresponda al receptor y cubra el código CAByS indicado.",
+                "operationId": "dc8560c0a65a3878d9bbd49aa67f237e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "autorizacion"
+                                ],
+                                "properties": {
+                                    "autorizacion": {
+                                        "type": "string",
+                                        "example": "AL-00012345-26"
+                                    },
+                                    "identificacion_receptor": {
+                                        "type": "string",
+                                        "example": "3101102835",
+                                        "nullable": true
+                                    },
+                                    "codigo_cabys": {
+                                        "type": "string",
+                                        "example": "4111100000000",
+                                        "nullable": true
+                                    },
+                                    "refresh": {
+                                        "type": "boolean",
+                                        "example": false
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Resultado de validación de exoneración"
+                    },
+                    "404": {
+                        "description": "Autorización no encontrada en Hacienda"
+                    },
+                    "422": {
+                        "description": "Error de validación de entrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/consecutivo-fe": {
             "get": {
                 "tags": [
@@ -34162,6 +34747,10 @@
         {
             "name": "Códigos Actividad Económica",
             "description": "Catálogo de códigos de actividad económica del Ministerio de Hacienda"
+        },
+        {
+            "name": "Integraciones Públicas CR",
+            "description": "Consultas en vivo y sincronización con APIs públicas oficiales de Costa Rica (Ministerio de Hacienda y RECOPE)"
         },
         {
             "name": "Cuentas Bancarias",

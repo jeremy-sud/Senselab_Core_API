@@ -484,4 +484,41 @@ class ClienteController extends Controller
 
         return new ClienteResource($cliente);
     }
+
+    #[OA\Post(
+        path: '/api/clientes/{cliente}/enriquecer-hacienda',
+        operationId: 'enriquecerClienteDesdeHacienda',
+        summary: 'Enriquecer datos fiscales de un cliente desde Hacienda (/fe/ae)',
+        security: [['sanctum' => []]],
+        tags: ['Clientes'],
+        parameters: [
+            new OA\Parameter(name: 'cliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'aplicar', in: 'query', required: false, description: 'Si es true, actualiza nombre y tipo_identificacion del cliente', schema: new OA\Schema(type: 'boolean', example: true)),
+            new OA\Parameter(name: 'refresh', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Datos fiscales consultados/enriquecidos exitosamente'),
+            new OA\Response(response: 404, description: 'Cliente o contribuyente no encontrado'),
+            new OA\Response(response: 422, description: 'Cliente sin identificación registrada'),
+        ]
+    )]
+    public function enriquecerDesdeHacienda(Request $request, int $cliente): JsonResponse
+    {
+        $modelo = $this->service->obtener($cliente);
+        $this->authorize('update', $modelo);
+
+        $result = $this->service->enriquecerDesdeHacienda(
+            $modelo,
+            $request->boolean('aplicar', true),
+            $request->boolean('refresh')
+        );
+
+        $status = (int) ($result['status'] ?? 200);
+
+        return response()->json([
+            'success' => (bool) ($result['found'] ?? false),
+            ...$result,
+            'cliente' => isset($result['cliente']) ? new ClienteResource($result['cliente']) : null,
+        ], $status);
+    }
 }

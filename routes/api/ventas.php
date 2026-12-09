@@ -40,6 +40,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:eliminar-clientes');
     Route::get('/clientes/{cliente}/saldo', [ClienteController::class, 'saldo'])
         ->middleware('permission:ver-clientes');
+    Route::post('/clientes/{cliente}/enriquecer-hacienda', [ClienteController::class, 'enriquecerDesdeHacienda'])
+        ->middleware('permission:editar-clientes');
     Route::get('/clientes/buscar/identificacion', [ClienteController::class, 'buscarPorIdentificacion'])
         ->middleware('permission:ver-clientes');
 

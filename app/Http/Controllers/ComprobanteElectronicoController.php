@@ -6,6 +6,7 @@ use App\Models\ComprobanteElectronicoFe;
 use App\Http\Requests\AnularComprobanteRequest;
 use App\Http\Requests\ReenviarComprobanteRequest;
 use App\Http\Requests\StoreComprobanteElectronicoRequest;
+use App\Http\Requests\ValidarExoneracionFeRequest;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Services\ComprobanteElectronicoService;
 use Illuminate\Http\Request;
@@ -617,5 +618,45 @@ class ComprobanteElectronicoController extends Controller
         return response()->json(
             $this->service->estadisticas($empresaId, $fechaDesde, $fechaHasta)
         );
+    }
+
+    #[OA\Post(
+        path: '/api/comprobantes/validar-exoneracion',
+        summary: 'Validar autorización de exoneración para FE v4.4',
+        description: 'Verifica en vivo contra la API pública de Hacienda (/fe/ex) que la exoneración exista, esté vigente, corresponda al receptor y cubra el código CAByS indicado.',
+        security: [['sanctum' => []]],
+        tags: ['Facturación Electrónica'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['autorizacion'],
+                properties: [
+                    new OA\Property(property: 'autorizacion', type: 'string', example: 'AL-00012345-26'),
+                    new OA\Property(property: 'identificacion_receptor', type: 'string', nullable: true, example: '3101102835'),
+                    new OA\Property(property: 'codigo_cabys', type: 'string', nullable: true, example: '4111100000000'),
+                    new OA\Property(property: 'refresh', type: 'boolean', example: false),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Resultado de validación de exoneración'),
+            new OA\Response(response: 404, description: 'Autorización no encontrada en Hacienda'),
+            new OA\Response(response: 422, description: 'Error de validación de entrada'),
+        ]
+    )]
+    public function validarExoneracion(ValidarExoneracionFeRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $result = $this->service->validarExoneracionParaComprobante(
+            (string) $validated['autorizacion'],
+            isset($validated['identificacion_receptor']) ? (string) $validated['identificacion_receptor'] : null,
+            isset($validated['codigo_cabys']) ? (string) $validated['codigo_cabys'] : null,
+            $request->boolean('refresh')
+        );
+
+        return response()->json([
+            'success' => (bool) ($result['valido'] ?? false),
+            ...$result,
+        ], (int) ($result['status'] ?? 200));
     }
 }

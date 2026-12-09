@@ -231,24 +231,24 @@ class CabyController extends Controller
     }
 
     /**
-     * Mostrar un código CAByS específico
+     * Mostrar un código CAByS específico (por ID local o código CAByS de 13 dígitos con fallback a Hacienda).
      *
-     * @param int $id
-     * @return JsonResponse
+     * @param string $codigo
+     * @return CabyResource|JsonResponse
      */
     #[OA\Get(
-        path: "/api/cabys/{id}",
+        path: "/api/cabys/{codigo}",
         summary: "Obtener código CAByS",
-        description: "Obtiene los detalles de un código CAByS específico.",
+        description: "Obtiene los detalles de un código CAByS por su ID local o por código CAByS de 13 dígitos (si no existe localmente, consulta y sincroniza automáticamente desde Hacienda /fe/cabys).",
         security: [["sanctum" => []]],
         tags: ["Catálogos Fiscales"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: "codigo",
                 in: "path",
-                description: "ID del código CAByS",
+                description: "ID local o código CAByS de 13 dígitos",
                 required: true,
-                schema: new OA\Schema(type: "integer", example: 1)
+                schema: new OA\Schema(type: "string", example: "4111100000000")
             )
         ],
         responses: [
@@ -272,11 +272,12 @@ class CabyController extends Controller
             )
         ]
     )]
-    public function show(int $id): CabyResource|JsonResponse
+    public function show(string $codigo): CabyResource|JsonResponse
     {
-        $caby = Cabys::where('id', $id)
-            ->where('eliminado', 0)
-            ->firstOrFail();
+        $caby = $this->cabysCatalogoService->obtenerOHidratar($codigo);
+        if (!$caby) {
+            abort(404, 'Código CAByS no encontrado');
+        }
 
         $this->authorize('view', $caby);
 

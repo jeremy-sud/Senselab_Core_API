@@ -108,3 +108,6 @@ require __DIR__ . '/api/reservas.php';
 
 // Portal B2B - Tenant Management (portal.scisenselab.com)
 require __DIR__ . '/api/tenant.php';
+
+// Integraciones Públicas de Costa Rica (Hacienda + RECOPE)
+require __DIR__ . '/api/cr.php';

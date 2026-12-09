@@ -75,3 +75,13 @@ Schedule::command('transport:release-expired-holds')
     ->everyFiveMinutes()
     ->name('transport:release-expired-holds')
     ->withoutOverlapping();
+
+// ============================================================================
+// FASE 39 - Sincronización diaria de tipo de cambio oficial CR (Hacienda/BCCR)
+// ============================================================================
+Schedule::command('cr:sync-exchange-rate')
+    ->dailyAt('06:15')
+    ->timezone('America/Costa_Rica')
+    ->name('cr:sync-exchange-rate')
+    ->withoutOverlapping()
+    ->onOneServer();

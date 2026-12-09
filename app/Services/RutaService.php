@@ -123,4 +123,93 @@ class RutaService extends BaseService
             'programados' => (clone $horarios)->where('estado', 'Programado')->count(),
         ];
     }
+
+    /**
+     * Estimar costo de combustible de un recorrido usando precios oficiales vigentes de RECOPE.
+     *
+     * @return array<string, mixed>
+     */
+    public function estimarCostoCombustible(
+        Ruta $ruta,
+        float $rendimientoKmLitro = 3.5,
+        string $tipoCombustible = 'diesel',
+        bool $forzarRefresco = false,
+        ?CostaRicaPublicApiService $publicApi = null
+    ): array {
+        $distanciaKm = (float) ($ruta->distancia_km ?? 0);
+        if ($distanciaKm <= 0) {
+            return [
+                'found' => false,
+                'status' => 422,
+                'message' => 'La ruta no tiene distancia_km configurada para estimar combustible.',
+            ];
+        }
+
+        $api = $publicApi ?? app(CostaRicaPublicApiService::class);
+        $precios = $api->consultarPreciosCombustible('consumidor', $forzarRefresco);
+        if (!($precios['found'] ?? false) || !is_array($precios['data'] ?? null)) {
+            return [
+                'found' => false,
+                'status' => (int) ($precios['status'] ?? 503),
+                'message' => (string) ($precios['message'] ?? 'No se pudieron obtener los precios de RECOPE'),
+            ];
+        }
+
+        $needle = match ($tipoCombustible) {
+            'super', 'gasolina_super' => 'SUPER',
+            'regular', 'gasolina_regular' => 'PLUS 91',
+            default => 'DIESEL',
+        };
+
+        $combustible = null;
+        foreach ($precios['data'] as $item) {
+            if (is_array($item) && str_contains(strtoupper((string) ($item['producto'] ?? '')), $needle)) {
+                $combustible = $item;
+                break;
+            }
+        }
+
+        if ($combustible === null) {
+            return [
+                'found' => false,
+                'status' => 404,
+                'message' => "No se encontró el combustible '{$tipoCombustible}' en la respuesta vigente de RECOPE.",
+            ];
+        }
+
+        $precioLitro = (float) ($combustible['precio_total'] ?? 0);
+        $distStr = number_format($distanciaKm, 4, '.', '');
+        $rendStr = number_format($rendimientoKmLitro, 4, '.', '');
+        $precioStr = number_format($precioLitro, 4, '.', '');
+
+        $litrosIda = bcdiv($distStr, $rendStr, 4);
+        $costoIda = bcmul($litrosIda, $precioStr, 2);
+        $costoIdaVuelta = bcmul($costoIda, '2', 2);
+
+        return [
+            'found' => true,
+            'status' => 200,
+            'fuente' => $precios['fuente'] ?? 'RECOPE Costa Rica',
+            'ruta' => [
+                'id' => $ruta->id,
+                'nombre' => $ruta->nombre,
+                'origen' => $ruta->origen,
+                'destino' => $ruta->destino,
+                'distancia_km' => round($distanciaKm, 2),
+            ],
+            'combustible' => [
+                'tipo_solicitado' => $tipoCombustible,
+                'producto_recope' => (string) ($combustible['producto'] ?? ''),
+                'fecha_vigencia' => (string) ($combustible['fecha'] ?? ''),
+                'precio_litro_crc' => round($precioLitro, 2),
+            ],
+            'estimacion' => [
+                'rendimiento_km_litro' => round($rendimientoKmLitro, 2),
+                'litros_estimados_ida' => round((float) $litrosIda, 2),
+                'costo_estimado_ida_crc' => (float) $costoIda,
+                'costo_estimado_ida_vuelta_crc' => (float) $costoIdaVuelta,
+                'moneda' => 'CRC',
+            ],
+        ];
+    }
 }

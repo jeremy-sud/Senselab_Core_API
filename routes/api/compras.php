@@ -40,6 +40,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:eliminar-proveedores');
     Route::get('/proveedores/{proveedor}/compras-historico', [ProveedorController::class, 'comprasHistorico'])
         ->middleware('permission:ver-proveedores');
+    Route::post('/proveedores/{proveedor}/enriquecer-hacienda', [ProveedorController::class, 'enriquecerDesdeHacienda'])
+        ->middleware('permission:editar-proveedores');
     Route::get('/proveedores/buscar/identificacion', [ProveedorController::class, 'buscarPorIdentificacion'])
         ->middleware('permission:ver-proveedores');
 

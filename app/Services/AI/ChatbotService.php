@@ -261,30 +261,51 @@ PROMPT;
         $cacheKey = "chatbot_inventory_{$this->empresaId}";
 
         return Cache::remember($cacheKey, 300, function () {
-            $query = Producto::query();
-
+            $productosQuery = Producto::query()->where('activo', true)->where('eliminado', false);
             if ($this->empresaId) {
-                $query->where('empresa_id', $this->empresaId);
+                $productosQuery->where('empresa_id', $this->empresaId);
             }
+            $totalProductos = $productosQuery->count();
 
-            $totalProductos = $query->clone()->where('activo', true)->count();
-            $conStock = $query->clone()->where('activo', true)->where('stock', '>', 0)->count();
-            $sinStock = $query->clone()->where('activo', true)->where('stock', '<=', 0)->count();
-            $bajoStock = $query->clone()
-                ->where('activo', true)
-                ->whereColumn('stock', '<=', 'stock_minimo')
-                ->where('stock', '>', 0)
-                ->count();
+            $stockPorProducto = DB::table('inventario_productos as ip')
+                ->join('almacenes as a', 'ip.almacen_id', '=', 'a.id')
+                ->join('productos as p', 'ip.producto_id', '=', 'p.id')
+                ->where('p.activo', true)
+                ->where('p.eliminado', false)
+                ->where('ip.eliminado', false)
+                ->when($this->empresaId, fn ($q) => $q->where('a.empresa_id', $this->empresaId))
+                ->groupBy('p.id', 'p.stock_minimo')
+                ->select([
+                    'p.id',
+                    'p.stock_minimo',
+                    DB::raw('COALESCE(SUM(ip.stock_actual), 0) as stock_actual'),
+                    DB::raw('COALESCE(SUM(ip.stock_actual * ip.costo_promedio), 0) as valor_stock'),
+                ])
+                ->get();
+
+            $conStock = 0;
+            $bajoStock = 0;
+            $valorInventario = 0.0;
+
+            foreach ($stockPorProducto as $row) {
+                $stock = (float) $row->stock_actual;
+                $minimo = (float) ($row->stock_minimo ?? 0);
+                $valorInventario += (float) $row->valor_stock;
+
+                if ($stock > 0) {
+                    $conStock++;
+                    if ($stock <= $minimo) {
+                        $bajoStock++;
+                    }
+                }
+            }
 
             return [
                 'total_productos' => $totalProductos,
                 'con_stock' => $conStock,
-                'sin_stock' => $sinStock,
+                'sin_stock' => max(0, $totalProductos - $conStock),
                 'bajo_stock' => $bajoStock,
-                'valor_inventario' => $query->clone()
-                    ->where('activo', true)
-                    ->selectRaw('SUM(stock * precio_costo) as valor')
-                    ->value('valor') ?? 0,
+                'valor_inventario' => round($valorInventario, 2),
             ];
         });
     }
@@ -299,7 +320,9 @@ PROMPT;
         $cacheKey = "chatbot_pending_{$this->empresaId}";
 
         return Cache::remember($cacheKey, 300, function () {
-            $query = CuentaPorCobrar::query()->where('estado', 'pendiente');
+            $query = CuentaPorCobrar::query()
+                ->where('eliminado', false)
+                ->where('monto_pendiente', '>', 0);
 
             if ($this->empresaId) {
                 $query->where('empresa_id', $this->empresaId);
@@ -308,9 +331,9 @@ PROMPT;
             $hoy = Carbon::today();
 
             $pendientes = $query->clone()->count();
-            $montoPendiente = $query->clone()->sum('saldo_pendiente');
+            $montoPendiente = (float) $query->clone()->sum('monto_pendiente');
             $vencidas = $query->clone()->where('fecha_vencimiento', '<', $hoy)->count();
-            $montoVencido = $query->clone()->where('fecha_vencimiento', '<', $hoy)->sum('saldo_pendiente');
+            $montoVencido = (float) $query->clone()->where('fecha_vencimiento', '<', $hoy)->sum('monto_pendiente');
 
             return [
                 'cantidad_pendientes' => $pendientes,
@@ -336,8 +359,10 @@ PROMPT;
             $query = DB::table('detalle_ventas')
                 ->join('ventas', 'detalle_ventas.venta_id', '=', 'ventas.id')
                 ->join('productos', 'detalle_ventas.producto_id', '=', 'productos.id')
+                ->where('ventas.eliminado', false)
+                ->where('detalle_ventas.eliminado', false)
                 ->where('ventas.fecha_venta', '>=', $inicioMes)
-                ->where('ventas.estado', '!=', 'anulada');
+                ->whereNotIn('ventas.estado_venta', ['anulada', 'Anulada']);
 
             if ($this->empresaId) {
                 $query->where('ventas.empresa_id', $this->empresaId);
@@ -346,7 +371,7 @@ PROMPT;
             return $query->select(
                 'productos.nombre',
                 DB::raw('SUM(detalle_ventas.cantidad) as cantidad_vendida'),
-                DB::raw('SUM(detalle_ventas.subtotal) as total_vendido')
+                DB::raw('SUM(detalle_ventas.subtotal_linea) as total_vendido')
             )
                 ->groupBy('productos.id', 'productos.nombre')
                 ->orderByDesc('cantidad_vendida')
@@ -370,8 +395,9 @@ PROMPT;
 
             $query = DB::table('ventas')
                 ->join('clientes', 'ventas.cliente_id', '=', 'clientes.id')
+                ->where('ventas.eliminado', false)
                 ->where('ventas.fecha_venta', '>=', $inicioMes)
-                ->where('ventas.estado', '!=', 'anulada');
+                ->whereNotIn('ventas.estado_venta', ['anulada', 'Anulada']);
 
             if ($this->empresaId) {
                 $query->where('ventas.empresa_id', $this->empresaId);
@@ -400,18 +426,33 @@ PROMPT;
         $cacheKey = "chatbot_low_stock_{$this->empresaId}_{$limit}";
 
         return Cache::remember($cacheKey, 300, function () use ($limit) {
-            $query = Producto::query()
-                ->where('activo', true)
-                ->whereColumn('stock', '<=', 'stock_minimo')
-                ->orderBy('stock');
+            $rows = DB::table('inventario_productos as ip')
+                ->join('almacenes as a', 'ip.almacen_id', '=', 'a.id')
+                ->join('productos as p', 'ip.producto_id', '=', 'p.id')
+                ->where('p.activo', true)
+                ->where('p.eliminado', false)
+                ->where('ip.eliminado', false)
+                ->when($this->empresaId, fn ($q) => $q->where('a.empresa_id', $this->empresaId))
+                ->groupBy('p.id', 'p.nombre', 'p.codigo', 'p.stock_minimo')
+                ->select([
+                    'p.nombre',
+                    'p.codigo',
+                    'p.stock_minimo',
+                    DB::raw('COALESCE(SUM(ip.stock_actual), 0) as stock'),
+                ])
+                ->get();
 
-            if ($this->empresaId) {
-                $query->where('empresa_id', $this->empresaId);
-            }
-
-            return $query->select('nombre', 'stock', 'stock_minimo', 'codigo')
-                ->limit($limit)
-                ->get()
+            return $rows
+                ->filter(static fn (object $row): bool => (float) $row->stock <= (float) ($row->stock_minimo ?? 0))
+                ->sortBy(static fn (object $row): float => (float) $row->stock)
+                ->take($limit)
+                ->map(static fn (object $row): array => [
+                    'nombre' => $row->nombre,
+                    'stock' => (float) $row->stock,
+                    'stock_minimo' => (float) ($row->stock_minimo ?? 0),
+                    'codigo' => $row->codigo,
+                ])
+                ->values()
                 ->toArray();
         });
     }

@@ -172,9 +172,19 @@ class CabysClassifierService
      */
     public function getCabysInfo(string $codigo): array
     {
+        $cleanCode = preg_replace('/\D+/', '', trim($codigo)) ?? '';
         $caby = DB::table('cabys')
-            ->where('codigo', $codigo)
+            ->where('codigo', $cleanCode)
             ->first();
+
+        // Fallback en vivo hacia Hacienda (/fe/cabys) si es código de 13 dígitos no hidratado aún
+        if (!$caby && strlen($cleanCode) === 13) {
+            $publicApi = app(\App\Services\CostaRicaPublicApiService::class);
+            $live = $publicApi->consultarCabys(null, $cleanCode, 1, true);
+            if (($live['found'] ?? false) === true) {
+                $caby = DB::table('cabys')->where('codigo', $cleanCode)->first();
+            }
+        }
 
         if (!$caby) {
             return [

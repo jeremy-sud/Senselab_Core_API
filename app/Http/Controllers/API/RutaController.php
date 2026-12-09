@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\DTOs\API\RutaCreateDTO;
 use App\DTOs\API\RutaUpdateDTO;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EstimarCombustibleRutaRequest;
 use App\Http\Requests\StoreRutaRequest;
 use App\Http\Requests\UpdateRutaRequest;
 use App\Http\Resources\RutaResource;
@@ -501,5 +502,42 @@ class RutaController extends Controller
             ],
             'estadisticas' => $this->service->estadisticas($ruta),
         ]);
+    }
+
+    #[OA\Get(
+        path: '/api/rutas/{id}/estimar-combustible',
+        summary: 'Estimar costo de combustible de la ruta usando RECOPE',
+        description: 'Calcula litros y costo estimado en CRC (ida e ida/vuelta) con base en distancia_km de la ruta, rendimiento km/L y el precio oficial vigente de RECOPE.',
+        security: [['sanctum' => []]],
+        tags: ['Transporte'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'rendimiento_km_litro', in: 'query', required: false, schema: new OA\Schema(type: 'number', format: 'float', default: 3.5, example: 3.5)),
+            new OA\Parameter(name: 'tipo_combustible', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['diesel', 'super', 'regular'], default: 'diesel')),
+            new OA\Parameter(name: 'refresh', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Estimación de combustible calculada'),
+            new OA\Response(response: 404, description: 'Ruta o combustible no encontrado'),
+            new OA\Response(response: 422, description: 'Ruta sin distancia_km o parámetros inválidos'),
+        ]
+    )]
+    public function estimarCombustible(EstimarCombustibleRutaRequest $request, int $id): JsonResponse
+    {
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $this->authorize('view', $ruta);
+
+        $validated = $request->validated();
+        $result = $this->service->estimarCostoCombustible(
+            $ruta,
+            (float) ($validated['rendimiento_km_litro'] ?? 3.5),
+            (string) ($validated['tipo_combustible'] ?? 'diesel'),
+            $request->boolean('refresh')
+        );
+
+        return response()->json([
+            'success' => (bool) ($result['found'] ?? false),
+            ...$result,
+        ], (int) ($result['status'] ?? 200));
     }
 }

@@ -598,4 +598,71 @@ class ComprobanteElectronicoService
             }
         }
     }
+
+    /**
+     * Validar una autorización de exoneración contra la API pública de Hacienda (/fe/ex)
+     * para comprobantes electrónicos v4.4: verifica existencia, vigencia, cédula beneficiario y CAByS.
+     *
+     * @return array<string, mixed>
+     */
+    public function validarExoneracionParaComprobante(
+        string $autorizacion,
+        ?string $identificacionReceptor = null,
+        ?string $codigoCabys = null,
+        bool $forzarRefresco = false,
+        ?CostaRicaPublicApiService $publicApi = null
+    ): array {
+        $api = $publicApi ?? app(CostaRicaPublicApiService::class);
+        $consulta = $api->consultarExoneracion($autorizacion, $forzarRefresco);
+
+        if (!($consulta['found'] ?? false) || !is_array($consulta['data'] ?? null)) {
+            return [
+                'valido' => false,
+                'status' => (int) ($consulta['status'] ?? 404),
+                'errores' => [(string) ($consulta['message'] ?? 'Exoneración no encontrada en Hacienda')],
+                'exoneracion' => null,
+            ];
+        }
+
+        $exoneracion = $consulta['data'];
+        $errores = [];
+
+        if (!($exoneracion['vigente'] ?? false)) {
+            $errores[] = 'La autorización de exoneración se encuentra vencida (' . ($exoneracion['fecha_vencimiento'] ?? 'sin fecha') . ').';
+        }
+
+        if ($identificacionReceptor !== null && trim($identificacionReceptor) !== '') {
+            $idReceptor = $api->normalizarIdentificacion($identificacionReceptor);
+            $idBeneficiario = $api->normalizarIdentificacion((string) ($exoneracion['identificacion_beneficiario'] ?? ''));
+
+            if ($idBeneficiario !== '' && $idReceptor !== $idBeneficiario) {
+                $errores[] = "La exoneración pertenece a la identificación {$idBeneficiario}, no coincide con el receptor {$idReceptor}.";
+            }
+        }
+
+        if ($codigoCabys !== null && trim($codigoCabys) !== '') {
+            $cabysClean = $api->normalizarIdentificacion($codigoCabys);
+            /** @var array<int, mixed> $cabysAutorizados */
+            $cabysAutorizados = is_array($exoneracion['cabys_autorizados'] ?? null) ? $exoneracion['cabys_autorizados'] : [];
+            if ($cabysAutorizados !== []) {
+                $listaNormalizada = array_map(
+                    static fn (mixed $c): string => is_array($c)
+                        ? (string) ($c['codigo'] ?? '')
+                        : (string) $c,
+                    $cabysAutorizados
+                );
+                if (!in_array($cabysClean, $listaNormalizada, true)) {
+                    $errores[] = "El código CAByS {$cabysClean} no está incluido en la autorización de exoneración.";
+                }
+            }
+        }
+
+        return [
+            'valido' => $errores === [],
+            'status' => 200,
+            'errores' => $errores,
+            'exoneracion' => $exoneracion,
+            'fuente' => $consulta['fuente'] ?? 'Ministerio de Hacienda CR (/fe/ex)',
+        ];
+    }
 }

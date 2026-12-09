@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API 2.0 - Open Source ERP System v2.0.0)
- * Schemas: 34 | Paths: 437
+ * Schemas: 34 | Paths: 449
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -683,7 +683,8 @@ export interface SenselabApiPaths {
   "/api/cabys": { GET: { operationId: "aade5469e054e39d1a6fcad8bd4909f0" }; POST: { operationId: "d8ce5f451c66ccdbf5f237153753bfaa" } };
   "/api/cabys/buscar": { GET: { operationId: "c4faa6fb5084a0c34d535fc36996376a" } };
   "/api/cabys/categoria/{categoriaId}": { GET: { operationId: "cabysPorCategoria" } };
-  "/api/cabys/{id}": { GET: { operationId: "d3c9ef2178fc2c14bca287ca23314261" }; PUT: { operationId: "c9b8511d0692923726324f94c0ec32b5" }; DELETE: { operationId: "8730feb4bd07e19f1f2ad48a3cab7635" } };
+  "/api/cabys/{codigo}": { GET: { operationId: "23135bfd621c1b1c0cbd726ccad50463" } };
+  "/api/cabys/{id}": { PUT: { operationId: "c9b8511d0692923726324f94c0ec32b5" }; DELETE: { operationId: "8730feb4bd07e19f1f2ad48a3cab7635" } };
   "/api/caja-chica": { GET: { operationId: "a761ae17a887de1639e7893e7263e39c" }; POST: { operationId: "2bb48653a2b2ff86ebc3142fccc41512" } };
   "/api/caja-chica/abiertas/list": { GET: { operationId: "cajaChicaAbiertas" } };
   "/api/caja-chica/responsable/{responsableId}": { GET: { operationId: "cajaChicaPorResponsable" } };
@@ -703,6 +704,7 @@ export interface SenselabApiPaths {
   "/api/categorias-productos/{id}": { GET: { operationId: "9d4f688b34aa4949ef552d7e7d0555f5" }; PUT: { operationId: "67ce4b38409341bf0d6aeef87814714f" }; DELETE: { operationId: "f21fad9ee9752750ced5b85baca47613" } };
   "/api/clientes": { GET: { operationId: "3a57b08de151e7cd5320b7d179a27067" }; POST: { operationId: "9ee7eb52166cc3936b93dbb36af8c1ad" } };
   "/api/clientes/buscar/identificacion": { GET: { operationId: "buscarClientePorIdentificacion" } };
+  "/api/clientes/{cliente}/enriquecer-hacienda": { POST: { operationId: "enriquecerClienteDesdeHacienda" } };
   "/api/clientes/{cliente}/saldo": { GET: { operationId: "getClienteSaldo" } };
   "/api/clientes/{id}": { GET: { operationId: "162c715b411205e9685f1d74715e2ef4" }; PUT: { operationId: "a7d7f42620f809e7c6510f7b5e93b3e8" }; DELETE: { operationId: "03dc873b54952562acc0e32afab8a1bf" } };
   "/api/codigo-actividad-economica": { GET: { operationId: "ce8daa344fe1c7146fa01d2f9e0506d1" }; POST: { operationId: "da6de9d0854cef8ad45d906fcdc07344" } };
@@ -724,6 +726,7 @@ export interface SenselabApiPaths {
   "/api/comprobantes-recibidos-electronicos/{id}/confirmar": { POST: { operationId: "ee07f2e899b93ff8526f1ea075f7ef79" } };
   "/api/comprobantes-recibidos-electronicos/{id}/rechazar": { POST: { operationId: "69e79e13756fda7bc171a1301651b767" } };
   "/api/comprobantes/estadisticas": { GET: { operationId: "4c1ea9b15bb91e56975d10a401074747" } };
+  "/api/comprobantes/validar-exoneracion": { POST: { operationId: "dc8560c0a65a3878d9bbd49aa67f237e" } };
   "/api/comprobantes/{id}": { GET: { operationId: "77107385d0ee9d4e2057f74c5644d079" } };
   "/api/comprobantes/{id}/anular": { POST: { operationId: "5a13c85d8b38d01e9b3ee43c5211bd9c" } };
   "/api/comprobantes/{id}/reenviar": { POST: { operationId: "9e57f75a14f69ac2cb31a45d7746b28f" } };
@@ -741,6 +744,13 @@ export interface SenselabApiPaths {
   "/api/configuraciones/{id}": { GET: { operationId: "faa2ede4212e0eec7590ae94e4ef73c2" }; PUT: { operationId: "e870d00a17998aab9036a2f44cec73ba" }; DELETE: { operationId: "c7e2a8945833d1afb3babec567f67e39" } };
   "/api/consecutivo-fe": { GET: { operationId: "c64094db15d22c1b4b71903b7aaec875" }; POST: { operationId: "612df2f5f61059a580aeed5708f61391" } };
   "/api/consecutivo-fe/{id}": { GET: { operationId: "c220601171d20f45f97d34d8ff6d899b" }; PUT: { operationId: "8d9933cce471ae267b4bf78e3d2e4017" }; DELETE: { operationId: "d71d4a02f4e7ee67a4abead438aad933" } };
+  "/api/cr/cabys/consultar": { GET: { operationId: "a3d02b67118ab11c95550d8ef293fc8a" } };
+  "/api/cr/combustibles/precios": { GET: { operationId: "e42a163fb6504448430dce99bd66f1f0" } };
+  "/api/cr/contribuyentes/{identificacion}": { GET: { operationId: "3f8f4344782197c3c8d28dd43f443cdb" } };
+  "/api/cr/exoneraciones/{autorizacion}": { GET: { operationId: "ccdbdb7e61005cf9f0154cdb33df2114" } };
+  "/api/cr/regimen-especial/{tipo}/{identificacion}": { GET: { operationId: "c2b22f39f1ebb2b861a454521285d27c" } };
+  "/api/cr/tipo-cambio": { GET: { operationId: "d5189060a5c4139d443cabf0f14d3a2b" } };
+  "/api/cr/tipo-cambio/sincronizar": { POST: { operationId: "3c6055cc50dd463447184a0fcf231c6b" } };
   "/api/cuenta-bancaria": { GET: { operationId: "a4ae912d2746447448d8b0b7e2d9a5a6" }; POST: { operationId: "e6a9e8325132df4f5804a9a5a65e33ba" } };
   "/api/cuenta-bancaria/{id}": { GET: { operationId: "26b0c10963afe472b9366fe55cda21b0" }; PUT: { operationId: "49134e498c03b10c4c66a842895e43db" }; DELETE: { operationId: "3940fec1f52807895d0d9176374c0e0b" } };
   "/api/cuentas-contables": { GET: { operationId: "698ee28461674d4d07ef36974446720f" }; POST: { operationId: "d9db8afcbe2eeaf47936ac807cae0178" } };
@@ -932,6 +942,7 @@ export interface SenselabApiPaths {
   "/api/proveedores/buscar/identificacion": { GET: { operationId: "buscarProveedorPorIdentificacion" } };
   "/api/proveedores/{id}": { GET: { operationId: "f4d787d9cf1a07a23e70225d0ed965fa" }; PUT: { operationId: "ade9a9f0e87508bfe235571794ba7d92" }; DELETE: { operationId: "59e4a71dea3183f1f38b59d46f3d735b" } };
   "/api/proveedores/{proveedor}/compras-historico": { GET: { operationId: "proveedorComprasHistorico" } };
+  "/api/proveedores/{proveedor}/enriquecer-hacienda": { POST: { operationId: "enriquecerProveedorDesdeHacienda" } };
   "/api/regimenes-tributarios": { GET: { operationId: "d8cb9048359c3e9d12da074535e37bc1" }; POST: { operationId: "a616e5b4e6f73267d7b7844d4d617bf1" } };
   "/api/regimenes-tributarios/{id}": { GET: { operationId: "e0f8bcb9cb19eaa5f3f16155d0ef2c4c" }; PUT: { operationId: "1de539af2999c3ac4ddc27dcea19b691" }; DELETE: { operationId: "41156c9cee940cb2d7ae60591a26368c" } };
   "/api/reportes/financiero": { GET: { operationId: "fdd16e403ef6b5569dcefe6318786ebb" } };
@@ -963,6 +974,7 @@ export interface SenselabApiPaths {
   "/api/rutas/{id}": { GET: { operationId: "ca08ebad62041a7724982d195802bd4f" }; PUT: { operationId: "2422149d8cc7f7e9572b405521504ee9" }; DELETE: { operationId: "67ffa323ac993667b1f74b07a4515d5a" } };
   "/api/rutas/{id}/calcular-tarifa": { POST: { operationId: "f56698d261a53124eee2f2143b86936b" } };
   "/api/rutas/{id}/estadisticas": { GET: { operationId: "58a916ff81f613919704726c0f8e6382" } };
+  "/api/rutas/{id}/estimar-combustible": { GET: { operationId: "dd34658261cf1efa49ab7c584ba1ba53" } };
   "/api/salidas-inventario": { GET: { operationId: "dcf85693ee37c54a1af3dc0fc02bd9df" }; POST: { operationId: "08caeb43152c683b675d1cc35c354e16" } };
   "/api/salidas-inventario/almacen/{almacenId}": { GET: { operationId: "salidasInventarioPorAlmacen" } };
   "/api/salidas-inventario/cliente/{clienteId}": { GET: { operationId: "salidasInventarioPorCliente" } };

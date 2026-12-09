@@ -52,6 +52,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-rutas');
     Route::get('/rutas/{id}/estadisticas', [RutaController::class, 'estadisticas'])
         ->middleware('permission:ver-rutas');
+    Route::get('/rutas/{id}/estimar-combustible', [RutaController::class, 'estimarCombustible'])
+        ->middleware('permission:ver-rutas');
 
     // ------------------------------------------------------------------------
     // MÓDULO: HORARIOS DE RUTA (VIAJES PROGRAMADOS)

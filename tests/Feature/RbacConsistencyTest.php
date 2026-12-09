@@ -153,8 +153,10 @@ class RbacConsistencyTest extends TestCase
         $admin->clearPermissionCache();
 
         $cuenta = CuentaPorCobrar::factory()->create(['empresa_id' => $empresa->id]);
+        $formaPagoId = \App\Models\FormaPago::query()->value('id');
         $pagoAntiguo = PagoCuentaCobrar::factory()->create([
             'cuenta_por_cobrar_id' => $cuenta->id,
+            'forma_pago_id' => $formaPagoId,
             'fecha_pago' => now()->subDays(45),
         ]);
 

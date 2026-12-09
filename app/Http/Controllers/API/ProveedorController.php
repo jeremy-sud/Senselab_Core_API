@@ -259,4 +259,41 @@ class ProveedorController extends Controller
 
         return new ProveedorResource($proveedor);
     }
+
+    #[OA\Post(
+        path: '/api/proveedores/{proveedor}/enriquecer-hacienda',
+        operationId: 'enriquecerProveedorDesdeHacienda',
+        summary: 'Enriquecer datos fiscales de un proveedor desde Hacienda (/fe/ae)',
+        security: [['sanctum' => []]],
+        tags: ['Proveedores'],
+        parameters: [
+            new OA\Parameter(name: 'proveedor', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'aplicar', in: 'query', required: false, description: 'Si es true, actualiza nombre y tipo_identificacion del proveedor', schema: new OA\Schema(type: 'boolean', example: true)),
+            new OA\Parameter(name: 'refresh', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Datos fiscales consultados/enriquecidos exitosamente'),
+            new OA\Response(response: 404, description: 'Proveedor o contribuyente no encontrado'),
+            new OA\Response(response: 422, description: 'Proveedor sin identificación registrada'),
+        ]
+    )]
+    public function enriquecerDesdeHacienda(Request $request, int $proveedor): JsonResponse
+    {
+        $modelo = $this->proveedorService->obtener($proveedor);
+        $this->authorize('update', $modelo);
+
+        $result = $this->proveedorService->enriquecerDesdeHacienda(
+            $modelo,
+            $request->boolean('aplicar', true),
+            $request->boolean('refresh')
+        );
+
+        $status = (int) ($result['status'] ?? 200);
+
+        return response()->json([
+            'success' => (bool) ($result['found'] ?? false),
+            ...$result,
+            'proveedor' => isset($result['proveedor']) ? new ProveedorResource($result['proveedor']) : null,
+        ], $status);
+    }
 }

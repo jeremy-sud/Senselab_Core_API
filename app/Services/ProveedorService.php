@@ -153,4 +153,73 @@ class ProveedorService
             ->orderByDesc('fecha_orden')
             ->paginate($perPage);
     }
+
+    /**
+     * Enriquecer datos fiscales de un proveedor consultando la API pública de Hacienda (/fe/ae).
+     *
+     * @return array<string, mixed>
+     */
+    public function enriquecerDesdeHacienda(
+        Proveedor $proveedor,
+        bool $aplicarCambios = false,
+        bool $forzarRefresco = false,
+        ?CostaRicaPublicApiService $publicApi = null
+    ): array {
+        $identificacion = (string) $proveedor->numero_identificacion;
+        if (trim($identificacion) === '') {
+            return [
+                'found' => false,
+                'status' => 422,
+                'message' => 'El proveedor no tiene un número de identificación registrado.',
+                'actualizado' => false,
+                'hacienda' => null,
+            ];
+        }
+
+        $api = $publicApi ?? app(CostaRicaPublicApiService::class);
+        $consulta = $api->consultarContribuyente($identificacion, $forzarRefresco);
+
+        if (!($consulta['found'] ?? false) || !is_array($consulta['data'] ?? null)) {
+            return [
+                'found' => false,
+                'status' => (int) ($consulta['status'] ?? 404),
+                'message' => (string) ($consulta['message'] ?? 'Contribuyente no encontrado en Hacienda'),
+                'actualizado' => false,
+                'hacienda' => null,
+            ];
+        }
+
+        $datos = $consulta['data'];
+        $actualizado = false;
+        /** @var array<string, string> $cambiosAplicados */
+        $cambiosAplicados = [];
+
+        if ($aplicarCambios) {
+            \Illuminate\Support\Facades\DB::transaction(static function () use ($proveedor, $datos, &$actualizado, &$cambiosAplicados): void {
+                $updates = [];
+                if (!empty($datos['nombre'])) {
+                    $updates['nombre'] = (string) $datos['nombre'];
+                }
+                if (!empty($datos['tipo_identificacion'])) {
+                    $updates['tipo_identificacion'] = (string) $datos['tipo_identificacion'];
+                }
+                if ($updates !== []) {
+                    $proveedor->update($updates);
+                    $cambiosAplicados = $updates;
+                    $actualizado = true;
+                }
+            });
+            $proveedor->refresh();
+        }
+
+        return [
+            'found' => true,
+            'status' => 200,
+            'actualizado' => $actualizado,
+            'cambios_aplicados' => $cambiosAplicados,
+            'proveedor' => $proveedor->load('empresa'),
+            'hacienda' => $datos,
+            'fuente' => $consulta['fuente'] ?? 'Ministerio de Hacienda CR (/fe/ae)',
+        ];
+    }
 }

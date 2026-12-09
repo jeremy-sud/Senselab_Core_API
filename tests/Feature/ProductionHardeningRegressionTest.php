@@ -302,4 +302,75 @@ class ProductionHardeningRegressionTest extends TestCase
         $this->assertNotNull($payload['created_at']);
         $this->assertNotNull($payload['fecha_acceso']);
     }
+
+    #[Test]
+    public function chatbot_service_ejecuta_todos_los_reportes_contra_esquema_real(): void
+    {
+        $cliente = Cliente::factory()->create(['empresa_id' => $this->empresa->id, 'activo' => true]);
+        $producto = Producto::factory()->create([
+            'empresa_id' => $this->empresa->id,
+            'stock_minimo' => 15,
+            'activo' => true,
+        ]);
+        $almacen = Almacen::factory()->create(['empresa_id' => $this->empresa->id]);
+        InventarioProducto::create([
+            'almacen_id' => $almacen->id,
+            'producto_id' => $producto->id,
+            'stock_actual' => 5,
+            'costo_promedio' => 2000,
+            'stock_minimo' => 15,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+
+        $venta = Venta::factory()->create([
+            'empresa_id' => $this->empresa->id,
+            'cliente_id' => $cliente->id,
+            'usuario_id' => $this->usuario->id,
+            'fecha_venta' => now()->toDateString(),
+            'monto_total_venta' => 30000.00,
+            'estado_venta' => 'Completada',
+            'eliminado' => false,
+        ]);
+
+        DetalleVenta::factory()->create([
+            'venta_id' => $venta->id,
+            'producto_id' => $producto->id,
+            'cantidad' => 3,
+            'precio_unitario' => 10000.00,
+            'eliminado' => false,
+        ]);
+
+        CuentaPorCobrar::factory()->create([
+            'empresa_id' => $this->empresa->id,
+            'cliente_id' => $cliente->id,
+            'venta_id' => $venta->id,
+            'monto_original' => 30000.00,
+            'monto_pendiente' => 12000.00,
+            'fecha_vencimiento' => now()->subDays(5)->toDateString(),
+            'eliminado' => false,
+        ]);
+
+        $chatbot = app(ChatbotService::class)->setEmpresa($this->empresa->id);
+        $chatbot->clearCache();
+
+        $inv = $chatbot->getInventoryStatus();
+        $this->assertSame(1, $inv['con_stock']);
+        $this->assertSame(1, $inv['bajo_stock']);
+        $this->assertEquals(10000.0, (float) $inv['valor_inventario']);
+
+        $pending = $chatbot->getPendingInvoices();
+        $this->assertSame(1, $pending['cantidad_pendientes']);
+        $this->assertEquals(12000.0, (float) $pending['monto_pendiente']);
+        $this->assertSame(1, $pending['cantidad_vencidas']);
+
+        $topProducts = $chatbot->getTopProducts(5);
+        $this->assertNotEmpty($topProducts);
+
+        $topCustomers = $chatbot->getTopCustomers(5);
+        $this->assertNotEmpty($topCustomers);
+
+        $lowStock = $chatbot->getLowStockProducts(5);
+        $this->assertNotEmpty($lowStock);
+    }
 }

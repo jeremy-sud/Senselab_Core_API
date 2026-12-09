@@ -5,6 +5,63 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.5.1] — 2026-12-09 — FASE 40: Enriquecimiento Activo del ERP con APIs Públicas CR (FE v4.4, Clientes/Proveedores, CAByS Live y RECOPE Rutas)
+
+### Enriquecimiento de Flujos ERP con Hacienda y RECOPE
+- **Validación de Exoneraciones FE v4.4 (`ComprobanteElectronicoService`, `ComprobanteElectronicoController`, `ValidarExoneracionFeRequest`):**
+  - Nuevo endpoint `POST /api/comprobantes/validar-exoneracion` (`#[OA\Post]`, `permission:ver-facturacion_electronica`): verifica en vivo contra Hacienda `/fe/ex` existencia, vigencia, coincidencia con la cédula del receptor y autorización del código CAByS antes de emitir comprobantes.
+- **Autocompletado Fiscal de Clientes y Proveedores (`ClienteService`, `ProveedorService`, `ClienteController`, `ProveedorController`):**
+  - Nuevos endpoints `POST /api/clientes/{cliente}/enriquecer-hacienda` (`permission:editar-clientes`) y `POST /api/proveedores/{proveedor}/enriquecer-hacienda` (`permission:editar-proveedores`): consultan Hacienda `/fe/ae`, soportan modo preview (`aplicar=false`) o actualización atómica en `DB::transaction()` (`aplicar=true`) reportando `cambios_aplicados`.
+- **Fallback Vivo de CAByS Local → Hacienda (`CabysCatalogoService`, `CabyController`, `CabysClassifierService`):**
+  - `GET /api/cabys/{codigo}` ahora acepta tanto ID local como código CAByS de 13 dígitos; si no existe localmente, consulta Hacienda `/fe/cabys` e hidrata automáticamente la tabla `cabys`.
+  - `CabysClassifierService::getCabysInfo()` incorpora el mismo fallback vivo para IA/clasificación fiscal.
+- **Estimador de Costo de Combustible en Transporte (`RutaService`, `RutaController`, `EstimarCombustibleRutaRequest`):**
+  - Nuevo endpoint `GET /api/rutas/{id}/estimar-combustible` (`#[OA\Get]`, `permission:ver-rutas`): calcula litros y costo estimado en CRC (ida e ida/vuelta) con precisión `bcmath` usando los precios oficiales vigentes de RECOPE (`diesel`, `super`, `regular`).
+
+### Verificación y Contratos en Docker (`senselab_php`)
+- Nuevo `tests/Feature/CostaRicaErpEnrichmentTest.php` (+4 tests integrales con `Http::fake()`) y fix determinístico de `forma_pago_id` en `tests/Feature/RbacConsistencyTest.php`.
+- Verificados **59/59 tests** en las 8 suites afectadas, PHPStan Level 8 **0 errores en 902/902 archivos**, `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **449 endpoints**) regenerados.
+
+---
+
+## [v5.5.0] — 2026-12-09 — FASE 39: Pack Core de APIs Públicas CR (Hacienda + RECOPE) y Sincronización Diaria de Tipo de Cambio
+
+### Nuevas Integraciones Públicas de Costa Rica
+- **Configuración y Servicio (`config/costa_rica_apis.php`, `CostaRicaPublicApiService`):** Cliente HTTP resiliente (timeouts, reintentos y caché configurable por recurso) para consumir las APIs públicas oficiales de Costa Rica:
+  - **Ministerio de Hacienda:** Contribuyentes (`/fe/ae`), Exoneraciones (`/fe/ex` con validación de vigencia), Tipo de Cambio USD/EUR (`/indicadores/tc`), Catálogo CAByS en vivo (`/fe/cabys` con hidratación opcional a la tabla local `cabys`), y Regímenes Especiales Agropecuario MAG (`/fe/agropecuario`) y Pesca INCOPESCA (`/fe/pesca`).
+  - **RECOPE:** Precios oficiales vigentes de combustibles en CRC/L (`/ventas/precio/consumidor` y `/ventas/precio/plantel`).
+- **7 Nuevos Endpoints REST con OpenAPI PHP 8 (`routes/api/cr.php`, `CostaRicaPublicApiController`):**
+  - `GET /api/cr/contribuyentes/{identificacion}`
+  - `GET /api/cr/exoneraciones/{autorizacion}`
+  - `GET /api/cr/tipo-cambio`
+  - `POST /api/cr/tipo-cambio/sincronizar`
+  - `GET /api/cr/cabys/consultar`
+  - `GET /api/cr/combustibles/precios`
+  - `GET /api/cr/regimen-especial/{tipo}/{identificacion}`
+  - Validación dedicada mediante `ConsultarCabysPublicoRequest`, `ConsultarPreciosCombustibleRequest` y `SyncTipoCambioPublicoRequest` (0 validaciones inline).
+- **Automatización diaria (`SyncExchangeRateCommand`):** Comando `cr:sync-exchange-rate` programado diariamente a las `06:15` (`America/Costa_Rica`) en `routes/console.php` para sincronizar idempotentemente `USD → CRC` y `EUR → CRC` en `tipos_cambio_historial`.
+
+### Verificación y Contratos en Docker (`senselab_php`)
+- Nuevo `tests/Feature/CostaRicaPublicApiTest.php` (+8 tests con `Http::fake()`).
+- Verificados **23/23 tests** (196 aserciones en 4 suites), **703/703 rutas activas (0 rotas)**, PHPStan Level 8 **0 errores en 900/900 archivos**, `route:cache` OK, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **444 endpoints**) regenerados.
+
+---
+
+## [v5.4.12] — 2026-12-09 — FASE 38: Auditoría Total SQL en `app/Services/`, 5 Fixes en `ChatbotService` y Certificación Global 1,778/1,778 Verde
+
+### Auditoría SQL Multi-DB y Correcciones en Eón AI (`ChatbotService`)
+- **Auditoría completa de `app/Services/` y `app/Http/Controllers/`:** Verificados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`, `MONTH`, `DATE_FORMAT`, `DATEDIFF`, `IFNULL`, etc.).
+- **5 crashes SQL corregidos en `app/Services/AI/ChatbotService.php`:**
+  - `getInventoryStatus()` y `getLowStockProducts()`: migrados de columnas inexistentes `productos.stock`/`precio_costo` a `inventario_productos` + `almacenes` (`stock_actual`, `costo_promedio`).
+  - `getPendingInvoices()`: corregida columna inexistente `cuentas_por_cobrar.saldo_pendiente` → `monto_pendiente`.
+  - `getTopProducts()` y `getTopCustomers()`: corregidas columnas inexistentes `ventas.estado` → `estado_venta` y `detalle_ventas.subtotal` → `subtotal_linea`.
+
+### Certificación Global en Docker (`senselab_php`)
+- **Suite completa del repositorio:** **1,778 passed, 0 failed (5,387 assertions)** en 346s (35 skipped por `ext-ffi` Pact / credenciales Sandbox Hacienda).
+- **Calidad estática y router:** PHPStan Level 8 **0 errores en 894/894 archivos**, **696/696 rutas activas (0 rotas)** y `route:cache` OK.
+
+---
+
 ## [v5.4.11] — 2026-12-08 — FASE 37: Fixes SQL en 3 Servicios IA y 26 API Resources con Timestamps Reales
 
 ### Correcciones Críticas en Servicios IA (`app/Services/AI/`)

@@ -70,6 +70,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-facturacion_electronica');
     Route::post('/comprobantes', [ComprobanteElectronicoController::class, 'store'])
         ->middleware(['permission:crear-facturacion_electronica', 'throttle:30,1']);
+    Route::post('/comprobantes/validar-exoneracion', [ComprobanteElectronicoController::class, 'validarExoneracion'])
+        ->middleware(['permission:ver-facturacion_electronica', 'throttle:60,1']);
     Route::get('/comprobantes/{id}', [ComprobanteElectronicoController::class, 'show'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::get('/comprobantes/{id}/xml', [ComprobanteElectronicoController::class, 'downloadXml'])
