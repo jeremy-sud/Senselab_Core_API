@@ -70,32 +70,35 @@ class AuditService
             $newValues = static::truncateValues($newValues, $maxSize);
         }
 
-        // Crear log de auditoría
+        $userNombre = $user ? trim(($user->nombre ?? $user->name ?? '') . ' ' . ($user->apellidos ?? '')) : null;
+
+        $isCritical = static::isCriticalEvent($event, $model);
+
+        // Crear log de auditoría usando el esquema real de audit_logs
         $audit = AuditLog::create([
-            'event' => $event,
-            'model_type' => $model::class,
-            'model_id' => $model->getKey(),
-            'model_name' => $model->__toString(),
+            'action' => $event,
+            'auditable_type' => $model::class,
+            'auditable_id' => $model->getKey(),
             'user_id' => $user?->id,
             'user_email' => $user?->email,
-            'user_name' => $user?->name,
+            'user_name' => $userNombre !== '' ? $userNombre : null,
             'old_values' => $oldValues,
             'new_values' => $newValues,
-            'changed_fields' => ! empty($changedFields) ? $changedFields : null,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
-            'http_method' => $request->method(),
-            'url' => $request->url(),
-            'route_action' => $request->route()?->getActionName(),
-            'empresa_id' => $model->empresa_id ?? $user?->empresa_id,
-            'tenant_id' => $model->tenant_id ?? null,
-            'description' => static::generateDescription($event, $model, $changedFields),
-            'metadata' => [],
-            'execution_time_ms' => null,
+            'request_method' => $request->method(),
+            'request_path' => $request->path(),
+            'involves_sensitive_data' => $isCritical,
+            'change_reason' => static::generateDescription($event, $model, $changedFields),
+            'metadata' => [
+                'changed_fields' => $changedFields,
+                'route_action' => $request->route()?->getActionName(),
+                'empresa_id' => $model->getAttribute('empresa_id') ?? $user?->empresa_id,
+            ],
         ]);
 
         // Loguear evento crítico
-        if (static::isCriticalEvent($event, $model)) {
+        if ($isCritical) {
             static::logCriticalEvent($audit, $changedFields);
         }
 
@@ -126,10 +129,16 @@ class AuditService
             return false;
         }
 
-        // Evento no auditado para este modelo
+        // Evento no auditado para este modelo (soporta listas ['created', ...] o mapas ['created' => true])
         $events = $config['events'] ?? config('audit.events', []);
-        if (! ($events[$event] ?? true)) {
-            return false;
+        if (is_array($events)) {
+            if (array_is_list($events)) {
+                return in_array($event, $events, true);
+            }
+
+            if (! ($events[$event] ?? true)) {
+                return false;
+            }
         }
 
         return true;
@@ -198,16 +207,20 @@ class AuditService
     protected static function generateDescription(string $event, Model $model, array $changedFields): string
     {
         $user = Auth::user();
-        $userName = $user->name ?? 'Unknown User';
+        $userName = $user ? trim(($user->nombre ?? $user->name ?? '') . ' ' . ($user->apellidos ?? '')) : '';
+        if ($userName === '') {
+            $userName = 'Sistema';
+        }
         $modelName = class_basename($model::class);
+        $modelKey = $model->getKey();
 
         return match($event) {
-            'created' => "{$userName} created {$modelName} #{$model->id}",
-            'updated' => "{$userName} updated {$modelName} #{$model->id}" . 
-                        (! empty($changedFields) ? ": " . implode(', ', $changedFields) : ""),
-            'deleted' => "{$userName} deleted {$modelName} #{$model->id}",
-            'restored' => "{$userName} restored {$modelName} #{$model->id}",
-            default => "{$userName} {$event} {$modelName} #{$model->id}",
+            'created' => "{$userName} created {$modelName} #{$modelKey}",
+            'updated' => "{$userName} updated {$modelName} #{$modelKey}" .
+                        (! empty($changedFields) ? ': ' . implode(', ', $changedFields) : ''),
+            'deleted' => "{$userName} deleted {$modelName} #{$modelKey}",
+            'restored' => "{$userName} restored {$modelName} #{$modelKey}",
+            default => "{$userName} {$event} {$modelName} #{$modelKey}",
         };
     }
 
@@ -220,13 +233,18 @@ class AuditService
      */
     protected static function isCriticalEvent(string $event, Model $model): bool
     {
-        if (! in_array($event, config('audit.events', []))) {
+        $globalEvents = config('audit.events', []);
+        $eventEnabled = is_array($globalEvents) && array_is_list($globalEvents)
+            ? in_array($event, $globalEvents, true)
+            : (bool) ($globalEvents[$event] ?? false);
+
+        if (! $eventEnabled) {
             return false;
         }
 
         $criticalModels = config('audit.logging.critical_models', []);
 
-        return in_array($model::class, $criticalModels);
+        return in_array($model::class, $criticalModels, true);
     }
 
     /**
@@ -240,10 +258,10 @@ class AuditService
     {
         $channel = config('audit.logging.channel', 'audit');
 
-        Log::channel($channel)->warning("Critical audit event: {$audit->event}", [
+        Log::channel($channel)->warning("Critical audit event: {$audit->action}", [
             'audit_id' => $audit->id,
-            'model' => $audit->model_type,
-            'model_id' => $audit->model_id,
+            'model' => $audit->auditable_type,
+            'model_id' => $audit->auditable_id,
             'user_id' => $audit->user_id,
             'changed_fields' => $changedFields,
             'timestamp' => $audit->created_at,
@@ -263,9 +281,13 @@ class AuditService
      */
     protected static function notifyCriticalChange($audit): void
     {
-        // Implementación de notificación (Slack, email, etc.)
-        // Esto es un placeholder para futura extensión
-        Log::info("Critical change notification triggered for audit #{$audit->id}");
+        Log::channel((string) config('audit.logging.channel', 'audit'))
+            ->notice("Critical change notification triggered for audit #{$audit->id}", [
+                'audit_id' => $audit->id,
+                'action' => $audit->action,
+                'auditable_type' => $audit->auditable_type,
+                'auditable_id' => $audit->auditable_id,
+            ]);
     }
 
     /**
@@ -274,14 +296,14 @@ class AuditService
      * @param string $modelClass
      * @param int $modelId
      * @param string|null $event
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function getModelAudit(string $modelClass, int $modelId, ?string $event = null)
     {
         $query = AuditLog::forModel($modelClass, $modelId);
 
         if ($event) {
-            $query = $query->event($event);
+            $query = $query->byAction($event);
         }
 
         return $query->orderByDesc('created_at')->get();
@@ -293,14 +315,14 @@ class AuditService
      * @param int $userId
      * @param string|null $startDate
      * @param string|null $endDate
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function getUserAudit(int $userId, ?string $startDate = null, ?string $endDate = null)
     {
         $query = AuditLog::byUser($userId);
 
         if ($startDate && $endDate) {
-            $query = $query->dateRange($startDate, $endDate);
+            $query = $query->dateRange(\Carbon\Carbon::parse($startDate), \Carbon\Carbon::parse($endDate));
         }
 
         return $query->orderByDesc('created_at')->get();
@@ -311,14 +333,14 @@ class AuditService
      *
      * @param int $empresaId
      * @param string|null $event
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function getEmpresaAudit(int $empresaId, ?string $event = null)
     {
         $query = AuditLog::byEmpresa($empresaId);
 
         if ($event) {
-            $query = $query->event($event);
+            $query = $query->byAction($event);
         }
 
         return $query->orderByDesc('created_at')->get();
@@ -375,11 +397,11 @@ class AuditService
         }
 
         return [
-            'total_events' => $query->count(),
-            'events_by_type' => $query->groupBy('event')->selectRaw('event, count(*) as count')->pluck('count', 'event'),
-            'events_by_model' => $query->groupBy('model_type')->selectRaw('model_type, count(*) as count')->pluck('count', 'model_type'),
-            'recent_events' => $query->latest('created_at')->limit(10)->get()->map->toSummary(),
-            'critical_events' => $query->critical()->count(),
+            'total_events' => (clone $query)->count(),
+            'events_by_type' => (clone $query)->groupBy('action')->selectRaw('action, count(*) as count')->pluck('count', 'action'),
+            'events_by_model' => (clone $query)->groupBy('auditable_type')->selectRaw('auditable_type, count(*) as count')->pluck('count', 'auditable_type'),
+            'recent_events' => (clone $query)->latest('created_at')->limit(10)->get()->map(static fn (AuditLog $log): string => $log->getSummary()),
+            'critical_events' => (clone $query)->sensitiveOnly()->count(),
         ];
     }
 

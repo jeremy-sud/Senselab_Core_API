@@ -172,9 +172,17 @@ class FeCertificadoDigitalController extends Controller
         ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
+    #[OA\Get(
+        path: '/api/fe-certificados-digitales/{id}',
+        summary: 'Obtener certificado digital',
+        security: [['sanctum' => []]],
+        tags: ['Certificados Digitales FE'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Certificado encontrado'),
+            new OA\Response(response: 404, description: 'No encontrado'),
+        ]
+    )]
     public function show(FeCertificadoDigital $certificado): JsonResponse
     {
         $this->authorize('view', $certificado);
@@ -184,9 +192,17 @@ class FeCertificadoDigitalController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+    #[OA\Put(
+        path: '/api/fe-certificados-digitales/{id}',
+        summary: 'Actualizar certificado digital',
+        security: [['sanctum' => []]],
+        tags: ['Certificados Digitales FE'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Certificado actualizado'),
+            new OA\Response(response: 422, description: 'Error de validación'),
+        ]
+    )]
     public function update(UpdateFeCertificadoDigitalRequest $request, FeCertificadoDigital $feCertificadoDigital): JsonResponse
     {
         $this->authorize('update', $feCertificadoDigital);
@@ -199,9 +215,17 @@ class FeCertificadoDigitalController extends Controller
         ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    #[OA\Delete(
+        path: '/api/fe-certificados-digitales/{id}',
+        summary: 'Eliminar certificado digital',
+        security: [['sanctum' => []]],
+        tags: ['Certificados Digitales FE'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Certificado eliminado'),
+            new OA\Response(response: 404, description: 'No encontrado'),
+        ]
+    )]
     public function destroy(FeCertificadoDigital $certificado): JsonResponse
     {
         $this->authorize('delete', $certificado);
@@ -261,9 +285,17 @@ class FeCertificadoDigitalController extends Controller
         ]);
     }
 
-    /**
-     * Deactivate a certificate.
-     */
+    #[OA\Post(
+        path: '/api/fe-certificados-digitales/{id}/desactivar',
+        summary: 'Desactivar certificado digital',
+        security: [['sanctum' => []]],
+        tags: ['Certificados Digitales FE'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Certificado desactivado'),
+            new OA\Response(response: 404, description: 'No encontrado'),
+        ]
+    )]
     public function desactivar(FeCertificadoDigital $certificado): JsonResponse
     {
         $this->authorize('update', $certificado);
@@ -326,9 +358,16 @@ class FeCertificadoDigitalController extends Controller
         ]);
     }
 
-    /**
-     * Get certificates expiring soon.
-     */
+    #[OA\Get(
+        path: '/api/fe-certificados-digitales/proximos-vencer',
+        summary: 'Listar certificados digitales próximos a vencer',
+        security: [['sanctum' => []]],
+        tags: ['Certificados Digitales FE'],
+        parameters: [new OA\Parameter(name: 'dias', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 30))],
+        responses: [
+            new OA\Response(response: 200, description: 'Listado de certificados próximos a vencer'),
+        ]
+    )]
     public function proximosVencer(Request $request): JsonResponse
     {
         $this->authorize('viewAny', FeCertificadoDigital::class);

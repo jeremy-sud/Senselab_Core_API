@@ -177,21 +177,20 @@ class EncryptionService
         $fields = config("encryption.models.{$modelClass}", []);
 
         foreach ($fields as $fieldName => $config) {
-            if ($config['enabled'] ?? false && isset($data[$fieldName])) {
-                $data[$fieldName] = static::encrypt($data[$fieldName]);
+            if (($config['enabled'] ?? false) && isset($data[$fieldName])) {
+                $plainValue = (string) $data[$fieldName];
 
-                // Generar hash para búsqueda rápida
+                // Generar HMAC determinístico del valor plano ANTES de cifrar (IV aleatorio impide hashear el ciphertext)
                 if (config('encryption.options.use_hashed_lookup')) {
                     $hashColumn = $fieldName . config('encryption.options.hash_column_suffix', '_hash');
-                    // Para facilitar búsquedas sin desencriptar, almacenamos
-                    // un hash del valor encriptado. Importante: la búsqueda se
-                    // realiza contra este hash, por lo que para buscar se
-                    // debe hashear el valor de entrada igual que aquí.
-                    $data[$hashColumn] = hash(
-                        config('encryption.options.hash_algorithm', 'sha256'),
-                        $data[$fieldName] ?? ''
+                    $data[$hashColumn] = hash_hmac(
+                        (string) config('encryption.options.hash_algorithm', 'sha256'),
+                        $plainValue,
+                        (string) config('app.key')
                     );
                 }
+
+                $data[$fieldName] = static::encrypt($data[$fieldName]);
             }
         }
 
@@ -210,7 +209,7 @@ class EncryptionService
         $fields = config("encryption.models.{$modelClass}", []);
 
         foreach ($fields as $fieldName => $config) {
-            if ($config['enabled'] ?? false && isset($data[$fieldName])) {
+            if (($config['enabled'] ?? false) && isset($data[$fieldName])) {
                 $data[$fieldName] = static::decrypt($data[$fieldName]);
             }
         }
@@ -232,13 +231,10 @@ class EncryptionService
             throw new \RuntimeException('Hash lookup is disabled in encryption config');
         }
 
-        // Para buscar por un campo encriptado, primero se encripta el valor
-        // de búsqueda con la misma lógica que al guardar y luego se aplica
-        // el hash configurado. Esto evita la necesidad de desencriptar
-        // filas durante búsquedas.
-        return hash(
-            config('encryption.options.hash_algorithm', 'sha256'),
-            static::encrypt($searchValue) ?? ''
+        return hash_hmac(
+            (string) config('encryption.options.hash_algorithm', 'sha256'),
+            $searchValue,
+            (string) config('app.key')
         );
     }
 
@@ -407,37 +403,34 @@ class EncryptionService
             throw new \RuntimeException('Key rotation is not enabled in encryption config');
         }
 
-        // Obtener modelo
+        /** @var \Illuminate\Database\Eloquent\Model $model */
         $model = new $modelClass();
-        // Nota: este método realiza una rotación sencilla recorriendo todos
-        // los registros. Para datasets grandes o producción, se recomienda
-        // paginar, usar transacciones parciales, bloquear filas y/o ejecutar
-        // el proceso fuera de línea para evitar inconsistencias.
-        $records = $model->all();
         $count = 0;
 
-        foreach ($records as $record) {
-            try {
-                // Desencriptar con clave vieja
-                $oldValue = $oldEncrypter->decrypt($record->{$fieldName});
+        $model->newQuery()->chunkById(100, function ($records) use ($modelClass, $fieldName, $oldEncrypter, &$count): void {
+            foreach ($records as $record) {
+                $rawEncrypted = $record->getAttribute($fieldName);
+                if (! is_string($rawEncrypted) || $rawEncrypted === '') {
+                    continue;
+                }
 
-                // Encriptar con clave nueva
-                $newValue = static::encrypt($oldValue);
+                try {
+                    $oldValue = $oldEncrypter->decrypt($rawEncrypted);
+                    $newValue = static::encrypt($oldValue);
+                    $record->update([$fieldName => $newValue]);
+                    $count++;
 
-                // Guardar
-                $record->update([$fieldName => $newValue]);
-                $count++;
-
-                Log::info("Key rotated for {$modelClass}.{$fieldName}", [
-                    'record_id' => $record->id,
-                ]);
-            } catch (\Exception $e) {
-                Log::error("Key rotation failed for {$modelClass}.{$fieldName}", [
-                    'record_id' => $record->id,
-                    'error' => $e->getMessage(),
-                ]);
+                    Log::info("Key rotated for {$modelClass}.{$fieldName}", [
+                        'record_id' => $record->getKey(),
+                    ]);
+                } catch (\Exception $e) {
+                    Log::error("Key rotation failed for {$modelClass}.{$fieldName}", [
+                        'record_id' => $record->getKey(),
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
-        }
+        });
 
         return $count;
     }

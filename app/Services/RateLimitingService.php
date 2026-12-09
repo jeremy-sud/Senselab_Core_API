@@ -68,7 +68,9 @@ class RateLimitingService
         // Identificador único por el que se aplicará el rate limit.
         // Preferimos user_id cuando exista para limitar por cuenta;
         // en caso contrario usamos la IP del cliente.
-        return $request->user()->id ?? $request->ip() ?? 'unknown';
+        $user = $request->user();
+
+        return $user !== null ? $user->id : ($request->ip() ?? 'unknown');
     }
 
     /**
@@ -97,8 +99,9 @@ class RateLimitingService
         $attempts++;
 
         if ($attempts === 1) {
-            // Primera vez, establecer TTL
-            Cache::set($cacheKey, $attempts, $ttl);
+            // Primera vez, establecer TTL y marca de expiración para resetIn()
+            Cache::put($cacheKey, $attempts, $ttl);
+            Cache::put($cacheKey . ':expires_at', time() + $ttl, $ttl);
         } else {
             Cache::increment($cacheKey);
         }
@@ -229,6 +232,7 @@ class RateLimitingService
     {
         $cacheKey = "rate_limit:{$key}:{$userId}";
         Cache::forget($cacheKey);
+        Cache::forget($cacheKey . ':expires_at');
 
         Log::channel('security')->info(
             'Rate limit reset for user',
@@ -243,6 +247,7 @@ class RateLimitingService
     {
         $cacheKey = "rate_limit:{$key}:{$ip}";
         Cache::forget($cacheKey);
+        Cache::forget($cacheKey . ':expires_at');
         Cache::forget("ip_blocked:{$ip}");
         Cache::forget("ip_violations:{$ip}");
 

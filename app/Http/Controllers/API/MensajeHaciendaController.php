@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMensajeHaciendaRequest;
+use App\Http\Requests\UpdateMensajeHaciendaRequest;
 use App\Http\Resources\MensajeHaciendaResource;
 use App\Models\MensajeHacienda;
 use App\Services\MensajeHaciendaService;
@@ -10,7 +12,6 @@ use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
 
@@ -77,39 +78,16 @@ class MensajeHaciendaController extends Controller
         ]
     )]
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreMensajeHaciendaRequest $request): JsonResponse
     {
         $this->authorize('create', MensajeHacienda::class);
 
-        $validator = Validator::make($request->all(), [
-            'comprobante_id' => 'required|exists:comprobantes_recibidos_electronicos,id',
-            'clave_numerica' => 'required|string|max:50',
-            'tipo_mensaje' => 'required|string|in:aceptacion,rechazo_parcial,rechazo_total,confirmacion',
-            'codigo_respuesta' => 'nullable|string|max:10',
-            'detalle_mensaje' => 'nullable|string',
-            'xml_respuesta' => 'nullable|string',
-            'fecha_emision' => 'required|date',
-            'estado' => 'required|string|in:pendiente,procesado,error',
+        /** @var \App\Models\Usuario $user */
+        $user = auth('sanctum')->user();
+        $data = array_merge($request->validated(), [
+            'empresa_id' => $user->empresa_id,
+            'estado' => $request->validated()['estado'] ?? 'pendiente',
         ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'message' => 'Error de validación',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $data = [
-            'empresa_id' => auth('sanctum')->user()->empresa_id,
-            'comprobante_id' => $request->get('comprobante_id'),
-            'clave_numerica' => $request->get('clave_numerica'),
-            'tipo_mensaje' => $request->get('tipo_mensaje'),
-            'codigo_respuesta' => $request->get('codigo_respuesta'),
-            'detalle_mensaje' => $request->get('detalle_mensaje'),
-            'xml_respuesta' => $request->get('xml_respuesta'),
-            'fecha_emision' => $request->get('fecha_emision'),
-            'estado' => $request->get('estado', 'pendiente'),
-        ];
 
         $mensaje = $this->service->crear($data);
 
@@ -165,31 +143,11 @@ class MensajeHaciendaController extends Controller
         ]
     )]
 
-    public function update(Request $request, MensajeHacienda $mensajeHacienda): MensajeHaciendaResource
+    public function update(UpdateMensajeHaciendaRequest $request, MensajeHacienda $mensajeHacienda): MensajeHaciendaResource
     {
         $this->authorize('update', $mensajeHacienda);
 
-        $validator = Validator::make($request->all(), [
-            'codigo_respuesta' => 'nullable|string|max:10',
-            'detalle_mensaje' => 'nullable|string',
-            'xml_respuesta' => 'nullable|string',
-            'estado' => 'sometimes|string|in:pendiente,procesado,error',
-            'ultimo_error' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            abort(422, 'Error de validación: ' . json_encode($validator->errors()));
-        }
-
-        $data = $request->only([
-            'codigo_respuesta',
-            'detalle_mensaje',
-            'xml_respuesta',
-            'estado',
-            'ultimo_error',
-        ]);
-
-        $this->service->actualizar($mensajeHacienda, $data);
+        $this->service->actualizar($mensajeHacienda, $request->validated());
 
         $this->flushCache();
 

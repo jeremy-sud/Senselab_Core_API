@@ -19,22 +19,17 @@ class OrdenCompraResource extends JsonResource
             'empresa_id' => $this->empresa_id,
             'numero_orden' => $this->numero_orden,
             'fecha_orden' => $this->fecha_orden?->toISOString(),
-            'fecha_entrega_estimada' => $this->fecha_entrega_estimada?->toISOString(),
+            'fecha_entrega_esperada' => $this->fecha_entrega_esperada?->toISOString(),
+            'fecha_entrega_estimada' => $this->fecha_entrega_esperada?->toISOString(),
+            'moneda' => $this->moneda,
             'proveedor_id' => $this->proveedor_id,
             'proveedor' => $this->whenLoaded('proveedor', function () {
                 return [
                     'id' => $this->proveedor->id,
                     'nombre' => $this->proveedor->nombre,
-                    'identificacion' => $this->proveedor->identificacion,
+                    'numero_identificacion' => $this->proveedor->numero_identificacion,
+                    'identificacion' => $this->proveedor->numero_identificacion,
                     'email' => $this->proveedor->email,
-                ];
-            }),
-            'almacen_id' => $this->almacen_id,
-            'almacen' => $this->whenLoaded('almacen', function () {
-                return [
-                    'id' => $this->almacen->id,
-                    'nombre' => $this->almacen->nombre,
-                    'codigo' => $this->almacen->codigo,
                 ];
             }),
             'usuario_id' => $this->usuario_id,
@@ -45,36 +40,41 @@ class OrdenCompraResource extends JsonResource
                     'email' => $this->usuario->email,
                 ];
             }),
-            'subtotal' => (float) $this->subtotal,
-            'descuento' => (float) $this->descuento,
-            'impuestos' => (float) $this->impuestos,
-            'total' => (float) $this->total,
+            'subtotal' => (float) ($this->subtotal ?? 0),
+            'impuesto_total' => (float) ($this->impuesto_total ?? 0),
+            'impuestos' => (float) ($this->impuesto_total ?? 0),
+            'total_orden' => (float) ($this->total_orden ?? 0),
+            'total' => (float) ($this->total_orden ?? 0),
             'estado' => $this->estado,
             'observaciones' => $this->observaciones,
-            
-            // Detalles de la orden
+
+            // Detalles de la orden (blindado contra N+1 en producto)
             'detalles' => $this->whenLoaded('detalles', function () {
                 return $this->detalles->map(function ($detalle) {
+                    $productoLoaded = $detalle->relationLoaded('producto') ? $detalle->producto : null;
+
                     return [
                         'id' => $detalle->id,
+                        'numero_linea' => (int) ($detalle->numero_linea ?? 0),
                         'producto_id' => $detalle->producto_id,
-                        'producto_nombre' => $detalle->producto->nombre ?? null,
-                        'producto_codigo' => $detalle->producto->codigo ?? null,
-                        'cantidad' => (float) $detalle->cantidad,
-                        'precio_unitario' => (float) $detalle->precio_unitario,
-                        'descuento' => (float) $detalle->descuento,
-                        'impuesto' => (float) $detalle->impuesto,
-                        'subtotal' => (float) $detalle->subtotal,
-                        'total' => (float) $detalle->total,
+                        'producto_nombre' => $productoLoaded?->nombre,
+                        'producto_codigo' => $productoLoaded?->codigo,
+                        'cantidad' => (float) ($detalle->cantidad ?? 0),
+                        'precio_unitario' => (float) ($detalle->precio_unitario ?? 0),
+                        'porcentaje_impuesto' => (float) ($detalle->porcentaje_impuesto ?? 0),
+                        'monto_impuesto' => (float) ($detalle->monto_impuesto ?? 0),
+                        'impuesto' => (float) ($detalle->monto_impuesto ?? 0),
+                        'subtotal_linea' => (float) ($detalle->subtotal_linea ?? 0),
+                        'subtotal' => (float) ($detalle->subtotal_linea ?? 0),
+                        'total_linea' => (float) ($detalle->total_linea ?? 0),
+                        'total' => (float) ($detalle->total_linea ?? 0),
                     ];
                 });
             }),
-            
+
             // Timestamps
             'creado_en' => $this->creado_en?->toISOString(),
             'actualizado_en' => $this->actualizado_en?->toISOString(),
-            'aprobado_en' => $this->aprobado_en?->toISOString(),
-            'recibido_en' => $this->recibido_en?->toISOString(),
         ];
     }
 }

@@ -1,8 +1,8 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API 2.0 - Open Source ERP System v2.0.0)
- * Schemas: 34 | Paths: 449
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Open Source ERP System v5.6.0)
+ * Schemas: 34 | Paths: 457
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -576,7 +576,6 @@ export interface Usuario {
   apellidos?: string | null;
   cargo_id?: number | null;
   email: string;
-  password_hash: string;
   empresa_id: number;
   telefono?: string | null;
   direccion?: string | null;
@@ -744,6 +743,10 @@ export interface SenselabApiPaths {
   "/api/configuraciones/{id}": { GET: { operationId: "faa2ede4212e0eec7590ae94e4ef73c2" }; PUT: { operationId: "e870d00a17998aab9036a2f44cec73ba" }; DELETE: { operationId: "c7e2a8945833d1afb3babec567f67e39" } };
   "/api/consecutivo-fe": { GET: { operationId: "c64094db15d22c1b4b71903b7aaec875" }; POST: { operationId: "612df2f5f61059a580aeed5708f61391" } };
   "/api/consecutivo-fe/{id}": { GET: { operationId: "c220601171d20f45f97d34d8ff6d899b" }; PUT: { operationId: "8d9933cce471ae267b4bf78e3d2e4017" }; DELETE: { operationId: "d71d4a02f4e7ee67a4abead438aad933" } };
+  "/api/cr/aresep/paradas": { GET: { operationId: "97ec4784c7630a745f04d40aad3a1880" } };
+  "/api/cr/aresep/pliego-tarifario": { GET: { operationId: "bee77a286e92f5110e6c86bf4fc04dd4" } };
+  "/api/cr/bccr/indicadores": { GET: { operationId: "d94b10b6e0aed222155b2693096e2c2e" } };
+  "/api/cr/bccr/tipo-cambio/sincronizar-historico": { POST: { operationId: "15aba93356b1e7b3e5e871fdf84df205" } };
   "/api/cr/cabys/consultar": { GET: { operationId: "a3d02b67118ab11c95550d8ef293fc8a" } };
   "/api/cr/combustibles/precios": { GET: { operationId: "e42a163fb6504448430dce99bd66f1f0" } };
   "/api/cr/contribuyentes/{identificacion}": { GET: { operationId: "3f8f4344782197c3c8d28dd43f443cdb" } };
@@ -823,7 +826,10 @@ export interface SenselabApiPaths {
   "/api/etiquetas/{id}": { GET: { operationId: "7326f3b413d6ed26c6dec23538efa20d" }; PUT: { operationId: "2076f6639c23988bb42c5e82bd18e3b5" }; DELETE: { operationId: "d857f12b9c22c051939ae8bce0aed388" } };
   "/api/fe-certificados-digitales": { GET: { operationId: "b67ee0581d25dba3dc2ec024bec7ecfb" }; POST: { operationId: "bd43e58ea110a22452badb20f155fb5d" } };
   "/api/fe-certificados-digitales/activo": { GET: { operationId: "eab0c1ed418e089ec105205fe6536c54" } };
+  "/api/fe-certificados-digitales/proximos-vencer": { GET: { operationId: "cdc14a2a88067ad9296fb40fbcb87f47" } };
+  "/api/fe-certificados-digitales/{id}": { GET: { operationId: "e5eedcbed0e6f1f30121e120329e3195" }; PUT: { operationId: "fa2af31f71259e1134756b5426b98785" }; DELETE: { operationId: "ab58afb9c2db5b9ab416671ce41ad555" } };
   "/api/fe-certificados-digitales/{id}/activar": { POST: { operationId: "b70f1cfd4756a6c95785aadcea6461df" } };
+  "/api/fe-certificados-digitales/{id}/desactivar": { POST: { operationId: "3a692bfe9e39a9561e5f80dec08bdf1d" } };
   "/api/formas-pago": { GET: { operationId: "81df0cc6ef64afa607659549d985045b" }; POST: { operationId: "75eced8ed0936c8693e5452a6cd105e8" } };
   "/api/formas-pago/{id}": { GET: { operationId: "7b7b814969d89f9a87b8602c711a30d5" }; PUT: { operationId: "760d8aea955aa9dd99828f97a081382b" }; DELETE: { operationId: "c13d7192b5f793696d821cbc2c967401" } };
   "/api/gdpr/requests": { GET: { operationId: "listGdprRequests" }; POST: { operationId: "createGdprRequest" } };
@@ -972,6 +978,7 @@ export interface SenselabApiPaths {
   "/api/rutas": { GET: { operationId: "83013e89e17e438a4742bbc3a2faf0f1" }; POST: { operationId: "834220f862fc3f65dbcb5699ae741b21" } };
   "/api/rutas/activas": { GET: { operationId: "9a7d6fdd3d8f1acd02f18df4414cafa2" } };
   "/api/rutas/{id}": { GET: { operationId: "ca08ebad62041a7724982d195802bd4f" }; PUT: { operationId: "2422149d8cc7f7e9572b405521504ee9" }; DELETE: { operationId: "67ffa323ac993667b1f74b07a4515d5a" } };
+  "/api/rutas/{id}/auditar-tarifa-aresep": { GET: { operationId: "380eada82cd5833e900b8759150b729e" } };
   "/api/rutas/{id}/calcular-tarifa": { POST: { operationId: "f56698d261a53124eee2f2143b86936b" } };
   "/api/rutas/{id}/estadisticas": { GET: { operationId: "58a916ff81f613919704726c0f8e6382" } };
   "/api/rutas/{id}/estimar-combustible": { GET: { operationId: "dd34658261cf1efa49ab7c584ba1ba53" } };

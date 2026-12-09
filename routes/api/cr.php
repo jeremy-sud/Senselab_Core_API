@@ -34,4 +34,18 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])
 
         Route::get('/regimen-especial/{tipo}/{identificacion}', [CostaRicaPublicApiController::class, 'regimenEspecial'])
             ->middleware('permission:ver-catalogos');
+
+        // ARESEP — Transporte Público (PliegoTarifario.svc & Autobus.svc)
+        Route::get('/aresep/pliego-tarifario', [CostaRicaPublicApiController::class, 'aresepPliegoTarifario'])
+            ->middleware('permission:ver-rutas');
+
+        Route::get('/aresep/paradas', [CostaRicaPublicApiController::class, 'aresepParadas'])
+            ->middleware('permission:ver-rutas');
+
+        // BCCR — Indicadores Económicos Históricos (wsindicadoreseconomicos.asmx)
+        Route::get('/bccr/indicadores', [CostaRicaPublicApiController::class, 'bccrIndicadores'])
+            ->middleware('permission:ver-tipos_cambio');
+
+        Route::post('/bccr/tipo-cambio/sincronizar-historico', [CostaRicaPublicApiController::class, 'sincronizarTipoCambioBccr'])
+            ->middleware('permission:editar-tipos_cambio');
     });

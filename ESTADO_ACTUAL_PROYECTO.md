@@ -3,9 +3,12 @@
 **Fecha de actualización:** 9 de diciembre 2026  
 **Desarrollado por:** Senselab  
 **Desarrollador principal:** Jeremy Arias Solano  
-**Versión actual:** v5.5.1 (FASE 40: Enriquecimiento Activo del ERP con APIs CR — FE v4.4 Exoneraciones, Clientes/Proveedores, CAByS Live y RECOPE Combustible — 449 endpoints / PHPStan Level 8 0/902)
+**Versión actual:** v5.6.1 (FASE 43: Saneamiento Documental y Métricas Verificadas — **43/43 Fases 100% Completadas** — 704 rutas / 457 endpoints / PHPStan Level 8 0/909)
 
 > **Historial de versiones:**
+> - v5.6.1: **FASE 43 — Saneamiento y Actualización de Documentación Antigua (43/43 Fases del Roadmap Completadas):** Renovados `docs/api/MODELS_WITH_TRAITS.md` (109 modelos verificados, 57 `BelongsToTenant`), `docs/api/README.md` y `docs/README.md`; sincronizados `README.md`, `ROADMAP.md` y `ESTADO_ACTUAL_PROYECTO.md` con conteos exactos verificados en código y Docker (`110` controllers, `109` modelos, `100` servicios, `230` FormRequests, `82` policies / 378 permisos, `119` migraciones, `704` rutas `/api/*`, `184` archivos de test, `457` endpoints OpenAPI/TS); corregidos 6 enlaces rotos en `README.md` (**0 enlaces rotos** en los 3 índices principales) y verificados comandos Artisan/Docker/Swagger/TS/PHPStan (**0 errores en 909/909 archivos**).
+> - v5.6.0: **FASE 42 — Legacy Sweep de Código Más Antiguo (nov 2025 – mar 2026):** Eliminado el último bloque `@OA\*` docblock del proyecto en `Controller.php` (migrado a `#[OA\Info]` v5.6.0 + `#[OA\SecurityScheme]` `sanctum` & `apiKey`) y removido `password_hash` de `UsuarioSchema.php`; corregidos 6 `API Resources` antiguos con desalineaciones de esquema y N+1 (`Almacen`, `Cliente`, `Proveedor`, `OrdenCompra`, `Producto` + `Producto::inventarios()`, `Caja`); corregidos bugs reales en 6 servicios antiguos (`AuditService` contra esquema real `audit_logs` + `(clone $query)` en `getStatistics()`, `EncryptionService` precedencia PHP + HMAC determinístico + `chunkById`, `RateLimitingService` `resetIn()`, `SentryService` `withScope()`, `AlmacenService`/`PeriodoNominaService` `eliminado`); modernizados `PlanillaCcssController` (nuevo `PlanillaCcssService` + `FormRequest`), `MensajeHaciendaController` (`FormRequest`) y `FeCertificadoDigitalController` (+5 `#[OA\*]`); añadido disco `'private'` faltante en `config/filesystems.php` + hardening en `config/mail.php` y `config/cache.php`; nueva suite `LegacySweepRegressionTest` (**84/84 tests passing, 341 aserciones**), PHPStan Level 8 **0 errores en 909/909 archivos** y contratos TypeScript actualizados (**34 schemas / 457 endpoints**).
+> - v5.5.2: **FASE 41 — ARESEP Transporte Público y BCCR Histórico Multi-Indicador (cierre Bloque v5.5 CR):** Creados `AresepTransportService` (`PliegoTarifario.svc`, `Autobus.svc`), `BccrIndicadoresService` (`wsindicadoreseconomicos.asmx` con configuración opcional `BCCR_TOKEN`/`BCCR_EMAIL` y parseo seguro XML `LIBXML_NONET`), 4 nuevos `FormRequest` y 5 nuevos endpoints con OpenAPI PHP 8 (`GET /api/cr/aresep/pliego-tarifario`, `GET /api/cr/aresep/paradas`, `GET /api/rutas/{id}/auditar-tarifa-aresep` con precisión `bcmath`, `GET /api/cr/bccr/indicadores` y `POST /api/cr/bccr/tipo-cambio/sincronizar-historico`), nueva suite `AresepAndBccrIntegrationTest` (**34/34 tests passing, 289 aserciones**), `route:cache` OK, PHPStan Level 8 **0 errores en 908/908 archivos** y contratos TypeScript actualizados (**34 schemas / 454 endpoints**).
 > - v5.5.1: **FASE 40 — Enriquecimiento Activo del ERP con APIs Públicas CR:** Validador de exoneraciones FE v4.4 (`POST /api/comprobantes/validar-exoneracion` + `ValidarExoneracionFeRequest`), enriquecimiento fiscal desde Hacienda `/fe/ae` para Clientes (`POST /api/clientes/{cliente}/enriquecer-hacienda`) y Proveedores (`POST /api/proveedores/{proveedor}/enriquecer-hacienda`) con modo preview y actualización atómica (`cambios_aplicados`), fallback vivo local → Hacienda `/fe/cabys` con autohidratación en `GET /api/cabys/{codigo}` (`CabysCatalogoService::obtenerOHidratar`) y `CabysClassifierService`, estimador de costo de combustible RECOPE con `bcmath` en `GET /api/rutas/{id}/estimar-combustible` (`RutaService::estimarCostoCombustible` + `EstimarCombustibleRutaRequest`), nueva suite `CostaRicaErpEnrichmentTest` (**59/59 tests passing** en 8 suites), PHPStan Level 8 **0 errores en 902/902 archivos** y contratos TypeScript sincronizados (**34 schemas / 449 endpoints**).
 > - v5.5.0: **FASE 39 — Pack Core de APIs Públicas de Costa Rica:** `config/costa_rica_apis.php`, `CostaRicaPublicApiService`, `CostaRicaPublicApiController` + 3 `FormRequest` y `routes/api/cr.php` exponiendo 7 nuevos endpoints con OpenAPI PHP 8 (`#[OA\*]`) para Hacienda (`/fe/ae`, `/fe/ex`, `/indicadores/tc`, `/fe/cabys` con hidratación local, `/fe/agropecuario`, `/fe/pesca`) y RECOPE (`/ventas/precio/consumidor` y `/plantel`), comando diario programado `cr:sync-exchange-rate` (`06:15` CR en `routes/console.php`) para sincronizar `USD/EUR → CRC` en `tipos_cambio_historial`, nueva suite `CostaRicaPublicApiTest` con `Http::fake()` (**23/23 tests, 196 aserciones**), PHPStan Level 8 **0 errores en 900/900 archivos** y contratos TypeScript actualizados (**34 schemas / 444 endpoints**). Roadmap ampliado con Fases 39–41.
 > - v5.4.12: Auditoría SQL multi-DB completa en los 99 Services y 110 Controllers (**0 `deleted_at`** y **0 funciones MySQL-only**), corrección de **5 crashes SQL reales en `ChatbotService`** (`getInventoryStatus`, `getPendingInvoices`, `getTopProducts`, `getTopCustomers`, `getLowStockProducts` contra `inventario_productos`, `monto_pendiente`, `estado_venta` y `subtotal_linea`), blindaje en `ProductionHardeningRegressionTest` (8/8), y **certificación global completa en Docker: 1,778/1,778 tests pasando (5,387 aserciones, 0 fallos)** + PHPStan Level 8 **0 errores en 894/894 archivos**.
@@ -35,32 +38,32 @@
 
 ---
 
-## Estadísticas generales (conteos VERIFICADOS 10 may 2026)
-- **Controladores implementados:** 98 (excluyendo Controller.php base)
-- **Policies RBAC:** 82 ✅ (registradas en AuthServiceProvider dedicado)
-- **Modelos Eloquent:** 99 (87 base + 8 Hacienda v4.4 + 4 nuevos)
-- **Migraciones:** 108
-- **FormRequests:** 177 (validación completa)
-- **API Resources:** 81 (transformación JSON)
-- **DTOs:** 73 (~75% cobertura)
-- **Jobs/Queues:** 10 (procesamiento asíncrono)
-- **Traits Reutilizables:** 13 (incluye UseReadReplica FASE 22)
-- **Observers:** 4 (3 vacíos eliminados en FASE 19.7)
-- **Services:** 69 (10 AI + 8 Hacienda + 44 core + 7 nuevos: Webhook, Dispatcher, Reporting, Dashboard, Export, RolPermiso, RolUsuario)
-- **Tests (archivos):** 154 (68 Unit + 79 Feature + 7 Contract) + 5 Load k6
-- **Tests (total):** ~1,622 passing, 0 failing ✅ (1 Pact verification skipped — requiere contratos consumidor)
-- **Providers:** 3 (AppServiceProvider, AuthServiceProvider, ObserverServiceProvider)
-- **Factories:** 96
-- **Seeders:** 73
-- **Events:** 6 (dominio) + **Listeners:** 1 (DispatchWebhookListener)
-- **Middleware:** 9
-- **Exceptions:** 11 (tipadas por dominio)
-- **PHPStan:** Level 8, 0 errores ✅
-- **Rutas API:** Configuradas en routes/api.php con 16 archivos en routes/api/
-- **Swagger/OpenAPI:** 94 controllers con anotaciones PHP 8 Attributes (~97% cobertura, 94/97 funcionales)
+## Estadísticas generales (conteos VERIFICADOS en código — 09 dic 2026 — v5.6.1)
+- **Controladores implementados:** 110 (excluyendo `Controller.php` base; 0 `$request->validate()`, 0 `DB::beginTransaction()`)
+- **Policies RBAC:** 82 ✅ (100% registradas explícitamente en `AuthServiceProvider`, 378 permisos en `PermisosSeeder`)
+- **Modelos Eloquent:** 109 (57 con `BelongsToTenant`, 65 `HasCustomSoftDeletes`, 64 `HasAuditFields`, 66 `HasActiveScope`)
+- **Migraciones:** 119 (reversibles multi-DB MySQL/PostgreSQL/SQLite)
+- **FormRequests:** 230 (validación desacoplada)
+- **API Resources:** 79 (transformación JSON alineada al esquema real)
+- **Schemas OpenAPI:** 34 (`app/Http/Schemas/`, 0 `@OA\` legacy)
+- **DTOs:** 73
+- **Jobs/Queues:** 10 (7 colas activas supervisadas vía `/api/observabilidad/colas*`)
+- **Traits Reutilizables:** 13
+- **Observers:** 4
+- **Services:** 100 (10 AI + Hacienda FE v4.4 + APIs Públicas CR + ERP Core)
+- **Comandos Artisan:** 9 (incl. `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
+- **Tests (archivos):** 184 (69 Unit + 108 Feature + 7 Contract) + 5 Load k6
+- **Providers:** 3 (`AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider`)
+- **Factories:** 94
+- **Seeders:** 74
+- **Events:** 6 (dominio) + **Listeners:** 1 (`DispatchWebhookListener`)
+- **Middleware:** 14
+- **Exceptions:** 15 (tipadas por dominio)
+- **PHPStan:** Level 8, **0 errores en 909/909 archivos** ✅
+- **Rutas API:** **704 rutas `/api/*` activas** (0 rotas, `route:cache` OK) particionadas en **19 archivos** en `routes/api/`
+- **Swagger/OpenAPI y Contratos TS:** 100% PHP 8 Attributes (`#[OA\*]`, 0 `@OA\` legacy en `app/`) — **34 schemas / 457 endpoints** sincronizados en `docs/api/senselab-api.types.d.ts`
 - **CI/CD Workflows:** 9
-- **LOC (app/):** ~93,180 | **LOC (tests/):** ~33,872
-- **CQRS:** ❌ Eliminado en v3.0.0 (era dead code — 34 archivos, 0 dispatches)
+- **CQRS:** ❌ Eliminado en v3.0.0 (dead code retirado en FASE 13)
 
 ### Desglose de controladores (por carpeta)
 - `app/Http/Controllers/API`: 77

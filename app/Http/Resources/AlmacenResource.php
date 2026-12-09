@@ -18,30 +18,36 @@ class AlmacenResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'sucursal_id' => $this->sucursal_id,
+            'responsable_id' => $this->responsable_id,
             'codigo' => $this->codigo,
             'nombre' => $this->nombre,
             'descripcion' => $this->descripcion,
             'ubicacion' => $this->ubicacion,
-            'tipo_almacen' => $this->tipo_almacen,
+            'es_principal' => (bool) $this->es_principal,
             'activo' => (bool) $this->activo,
-            
+
             // Relaciones
             'sucursal' => $this->whenLoaded('sucursal', function () {
                 return [
                     'id' => $this->sucursal->id,
                     'nombre' => $this->sucursal->nombre,
-                    'codigo' => $this->sucursal->codigo,
                 ];
             }),
-            
-            // Estadísticas de inventario
-            'inventarios_count' => $this->whenCounted('inventarios'),
+
+            // Estadísticas de inventario (sin N+1, usando relación real inventariosProductos)
+            'inventarios_count' => $this->whenCounted('inventariosProductos'),
             'valor_total_inventario' => $this->when(
-                $this->relationLoaded('inventarios'),
-                function () {
-                    return $this->inventarios->sum(function ($inv) {
-                        return $inv->cantidad_disponible * $inv->producto->precio_costo;
-                    });
+                $this->relationLoaded('inventariosProductos'),
+                function (): float {
+                    return round((float) $this->inventariosProductos->sum(function ($inv): float {
+                        $stock = (float) ($inv->stock_actual ?? 0);
+                        $costo = (float) ($inv->costo_promedio ?? 0);
+                        if ($costo <= 0 && $inv->relationLoaded('producto') && $inv->producto !== null) {
+                            $costo = (float) ($inv->producto->precio_compra ?? 0);
+                        }
+
+                        return $stock * $costo;
+                    }), 2);
                 }
             ),
             

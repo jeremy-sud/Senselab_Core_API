@@ -5,6 +5,75 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.6.1] — 2026-12-09 — FASE 43: Saneamiento y Actualización de Documentación Antigua (43/43 Fases del Roadmap Completadas)
+
+### Saneamiento Documental y Métricas Verificadas
+- **Documentación antigua renovada (`docs/`):**
+  - `docs/api/MODELS_WITH_TRAITS.md`: actualizado con conteo verificado de los **109 modelos Eloquent** (`57` `BelongsToTenant`, `66` `HasActiveScope`, `65` `HasCustomSoftDeletes`, `64` `HasAuditFields`).
+  - `docs/api/README.md`: convertido en índice real de la capa API + flujo oficial de regeneración de contratos TypeScript (`l5-swagger:generate` + `pnpm run contracts:generate`).
+  - `docs/README.md`: actualizado a `v5.6.1` con métricas reales, eliminación del enlace roto `release_checklist.md`, corrección de caracteres Unicode corruptos y aclaración del retiro de CQRS en FASE 13.
+- **Sincronización global de métricas (`README.md`, `ROADMAP.md`, `ESTADO_ACTUAL_PROYECTO.md`):**
+  - Conteos verificados en código y Docker: **110** controladores, **109** modelos, **100** servicios, **230** FormRequests, **79** API Resources, **82** Policies (378 permisos), **119** migraciones, **704** rutas `/api/*` activas (0 rotas), **184** archivos de test, **34** schemas / **457** endpoints OpenAPI PHP 8 (`0` `@OA\` legacy) y PHPStan Level 8 **0 errores en 909/909 archivos**.
+- **Validación automatizada de enlaces y comandos:**
+  - Corregidos **6 enlaces rotos en `README.md`** (`app/Services/Hacienda/Xml/*`, `ConsultarEstadoComprobanteJob`, `ProcesarRespuestaHaciendaJob`, `docs/guides/rutina-diaria-ecosistema.md`, `LICENSE`) logrando **0 enlaces rotos** en `README.md`, `docs/README.md` y `docs/api/README.md`.
+  - Verificados `cr:sync-exchange-rate`, `route:cache`, `l5-swagger:generate`, `pnpm run contracts:generate` y PHPStan Level 8.
+
+---
+
+## [v5.6.0] — 2026-12-09 — FASE 42: Legacy Sweep de Schemas OpenAPI, API Resources, Servicios/Controladores y `config/` Más Antiguos
+
+### Migración OpenAPI PHP 8 al 100% y Limpieza de Schemas
+- **`Controller.php` (`0` `@OA\` legacy en todo `app/`):** Migrado el último bloque docblock `@OA\OpenApi`/`@OA\Info`/`@OA\SecurityScheme` a atributos PHP 8 (`#[OA\Info]` v5.6.0, `#[OA\Server]` y `#[OA\SecurityScheme]` `sanctum` + `apiKey` B2B).
+- **`UsuarioSchema.php`:** Eliminado `password_hash` del esquema público de respuesta `Usuario`.
+
+### Correcciones Reales en API Resources, Servicios, Controladores y `config/` Antiguos
+- **6 `API Resources` alineados al esquema real y blindados contra N+1:**
+  - `AlmacenResource`: corregida relación `inventarios` → `inventariosProductos`, `stock_actual`/`costo_promedio` sin N+1, añadidos `es_principal` y `responsable_id`.
+  - `ClienteResource` y `ProveedorResource`: expuestos `numero_identificacion`, `apellidos`, `plazo_credito_dias` y `limite_credito` (conservando aliases `identificacion`/`dias_credito` retrocompatibles).
+  - `OrdenCompraResource`: corregidos `fecha_entrega_esperada`, `impuesto_total`, `total_orden`, `subtotal_linea`/`total_linea` y blindaje `relationLoaded('producto')` anti-N+1.
+  - `ProductoResource` + `Producto::inventarios()`: corregidos `precio_compra`, `controla_inventario`, `stock_actual`, `codigo_dgt` y `codigo_hacienda`.
+  - `CajaResource`: añadidos `empresa_id` y `usuario_id`.
+- **6 Servicios core corregidos:**
+  - `AuditService`: alineado 100% al esquema real de `audit_logs` (`action`, `auditable_type`, `auditable_id`, `byAction()`, `sensitiveOnly()`, `getSummary()`), corregida mutación de Builder en `getStatistics()` con `(clone $query)`, soporte `nombre` del usuario y listas/mapas de eventos.
+  - `EncryptionService`: corregida precedencia PHP `($config['enabled'] ?? false) && isset(...)`, HMAC determinístico sobre valor plano en `encryptFields()`/`getHashForSearch()`, y `chunkById(100)` en `rotateKey()`.
+  - `RateLimitingService`: almacenamiento de `:expires_at` para `resetIn()` y manejo null-safe de guests.
+  - `SentryService`: `captureException()` movido dentro de `withScope()` para preservar el contexto.
+  - `AlmacenService` y `PeriodoNominaService`: filtros `eliminado = false` faltantes en `listar()`, `desmarcarPrincipales()` y `resumen()`.
+- **3 Controladores antiguos modernizados:**
+  - Creado `PlanillaCcssService` y cableado junto a `Store/UpdatePlanillaCcssRequest` en `PlanillaCcssController` (0 `Validator::make`, 0 Eloquent directo).
+  - Cableados `Store/UpdateMensajeHaciendaRequest` en `MensajeHaciendaController` (0 `Validator::make`).
+  - Añadidos los 5 atributos `#[OA\*]` faltantes en `FeCertificadoDigitalController` (`show`, `update`, `destroy`, `desactivar`, `proximosVencer`).
+- **Hardening de `config/` base:**
+  - `config/filesystems.php`: añadido disco `'private'` (faltante para la carga de certificados `.p12` en `FeCertificadoDigitalController`).
+  - `config/mail.php`: timeout SMTP de 15s y remitente `noreply@scisenselab.com`.
+  - `config/cache.php`: store `failover` priorizando `redis` → `database` → `array`.
+
+### Verificación en Docker (`senselab_php`)
+- Nueva suite `tests/Feature/LegacySweepRegressionTest.php` (+5 tests).
+- Verificados **84/84 tests passing (341 aserciones)** en 11 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 909/909 archivos**, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **457 endpoints**) regenerados.
+
+---
+
+## [v5.5.2] — 2026-12-09 — FASE 41: ARESEP Transporte Público y BCCR Histórico Multi-Indicador (Bloque v5.5 CR Completado)
+
+### Nuevas Integraciones Regulatorias y Macroeconómicas de Costa Rica
+- **ARESEP Transporte Público (`AresepTransportService`, `ConsultarAresepPliegoRequest`, `AuditarTarifaRutaAresepRequest`):**
+  - Nuevos endpoints con OpenAPI PHP 8 (`#[OA\Get]`):
+    - `GET /api/cr/aresep/pliego-tarifario`: consulta y filtra el pliego tarifario oficial de autobuses (`PliegoTarifario.svc`) con caché y desenvoltura WCF/OData.
+    - `GET /api/cr/aresep/paradas`: consulta paradas georreferenciadas oficiales (`Autobus.svc`).
+    - `GET /api/rutas/{id}/auditar-tarifa-aresep`: audita `Ruta::tarifa_base` contra la tarifa máxima oficial de ARESEP con aritmética exacta `bcmath` (`conforme` vs `excede_tarifa_autorizada`, diferencia en CRC y porcentaje).
+- **BCCR Web Service Multi-Indicador (`BccrIndicadoresService`, `ConsultarBccrIndicadorRequest`, `SyncBccrTipoCambioRequest`):**
+  - Configuración opcional vía `BCCR_TOKEN`, `BCCR_EMAIL` y `BCCR_NOMBRE` en `config/costa_rica_apis.php` y `.env.example` (retorna `503 configured: false` sin placeholders cuando no hay credenciales).
+  - Nuevos endpoints con OpenAPI PHP 8:
+    - `GET /api/cr/bccr/indicadores`: consulta series históricas de cualquier indicador BCCR o alias (`tc_compra=317`, `tc_venta=318`, `tbp=423`, `tpm=3541`, `ipc=25482`), parsea XML doblemente escapado de forma segura (`LIBXML_NONET`) y calcula resumen (`minimo`, `maximo`, `promedio`, `ultimo_valor`).
+    - `POST /api/cr/bccr/tipo-cambio/sincronizar-historico`: descarga indicadores `317`/`318` por rango de fechas y los persiste idempotentemente multi-DB en `tipos_cambio_historial`.
+
+### Verificación y Contratos en Docker (`senselab_php`)
+- Nueva suite `tests/Feature/AresepAndBccrIntegrationTest.php` (+5 tests con fixtures WCF JSON y XML BCCR vía `Http::fake()`).
+- Verificados **34/34 tests passing (289 aserciones)** en 6 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 908/908 archivos**, Swagger y contratos TypeScript (`docs/api/senselab-api.types.d.ts`, 34 schemas / **454 endpoints**) regenerados.
+
+---
+
 ## [v5.5.1] — 2026-12-09 — FASE 40: Enriquecimiento Activo del ERP con APIs Públicas CR (FE v4.4, Clientes/Proveedores, CAByS Live y RECOPE Rutas)
 
 ### Enriquecimiento de Flujos ERP con Hacienda y RECOPE

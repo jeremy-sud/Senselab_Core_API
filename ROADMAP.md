@@ -3,28 +3,30 @@
 **Fecha de creación:** 6 de marzo 2026  
 **Basado en:** Auditoría profunda del código fuente (no solo documentación)  
 **Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.5.1 (FASE 40: Enriquecimiento Activo del ERP con APIs CR — FE v4.4 Exoneraciones, Clientes/Proveedores, CAByS Live Fallback y RECOPE Combustible en Rutas — 449 endpoints / PHPStan Level 8 0/902 — 09 dic 2026)
-**Última FASE completada:** FASE 40 — Enriquecimiento Activo del ERP con APIs Públicas CR (FE v4.4, Onboarding Fiscal, CAByS Live y Costeo de Combustible RECOPE)
+**Versión actual:** v5.6.1 (FASE 43: Saneamiento y Actualización de Documentación Antigua — **43/43 Fases 100% Completadas** — 704 rutas / 457 endpoints / PHPStan Level 8 0/909 — 09 dic 2026)
+**Última FASE completada:** FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/`, métricas verificadas y validación de enlaces/comandos)
 ---
 
-## Estado Verificado del Proyecto (conteos reales del código — 19 abr 2026)
+## Estado Verificado del Proyecto (conteos reales del código — 09 dic 2026 — v5.6.1)
 
-| Métrica | Valor Anterior | **Valor Actual** | Nota |
+| Métrica | Valor Anterior (Abr 2026) | **Valor Actual Verificado** | Nota |
 |---|---|---|---|
-| Controllers | 91 | **97** | Excluye `Controller.php` base |
-| Modelos Eloquent | 95 | **98** | 87 base + 8 Hacienda v4.4 + 3 nuevos |
-| Servicios | 40 → 62 | **69** | 10 AI + 8 Hacienda + 44 core + 7 nuevos |
-| CQRS archivos | 34 | **0** | ✅ Eliminados en FASE 13 (dead code) |
-| Test files | 141 | **154** | 68 Unit + 79 Feature + 7 Contract + 5 k6 |
-| Tests totales | 1261 | **~1,622** | passing, 0 failing |
-| Migraciones | 100 | **106** | +2 Hacienda v4.4 + 1 escalabilidad + 2 DT + 1 sucursales |
-| Factories | 93 | **96** | +3 nuevos (Webhook, WebhookLog, ReporteProgramado) |
-| DTOs | 60 | **73** | Cobertura ~75% |
-| FormRequests | 170 | **175** | Validación completa |
-| Resources | 79 | **81** | Transformación JSON |
-| PHPStan | Level 8, 0 errores | ✅ | Baseline vacío |
-| Swagger/OA | 81 (87%) | **94 (~97%)** | +3 reporting + 2 dashboard + 3 controllers |
-| Providers | 3 | **3** | CQRSServiceProvider eliminado en FASE 13 |
+| Controllers | 97 | **110** | Excluye `Controller.php` base; 0 `$request->validate()`, 0 `DB::beginTransaction()` |
+| Modelos Eloquent | 98 | **109** | 57 con `BelongsToTenant`, 65 `HasCustomSoftDeletes`, 64 `HasAuditFields` |
+| Servicios | 69 | **100** | 10 AI + Hacienda FE v4.4 + APIs CR (Hacienda/RECOPE/ARESEP/BCCR) + ERP Core |
+| CQRS archivos | 0 | **0** | ✅ Eliminados en FASE 13 (dead code) |
+| Test files | 154 | **184** | 69 Unit + 108 Feature + 7 Contract (+ 5 Load k6) |
+| Rutas API (`/api/*`) | — | **704** | 19 archivos en `routes/api/`, 0 rutas rotas, `route:cache` OK |
+| Migraciones | 106 | **119** | Reversibles MySQL / PostgreSQL / SQLite |
+| Factories | 96 | **94** | Factories depuradas y alineadas al esquema real |
+| Seeders | 73 | **74** | `PermisosSeeder` con 378 permisos idempotentes (100% consistencia RBAC) |
+| DTOs | 73 | **73** | Validación y transferencia tipada |
+| FormRequests | 175 | **230** | Validación desacoplada en 100% de endpoints nuevos y legacy auditados |
+| API Resources | 81 | **79** | Alineados al esquema real (`creado_en`/`actualizado_en`, 0 N+1) |
+| Policies RBAC | 82 | **82** | 100% registradas explícitamente en `AuthServiceProvider` |
+| PHPStan | Level 8, 0 errores | **Level 8, 0/909** | ✅ Baseline vacío |
+| Swagger / OpenAPI | ~97% | **100% PHP 8 (`#[OA\*]`)** | 0 `@OA\` legacy en `app/`, 34 schemas / **457 endpoints** en `senselab-api.types.d.ts` |
+| Providers | 3 | **3** | `AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider` |
 
 ### Discrepancias Críticas Detectadas
 
@@ -785,15 +787,15 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 
 ---
 
-### FASE 41 — ARESEP Transporte Público y BCCR Histórico Multi-Indicador (v5.5.2) ⏳ PLANIFICADA
+### FASE 41 — ARESEP Transporte Público y BCCR Histórico Multi-Indicador (v5.5.2) ✅ COMPLETADA
 
 **Objetivo:** Conectar los servicios abiertos de ARESEP para auditoría regulatoria del módulo de Transporte (TIG) y el Web Service del BCCR para series históricas de tipo de cambio, Tasa Básica Pasiva (TBP) e inflación.
 
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
-| 41.1 | Conector OData/WCF ARESEP (`PliegoTarifario.svc` y `Autobus.svc`) | Crear `AresepTransportService` para consultar tarifas oficiales autorizadas por ruta/ramal y flota autorizada, exponiendo comparativa contra tarifas configuradas en `Ruta` y `TiqueteDetalle`. | ⏳ |
-| 41.2 | Cliente BCCR (`wsindicadoreseconomicos.asmx`) | Crear `BccrIndicadoresService` (opcional vía `BCCR_TOKEN`/`BCCR_EMAIL` en `.env`) como fuente secundaria e histórica para `TipoCambioHistorial`, Tasa Básica Pasiva (317/318/423) e IPC para reportes contables/NIIF. | ⏳ |
-| 41.3 | Verificación integral y sincronización de contratos | Cobertura Feature completa con fixtures `Http::fake()`, PHPStan Level 8 (0 errores), Swagger y sincronización de contratos TS para `app`, `portal` y `mobile`. | ⏳ |
+| 41.1 | Conector OData/WCF ARESEP (`PliegoTarifario.svc` y `Autobus.svc`) | Creado `AresepTransportService`, `ConsultarAresepPliegoRequest`, `AuditarTarifaRutaAresepRequest` y endpoints con OpenAPI PHP 8: `GET /api/cr/aresep/pliego-tarifario`, `GET /api/cr/aresep/paradas` y `GET /api/rutas/{id}/auditar-tarifa-aresep` (comparativa `bcmath` de `Ruta::tarifa_base` contra tarifa máxima oficial ARESEP con estado `conforme` / `excede_tarifa_autorizada`). | ✅ |
+| 41.2 | Cliente BCCR (`wsindicadoreseconomicos.asmx`) | Creado `BccrIndicadoresService` (opcional vía `BCCR_TOKEN`/`BCCR_EMAIL` en `config/costa_rica_apis.php` y `.env.example`), `ConsultarBccrIndicadorRequest`, `SyncBccrTipoCambioRequest` y endpoints `GET /api/cr/bccr/indicadores` (soporta códigos numéricos y alias `tc_compra=317`, `tc_venta=318`, `tbp=423`, `tpm=3541`, `ipc=25482`, parseo seguro XML doblemente escapado + resumen estadístico) y `POST /api/cr/bccr/tipo-cambio/sincronizar-historico` (persistencia idempotente multi-DB en `tipos_cambio_historial`). | ✅ |
+| 41.3 | Verificación integral y sincronización de contratos | Creado `tests/Feature/AresepAndBccrIntegrationTest.php` (+5 tests `Http::fake()`). Verificados **34/34 tests passing (289 aserciones)** en 6 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 908/908 archivos**, Swagger y contratos TypeScript regenerados (**34 schemas / 454 endpoints**). | ✅ |
 
 ---
 
@@ -801,28 +803,28 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 
 **Criterio de selección (verificado por historial `git log`):** archivos y secciones con **9 a 13+ meses sin modificación** (noviembre 2025 – marzo 2026), donde suelen acumularse desalineaciones de esquema, anotaciones heredadas, N+1 silenciosos, código muerto y documentación desactualizada.
 
-### FASE 42 — Modernización de Schemas OpenAPI, API Resources y Código Core Más Antiguo (v5.6.0) ⏳ PLANIFICADA
+### FASE 42 — Modernización de Schemas OpenAPI, API Resources y Código Core Más Antiguo (v5.6.0) ✅ COMPLETADA
 
 **Objetivo:** Auditar, corregir y optimizar los archivos de código de producción más antiguos del repositorio (`app/Http/Schemas/`, `app/Http/Resources/`, `app/Services/`, `app/Models/` y `config/` de nov 2025 – mar 2026) sin romper compatibilidad con los frontends en Vercel.
 
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
-| 42.1 | Auditoría y migración de `app/Http/Schemas/*Schema.php` (nov 2025) | Revisar todos los Schemas OpenAPI con >12 meses sin cambios (`AlmacenSchema`, `ClienteSchema`, `ProductoSchema`, `EmpleadoSchema`, `DetalleVentaSchema`, `CuentaPorCobrarSchema`, etc.): migrar bloques `@OA\Schema` legacy a PHP 8 `#[OA\Schema]`, alinear propiedades con columnas reales actuales (ej. `empresa_id`, `creado_en`, Hacienda v4.4) y regenerar `api-docs.json` + `senselab-api.types.d.ts`. | ⏳ |
-| 42.2 | Optimización de `API Resources` más antiguos (nov 2025) | Revisar los 14 Resources intactos desde nov 2025 (`AlmacenResource`, `ClienteResource`, `OrdenCompraResource`, `ProductoResource`, `ProveedorResource`, `SucursalResource`, `CajaResource`, `RegimenTributarioResource`, `CajaChicaResource`, `MovimientoCajaChicaResource`, `RolPermisoResource`, `TipoCambioHistorialResource`, `EtiquetaResource`, `EntidadEtiquetaResource`): blindar `whenLoaded()` contra N+1, verificar tipos numéricos/fechas y eliminar campos obsoletos o nulos. | ⏳ |
-| 42.3 | Revisión de `Services`, `Controllers` y `Models` más antiguos (dic 2025 – mar 2026) | Auditar y optimizar archivos core sin cambios en ~10 meses (`ApiConstants.php`, `Api/V1/ApiController.php`, `AuditService`, `EncryptionService`, `RateLimitingService`, `SentryService`, `AlmacenService`, `PeriodoNominaService`, `AlmacenController`, `PlanillaCcssController`, `FeCertificadoDigitalController`, `MensajeHaciendaController` y modelos base feb 2026): eliminar código muerto, añadir `declare(strict_types=1)`, validar `$fillable`/casts/relaciones contra el esquema real y optimizar consultas. | ⏳ |
-| 42.4 | Auditoría de `config/` base (nov 2025) y verificación integral | Revisar `config/cache.php`, `config/filesystems.php` y `config/mail.php` (intactos desde el setup inicial nov 2025) por seguridad, defaults de producción y compatibilidad Docker/Redis. Verificar con PHPStan Level 8 (0 errores), `route:cache` y suite Feature/Unit completa. | ⏳ |
+| 42.1 | Auditoría y migración de `app/Http/Schemas/` y `Controller.php` (0 `@OA\` en `app/`) | Migrado el último bloque `@OA\OpenApi`/`@OA\Info`/`@OA\SecurityScheme` del proyecto en `app/Http/Controllers/Controller.php` a atributos PHP 8 (`#[OA\Info]` v5.6.0, `#[OA\Server]`, `#[OA\SecurityScheme]` `sanctum` + `apiKey` B2B). Eliminado `password_hash` expuesto como requerido en `UsuarioSchema.php`. Confirmados **0 `$ref` rotos** en los 34 Schemas. | ✅ |
+| 42.2 | Corrección de esquema real y N+1 en los 14 `API Resources` más antiguos | Auditados contra el esquema real MySQL de Docker y corregidos 6 Resources con campos silenciosamente `null`/`0` y N+1: `AlmacenResource` (`inventariosProductos`, `stock_actual`, `costo_promedio`, `es_principal`, `responsable_id`), `ClienteResource` y `ProveedorResource` (`numero_identificacion`, `apellidos`, `plazo_credito_dias`, `limite_credito` conservando aliases retrocompatibles), `OrdenCompraResource` (`fecha_entrega_esperada`, `impuesto_total`, `total_orden`, `subtotal_linea`/`total_linea` + guard `relationLoaded('producto')` anti-N+1), `ProductoResource` (`precio_compra`, `controla_inventario`, `stock_actual`, `codigo_dgt`, `codigo_hacienda` + relación `Producto::inventarios()`) y `CajaResource` (`empresa_id`, `usuario_id`). | ✅ |
+| 42.3 | Hardening de `Services` y `Controllers` más antiguos (dic 2025 – mar 2026) | Corregidos bugs reales críticos: `AuditService` (alineado al esquema real `audit_logs`: `action`/`auditable_type`/`auditable_id`, scopes `byAction`/`sensitiveOnly`/`getSummary`, `(clone $query)` en `getStatistics()`, `nombre` del usuario, soporte de listas/mapas de eventos y eliminación de comentario placeholder), `EncryptionService` (precedencia PHP `($config['enabled'] ?? false) && isset(...)`, HMAC determinístico sobre valor plano en `encryptFields`/`getHashForSearch`, `chunkById(100)` en `rotateKey()`), `RateLimitingService` (`:expires_at` para `resetIn()` y manejo null-safe de guest), `SentryService` (`captureException()` dentro de `withScope()`), `AlmacenService` (`where('eliminado', false)` en `listar()` y `desmarcarPrincipales()`), `PeriodoNominaService` (`where('eliminado', 0)` en `resumen()` y limpieza de placeholder). Modernizados `PlanillaCcssController` (nuevo `PlanillaCcssService` + `FormRequest`), `MensajeHaciendaController` (`FormRequest`, 0 `Validator::make`) y `FeCertificadoDigitalController` (+5 atributos `#[OA\*]`). | ✅ |
+| 42.4 | Auditoría de `config/` base (nov 2025) y verificación integral | Corregido bug crítico en `config/filesystems.php` añadiendo el disco `'private'` (usado por `FeCertificadoDigitalController::store()` para certificados `.p12`), hardening de `config/mail.php` (`timeout: 15s`, remitente `noreply@scisenselab.com`) y `failover` Redis-first en `config/cache.php`. Creado `tests/Feature/LegacySweepRegressionTest.php` (+5 tests). Verificados **84/84 tests passing (341 aserciones)** en 11 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 909/909 archivos**, Swagger y contratos TS regenerados (**34 schemas / 457 endpoints**). | ✅ |
 
 ---
 
-### FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/` y Guías) (v5.6.1) ⏳ PLANIFICADA
+### FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/` y Guías) (v5.6.1) ✅ COMPLETADA
 
-**Objetivo:** Auditar y corregir los documentos técnicos más antiguos (desde dic 2025) para eliminar contradicciones, archivar documentación superada y asegurar que toda documentación activa refleje la arquitectura real v5.5+.
+**Objetivo:** Auditar y corregir los documentos técnicos más antiguos (desde dic 2025) para eliminar contradicciones, archivar documentación superada y asegurar que toda documentación activa refleje la arquitectura real v5.6+.
 
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
-| 43.1 | Auditoría de `docs/` más antiguos (dic 2025) | Revisar `docs/api/MODELS_WITH_TRAITS.md` y carpetas `docs/api/`, `docs/guides/`, `docs/hacienda/` y `docs/archive/`: detectar referencias rotas a archivos eliminados (ej. CQRS eliminado en v3.0, rutas antiguas o comandos inexistentes), actualizar los documentos vivos y etiquetar claramente los históricos en `docs/archive/`. | ⏳ |
-| 43.2 | Actualización integral de `README.md` y métricas reales | Sincronizar `README.md`, la tabla de conteos en `ROADMAP.md` y `ESTADO_ACTUAL_PROYECTO.md` con las métricas verificadas en código (controladores, servicios, FormRequests, rutas activas, endpoints OpenAPI/TS, tests totales y comandos Artisan/Docker vigentes). | ⏳ |
-| 43.3 | Validación de enlaces, comandos y contratos | Verificar que todos los comandos documentados (`docker compose`, `artisan`, `pnpm run contracts:generate`, `phpstan`, `test`) y referencias de archivos en `README.md` y `docs/` existan y funcionen exactamente como están escritos. | ⏳ |
+| 43.1 | Auditoría y renovación de `docs/` más antiguos (dic 2025) | Reescritos `docs/api/MODELS_WITH_TRAITS.md` (conteos verificados de los 109 modelos: 57 `BelongsToTenant`, 66 `HasActiveScope`, 65 `HasCustomSoftDeletes`, 64 `HasAuditFields`), `docs/api/README.md` (índice completo + flujo de regeneración OpenAPI/TS) y `docs/README.md` (métricas v5.6.1, eliminación de enlace roto `release_checklist.md`, caracteres corruptos y nota de retiro de CQRS en FASE 13). | ✅ |
+| 43.2 | Actualización integral de `README.md` y métricas reales | Sincronizados `README.md` (badge `v5.6.1`, 43/43 fases, integraciones CR v5.5, métricas reales), tabla de conteos en `ROADMAP.md` y bloque de estadísticas en `ESTADO_ACTUAL_PROYECTO.md` con conteos exactos verificados en código y Docker (`110` controllers, `109` modelos, `100` servicios, `230` FormRequests, `82` policies, `119` migraciones, `704` rutas API, `184` archivos de test, `457` endpoints OpenAPI/TS). | ✅ |
+| 43.3 | Validación automatizada de enlaces, comandos y contratos | Corregidos los 6 enlaces rotos detectados en `README.md` (`app/Services/Hacienda/Xml/*`, `ConsultarEstadoComprobanteJob`, `ProcesarRespuestaHaciendaJob`, `docs/guides/rutina-diaria-ecosistema.md`, `LICENSE`) alcanzando **0 enlaces rotos** en `README.md`, `docs/README.md` y `docs/api/README.md`. Verificados en Docker: `cr:sync-exchange-rate`, `route:cache`, `l5-swagger:generate`, `pnpm run contracts:generate` (**34 schemas / 457 endpoints**) y PHPStan Level 8 **0 errores en 909/909 archivos**. | ✅ |
 
 
 

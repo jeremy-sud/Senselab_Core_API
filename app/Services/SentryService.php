@@ -32,16 +32,15 @@ class SentryService
 
         $hub = \Sentry\SentrySdk::getCurrentHub();
 
-        // Agregar contexto adicional
-        if (!empty($context)) {
-            $hub->withScope(function ($scope) use ($context) {
+        return $hub->withScope(function ($scope) use ($hub, $exception, $context): ?EventId {
+            if (!empty($context)) {
                 foreach ($context as $key => $value) {
                     $scope->setContext($key, is_array($value) ? $value : [$key => $value]);
                 }
-            });
-        }
+            }
 
-        return $hub->captureException($exception);
+            return $hub->captureException($exception);
+        });
     }
 
     /**

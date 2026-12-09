@@ -40,32 +40,36 @@ class ProductoResource extends JsonResource
                 return [
                     'id' => $this->unidadMedida->id,
                     'nombre' => $this->unidadMedida->nombre,
-                    'simbolo' => $this->unidadMedida->simbolo,
+                    'codigo_dgt' => $this->unidadMedida->codigo_dgt,
+                    'simbolo' => $this->unidadMedida->codigo_dgt,
                 ];
             }),
-            'precio_costo' => (float) $this->precio_costo,
-            'precio_venta' => (float) $this->precio_venta,
-            'precio_mayoreo' => $this->precio_mayoreo ? (float) $this->precio_mayoreo : null,
-            'stock_minimo' => (int) $this->stock_minimo,
-            'stock_maximo' => (int) $this->stock_maximo,
+            'proveedor_id' => $this->proveedor_id,
+            'cabys_id' => $this->cabys_id,
+            'precio_compra' => (float) ($this->precio_compra ?? 0),
+            'precio_costo' => (float) ($this->precio_compra ?? 0),
+            'precio_venta' => (float) ($this->precio_venta ?? 0),
+            'stock_minimo' => (float) ($this->stock_minimo ?? 0),
+            'stock_maximo' => $this->stock_maximo !== null ? (float) $this->stock_maximo : null,
             'tipo_impuesto_id' => $this->tipo_impuesto_id,
             'tipo_impuesto' => $this->whenLoaded('tipoImpuesto', function () {
                 return [
                     'id' => $this->tipoImpuesto->id,
                     'nombre' => $this->tipoImpuesto->nombre,
-                    'porcentaje' => (float) $this->tipoImpuesto->porcentaje,
+                    'codigo_hacienda' => $this->tipoImpuesto->codigo_hacienda,
                 ];
             }),
-            'exento_impuesto' => (bool) $this->exento_impuesto,
             'tipo_producto' => $this->tipo_producto,
-            'imagen_url' => $this->imagen_url,
+            'vende' => (bool) $this->vende,
+            'compra' => (bool) $this->compra,
             'activo' => (bool) $this->activo,
-            'gestionado_inventario' => (bool) $this->gestionado_inventario,
-            
-            // Stock total (si está cargado)
+            'controla_inventario' => (bool) $this->controla_inventario,
+            'gestionado_inventario' => (bool) $this->controla_inventario,
+
+            // Stock total (si está cargado — columna real stock_actual)
             'stock_total' => $this->when(
                 $this->relationLoaded('inventarios'),
-                fn() => $this->inventarios->sum('cantidad_disponible')
+                fn (): float => round((float) $this->inventarios->sum('stock_actual'), 4)
             ),
             
             // Timestamps

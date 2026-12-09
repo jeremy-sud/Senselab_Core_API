@@ -5,11 +5,13 @@ namespace App\Http\Controllers\API;
 use App\DTOs\API\RutaCreateDTO;
 use App\DTOs\API\RutaUpdateDTO;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AuditarTarifaRutaAresepRequest;
 use App\Http\Requests\EstimarCombustibleRutaRequest;
 use App\Http\Requests\StoreRutaRequest;
 use App\Http\Requests\UpdateRutaRequest;
 use App\Http\Resources\RutaResource;
 use App\Models\Ruta;
+use App\Services\AresepTransportService;
 use App\Services\RutaService;
 use App\Traits\HasCacheableQueries;
 use App\Traits\HasEmpresaContext;
@@ -36,7 +38,8 @@ class RutaController extends Controller
     protected int $cacheTTL = 1800; // 30 min - rutas cambian ocasionalmente
 
     public function __construct(
-        private readonly RutaService $service
+        private readonly RutaService $service,
+        private readonly ?AresepTransportService $aresepService = null
     ) {}
     /**
      * Listar todas las rutas de la empresa autenticada
@@ -532,6 +535,42 @@ class RutaController extends Controller
             $ruta,
             (float) ($validated['rendimiento_km_litro'] ?? 3.5),
             (string) ($validated['tipo_combustible'] ?? 'diesel'),
+            $request->boolean('refresh')
+        );
+
+        return response()->json([
+            'success' => (bool) ($result['found'] ?? false),
+            ...$result,
+        ], (int) ($result['status'] ?? 200));
+    }
+
+    #[OA\Get(
+        path: '/api/rutas/{id}/auditar-tarifa-aresep',
+        summary: 'Auditar tarifa de ruta contra pliego oficial ARESEP',
+        description: 'Compara la tarifa_base configurada en la ruta del ERP frente a la tarifa máxima oficial autorizada por ARESEP (PliegoTarifario.svc) con precisión bcmath.',
+        security: [['sanctum' => []]],
+        tags: ['Transporte'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'codigo_ruta_aresep', in: 'query', required: false, description: 'Código o nombre exacto de ruta ARESEP para acotar la búsqueda', schema: new OA\Schema(type: 'string', example: '400')),
+            new OA\Parameter(name: 'refresh', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Auditoría regulatoria completada'),
+            new OA\Response(response: 404, description: 'Ruta o tarifa oficial ARESEP no encontrada'),
+            new OA\Response(response: 503, description: 'Servicio ARESEP no disponible'),
+        ]
+    )]
+    public function auditarTarifaAresep(AuditarTarifaRutaAresepRequest $request, int $id): JsonResponse
+    {
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $this->authorize('view', $ruta);
+
+        $validated = $request->validated();
+        $aresep = $this->aresepService ?? app(AresepTransportService::class);
+        $result = $aresep->auditarTarifaRuta(
+            $ruta,
+            isset($validated['codigo_ruta_aresep']) ? (string) $validated['codigo_ruta_aresep'] : null,
             $request->boolean('refresh')
         );
 

@@ -27,20 +27,20 @@ class StorePlanillaCcssRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
-            'periodo_nomina_id' => ['nullable', 'exists:periodos_nomina,id'],
-            'periodo' => ['required', 'string', 'size:7', 'regex:/^\d{4}-\d{2}$/'],
+            'empresa_id' => ['nullable', 'exists:empresas,id'],
+            'periodo_nomina_id' => ['required', 'exists:periodos_nomina,id'],
+            'periodo' => ['required', 'string', 'max:20'],
             'fecha_generacion' => ['required', 'date'],
             'fecha_presentacion' => ['nullable', 'date'],
             'numero_planilla' => ['nullable', 'string', 'max:50'],
-            'total_empleados' => ['required', 'integer', 'min:1'],
+            'total_empleados' => ['required', 'integer', 'min:0'],
             'total_salarios' => ['required', 'numeric', 'min:0'],
             'total_cuota_obrera' => ['required', 'numeric', 'min:0'],
             'total_cuota_patronal' => ['required', 'numeric', 'min:0'],
             'total_a_pagar' => ['required', 'numeric', 'min:0'],
             'archivo_xml' => ['nullable', 'string', 'max:255'],
             'archivo_pdf' => ['nullable', 'string', 'max:255'],
-            'estado' => ['nullable', 'in:borrador,enviada,aceptada,rechazada,pagada'],
+            'estado' => ['required', 'string', 'in:borrador,enviada,aceptada,rechazada,pagada'],
             'fecha_pago' => ['nullable', 'date'],
             'notas' => ['nullable', 'string', 'max:1000'],
         ];

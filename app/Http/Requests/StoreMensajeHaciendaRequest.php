@@ -27,16 +27,16 @@ class StoreMensajeHaciendaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
-            'comprobante_id' => ['nullable', 'exists:comprobantes_recibidos_electronicos,id'],
+            'empresa_id' => ['nullable', 'exists:empresas,id'],
+            'comprobante_id' => ['required', 'exists:comprobantes_recibidos_electronicos,id'],
             'clave_numerica' => ['required', 'string', 'max:50'],
-            'tipo_mensaje' => ['required', 'in:aceptacion,rechazo,aceptacion_parcial,consulta'],
+            'tipo_mensaje' => ['required', 'string', 'in:aceptacion,rechazo,aceptacion_parcial,rechazo_parcial,rechazo_total,confirmacion,consulta'],
             'codigo_respuesta' => ['nullable', 'string', 'max:10'],
             'detalle_mensaje' => ['nullable', 'string', 'max:2000'],
             'xml_respuesta' => ['nullable', 'string', 'max:65535'],
             'fecha_emision' => ['required', 'date'],
             'fecha_procesamiento' => ['nullable', 'date'],
-            'estado' => ['nullable', 'in:pendiente,procesado,error'],
+            'estado' => ['required', 'string', 'in:pendiente,procesado,error'],
             'intentos_envio' => ['nullable', 'integer', 'min:0'],
             'ultimo_error' => ['nullable', 'string', 'max:2000'],
         ];

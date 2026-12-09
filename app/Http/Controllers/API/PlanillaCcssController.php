@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePlanillaCcssRequest;
+use App\Http\Requests\UpdatePlanillaCcssRequest;
 use App\Models\PlanillaCcss;
+use App\Services\PlanillaCcssService;
 use App\Traits\HasCacheableQueries;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
-
 
 #[OA\Tag(
     name: 'Planillas CCSS',
@@ -21,6 +23,10 @@ class PlanillaCcssController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['planillas-ccss', 'nomina', 'ccss'];
     protected int $cacheTTL = 3600; // 1 hora - planillas estables una vez generadas
+
+    public function __construct(
+        private readonly PlanillaCcssService $service
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -35,42 +41,22 @@ class PlanillaCcssController extends Controller
         ]
     )]
 
-    public function index(Request $request): \Illuminate\Http\JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', PlanillaCcss::class);
 
+        /** @var \App\Models\Usuario $user */
+        $user = auth('sanctum')->user();
+        $perPage = (int) $request->get('per_page', 20);
+        $filtros = $request->only(['estado', 'periodo', 'fecha_desde', 'fecha_hasta']);
+
         $cacheKey = $this->getCacheKey('index', [
-            'estado' => $request->get('estado'),
-            'periodo' => $request->get('periodo'),
-            'fecha_desde' => $request->get('fecha_desde'),
-            'fecha_hasta' => $request->get('fecha_hasta'),
-            'per_page' => $request->get('per_page', 20),
+            'empresa_id' => $user->empresa_id,
+            ...$filtros,
+            'per_page' => $perPage,
         ]);
 
-        $planillas = $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
-            $query = PlanillaCcss::query()
-                ->where('empresa_id', auth('sanctum')->user()->empresa_id)
-                ->with(['periodoNomina']);
-
-            if ($request->filled('estado')) {
-                $query->where('estado', $request->get('estado'));
-            }
-
-            if ($request->filled('periodo')) {
-                $query->porPeriodo($request->get('periodo'));
-            }
-
-            if ($request->filled('fecha_desde')) {
-                $query->where('fecha_generacion', '>=', $request->get('fecha_desde'));
-            }
-
-            if ($request->filled('fecha_hasta')) {
-                $query->where('fecha_generacion', '<=', $request->get('fecha_hasta'));
-            }
-
-            return $query->orderBy('periodo', 'desc')
-                ->paginate($request->get('per_page', 20));
-        });
+        $planillas = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar($user->empresa_id, $filtros, $perPage));
 
         return response()->json($planillas);
     }
@@ -89,51 +75,19 @@ class PlanillaCcssController extends Controller
         ]
     )]
 
-    public function store(Request $request): \Illuminate\Http\JsonResponse
+    public function store(StorePlanillaCcssRequest $request): JsonResponse
     {
         $this->authorize('create', PlanillaCcss::class);
 
-        $validator = Validator::make($request->all(), [
-            'periodo_nomina_id' => 'required|exists:periodos_nomina,id',
-            'periodo' => 'required|string|max:20',
-            'fecha_generacion' => 'required|date',
-            'numero_planilla' => 'nullable|string|max:50',
-            'total_empleados' => 'required|integer|min:0',
-            'total_salarios' => 'required|numeric|min:0',
-            'total_cuota_obrera' => 'required|numeric|min:0',
-            'total_cuota_patronal' => 'required|numeric|min:0',
-            'total_a_pagar' => 'required|numeric|min:0',
-            'estado' => 'required|string|in:borrador,enviada,pagada',
-            'notas' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'message' => 'Error de validación',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $planilla = PlanillaCcss::create([
-            'empresa_id' => auth('sanctum')->user()->empresa_id,
-            'periodo_nomina_id' => $request->get('periodo_nomina_id'),
-            'periodo' => $request->get('periodo'),
-            'fecha_generacion' => $request->get('fecha_generacion'),
-            'numero_planilla' => $request->get('numero_planilla'),
-            'total_empleados' => $request->get('total_empleados'),
-            'total_salarios' => $request->get('total_salarios'),
-            'total_cuota_obrera' => $request->get('total_cuota_obrera'),
-            'total_cuota_patronal' => $request->get('total_cuota_patronal'),
-            'total_a_pagar' => $request->get('total_a_pagar'),
-            'estado' => $request->get('estado', 'borrador'),
-            'notas' => $request->get('notas'),
-        ]);
+        /** @var \App\Models\Usuario $user */
+        $user = auth('sanctum')->user();
+        $planilla = $this->service->crear($user->empresa_id, $request->validated());
 
         $this->flushCache();
 
         return response()->json([
             'message' => 'Planilla CCSS creada exitosamente',
-            'data' => $planilla
+            'data' => $planilla,
         ], 201);
     }
 
@@ -181,54 +135,17 @@ class PlanillaCcssController extends Controller
         ]
     )]
 
-    public function update(Request $request, PlanillaCcss $planillaCcss): \Illuminate\Http\JsonResponse
+    public function update(UpdatePlanillaCcssRequest $request, PlanillaCcss $planillaCcss): JsonResponse
     {
         $this->authorize('update', $planillaCcss);
 
-        $validator = Validator::make($request->all(), [
-            'fecha_presentacion' => 'nullable|date',
-            'numero_planilla' => 'nullable|string|max:50',
-            'total_empleados' => 'sometimes|integer|min:0',
-            'total_salarios' => 'sometimes|numeric|min:0',
-            'total_cuota_obrera' => 'sometimes|numeric|min:0',
-            'total_cuota_patronal' => 'sometimes|numeric|min:0',
-            'total_a_pagar' => 'sometimes|numeric|min:0',
-            'archivo_xml' => 'nullable|string',
-            'archivo_pdf' => 'nullable|string',
-            'estado' => 'sometimes|string|in:borrador,enviada,pagada',
-            'fecha_pago' => 'nullable|date',
-            'notas' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'message' => 'Error de validación',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $data = $request->only([
-            'fecha_presentacion',
-            'numero_planilla',
-            'total_empleados',
-            'total_salarios',
-            'total_cuota_obrera',
-            'total_cuota_patronal',
-            'total_a_pagar',
-            'archivo_xml',
-            'archivo_pdf',
-            'estado',
-            'fecha_pago',
-            'notas',
-        ]);
-
-        $planillaCcss->update($data);
+        $planillaCcss = $this->service->actualizar($planillaCcss, $request->validated());
 
         $this->flushCache();
 
         return response()->json([
             'message' => 'Planilla CCSS actualizada exitosamente',
-            'data' => $planillaCcss
+            'data' => $planillaCcss,
         ]);
     }
 
@@ -249,17 +166,16 @@ class PlanillaCcssController extends Controller
         ]
     )]
 
-    public function destroy(PlanillaCcss $planillaCcss): \Illuminate\Http\JsonResponse
+    public function destroy(PlanillaCcss $planillaCcss): JsonResponse
     {
         $this->authorize('delete', $planillaCcss);
 
-        $planillaCcss->eliminado = true;
-        $planillaCcss->save();
+        $this->service->eliminar($planillaCcss);
 
         $this->flushCache();
 
         return response()->json([
-            'message' => 'Planilla CCSS eliminada exitosamente'
+            'message' => 'Planilla CCSS eliminada exitosamente',
         ]);
     }
 }

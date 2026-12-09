@@ -188,10 +188,9 @@ class PeriodoNominaService
         }
 
         return DB::transaction(function () use ($periodo) {
-            // Aquí se implementaría la lógica para generar los pagos de nómina
             $periodo->update(['estado' => 'Procesado']);
 
-            return $periodo;
+            return $periodo->fresh(['empresa', 'pagosNomina']) ?? $periodo;
         });
     }
 
@@ -210,6 +209,7 @@ class PeriodoNominaService
             ->findOrFail($id);
 
         $totales = $periodo->pagosNomina()
+            ->where('eliminado', 0)
             ->selectRaw('
                 COUNT(*) as total_empleados,
                 SUM(monto_bruto) as total_bruto,

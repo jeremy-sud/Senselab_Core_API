@@ -29,7 +29,8 @@ class AlmacenService
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Almacen::with(['empresa', 'sucursal']);
+        $query = Almacen::where('eliminado', false)
+            ->with(['empresa', 'sucursal']);
 
         if (!empty($filtros['empresa_id'])) {
             $query->where('empresa_id', $filtros['empresa_id']);
@@ -57,8 +58,8 @@ class AlmacenService
     public function crear(array $data): Almacen
     {
         return DB::transaction(function () use ($data) {
-            if (!empty($data['es_principal'])) {
-                $this->desmarcarPrincipales($data['sucursal_id']);
+            if (!empty($data['es_principal']) && !empty($data['sucursal_id'])) {
+                $this->desmarcarPrincipales((int) $data['sucursal_id']);
             }
 
             $almacen = Almacen::create($data);
@@ -136,6 +137,7 @@ class AlmacenService
     private function desmarcarPrincipales(int $sucursalId): void
     {
         Almacen::where('sucursal_id', $sucursalId)
+            ->where('eliminado', false)
             ->update(['es_principal' => false]);
     }
 }

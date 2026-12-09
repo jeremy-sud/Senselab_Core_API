@@ -1,14 +1,14 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "Senselab Core API 2.0 - Open Source ERP System",
-        "description": "API completa de ERP para empresas costarricenses y globales. Sistema integral de gestión empresarial con soporte para contabilidad, facturación electrónica DGT v4.4, inventario, compras, ventas, nómina y Eón AI. Senselab 2.0: plataforma abierta, gratuita y orientada a código abierto en GitHub.",
+        "title": "Senselab Core API — Open Source ERP System",
+        "description": "API completa de ERP multi-inquilino para empresas costarricenses y globales: contabilidad NIIF, facturación electrónica DGT v4.4, inventario multi-almacén, compras, ventas, nómina, transporte TIG, integraciones públicas CR (Hacienda, RECOPE, ARESEP, BCCR) y Eón AI.",
         "contact": {
             "name": "Senselab Engineering Team",
             "url": "https://github.com/jeremy-sud/Senselab_Core_API",
             "email": "contacto@scisenselab.com"
         },
-        "version": "2.0.0"
+        "version": "5.6.0"
     },
     "servers": [
         {
@@ -6492,6 +6492,268 @@
                 ]
             }
         },
+        "/api/cr/aresep/pliego-tarifario": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar pliego tarifario oficial de autobuses (ARESEP)",
+                "description": "Obtiene las tarifas oficiales autorizadas por ARESEP (PliegoTarifario.svc) con filtro por ruta u operador para auditoría regulatoria de Transporte.",
+                "operationId": "bee77a286e92f5110e6c86bf4fc04dd4",
+                "parameters": [
+                    {
+                        "name": "ruta",
+                        "in": "query",
+                        "description": "Filtro por código o descripción de ruta/ramal",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "San José"
+                        }
+                    },
+                    {
+                        "name": "operador",
+                        "in": "query",
+                        "description": "Filtro por nombre del operador/empresa",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "TUASA"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 100,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pliego tarifario oficial obtenido"
+                    },
+                    "422": {
+                        "description": "Parámetros de consulta inválidos"
+                    },
+                    "502": {
+                        "description": "Error en servicio ARESEP"
+                    },
+                    "503": {
+                        "description": "Servicio ARESEP no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/aresep/paradas": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar paradas y trazado oficial de autobuses (ARESEP)",
+                "description": "Obtiene paradas oficiales georreferenciadas de rutas de autobús desde ARESEP (Autobus.svc).",
+                "operationId": "97ec4784c7630a745f04d40aad3a1880",
+                "parameters": [
+                    {
+                        "name": "ruta",
+                        "in": "query",
+                        "description": "Filtro por código de ruta o nombre de parada",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "01"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 100,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paradas obtenidas exitosamente"
+                    },
+                    "502": {
+                        "description": "Error en servicio ARESEP"
+                    },
+                    "503": {
+                        "description": "Servicio ARESEP no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/bccr/indicadores": {
+            "get": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Consultar serie histórica de indicador económico en el BCCR",
+                "description": "Consulta el Web Service oficial del BCCR (wsindicadoreseconomicos.asmx) por código numérico o alias (tc_compra=317, tc_venta=318, tbp=423, tpm=3541, ipc=25482). Requiere BCCR_TOKEN y BCCR_EMAIL en el entorno.",
+                "operationId": "d94b10b6e0aed222155b2693096e2c2e",
+                "parameters": [
+                    {
+                        "name": "indicador",
+                        "in": "query",
+                        "description": "Código numérico BCCR o alias (tc_compra, tc_venta, tbp, tpm, ipc)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "tbp"
+                        }
+                    },
+                    {
+                        "name": "fecha_inicio",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-01"
+                        }
+                    },
+                    {
+                        "name": "fecha_fin",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-09"
+                        }
+                    },
+                    {
+                        "name": "sub_niveles",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Serie histórica obtenida exitosamente"
+                    },
+                    "404": {
+                        "description": "Sin datos disponibles para el rango"
+                    },
+                    "422": {
+                        "description": "Parámetros de consulta inválidos"
+                    },
+                    "503": {
+                        "description": "BCCR no configurado o temporalmente no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/cr/bccr/tipo-cambio/sincronizar-historico": {
+            "post": {
+                "tags": [
+                    "Integraciones Públicas CR"
+                ],
+                "summary": "Sincronizar serie histórica de tipo de cambio USD→CRC desde el BCCR",
+                "description": "Descarga los indicadores 317 (compra) y 318 (venta) del BCCR para un rango de fechas y los persiste idempotentemente en tipos_cambio_historial.",
+                "operationId": "15aba93356b1e7b3e5e871fdf84df205",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "fecha_inicio",
+                                    "fecha_fin"
+                                ],
+                                "properties": {
+                                    "fecha_inicio": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-01"
+                                    },
+                                    "fecha_fin": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-09"
+                                    },
+                                    "refresh": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Serie histórica de tipo de cambio sincronizada"
+                    },
+                    "422": {
+                        "description": "Rango de fechas inválido"
+                    },
+                    "503": {
+                        "description": "BCCR no configurado o temporalmente no disponible"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/cuenta-bancaria": {
             "get": {
                 "tags": [
@@ -11814,6 +12076,98 @@
                 ]
             }
         },
+        "/api/fe-certificados-digitales/{id}": {
+            "get": {
+                "tags": [
+                    "Certificados Digitales FE"
+                ],
+                "summary": "Obtener certificado digital",
+                "operationId": "e5eedcbed0e6f1f30121e120329e3195",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificado encontrado"
+                    },
+                    "404": {
+                        "description": "No encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Certificados Digitales FE"
+                ],
+                "summary": "Actualizar certificado digital",
+                "operationId": "fa2af31f71259e1134756b5426b98785",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificado actualizado"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Certificados Digitales FE"
+                ],
+                "summary": "Eliminar certificado digital",
+                "operationId": "ab58afb9c2db5b9ab416671ce41ad555",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificado eliminado"
+                    },
+                    "404": {
+                        "description": "No encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/fe-certificados-digitales/{id}/activar": {
             "post": {
                 "tags": [
@@ -11855,6 +12209,38 @@
                     },
                     "422": {
                         "description": "Certificado vencido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/fe-certificados-digitales/{id}/desactivar": {
+            "post": {
+                "tags": [
+                    "Certificados Digitales FE"
+                ],
+                "summary": "Desactivar certificado digital",
+                "operationId": "3a692bfe9e39a9561e5f80dec08bdf1d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificado desactivado"
+                    },
+                    "404": {
+                        "description": "No encontrado"
                     }
                 },
                 "security": [
@@ -11906,6 +12292,36 @@
                     },
                     "404": {
                         "description": "No hay certificado activo para el ambiente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/fe-certificados-digitales/proximos-vencer": {
+            "get": {
+                "tags": [
+                    "Certificados Digitales FE"
+                ],
+                "summary": "Listar certificados digitales próximos a vencer",
+                "operationId": "cdc14a2a88067ad9296fb40fbcb87f47",
+                "parameters": [
+                    {
+                        "name": "dias",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado de certificados próximos a vencer"
                     }
                 },
                 "security": [
@@ -21220,6 +21636,62 @@
                     },
                     "422": {
                         "description": "Ruta sin distancia_km o parámetros inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/rutas/{id}/auditar-tarifa-aresep": {
+            "get": {
+                "tags": [
+                    "Transporte"
+                ],
+                "summary": "Auditar tarifa de ruta contra pliego oficial ARESEP",
+                "description": "Compara la tarifa_base configurada en la ruta del ERP frente a la tarifa máxima oficial autorizada por ARESEP (PliegoTarifario.svc) con precisión bcmath.",
+                "operationId": "380eada82cd5833e900b8759150b729e",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "codigo_ruta_aresep",
+                        "in": "query",
+                        "description": "Código o nombre exacto de ruta ARESEP para acotar la búsqueda",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "400"
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "example": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Auditoría regulatoria completada"
+                    },
+                    "404": {
+                        "description": "Ruta o tarifa oficial ARESEP no encontrada"
+                    },
+                    "503": {
+                        "description": "Servicio ARESEP no disponible"
                     }
                 },
                 "security": [
@@ -34464,7 +34936,6 @@
                 "required": [
                     "nombre",
                     "email",
-                    "password_hash",
                     "empresa_id"
                 ],
                 "properties": {
@@ -34497,11 +34968,6 @@
                         "format": "email",
                         "maxLength": 255,
                         "example": "juan.perez@example.com"
-                    },
-                    "password_hash": {
-                        "description": "Hash de la contraseña",
-                        "type": "string",
-                        "maxLength": 255
                     },
                     "empresa_id": {
                         "description": "ID de la empresa",
@@ -34728,6 +35194,12 @@
                 "description": "Laravel Sanctum Bearer Token. Obtén el token mediante POST /api/login",
                 "bearerFormat": "JWT",
                 "scheme": "bearer"
+            },
+            "apiKey": {
+                "type": "apiKey",
+                "description": "API Key B2B por tenant enviada en la cabecera X-API-Key",
+                "name": "X-API-Key",
+                "in": "header"
             }
         }
     },
@@ -34750,7 +35222,7 @@
         },
         {
             "name": "Integraciones Públicas CR",
-            "description": "Consultas en vivo y sincronización con APIs públicas oficiales de Costa Rica (Ministerio de Hacienda y RECOPE)"
+            "description": "Consultas en vivo y sincronización con APIs públicas oficiales de Costa Rica (Ministerio de Hacienda, RECOPE, ARESEP y BCCR)"
         },
         {
             "name": "Cuentas Bancarias",

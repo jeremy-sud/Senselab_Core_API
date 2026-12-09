@@ -120,6 +120,11 @@ class Producto extends Model
         return $this->belongsTo(Cabys::class, 'cabys_id');
     }
 
+    public function inventarios(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(InventarioProducto::class, 'producto_id');
+    }
+
     /* --------------------- Scopes --------------------- */
     public function scopeActivos(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
