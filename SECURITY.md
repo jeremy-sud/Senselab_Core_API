@@ -1,9 +1,19 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 28 de Noviembre de 2026  
-> **Versión:** 5.3.2  
+> **Última actualización:** 11 de Diciembre de 2026  
+> **Versión:** 5.6.2 (`0 CVEs activos`)  
 > **Clasificación:** Documento Interno de Seguridad  
-> **Auditor:** Verificación de Código Actual + Mejoras Implementadas (FASE 1-25.5)
+> **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [Roadmap Seguridad Fases 44–46](ROADMAP.md)
+
+---
+
+## 🛡️ REMEDIACIÓN DEPENDABOT Y HARDENING CRIPTOGRÁFICO (v5.6.2 — DICIEMBRE 2026) ✅
+
+- **Supply Chain 0 CVEs (`86 advisories → 0` + 0 paquetes abandonados):**
+  - Actualización integral de Composer (`laravel/framework v12.77.0`, `robrichards/xmlseclibs 4.0.2`, `symfony/* v7.4.26`, `symfony/filesystem v8.2.1`, `darkaonline/l5-swagger 10.1.0`, `guzzlehttp/guzzle 7.18.0`, `phpseclib/phpseclib 3.0.59`, `league/commonmark 2.10.12`, `nesbot/carbon 3.15.2`) y eliminación del paquete abandonado `doctrine/annotations`.
+  - Eliminación de `surge@0.27.3` y del override `tar` en `package.json`/`pnpm-lock.yaml`, erradicando las 23 vulnerabilidades transitivas de `node-tar`.
+- **Hardening `XMLSecLibs 4.x` (`FirmaDigitalService::verificarFirma()`):** Comparación estricta `$resultado === 1` al verificar firmas XMLDSig (evitando que el retorno de error `-1` sea evaluado como `true`) y bloqueo de ataques de confusión de algoritmo RSA-to-HMAC.
+- **Plan Activo de Contención P0 (`FASES 44–46` en [ROADMAP.md](ROADMAP.md)):** Remediación programada de los hallazgos forenses de [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (verificación criptográfica Apple JWT, endurecimiento `BelongsToTenant`/`$fillable`, auto-registro SSO/RBAC, SSRF en webhooks del portal y saneamiento de secretos).
 
 ---
 
@@ -266,6 +276,22 @@ composer update --with-all-dependencies
 pnpm update --latest
 ```
 
+#### Remediación Dependabot — 2026-12-11 (`v5.6.2` — `86 advisories → 0`)
+
+| Alerta / Advisory | Paquete | Severidad | Antes | Después | Mecanismo |
+|---|---|---|---|---|---|
+| `#179` Numeric validation extreme exponent DoS, `#162` JSON DoS, `#166`, `#176`, `#168`, `#163`, `#175` + 22 más | `laravel/framework` | High / Moderate (29) | `12.70.2` | `12.77.0` | `composer.json` + `composer.lock` |
+| RSA-to-HMAC key confusion + 6 advisories XMLDSig/XXE | `robrichards/xmlseclibs` | **Critical** / High (7) | `3.1.5` | `4.0.2` | `composer.json` + `composer.lock` + `FirmaDigitalService` (`=== 1`) |
+| `#151` Host placeholder access control bypass + 12 más | `symfony/routing`, `http-foundation`, `http-kernel`, `mailer`, `yaml`, `mime` | High / Moderate (13) | `7.4.22` | `7.4.26` | `composer.json` + `composer.lock` |
+| Filesystem security advisory | `symfony/filesystem` | High (1) | `8.1.2` | `8.2.1` | `composer.lock` |
+| Advisories HTTP / Crypto / Markdown / Date | `guzzlehttp/guzzle`, `phpseclib/phpseclib`, `league/commonmark`, `nesbot/carbon` | High / Moderate (13) | `7.16.1` / `3.0.58` / `2.10.7` / `3.15.1` | `7.18.0` / `3.0.59` / `2.10.12` / `3.15.2` | `composer.lock` |
+| Paquete abandonado `doctrine/annotations` (`2.0.2`) | `darkaonline/l5-swagger` (`zircote/swagger-php`) | Supply Chain | `9.0.1` (`5.8.3`) | `10.1.0` (`6.20.4`) | `composer.json` + `composer.lock` |
+| `#150`, `#153`, `#154`, `#156`–`#161`, `#180`–`#187` (PAX/symlink escapes & DoS) | `tar` (vía `surge@0.27.3`) | High / Moderate (23) | `tar@7.5.22` | **Eliminado** | Removidos `surge` y override `tar` en `package.json` |
+
+Verificación ejecutada en vivo (`2026-12-11`): `composer audit --locked --no-interaction` → *No security vulnerability advisories found* (`0` abandonados); `pnpm audit` → *No known vulnerabilities found*; suite completa en `senselab_php` → **`1,800 passed (5,584 assertions), 0 failed`**.
+
+---
+
 #### Remediación Dependabot — 2026-11-02
 
 | Alerta | Paquete | Severidad | Antes | Después | Mecanismo |
@@ -447,18 +473,18 @@ class FacturaPolicy
 
 ### Roles y Permisos
 
-El sistema implementa RBAC (Role-Based Access Control) con 68 permisos y 8 roles:
+El sistema implementa RBAC (Role-Based Access Control) con **378 permisos idempotentes** (`PermisosSeeder`: 89 módulos CRUD + 22 permisos especiales) y **8 roles** definidos en `RolesSeeder`:
 
-- **Administrador:** Acceso total al sistema
-- **Gerente:** Gestión de su empresa (ventas, compras, reportes)
+- **Super Administrador:** Acceso total de plataforma y administración multi-tenant
+- **Administrador:** Acceso total operativo
+- **Gerente:** Gestión operacional de la empresa (ventas, compras, reportes)
 - **Contador:** Contabilidad, nómina, declaraciones tributarias
 - **Vendedor:** Ventas, clientes, productos
+- **Comprador:** Compras, órdenes y proveedores
 - **Bodeguero:** Inventario, almacenes, movimientos
-- **Cajero:** Caja, cobros, pagos
-- **RRHH:** Empleados, nómina, períodos
-- **Auditor:** Lectura de auditoría, logs, compliance
+- **Usuario:** Acceso básico según permisos asignados
 
-**80+ policies** con `BasePolicy` compartida, doble capa (middleware `permission:X` + Policy).
+**82 policies** (`81` políticas + `BasePolicy`) registradas al 100% en `AuthServiceProvider`, con doble capa (middleware `permission:X` + Policy). *(El endurecimiento del alcance de roles/permisos por empresa y de las rutas sin middleware RBAC está programado en la Fase 44 de [ROADMAP.md](ROADMAP.md)).*
 
 ---
 
@@ -636,23 +662,21 @@ Respondemos en máximo 48 horas hábiles.
 
 ---
 
-## 📊 Estado de Seguridad (Mayo 2026)
+## 📊 Estado de Seguridad (Diciembre 2026 — `v5.6.2`)
 
-| Métrica | Valor |
-|---------|-------|
-| PHPStan | Level 8, **0 errores** |
-| Tests | **1620+ passing** (100%) |
-| OWASP Top 10 | **10/10 cubiertos** |
-| Políticas RBAC | **82+** |
-| Campos encriptados | **30+** (AES-256-CBC) |
-| Rate limiters | **7** independientes |
-| Security headers | **8** (OWASP compliant) |
-| CI/CD workflows | **9** (incluye quality gates) |
-| Excepciones dominio | **11** tipadas con handler |
-| Contract tests | **7** (Pact PHP) |
-| Mutation testing | MSI ≥ 50%, Covered ≥ 70% |
-| Vulnerabilidades (Dependabot) | **0 vulnerabilidades activas** (32 resueltas) |
+| Métrica | Valor Verificado (`2026-12-11`) |
+|---|---|
+| Vulnerabilidades Dependabot (`composer` + `pnpm`) | **0 vulnerabilidades activas** (`86` resueltas en `v5.6.2`, `0` paquetes abandonados) |
+| PHPStan | Level 8, **0 errores** *(endurecimiento de supresiones en Fase 55)* |
+| Tests (`senselab_php`, PHP `8.4.28`) | **`1,800` passing (`5,584` assertions), `35` skipped, `0` failed** |
+| Políticas RBAC / Permisos | **82** Policies registradas + **378** permisos idempotentes |
+| Autenticación | Sanctum `4.3` + Socialite `5.27` + B2B `X-API-Key` SHA-256 |
+| Firma XML / Hacienda | `robrichards/xmlseclibs 4.0.2` + `FirmaDigitalService` (`verify === 1`) |
+| Rate limiters | **7** independientes + `TrustCloudflareProxy` + `ProtectMetricsEndpoint` |
+| CI/CD workflows | **9** workflows en `.github/workflows/` |
+| Excepciones de dominio | **15** tipadas (`app/Exceptions/`) |
+| Auditoría Forense & Roadmap P0 | [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) → Fases 44–46 en [ROADMAP.md](ROADMAP.md) |
 
 ---
 
-*Documento mantenido por Senselab — Actualizado v5.1.1, 30 de mayo de 2026*
+*Documento mantenido por Senselab — Actualizado `v5.6.2`, 11 de diciembre de 2026*

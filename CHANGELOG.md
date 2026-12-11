@@ -5,6 +5,34 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.6.2] — 2026-12-11 — Remediación Integral de Seguridad Dependabot (`86 CVEs → 0`), Auditoría Maestra y Alineación Documental
+
+### Seguridad y Supply Chain (`composer.lock` & `pnpm-lock.yaml` — `0 CVEs`)
+- **Composer (`63 advisories → 0` + paquete abandonado eliminado):**
+  - `laravel/framework`: `v12.70.2 → v12.77.0` (29 advisories resueltas, incluidas `#179` DoS numérico por exponente extremo y `#162` DoS por JSON malformado [High], más `#166`, `#176`, `#168`, `#163`, `#175` [Moderate]).
+  - `robrichards/xmlseclibs`: `3.1.5 → 4.0.2` (7 advisories resueltas, incluida **1 CRITICAL** RSA-to-HMAC key confusion y 2 High).
+  - `symfony/*` (`routing`, `http-foundation`, `http-kernel`, `mailer`, `yaml`, `mime`): `v7.4.22 → v7.4.26` y `symfony/filesystem`: `v8.1.2 → v8.2.1` (14 advisories resueltas, incluida `#151` host placeholder bypass).
+  - `guzzlehttp/guzzle`: `7.16.1 → 7.18.0` (5 advisories), `phpseclib/phpseclib`: `3.0.58 → 3.0.59` (3 advisories, 1 High), `league/commonmark`: `2.10.7 → 2.10.12` (3 advisories), `nesbot/carbon`: `3.15.1 → 3.15.2` (2 advisories).
+  - `darkaonline/l5-swagger`: `9.0.1 → 10.1.0` (`zircote/swagger-php 5.8.3 → 6.20.4`), eliminando el paquete abandonado `doctrine/annotations` (`2.0.2`).
+- **Hardening criptográfico en código (`FirmaDigitalService.php`):**
+  - `FirmaDigitalService::verificarFirma()` endurecido a comparación estricta `$resultado === 1` según contrato `xmlseclibs 4.x`, evitando que el retorno de error `-1` se evalúe como `true`.
+- **pnpm (`23 advisories de node-tar → 0`):**
+  - Removida la `devDependency` sin uso `surge@0.27.3` y el override `tar: ^7.5.21` en `package.json`, eliminando por completo `tar` (`#150`, `#153`, `#154`, `#156`–`#161`, `#180`–`#187`) y 29 paquetes transitivos innecesarios.
+
+### Auditoría Forense, Nuevo Roadmap v6.0 y Sincronización Documental
+- **Auditoría Maestra Integral (`docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md`):** Auditoría adversarial de caja blanca sobre el 100% del repositorio (74 grupos / 118 hallazgos verificados, inventario de 109 modelos, calificación forense real `5.4/10` pre-remediación y gate Go/No-Go).
+- **Nuevo Roadmap Maestro `v5.7.0 → v6.0.0` (`ROADMAP.md`) y Plan de Implementación (`docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md`):** 14 Fases Maestras (`FASES 44–57`) con trazabilidad 100%; roadmap histórico de Fases 1–43 archivado íntegro en `docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md`.
+- **Actualización integral de documentación raíz e índices:** Sincronizados `README.md`, `ESTADO_ACTUAL_PROYECTO.md`, `SECURITY.md`, `docs/README.md`, `docs/INDICE_AUDITORIAS.md`, `docs/PENDIENTES_PROYECTO.md` y `SUMMARY.md` a métricas verificadas (`112` archivos de controladores / `111` concretos, `109` modelos, `103` servicios, `232` FormRequests, `81` API Resources, `76` DTOs, `82` Policies / `378` permisos, `703` rutas `/api/*`, `457` paths / `684` operaciones OpenAPI, `0` enlaces rotos).
+
+### Verificación en Docker (`senselab_php` — PHP `8.4.28`)
+- `composer audit --locked --no-interaction`: **0 vulnerabilidades / 0 paquetes abandonados**.
+- `pnpm audit` y `pnpm install --frozen-lockfile`: **0 vulnerabilidades**.
+- `php artisan l5-swagger:generate`: `storage/api-docs/api-docs.json` regenerado limpiamente (`457` paths / `684` operaciones / `34` schemas).
+- `./vendor/bin/phpstan analyse --memory-limit=2G`: **`[OK] No errors`**.
+- `php artisan test` (suite completa): **`1,800 passed (5,584 assertions), 35 skipped, 0 failed`**.
+
+---
+
 ## [v5.6.1] — 2026-12-09 — FASE 43: Saneamiento y Actualización de Documentación Antigua (43/43 Fases del Roadmap Completadas)
 
 ### Saneamiento Documental y Métricas Verificadas

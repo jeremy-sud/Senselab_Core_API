@@ -1,23 +1,35 @@
 # PENDIENTES DEL PROYECTO — Senselab Core API
 
-**Última actualización:** 18 de abril de 2026  
-**Versión:** v5.0.2 (Deuda técnica resuelta 18 abr 2026)  
-**Referencia:** [ROADMAP.md](../ROADMAP.md) | [release_checklist.md](release_checklist.md) | [Auditoría Hacienda 17 abr](hacienda/AUDITORIA_FIRMA_DIGITAL_2026-04-17.md)
+**Última actualización:** 11 de diciembre de 2026  
+**Versión actual:** `v5.6.2` (`0 CVEs` · `1,800` tests passing)  
+**Referencia:** [ROADMAP.md](../ROADMAP.md) | [Auditoría Maestra Integral (2026-12-09)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) | [Plan de Implementación Maestro (2026-12-11)](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)
 
 ---
 
-## 📊 Resumen Ejecutivo
+## 📊 Resumen Ejecutivo (`v5.6.2` — 11 dic 2026)
 
-| Categoría | Pendientes | Prioridad |
-|-----------|-----------|-----------|
-| Bloqueante producción | 0 | ✅ Resuelto |
-| Deuda técnica Hacienda | 0 (10/10 resueltos) | ✅ Resuelto |
-| Deuda técnica general | 0 | ✅ Completado |
-| Fases futuras ROADMAP | 0 (100% completado) | ✅ Completado |
+| Categoría | Estado Actual | Referencia |
+|---|---|---|
+| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`86 advisories → 0` en `v5.6.2`) | [SECURITY.md](../SECURITY.md) |
+| **Hallazgos P0 (Críticos) — Auditoría Maestra** | 🧭 **Pendientes en Fases 44–50** (seguridad auth/tenancy, Hacienda v4.4, BD CRC, contabilidad/bancos) | [ROADMAP.md](../ROADMAP.md) |
+| **Hallazgos P1/P2/P3 — Auditoría Maestra** | 🧭 **Planificados en Fases 51–57** (colas/Redis, OpenAPI 0-Ghost, Regla 2, QA MySQL/PG, Planilla CCSS, FrankenPHP/K8s) | [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) |
+| **Fases Históricas 1–43** | 📦 Verificadas y archivadas (13 completas, 21 con deuda, 11 parciales, 4 fantasmas/rotas reabsorbidas en Fases 44–57) | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) |
 
-> **Estado general:** Roadmap 100% completado (22 fases). Auditoría técnica 9.2/10. Deuda técnica 100% resuelta. **v5.0.2 (18 abr):** 4 controllers refactorizados a service layer, 10 DTOs nuevos (73 total, ~75%), timestamps corregidos, N+1 prevention, tenant_id en logs, cifras sincronizadas.
+> **Estado general:** Tras la [Auditoría Maestra Integral (2026-12-09)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (calificación forense real `5.4/10`) y la remediación inmediata de `86 CVEs → 0` en `v5.6.2`, todos los pendientes técnicos vigentes quedaron unificados y trazados al 100% en las **14 Fases Maestras (`FASES 44–57`, `v5.7.0 → v6.0.0`)** de [ROADMAP.md](../ROADMAP.md).
+
+## 🧭 Pendientes Activos por Release (`FASES 44–57`)
+
+| Release | Fases | Objetivo Principal | Estado |
+|---|---|---|---|
+| **`v5.7.0`** | **Fases 44–46** | Seguridad P0 (Apple JWT, SSO/RBAC, `BelongsToTenant`, SSRF webhooks, `.dockerignore`, secretos y deploy seguro) *(sub-fase `46.1` CVEs ya completada en `v5.6.2`)* | 🧭 Listo para iniciar |
+| **`v5.8.0`** | **Fases 47–50** | Hacienda v4.4 real (XSD/XAdES/clave 50 dígitos), BD CRC `DECIMAL(18,2)` + `RESTRICT`, integridad contable, CxC/CxP, D-104/D-151, bancos e inventario | ⏳ Pendiente |
+| **`v5.9.0`** | **Fases 51–54** | Colas tenant-aware + Redis dual-store, OpenAPI 0-Ghost, Regla 2 completa, IA segura y GDPR/CNPT/telemetría | ⏳ Pendiente |
+| **`v5.10.0`** | **Fases 55–56** | PHPStan honesto (retiro de supresiones comodín), CI MySQL 8.0/PostgreSQL, motor Planilla CCSS/Renta CR y Transporte/APIs CR | ⏳ Pendiente |
+| **`v6.0.0 GA`** | **Fase 57** | FrankenPHP/Octane, Kubernetes endurecido, 0 N+1, desversionado de `vendor/` en Git y certificación `9.5+/10` | ⏳ Pendiente |
 
 ---
+
+## ✅ HISTORIAL RESUELTO — Deuda Histórica (2025 – Abr 2026)
 
 ## ✅ RESUELTO — Hacienda Firma Digital (17 abr 2026)
 
