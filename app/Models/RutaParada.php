@@ -19,7 +19,6 @@ class RutaParada extends Model
     protected $table = 'ruta_paradas';
 
     protected $fillable = [
-        'empresa_id',
         'ruta_id',
         'nombre',
         'codigo',

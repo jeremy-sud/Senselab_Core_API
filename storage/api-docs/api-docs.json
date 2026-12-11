@@ -23028,7 +23028,10 @@
                         "description": "Dominio autorizado para emisión de certificado TLS"
                     },
                     "403": {
-                        "description": "Dominio no autorizado o origen no confiable"
+                        "description": "Dominio no autorizado, token inválido u origen no confiable"
+                    },
+                    "503": {
+                        "description": "CADDY_ASK_TOKEN no configurado (fail-closed)"
                     }
                 }
             }

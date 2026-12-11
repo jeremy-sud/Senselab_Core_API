@@ -27,7 +27,7 @@ class ComprasTest extends TestCase
      */
     protected function createProveedor(int $empresaId, array $attrs = []): Proveedor
     {
-        return Proveedor::create(array_merge([
+        return Proveedor::createWithTenant(array_merge([
             'empresa_id' => $empresaId,
             'tipo_identificacion' => 'juridica',
             'numero_identificacion' => '3101' . rand(100000, 999999),
@@ -216,7 +216,7 @@ class ComprasTest extends TestCase
         $empresa = $usuario->empresa;
         $proveedor = $this->createProveedor($empresa->id);
 
-        $orden = OrdenCompra::create([
+        $orden = OrdenCompra::createWithTenant([
             'empresa_id' => $empresa->id,
             'proveedor_id' => $proveedor->id,
             'usuario_id' => $usuario->id,

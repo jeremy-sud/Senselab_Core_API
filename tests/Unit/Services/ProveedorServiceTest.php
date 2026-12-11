@@ -29,7 +29,7 @@ class ProveedorServiceTest extends TestCase
 
     private function crearProveedor(array $override = []): Proveedor
     {
-        return Proveedor::create(array_merge([
+        return Proveedor::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => uniqid('PROV-'),

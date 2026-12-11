@@ -25,7 +25,7 @@ class PagoCuentaCobrarServiceTest extends TestCase
 
     private function crearCuentaPorCobrar(array $override = []): CuentaPorCobrar
     {
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => 'CED',
             'numero_identificacion' => uniqid(),

@@ -42,14 +42,27 @@ class ProtectMetricsEndpoint
             return $next($request);
         }
 
-        // 3. Verificar si la IP del cliente (ya resuelta tras TrustCloudflareProxy) es interna
+        // 3. Verificar acceso directo desde red interna usando el peer TCP original (inmune a spoofing CF-Connecting-IP)
+        $hasProxyClientHeaders = $request->headers->has('CF-Connecting-IP') || $request->headers->has('CF-Ray');
         $allowedIps = config('trustedproxy.metrics_allowed_ips', ['127.0.0.1', '::1', '172.16.0.0/12', '10.0.0.0/8', '192.168.0.0/16']);
+        $originalPeerIp = (string) $request->server->get('ORIG_REMOTE_ADDR', (string) $request->server->get('REMOTE_ADDR', ''));
         $clientIp = (string) ($request->ip() ?? '');
 
-        if (is_array($allowedIps) && $clientIp !== '' && filter_var($clientIp, FILTER_VALIDATE_IP) !== false) {
+        if (
+            ! $hasProxyClientHeaders
+            && is_array($allowedIps)
+            && $originalPeerIp !== ''
+            && filter_var($originalPeerIp, FILTER_VALIDATE_IP) !== false
+            && $clientIp !== ''
+            && filter_var($clientIp, FILTER_VALIDATE_IP) !== false
+        ) {
             /** @var list<string> $ipList */
             $ipList = array_values(array_filter($allowedIps, static fn (mixed $ip): bool => is_string($ip) && $ip !== ''));
-            if ($ipList !== [] && IpUtils::checkIp($clientIp, $ipList)) {
+            if (
+                $ipList !== []
+                && IpUtils::checkIp($originalPeerIp, $ipList)
+                && IpUtils::checkIp($clientIp, $ipList)
+            ) {
                 return $next($request);
             }
         }

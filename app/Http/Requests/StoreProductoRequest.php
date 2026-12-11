@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Request de validación para crear productos
@@ -18,27 +19,25 @@ class StoreProductoRequest extends FormRequest
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        $empresaId = $this->input('empresa_id');
-        
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'categoria_id' => ['required', 'exists:categorias_productos,id'],
             'unidad_medida_id' => ['required', 'exists:unidades_medida,id'],
             'nombre' => ['required', 'string', 'max:255'],
             'codigo' => [
-                'nullable', 
-                'string', 
+                'nullable',
+                'string',
                 'max:100',
-                'unique:productos,codigo,NULL,id,empresa_id,' . $empresaId . ',eliminado,0'
+                Rule::unique('productos', 'codigo')
+                    ->where(static fn ($query) => $query->where('empresa_id', $empresaId)->where('eliminado', 0)),
             ],
             'codigo_barras' => ['nullable', 'string', 'max:100'],
             'descripcion' => ['nullable', 'string', 'max:1000'],
@@ -48,7 +47,7 @@ class StoreProductoRequest extends FormRequest
             'stock_minimo' => ['nullable', 'integer', 'min:0'],
             'stock_maximo' => ['nullable', 'integer', 'min:0'],
             'marca_id' => ['nullable', 'exists:marcas,id'],
-            'proveedor_predeterminado_id' => ['nullable', 'exists:proveedores,id'],
+            'proveedor_predeterminado_id' => ['nullable', Rule::exists('proveedores', 'id')->where('empresa_id', $empresaId)],
             'tipo_impuesto_id' => ['nullable', 'exists:tipos_impuesto,id'],
             'cabys_id' => ['nullable', 'exists:cabys,id'],
             'imagen_url' => ['nullable', 'string', 'max:500'],

@@ -34,7 +34,7 @@ class AsientoContableTest extends TestCase
             'activo' => true,
         ]);
 
-        $this->cuentaDebe = CuentaContable::create([
+        $this->cuentaDebe = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_cuenta_id' => $tipoCuenta->id,
             'codigo' => '1-01-001',
@@ -45,7 +45,7 @@ class AsientoContableTest extends TestCase
             'activo' => true,
         ]);
 
-        $this->cuentaHaber = CuentaContable::create([
+        $this->cuentaHaber = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_cuenta_id' => $tipoCuenta->id,
             'codigo' => '1-01-002',
@@ -82,7 +82,7 @@ class AsientoContableTest extends TestCase
 
     private function crearAsiento(array $overrides = []): AsientoContable
     {
-        return AsientoContable::create(array_merge([
+        return AsientoContable::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'numero_asiento' => rand(1, 99999),
             'fecha_asiento' => now()->format('Y-m-d'),

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class UpdateCuentaBancariaRequest extends FormRequest
 {
@@ -28,16 +29,17 @@ class UpdateCuentaBancariaRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('cuenta_bancaria');
-        
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['sometimes', 'exists:empresas,id'],
             'banco' => ['sometimes', 'string', 'max:100'],
             'numero_cuenta' => ['sometimes', 'string', 'max:50'],
             'iban' => ['nullable', 'string', 'size:22', 'regex:/^CR\d{20}$/', 'unique:cuentas_bancarias,iban,' . $id],
             'tipo_cuenta' => ['sometimes', 'in:corriente,ahorros,cliente,colones,dolares'],
             'moneda' => ['sometimes', 'in:CRC,USD,EUR'],
             'saldo_actual' => ['nullable', 'numeric'],
-            'cuenta_contable_id' => ['nullable', 'exists:cuentas_contables,id'],
+            'cuenta_contable_id' => ['nullable', Rule::exists('cuentas_contables', 'id')->where('empresa_id', $empresaId)],
             'sucursal_banco' => ['nullable', 'string', 'max:100'],
             'contacto_ejecutivo' => ['nullable', 'string', 'max:100'],
             'telefono_ejecutivo' => ['nullable', 'string', 'max:20', 'regex:/^[0-9\-\+\(\)\s]+$/'],
@@ -113,9 +115,9 @@ class UpdateCuentaBancariaRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que solo haya una cuenta principal por empresa y moneda
             if ($this->has('es_principal') && $this->es_principal === true) {
-                /** @var \App\Models\Usuario $user */
+                /** @var \App\Models\Usuario|null $user */
                 $user = Auth::user();
-                $empresaId = $this->empresa_id ?? $user->empresa_id;
+                $empresaId = $user !== null ? (int) $user->empresa_id : 0;
                 $moneda = $this->moneda ?? null;
                 $cuentaId = $this->route('cuenta_bancaria');
 

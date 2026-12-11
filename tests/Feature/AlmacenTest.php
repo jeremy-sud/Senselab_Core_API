@@ -23,7 +23,7 @@ class AlmacenTest extends TestCase
         $this->seedPermisos();
         $this->usuario = $this->createAdminUsuario();
 
-        $this->sucursal = Sucursal::create([
+        $this->sucursal = Sucursal::createWithTenant([
             'empresa_id' => $this->usuario->empresa_id,
             'nombre' => 'Sucursal Principal',
             'activo' => true,
@@ -32,7 +32,7 @@ class AlmacenTest extends TestCase
 
     private function crearAlmacen(array $overrides = []): Almacen
     {
-        return Almacen::create(array_merge([
+        return Almacen::createWithTenant(array_merge([
             'empresa_id' => $this->usuario->empresa_id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',

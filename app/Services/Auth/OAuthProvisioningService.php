@@ -199,7 +199,7 @@ class OAuthProvisioningService
                 }
 
                 $tenantId = 'sl_tenant_' . str_pad((string) $empresa->id, 6, '0', STR_PAD_LEFT);
-                Subscription::create([
+                Subscription::withoutGlobalScopes()->forceCreate([
                     'tenant_id' => $tenantId,
                     'empresa_id' => $empresa->id,
                     'usuario_id' => $createdUser->id,

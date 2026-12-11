@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\Empresa;
 use App\Services\TenantApiKeyService;
 use Closure;
 use Illuminate\Http\Request;
@@ -48,20 +49,24 @@ class AuthenticateApiKey
             ], 401);
         }
 
-        // Establecer el inquilino actual de forma aislada para consultas con BelongsToTenant
+        // Establecer el inquilino actual de forma aislada y limpiar siempre en finally (seguro para workers/Octane)
         $apiKey->empresa->makeCurrent();
 
-        $request->attributes->set('api_key', $apiKey);
-        $request->attributes->set('api_key_environment', $apiKey->environment);
-        $request->attributes->set('tenant_empresa_id', (int) $apiKey->empresa_id);
+        try {
+            $request->attributes->set('api_key', $apiKey);
+            $request->attributes->set('api_key_environment', $apiKey->environment);
+            $request->attributes->set('tenant_empresa_id', (int) $apiKey->empresa_id);
 
-        Log::withContext([
-            'empresa_id' => (int) $apiKey->empresa_id,
-            'api_key_id' => (int) $apiKey->id,
-            'api_key_env' => $apiKey->environment,
-        ]);
+            Log::withContext([
+                'empresa_id' => (int) $apiKey->empresa_id,
+                'api_key_id' => (int) $apiKey->id,
+                'api_key_env' => $apiKey->environment,
+            ]);
 
-        return $next($request);
+            return $next($request);
+        } finally {
+            Empresa::forgetCurrent();
+        }
     }
 
     private function extractKey(Request $request): ?string

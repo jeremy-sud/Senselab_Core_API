@@ -152,7 +152,7 @@ class SaaSBillingSubscriptionTest extends TestCase
         );
 
         $sucursal = $this->createSucursal($this->empresa);
-        $cliente = \App\Models\Cliente::create([
+        $cliente = \App\Models\Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',
@@ -163,7 +163,7 @@ class SaaSBillingSubscriptionTest extends TestCase
             'activo' => true,
             'eliminado' => false
         ]);
-        $almacen = \App\Models\Almacen::create([
+        $almacen = \App\Models\Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',

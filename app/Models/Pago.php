@@ -32,7 +32,6 @@ class Pago extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'orden_compra_id',
         'cuenta_por_pagar_id',
         'proveedor_id',

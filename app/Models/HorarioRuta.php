@@ -19,7 +19,6 @@ class HorarioRuta extends Model
     protected $table = 'horarios_ruta';
 
     protected $fillable = [
-        'empresa_id',
         'ruta_id',
         'bus_id',
         'fecha_salida',

@@ -81,8 +81,28 @@ abstract class BaseService
     {
         return DB::transaction(function () use ($data) {
             $this->beforeCreate($data);
+
+            $explicitEmpresaId = isset($data['empresa_id']) && is_numeric($data['empresa_id'])
+                ? (int) $data['empresa_id']
+                : null;
+            unset($data['empresa_id']);
+
             /** @var TModel $model */
-            $model = ($this->modelClass)::create($data);
+            $model = ($this->modelClass)::query()->newModelInstance();
+            $model->fill($data);
+
+            // En contexto CLI/colas sin usuario Sanctum autenticado, asignar empresa_id explícito del servicio
+            // (si existe tenant autenticado, BelongsToTenant::creating sobrescribe siempre con dicho tenant)
+            if (
+                $explicitEmpresaId !== null
+                && in_array(\App\Traits\BelongsToTenant::class, class_uses_recursive($model), true)
+                && ! auth('sanctum')->check()
+                && $model->getAttribute('empresa_id') === null
+            ) {
+                $model->setAttribute('empresa_id', $explicitEmpresaId);
+            }
+
+            $model->save();
             $this->afterCreate($model, $data);
 
             return $model->load($this->getRelationsForDetail());

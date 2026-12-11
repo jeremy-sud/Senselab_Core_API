@@ -32,7 +32,16 @@ class TransportSeatHoldingService
      */
     public function getSeatMap(int $tripId, ?string $currentSessionId = null): array
     {
-        $trip = HorarioRuta::with(['bus.plantilla.asientos', 'bus.asientos', 'ruta'])
+        $trip = HorarioRuta::withoutGlobalScopes()
+            ->with([
+                'bus' => static fn ($q) => $q->withoutGlobalScopes()->with([
+                    'plantilla' => static fn ($pq) => $pq->withoutGlobalScopes()->with([
+                        'asientos' => static fn ($aq) => $aq->withoutGlobalScopes(),
+                    ]),
+                    'asientos' => static fn ($aq) => $aq->withoutGlobalScopes(),
+                ]),
+                'ruta' => static fn ($q) => $q->withoutGlobalScopes(),
+            ])
             ->findOrFail($tripId);
 
         $bus = $trip->bus;
@@ -41,7 +50,9 @@ class TransportSeatHoldingService
 
         // 1. Tiquetes confirmados/vendidos (No cancelados)
         /** @var array<int|string, int|string> $bookedSeats */
-        $bookedSeats = TiqueteDetalle::where('horario_ruta_id', $tripId)
+        $bookedSeats = TiqueteDetalle::withoutGlobalScopes()
+            ->where('empresa_id', (int) $trip->empresa_id)
+            ->where('horario_ruta_id', $tripId)
             ->where('eliminado', 0)
             ->where('estado', '!=', 'Cancelado')
             ->pluck('asiento_numero')
@@ -50,7 +61,9 @@ class TransportSeatHoldingService
             ->all();
 
         // 2. Bloqueos temporales activos (holding time vigente)
-        $activeHolds = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+        $activeHolds = AsientoBloqueoTemporal::withoutGlobalScopes()
+            ->where('empresa_id', (int) $trip->empresa_id)
+            ->where('horario_ruta_id', $tripId)
             ->where('estado', 'bloqueado')
             ->where('expira_en', '>', now())
             ->get()
@@ -211,10 +224,12 @@ class TransportSeatHoldingService
     ): array {
         return DB::transaction(function () use ($tripId, $seatNumber, $sessionId, $userId, $ip) {
             // 1. Bloqueo pesimista del horario de ruta
-            $trip = HorarioRuta::where('id', $tripId)->lockForUpdate()->firstOrFail();
+            $trip = HorarioRuta::withoutGlobalScopes()->where('id', $tripId)->lockForUpdate()->firstOrFail();
 
             // 2. Verificar si el asiento ya está comprado definitivamente
-            $isBooked = TiqueteDetalle::where('horario_ruta_id', $tripId)
+            $isBooked = TiqueteDetalle::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->where('eliminado', 0)
                 ->where('estado', '!=', 'Cancelado')
@@ -226,7 +241,9 @@ class TransportSeatHoldingService
             }
 
             // 2.5 Limitar retenciones simultáneas por sesión/usuario/IP para prevenir acaparamiento de bus
-            $activeHoldsQuery = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+            $activeHoldsQuery = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
                 ->where('estado', 'bloqueado')
                 ->where('expira_en', '>', now())
                 ->where('asiento_numero', '!=', $seatNumber);
@@ -247,7 +264,9 @@ class TransportSeatHoldingService
             }
 
             // 3. Consultar bloqueo previo con bloqueo pesimista
-            $existingHold = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+            $existingHold = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->lockForUpdate()
                 ->first();
@@ -286,7 +305,6 @@ class TransportSeatHoldingService
 
                 // El bloqueo previo expiró o fue liberado: sobreescribir atómicamente
                 $existingHold->update([
-                    'empresa_id' => (int) $trip->empresa_id,
                     'token_bloqueo' => $token,
                     'session_id' => $sessionId,
                     'usuario_id' => $userId,
@@ -308,7 +326,7 @@ class TransportSeatHoldingService
             }
 
             // 4. Crear nuevo bloqueo temporal
-            $newHold = AsientoBloqueoTemporal::create([
+            $newHold = AsientoBloqueoTemporal::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => (int) $trip->empresa_id,
                 'horario_ruta_id' => $tripId,
                 'asiento_numero' => $seatNumber,
@@ -359,7 +377,8 @@ class TransportSeatHoldingService
         }
 
         return DB::transaction(function () use ($tripId, $seatNumber, $userId, $holdToken, $hasToken): array {
-            $hold = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+            $hold = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->where('estado', 'bloqueado')
                 ->lockForUpdate()

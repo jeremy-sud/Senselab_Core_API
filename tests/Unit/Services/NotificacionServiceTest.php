@@ -25,7 +25,7 @@ class NotificacionServiceTest extends TestCase
 
     private function crearNotificacion(array $override = []): Notificacion
     {
-        return Notificacion::create(array_merge([
+        return Notificacion::createWithTenant(array_merge([
             'usuario_id' => $this->usuario->id,
             'empresa_id' => $this->empresa->id,
             'tipo' => 'info',

@@ -21,11 +21,59 @@
 {
     email deadmooncr@gmail.com
 
-    # Hook On-Demand TLS para validar dominios personalizados de clientes
-    # antes de emitir certificados Let's Encrypt automáticamente.
+    # Hook On-Demand TLS apuntando al listener interno de loopback con token obligatorio CADDY_ASK_TOKEN
     on_demand_tls {
-        ask http://127.0.0.1:8000/api/internal/caddy/ask
+        ask http://127.0.0.1:8000/api/internal/caddy/ask?token={$CADDY_ASK_TOKEN}
     }
+}
+
+# Snippet reutilizable de hardening perimetral (bloqueo interno + anti-spoofing Cloudflare)
+(senselab_perimeter_security) {
+    # Bloquear acceso público externo a telemetría Prometheus y hooks internos
+    @internal_only {
+        path /api/metrics /api/metrics/* /api/health/metrics /api/internal/*
+        not remote_ip 127.0.0.1 ::1 172.16.0.0/12 10.0.0.0/8 192.168.0.0/16
+    }
+    respond @internal_only "Forbidden" 403
+
+    # Eliminar cabeceras Cloudflare falsificadas si el peer TCP no pertenece a rangos oficiales de Cloudflare
+    @not_cloudflare {
+        not remote_ip 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+    }
+    request_header @not_cloudflare -CF-Connecting-IP
+    request_header @not_cloudflare -CF-Visitor
+    request_header @not_cloudflare -CF-Ray
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+        -X-Powered-By
+    }
+}
+
+# ------------------------------------------------------------------------------
+# Listener interno exclusivo en loopback para hook On-Demand TLS (Caddy ask) y health local
+# ------------------------------------------------------------------------------
+http://127.0.0.1:8000 {
+    bind 127.0.0.1
+
+    root * /var/www/html/public
+
+    @allowed_internal {
+        path /api/internal/caddy/ask /api/health /api/health/* /api/metrics /api/metrics/*
+    }
+    handle @allowed_internal {
+        php_fastcgi 127.0.0.1:9000 {
+            resolve_root_symlink
+            read_timeout 15s
+            write_timeout 15s
+        }
+    }
+
+    respond "Forbidden" 403
 }
 
 # ------------------------------------------------------------------------------
@@ -40,14 +88,9 @@ api.scisenselab.com {
     # Directorio público de Laravel para servir directamente con PHP-FPM
     root * /var/www/html/public
 
-    # Bloquear acceso público externo a telemetría Prometheus y hooks internos
-    @internal_only {
-        path /api/metrics /api/metrics/* /api/health/metrics /api/internal/*
-        not remote_ip 127.0.0.1 ::1 172.16.0.0/12 10.0.0.0/8 192.168.0.0/16
-    }
-    respond @internal_only "Forbidden" 403
+    import senselab_perimeter_security
 
-    # Proxy WebSocket / Streaming (Reverb / Horizon Live)
+    # Proxy WebSocket / Streaming (Reverb)
     @websockets {
         path /app/* /ws/*
         header Connection *Upgrade*
@@ -69,15 +112,6 @@ api.scisenselab.com {
 
     file_server
 
-    header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        -Server
-        -X-Powered-By
-    }
-
     log {
         output file /var/log/caddy/api.scisenselab.com.access.log {
             roll_size 50mb
@@ -97,16 +131,21 @@ api.scisenselab.com {
 
     encode zstd gzip
 
-    # Redirigir tráfico de dominios personalizados hacia el frontend ERP o API según ruta
+    import senselab_perimeter_security
+
+    # Redirigir tráfico API de dominios personalizados hacia Laravel PHP-FPM
     handle /api/* {
         root * /var/www/html/public
         php_fastcgi 127.0.0.1:9000 {
             resolve_root_symlink
+            read_timeout 60s
+            write_timeout 60s
         }
     }
 
+    # Servir frontend de producción compilado/upstream productivo (nunca dev server Vite :5173)
     handle {
-        reverse_proxy 127.0.0.1:5173 {
+        reverse_proxy {$ERP_FRONTEND_UPSTREAM:127.0.0.1:3000} {
             header_up Host {host}
             header_up X-Forwarded-Host {host}
             header_up X-Forwarded-Proto {scheme}

@@ -46,7 +46,6 @@ class Cliente extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'tipo_identificacion',
         'numero_identificacion',
         'nombre',

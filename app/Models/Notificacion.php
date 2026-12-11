@@ -20,7 +20,6 @@ class Notificacion extends Model
 
     protected $fillable = [
         'usuario_id',
-        'empresa_id',
         'tipo',
         'titulo',
         'mensaje',
@@ -141,7 +140,7 @@ class Notificacion extends Model
     {
         $usuario = Usuario::find($usuarioId);
 
-        return self::create([
+        return self::withoutGlobalScopes()->forceCreate([
             'usuario_id' => $usuarioId,
             'empresa_id' => $usuario->empresa_id,
             'tipo' => $tipo,

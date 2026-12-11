@@ -21,7 +21,6 @@ class AuditoriaActividad extends Model
 
     protected $fillable = [
         'usuario_id',
-        'empresa_id',
         'accion',
         'tabla',
         'registro_id',
@@ -93,7 +92,7 @@ class AuditoriaActividad extends Model
      */
     public static function registrar(mixed $accion, mixed $tabla, mixed $registroId = null, mixed $datosAnteriores = null, mixed $datosNuevos = null): mixed
     {
-        return self::create([
+        return self::withoutGlobalScopes()->forceCreate([
             'usuario_id' => auth()->id(),
             'empresa_id' => auth()->user()->empresa_id ?? 1,
             'accion' => $accion,

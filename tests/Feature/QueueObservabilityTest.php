@@ -100,7 +100,7 @@ class QueueObservabilityTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $bus = BusUnidad::create([
+        $bus = BusUnidad::createWithTenant([
             'empresa_id' => $empresa->id,
             'modelo_bus_id' => $modelo->id,
             'placa' => 'BUS-2801',
@@ -110,7 +110,7 @@ class QueueObservabilityTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $ruta = Ruta::create([
+        $ruta = Ruta::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'San José - Liberia',
             'codigo' => 'SJ-LIB',
@@ -121,7 +121,7 @@ class QueueObservabilityTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $horario = HorarioRuta::create([
+        $horario = HorarioRuta::createWithTenant([
             'empresa_id' => $empresa->id,
             'ruta_id' => $ruta->id,
             'bus_unidad_id' => $bus->id,
@@ -132,7 +132,7 @@ class QueueObservabilityTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $expirado = AsientoBloqueoTemporal::create([
+        $expirado = AsientoBloqueoTemporal::createWithTenant([
             'empresa_id' => $empresa->id,
             'horario_ruta_id' => $horario->id,
             'asiento_numero' => '1',
@@ -142,7 +142,7 @@ class QueueObservabilityTest extends TestCase
             'expira_en' => now()->subMinutes(5),
         ]);
 
-        $vigente = AsientoBloqueoTemporal::create([
+        $vigente = AsientoBloqueoTemporal::createWithTenant([
             'empresa_id' => $empresa->id,
             'horario_ruta_id' => $horario->id,
             'asiento_numero' => '2',

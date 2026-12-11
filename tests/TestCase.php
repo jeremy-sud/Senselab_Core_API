@@ -94,7 +94,7 @@ abstract class TestCase extends BaseTestCase
             $empresa = Empresa::first() ?? $this->createEmpresa();
         }
 
-        return Sucursal::create(array_merge([
+        $merged = array_merge([
             'empresa_id' => $empresa->id,
             'nombre' => 'Sucursal Principal',
             'direccion' => 'San José, Costa Rica',
@@ -102,7 +102,9 @@ abstract class TestCase extends BaseTestCase
             'email' => 'sucursal@empresa.com',
             'activo' => true,
             'eliminado' => false,
-        ], $attributes));
+        ], $attributes);
+
+        return Sucursal::createForTenant((int) $merged['empresa_id'], $merged);
     }
 
     /**
@@ -191,12 +193,20 @@ abstract class TestCase extends BaseTestCase
     protected function authenticatedJson(string $method, string $uri, array $data = [], Usuario $usuario = null)
     {
         \Illuminate\Support\Facades\Auth::forgetGuards();
+        \App\Models\Empresa::forgetCurrent();
         $token = $this->actingAsUsuario($usuario);
-        
-        return $this->withHeaders([
+
+        $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $token,
             'Accept' => 'application/json',
         ])->json($method, $uri, $data);
+
+        // Evitar que el header Authorization de la petición previa contamine fixtures Eloquent creados posteriormente
+        $this->app->make('request')->headers->remove('Authorization');
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        \App\Models\Empresa::forgetCurrent();
+
+        return $response;
     }
 
     /**
@@ -683,7 +693,7 @@ abstract class TestCase extends BaseTestCase
         $uniqueId = uniqid('', true);
         $shortId = substr(md5($uniqueId), 0, 8);
 
-        return \App\Models\Producto::create(array_merge([
+        $merged = array_merge([
             'empresa_id' => $empresa->id,
             'categoria_id' => $categoria->id,
             'unidad_medida_id' => $unidad->id,
@@ -693,6 +703,8 @@ abstract class TestCase extends BaseTestCase
             'precio_venta' => 1000.00,
             'activo' => true,
             'eliminado' => false,
-        ], $attributes));
+        ], $attributes);
+
+        return \App\Models\Producto::createForTenant((int) $merged['empresa_id'], $merged);
     }
 }

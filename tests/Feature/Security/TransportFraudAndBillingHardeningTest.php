@@ -31,17 +31,15 @@ class TransportFraudAndBillingHardeningTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $bus = BusUnidad::create([
-            'empresa_id' => $empresaId,
+        $bus = BusUnidad::createForTenant($empresaId, [
             'modelo_id' => $modelo->id,
             'placa' => 'BUS-' . random_int(1000, 9999),
             'capacidad_asientos' => 40,
-            'estado' => 'Operativo',
             'activo' => true,
             'eliminado' => false,
         ]);
 
-        $ruta = Ruta::create([
+        $ruta = Ruta::createWithTenant([
             'empresa_id' => $empresaId,
             'codigo' => 'RT-' . random_int(100, 999),
             'nombre' => 'San José - Liberia',
@@ -52,7 +50,7 @@ class TransportFraudAndBillingHardeningTest extends TestCase
             'eliminado' => false,
         ]);
 
-        return HorarioRuta::create([
+        return HorarioRuta::createWithTenant([
             'empresa_id' => $empresaId,
             'ruta_id' => $ruta->id,
             'bus_id' => $bus->id,
@@ -109,7 +107,7 @@ class TransportFraudAndBillingHardeningTest extends TestCase
             'producto_id' => $productoA->id,
         ]);
 
-        $ticket = TiqueteDetalle::create([
+        $ticket = TiqueteDetalle::createWithTenant([
             'empresa_id' => $empresaA->id,
             'detalle_venta_id' => $detalleVentaA->id,
             'horario_ruta_id' => $tripA1->id,
@@ -221,7 +219,7 @@ class TransportFraudAndBillingHardeningTest extends TestCase
         $userEmpresa2 = $this->createUsuario(['empresa_id' => $empresa2->id], ['Administrador']);
         $token = $userEmpresa2->createToken('test-billing')->plainTextToken;
 
-        Subscription::create([
+        Subscription::createWithTenant([
             'tenant_id' => 'sl_tenant_' . str_pad((string) $empresa1->id, 6, '0', STR_PAD_LEFT),
             'empresa_id' => $empresa1->id,
             'usuario_id' => $userEmpresa2->id,

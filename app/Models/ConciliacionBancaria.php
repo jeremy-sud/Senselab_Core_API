@@ -37,7 +37,6 @@ class ConciliacionBancaria extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'cuenta_bancaria_id',
         'usuario_id',
         'banco',

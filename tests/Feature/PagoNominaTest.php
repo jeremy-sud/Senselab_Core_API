@@ -35,7 +35,7 @@ class PagoNominaTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->empleado = Empleado::create([
+        $this->empleado = Empleado::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Empleado Test',
             'primer_apellido' => 'Apellido',
@@ -47,7 +47,7 @@ class PagoNominaTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->periodo = PeriodoNomina::create([
+        $this->periodo = PeriodoNomina::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre_periodo' => 'Enero 2026',
             'fecha_inicio' => '2026-01-01',
@@ -74,7 +74,7 @@ class PagoNominaTest extends TestCase
 
     private function crearPago(array $overrides = []): PagoNomina
     {
-        return PagoNomina::create(array_merge([
+        return PagoNomina::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'empleado_id' => $this->empleado->id,
             'periodo_nomina_id' => $this->periodo->id,

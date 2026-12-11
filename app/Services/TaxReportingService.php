@@ -201,26 +201,36 @@ class TaxReportingService
         // 4. Persistencia opcional de borrador en declaraciones_tributarias
         $declaracionId = null;
         if ($guardarBorrador) {
-            $declaracion = DeclaracionTributaria::withoutGlobalScopes()->updateOrCreate(
-                [
+            $existingDeclaracion = DeclaracionTributaria::withoutGlobalScopes()
+                ->where('empresa_id', $empresaId)
+                ->where('tipo_declaracion', 'D104')
+                ->where('periodo_fiscal', $periodoFiscal)
+                ->first();
+
+            $declaracionPayload = [
+                'fecha_inicio_periodo' => $inicio->toDateString(),
+                'fecha_fin_periodo' => $fin->toDateString(),
+                'monto_base_imponible' => (float) $baseImponibleNetaVentas,
+                'monto_impuesto' => (float) $debitoFiscalNeto,
+                'monto_debitos' => (float) $debitoFiscalNeto,
+                'monto_creditos' => (float) $creditoFiscalTotal,
+                'monto_a_pagar' => (float) $montoAPagar,
+                'monto_a_favor' => (float) $saldoAFavor,
+                'estado' => 'borrador',
+                'notas' => "Consolidado automáticamente por TaxReportingService (D-104 {$periodoFiscal})",
+                'eliminado' => false,
+            ];
+
+            if ($existingDeclaracion) {
+                $existingDeclaracion->update($declaracionPayload);
+                $declaracion = $existingDeclaracion;
+            } else {
+                $declaracion = DeclaracionTributaria::withoutGlobalScopes()->forceCreate(array_merge($declaracionPayload, [
                     'empresa_id' => $empresaId,
                     'tipo_declaracion' => 'D104',
                     'periodo_fiscal' => $periodoFiscal,
-                ],
-                [
-                    'fecha_inicio_periodo' => $inicio->toDateString(),
-                    'fecha_fin_periodo' => $fin->toDateString(),
-                    'monto_base_imponible' => (float) $baseImponibleNetaVentas,
-                    'monto_impuesto' => (float) $debitoFiscalNeto,
-                    'monto_debitos' => (float) $debitoFiscalNeto,
-                    'monto_creditos' => (float) $creditoFiscalTotal,
-                    'monto_a_pagar' => (float) $montoAPagar,
-                    'monto_a_favor' => (float) $saldoAFavor,
-                    'estado' => 'borrador',
-                    'notas' => "Consolidado automáticamente por TaxReportingService (D-104 {$periodoFiscal})",
-                    'eliminado' => false,
-                ]
-            );
+                ]));
+            }
             $declaracionId = $declaracion->id;
         }
 

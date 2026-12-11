@@ -35,7 +35,7 @@ class PagoTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->proveedor = Proveedor::create([
+        $this->proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3101999888',
@@ -60,7 +60,7 @@ class PagoTest extends TestCase
 
     private function crearPago(array $overrides = []): Pago
     {
-        return Pago::create(array_merge([
+        return Pago::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedor->id,
             'forma_pago_id' => $this->formaPago->id,

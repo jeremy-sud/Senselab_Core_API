@@ -23,7 +23,7 @@ class SalidaInventarioTest extends TestCase
         $this->seedPermisos();
         $this->usuario = $this->createAdminUsuario();
 
-        $this->almacen = Almacen::create([
+        $this->almacen = Almacen::createWithTenant([
             'empresa_id' => $this->usuario->empresa_id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',
@@ -33,7 +33,7 @@ class SalidaInventarioTest extends TestCase
 
     private function crearSalida(array $overrides = []): SalidaInventario
     {
-        return SalidaInventario::create(array_merge([
+        return SalidaInventario::createWithTenant(array_merge([
             'empresa_id' => $this->usuario->empresa_id,
             'almacen_id' => $this->almacen->id,
             'fecha_salida' => now()->format('Y-m-d H:i:s'),

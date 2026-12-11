@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Request de validación para crear ventas
@@ -18,21 +19,20 @@ class StoreVentaRequest extends FormRequest
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['nullable', 'exists:empresas,id'],
-            'sucursal_id' => ['required', 'exists:sucursales,id'],
-            'cliente_id' => ['required', 'exists:clientes,id'],
-            'usuario_id' => ['required', 'exists:usuarios,id'],
-            'almacen_id' => ['nullable', 'exists:almacenes,id'],
+            'sucursal_id' => ['required', Rule::exists('sucursales', 'id')->where('empresa_id', $empresaId)],
+            'cliente_id' => ['required', Rule::exists('clientes', 'id')->where('empresa_id', $empresaId)],
+            'usuario_id' => ['required', Rule::exists('usuarios', 'id')->where('empresa_id', $empresaId)],
+            'almacen_id' => ['nullable', Rule::exists('almacenes', 'id')->where('empresa_id', $empresaId)],
             'forma_pago_id' => ['nullable', 'exists:formas_pago,id'],
             'fecha_venta' => ['required', 'date'],
             'tipo_comprobante' => ['required', 'in:factura,tiquete,nota_credito,nota_debito'],
@@ -40,7 +40,7 @@ class StoreVentaRequest extends FormRequest
             'estado' => ['nullable', 'string', 'max:50'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'detalles' => ['required', 'array', 'min:1'],
-            'detalles.*.producto_id' => ['required', 'exists:productos,id'],
+            'detalles.*.producto_id' => ['required', Rule::exists('productos', 'id')->where('empresa_id', $empresaId)],
             'detalles.*.cantidad' => ['required', 'numeric', 'min:0.01'],
             'detalles.*.precio_unitario' => ['required', 'numeric', 'min:0'],
             'detalles.*.descuento' => ['nullable', 'numeric', 'min:0'],

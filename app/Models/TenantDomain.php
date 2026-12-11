@@ -32,7 +32,6 @@ class TenantDomain extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'domain',
         'status',
         'ssl_enabled',

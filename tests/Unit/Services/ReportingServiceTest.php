@@ -199,7 +199,7 @@ class ReportingServiceTest extends TestCase
         ]);
 
         // Crear cuentas contables
-        $cuentaIngreso = CuentaContable::create([
+        $cuentaIngreso = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Ventas',
             'codigo' => '4-01-001',
@@ -210,7 +210,7 @@ class ReportingServiceTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $cuentaGasto = CuentaContable::create([
+        $cuentaGasto = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Gastos Operativos',
             'codigo' => '5-01-001',
@@ -222,7 +222,7 @@ class ReportingServiceTest extends TestCase
         ]);
 
         // Crear asiento contable
-        $asiento = AsientoContable::create([
+        $asiento = AsientoContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'numero_asiento' => 1,
             'fecha_asiento' => now()->toDateString(),

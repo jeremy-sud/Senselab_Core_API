@@ -290,37 +290,97 @@ PROMPT;
     }
 
     /**
-     * Preparar archivo para análisis
+     * Preparar archivo para análisis OCR de forma confinada (sin SSRF ni LFI).
+     *
+     * Acepta únicamente:
+     * - Una instancia `UploadedFile` validada por MIME y tamaño.
+     * - Una ruta relativa confinada dentro de `Storage::disk('private')` sin `..`,
+     *   sin rutas absolutas ni URLs remotas.
+     *
+     * @throws \InvalidArgumentException Si se recibe una URL, ruta absoluta, traversal o archivo inválido.
      */
     protected function prepareFile(UploadedFile|string $file): ?string
     {
-        // Si ya es una ruta o URL
-        if (is_string($file)) {
-            return $file;
-        }
-
-        // Validar tipo de archivo
         $allowedMimes = config('openai.features.ocr.allowed_mimes', [
             'image/jpeg',
             'image/png',
             'image/webp',
             'application/pdf',
         ]);
+        $maxSize = (int) config('openai.features.ocr.max_file_size_mb', 20) * 1024 * 1024;
 
-        if (!in_array($file->getMimeType(), $allowedMimes)) {
+        // Si es una ruta en string, confinar estrictamente a Storage::disk('private')
+        if (is_string($file)) {
+            $trimmed = trim($file);
+
+            if (
+                $trimmed === ''
+                || str_contains($trimmed, "\0")
+                || str_contains($trimmed, '://')
+                || filter_var($trimmed, FILTER_VALIDATE_URL) !== false
+                || str_starts_with($trimmed, '/')
+                || str_starts_with($trimmed, '\\')
+                || preg_match('/^[a-zA-Z]:/', $trimmed) === 1
+                || str_contains($trimmed, '..')
+                || str_contains($trimmed, '\\')
+            ) {
+                throw new \InvalidArgumentException(
+                    'Ruta de archivo OCR inválida: solo se permiten archivos subidos o rutas relativas dentro del disco privado.'
+                );
+            }
+
+            $disk = Storage::disk('private');
+            $privateRoot = realpath($disk->path(''));
+
+            if ($privateRoot === false || ! $disk->exists($trimmed)) {
+                throw new \InvalidArgumentException(
+                    'El archivo OCR especificado no existe dentro del almacenamiento privado.'
+                );
+            }
+
+            $resolvedPath = realpath($disk->path($trimmed));
+            $normalizedRoot = rtrim($privateRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+            if ($resolvedPath === false || ! str_starts_with($resolvedPath, $normalizedRoot) || ! is_file($resolvedPath)) {
+                throw new \InvalidArgumentException(
+                    'Acceso denegado: el archivo OCR debe residir dentro del almacenamiento privado.'
+                );
+            }
+
+            $fileSize = filesize($resolvedPath);
+            if ($fileSize === false || $fileSize > $maxSize) {
+                throw new \InvalidArgumentException('El archivo OCR excede el tamaño máximo permitido.');
+            }
+
+            $mimeType = mime_content_type($resolvedPath) ?: '';
+            if (! in_array($mimeType, $allowedMimes, true)) {
+                throw new \InvalidArgumentException("Tipo de archivo OCR no permitido: {$mimeType}.");
+            }
+
+            $contents = file_get_contents($resolvedPath);
+            if ($contents === false) {
+                return null;
+            }
+
+            return "data:{$mimeType};base64," . base64_encode($contents);
+        }
+
+        // Validar tipo de archivo UploadedFile
+        if (! in_array($file->getMimeType(), $allowedMimes, true)) {
             Log::warning('OCR: Tipo de archivo no permitido', [
                 'mime' => $file->getMimeType(),
             ]);
+
             return null;
         }
 
         // Validar tamaño
-        $maxSize = config('openai.features.ocr.max_file_size_mb', 20) * 1024 * 1024;
         if ($file->getSize() > $maxSize) {
             Log::warning('OCR: Archivo muy grande', [
                 'size' => $file->getSize(),
                 'max' => $maxSize,
             ]);
+
             return null;
         }
 
@@ -329,17 +389,24 @@ PROMPT;
             return $this->convertPdfToImage($file);
         }
 
-        // Guardar temporalmente y retornar base64
-        $path = $file->store('temp/ocr', 'local');
-        $fullPath = Storage::disk('local')->path($path);
+        // Guardar temporalmente en disco privado y retornar base64
+        $path = $file->store('temp/ocr', 'private');
+        if ($path === false) {
+            return null;
+        }
 
-        $mimeType = $file->getMimeType();
-        $base64 = base64_encode(file_get_contents($fullPath));
+        $fullPath = Storage::disk('private')->path($path);
+        $mimeType = (string) $file->getMimeType();
+        $contents = file_get_contents($fullPath);
 
         // Limpiar archivo temporal
-        Storage::disk('local')->delete($path);
+        Storage::disk('private')->delete($path);
 
-        return "data:{$mimeType};base64,{$base64}";
+        if ($contents === false) {
+            return null;
+        }
+
+        return "data:{$mimeType};base64," . base64_encode($contents);
     }
 
     /**

@@ -26,7 +26,6 @@ class StoreSucursalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'nombre' => ['required', 'string', 'max:255'],
             'codigo' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -49,7 +48,6 @@ class StoreSucursalRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'nombre.required' => 'El nombre de la sucursal es obligatorio',
             'email.email' => 'El formato del email no es válido',
         ];
@@ -68,7 +66,9 @@ class StoreSucursalRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if ($this->es_principal) {
-                $existe = \App\Models\Sucursal::where('empresa_id', $this->empresa_id)
+                $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+                $existe = \App\Models\Sucursal::where('empresa_id', $empresaId)
                     ->where('es_principal', true)
                     ->exists();
 

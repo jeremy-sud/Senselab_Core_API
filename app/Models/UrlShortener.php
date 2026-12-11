@@ -40,7 +40,6 @@ class UrlShortener extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'usuario_id',
         'url_original',
         'url_corta',

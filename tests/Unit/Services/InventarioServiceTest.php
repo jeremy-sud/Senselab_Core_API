@@ -31,7 +31,7 @@ class InventarioServiceTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->actingAs($this->usuario, 'sanctum');
 
-        $this->almacen = Almacen::create([
+        $this->almacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-' . uniqid(),
@@ -45,7 +45,7 @@ class InventarioServiceTest extends TestCase
 
     private function crearEntrada(array $override = []): EntradaInventario
     {
-        return EntradaInventario::create(array_merge([
+        return EntradaInventario::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_entrada' => now()->toDateTimeString(),
@@ -61,7 +61,7 @@ class InventarioServiceTest extends TestCase
 
     private function crearSalida(array $override = []): SalidaInventario
     {
-        return SalidaInventario::create(array_merge([
+        return SalidaInventario::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_salida' => now()->toDateTimeString(),
@@ -93,7 +93,7 @@ class InventarioServiceTest extends TestCase
     {
         $this->crearEntrada();
 
-        $otroAlmacen = Almacen::create([
+        $otroAlmacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Secundario',
             'codigo' => 'ALM2-' . uniqid(),
@@ -207,7 +207,7 @@ class InventarioServiceTest extends TestCase
     {
         $this->crearSalida();
 
-        $otroAlmacen = Almacen::create([
+        $otroAlmacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Otro',
             'codigo' => 'ALM3-' . uniqid(),

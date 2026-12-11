@@ -52,7 +52,13 @@ class TransportSelfServiceTicketService
         $motivo = $data['motivo'] ?? 'Cambio voluntario de viaje (Autoservicio TIG)';
 
         // 1. Validar boleto actual estrictamente por codigo_boleto (sin orWhere('id')) e identificación del pasajero
-        $ticket = TiqueteDetalle::with(['horarioRuta.ruta', 'horarioRuta.bus'])
+        $ticket = TiqueteDetalle::withoutGlobalScopes()
+            ->with([
+                'horarioRuta' => static fn ($q) => $q->withoutGlobalScopes()->with([
+                    'ruta' => static fn ($rq) => $rq->withoutGlobalScopes(),
+                    'bus' => static fn ($bq) => $bq->withoutGlobalScopes(),
+                ]),
+            ])
             ->where('codigo_boleto', $codigoBoleto)
             ->where(function ($query) use ($identificacion, $cleanId) {
                 $query->where('identificacion_pasajero', $identificacion)
@@ -69,7 +75,8 @@ class TransportSelfServiceTicketService
         }
 
         // Política de anticipación siempre controlada por configuración de la empresa (nunca por el cliente)
-        $configuredMinHours = Configuracion::where('empresa_id', $ticket->empresa_id)
+        $configuredMinHours = Configuracion::withoutGlobalScopes()
+            ->where('empresa_id', (int) $ticket->empresa_id)
             ->where('clave', 'transporte_horas_minimas_cambio_viaje')
             ->value('valor');
         $minHours = is_numeric($configuredMinHours) && (int) $configuredMinHours >= 1
@@ -104,7 +111,12 @@ class TransportSelfServiceTicketService
         }
 
         // 4. Validar nuevo viaje seleccionado y exigir pertenencia a la misma empresa
-        $newTrip = HorarioRuta::with(['ruta', 'bus'])->find($newTripId);
+        $newTrip = HorarioRuta::withoutGlobalScopes()
+            ->with([
+                'ruta' => static fn ($q) => $q->withoutGlobalScopes(),
+                'bus' => static fn ($q) => $q->withoutGlobalScopes(),
+            ])
+            ->find($newTripId);
         if (!$newTrip) {
             throw new TripChangeNotAllowedException("El nuevo viaje seleccionado (ID {$newTripId}) no existe.", 404);
         }
@@ -133,7 +145,9 @@ class TransportSelfServiceTicketService
             &$resultadoCambio
         ): void {
             // Verificar si el nuevo asiento ya está vendido
-            $occupiedInNewTrip = TiqueteDetalle::where('horario_ruta_id', $newTrip->id)
+            $occupiedInNewTrip = TiqueteDetalle::withoutGlobalScopes()
+                ->where('empresa_id', (int) $ticket->empresa_id)
+                ->where('horario_ruta_id', $newTrip->id)
                 ->where('asiento_numero', $newSeatNumber)
                 ->where('eliminado', false)
                 ->where('estado', '!=', 'Cancelado')
@@ -145,7 +159,9 @@ class TransportSelfServiceTicketService
             }
 
             // Verificar si el nuevo asiento está en hold vigente por otro usuario
-            $heldInNewTrip = AsientoBloqueoTemporal::where('horario_ruta_id', $newTrip->id)
+            $heldInNewTrip = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $ticket->empresa_id)
+                ->where('horario_ruta_id', $newTrip->id)
                 ->where('asiento_numero', $newSeatNumber)
                 ->where('estado', 'bloqueado')
                 ->where('expira_en', '>', now())
@@ -171,7 +187,7 @@ class TransportSelfServiceTicketService
             $nuevoCodigoBoleto = 'TIG-' . strtoupper(Str::random(8));
 
             // 8. Crear nuevo tiquete emitido para el nuevo viaje (siempre en la misma empresa del tiquete original)
-            $nuevoTiquete = TiqueteDetalle::create([
+            $nuevoTiquete = TiqueteDetalle::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => (int) $ticket->empresa_id,
                 'detalle_venta_id' => $ticket->detalle_venta_id,
                 'horario_ruta_id' => $newTrip->id,
@@ -201,7 +217,9 @@ class TransportSelfServiceTicketService
             ]);
 
             // Si existía un bloqueo temporal para el tiquete original, liberarlo
-            AsientoBloqueoTemporal::where('horario_ruta_id', $horarioActual->id)
+            AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $ticket->empresa_id)
+                ->where('horario_ruta_id', $horarioActual->id)
                 ->where('asiento_numero', $ticket->asiento_numero)
                 ->where('estado', 'bloqueado')
                 ->update(['estado' => 'liberado']);
@@ -389,25 +407,36 @@ class TransportSelfServiceTicketService
                 ];
             } else {
                 $codigoBoleto = 'TIG-' . strtoupper(Str::random(8));
-                $nuevoBoleto = TiqueteDetalle::updateOrCreate(
-                    [
+                $existingBoleto = TiqueteDetalle::withoutGlobalScopes()
+                    ->where('empresa_id', $empresaId)
+                    ->where('pasarela_referencia', $referencia)
+                    ->where('horario_ruta_id', $targetTripId)
+                    ->where('asiento_numero', $targetSeat)
+                    ->first();
+
+                $boletoPayload = [
+                    'codigo_boleto' => $codigoBoleto,
+                    'nombre_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->nombre ?? 'Pasajero TIG (Auditoría)') : 'Pasajero TIG (Auditoría)',
+                    'identificacion_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->getAttribute('identificacion') ?? $bloqueo->cliente->numero_identificacion ?? 'N/A') : 'N/A',
+                    'precio_final_tiquete' => (float) ($bloqueo ? ($bloqueo->getAttribute('monto_pago') ?? ($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500) : (($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500)),
+                    'estado' => 'Vendido',
+                    'estado_pago' => 'pagado',
+                    'motivo_cambio' => "Reemisión por resolución de reserva fallida (Ref: {$referencia})",
+                    'activo' => true,
+                    'eliminado' => false,
+                ];
+
+                if ($existingBoleto) {
+                    $existingBoleto->update($boletoPayload);
+                    $nuevoBoleto = $existingBoleto;
+                } else {
+                    $nuevoBoleto = TiqueteDetalle::withoutGlobalScopes()->forceCreate(array_merge($boletoPayload, [
                         'empresa_id' => $empresaId,
                         'pasarela_referencia' => $referencia,
                         'horario_ruta_id' => $targetTripId,
                         'asiento_numero' => $targetSeat,
-                    ],
-                    [
-                        'codigo_boleto' => $codigoBoleto,
-                        'nombre_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->nombre ?? 'Pasajero TIG (Auditoría)') : 'Pasajero TIG (Auditoría)',
-                        'identificacion_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->getAttribute('identificacion') ?? $bloqueo->cliente->numero_identificacion ?? 'N/A') : 'N/A',
-                        'precio_final_tiquete' => (float) ($bloqueo ? ($bloqueo->getAttribute('monto_pago') ?? ($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500) : (($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500)),
-                        'estado' => 'Vendido',
-                        'estado_pago' => 'pagado',
-                        'motivo_cambio' => "Reemisión por resolución de reserva fallida (Ref: {$referencia})",
-                        'activo' => true,
-                        'eliminado' => false,
-                    ]
-                );
+                    ]));
+                }
 
                 if ($bloqueo) {
                     $bloqueo->update(['estado' => 'comprado']);

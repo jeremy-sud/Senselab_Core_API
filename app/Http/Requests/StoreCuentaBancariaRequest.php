@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCuentaBancariaRequest extends FormRequest
 {
@@ -19,22 +20,19 @@ class StoreCuentaBancariaRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'banco' => ['required', 'string', 'max:100'],
             'numero_cuenta' => ['required', 'string', 'max:50'],
             'iban' => ['nullable', 'string', 'size:22', 'regex:/^CR\d{20}$/', 'unique:cuentas_bancarias,iban'],
             'tipo_cuenta' => ['required', 'in:corriente,ahorros,cliente,colones,dolares'],
             'moneda' => ['required', 'in:CRC,USD,EUR'],
             'saldo_actual' => ['nullable', 'numeric'],
-            'cuenta_contable_id' => ['nullable', 'exists:cuentas_contables,id'],
+            'cuenta_contable_id' => ['nullable', Rule::exists('cuentas_contables', 'id')->where('empresa_id', $empresaId)],
             'sucursal_banco' => ['nullable', 'string', 'max:100'],
             'contacto_ejecutivo' => ['nullable', 'string', 'max:100'],
             'telefono_ejecutivo' => ['nullable', 'string', 'max:20'],
@@ -52,7 +50,6 @@ class StoreCuentaBancariaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'banco.required' => 'El nombre del banco es obligatorio',
             'numero_cuenta.required' => 'El número de cuenta es obligatorio',
             'iban.regex' => 'IBAN debe iniciar con CR seguido de 20 dígitos',

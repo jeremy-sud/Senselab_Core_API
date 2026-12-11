@@ -27,7 +27,7 @@ class SucursalTest extends TestCase
 
     private function crearSucursal(array $overrides = []): Sucursal
     {
-        return Sucursal::create(array_merge([
+        return Sucursal::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Sucursal ' . uniqid(),
             'direccion' => 'Dirección de prueba',
@@ -112,13 +112,17 @@ class SucursalTest extends TestCase
     }
 
     #[Test]
-    public function requiere_empresa_id_al_crear(): void
+    public function asigna_empresa_id_del_tenant_autenticado_al_crear_sin_enviar_empresa_id(): void
     {
         $response = $this->authenticatedJson('POST', '/api/sucursales', [
-            'nombre' => 'Sucursal sin empresa',
+            'nombre' => 'Sucursal con tenant automático',
         ], $this->usuario);
 
-        $response->assertStatus(422);
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('sucursales', [
+            'nombre' => 'Sucursal con tenant automático',
+            'empresa_id' => $this->empresa->id,
+        ]);
     }
 
     #[Test]

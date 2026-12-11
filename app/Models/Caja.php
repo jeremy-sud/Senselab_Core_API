@@ -33,7 +33,6 @@ class Caja extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'sucursal_id',
         'usuario_id',
         'nombre',

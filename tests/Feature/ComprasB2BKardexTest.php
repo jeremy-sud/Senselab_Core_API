@@ -43,7 +43,7 @@ class ComprasB2BKardexTest extends TestCase
         $this->admin = $this->createUsuario([], ['Administrador']);
         $this->empresa = $this->admin->empresa;
 
-        $this->proveedor = Proveedor::create([
+        $this->proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3-101-888999',
@@ -52,7 +52,7 @@ class ComprasB2BKardexTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->almacen = Almacen::create([
+        $this->almacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Bodega Central',
             'codigo' => 'BOD-01',
@@ -84,7 +84,7 @@ class ComprasB2BKardexTest extends TestCase
             'eliminado' => false,
         ]);
 
-        CuentaContable::create([
+        CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '1.1.04.01',
             'nombre' => 'Inventario de Mercaderías',
@@ -95,7 +95,7 @@ class ComprasB2BKardexTest extends TestCase
             'eliminado' => false,
         ]);
 
-        CuentaContable::create([
+        CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '1.1.05.01',
             'nombre' => 'IVA Crédito Fiscal',
@@ -106,7 +106,7 @@ class ComprasB2BKardexTest extends TestCase
             'eliminado' => false,
         ]);
 
-        CuentaContable::create([
+        CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '2.1.01.01',
             'nombre' => 'Cuentas por Pagar Proveedores',
@@ -258,7 +258,7 @@ class ComprasB2BKardexTest extends TestCase
 
         // Almacén de otra empresa → 422 (aislamiento multi-tenant)
         $otraEmpresa = $this->createEmpresa(['nombre' => 'Otra Empresa S.A.', 'email' => 'otra-b2b@test.com']);
-        $almacenAjeno = Almacen::create([
+        $almacenAjeno = Almacen::createWithTenant([
             'empresa_id' => $otraEmpresa->id,
             'nombre' => 'Bodega Ajena',
             'codigo' => 'BOD-99',

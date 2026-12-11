@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMensajeHaciendaRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class UpdateMensajeHaciendaRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['sometimes', 'exists:empresas,id'],
-            'comprobante_id' => ['nullable', 'exists:comprobantes_recibidos_electronicos,id'],
+            'comprobante_id' => ['nullable', Rule::exists('comprobantes_recibidos_electronicos', 'id')->where('empresa_id', $empresaId)],
             'clave_numerica' => ['sometimes', 'string', 'max:50'],
             'tipo_mensaje' => ['sometimes', 'string', 'in:aceptacion,rechazo,aceptacion_parcial,rechazo_parcial,rechazo_total,confirmacion,consulta'],
             'codigo_respuesta' => ['nullable', 'string', 'max:10'],

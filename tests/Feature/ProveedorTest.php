@@ -42,7 +42,7 @@ class ProveedorTest extends TestCase
 
     private function crearProveedor(array $overrides = []): Proveedor
     {
-        return Proveedor::create(array_merge([
+        return Proveedor::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3101' . rand(100000, 999999),
@@ -125,7 +125,7 @@ class ProveedorTest extends TestCase
         $response = $this->authenticatedJson('POST', '/api/proveedores', [], $this->usuario);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['empresa_id', 'tipo_identificacion', 'numero_identificacion', 'nombre']);
+            ->assertJsonValidationErrors(['tipo_identificacion', 'numero_identificacion', 'nombre']);
     }
 
     #[Test]

@@ -19,7 +19,6 @@ class Archivo extends Model
     public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'usuario_id',
         'entidad_tipo',
         'entidad_id',

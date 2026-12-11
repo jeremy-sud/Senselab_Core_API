@@ -30,7 +30,7 @@ class ConfiguracionTest extends TestCase
         static $counter = 0;
         $counter++;
 
-        return Configuracion::create(array_merge([
+        return Configuracion::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'clave' => 'config_test_' . $counter . '_' . uniqid(),
             'valor' => 'valor_test',

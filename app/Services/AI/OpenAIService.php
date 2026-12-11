@@ -6,6 +6,7 @@ use App\Exceptions\AIServiceException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Client\RequestException;
 
 /**
@@ -312,51 +313,83 @@ class OpenAIService implements AIServiceInterface
     }
 
     /**
-     * Preparar contenido de imagen para Vision API
+     * Preparar contenido de imagen para Vision API de forma segura (sin SSRF ni LFI).
+     *
+     * Acepta únicamente data-URI base64 validada o rutas relativas confinadas dentro
+     * de `Storage::disk('private')` sin traversal (`..`).
      *
      * @param string $imagePath
      * @param string $detail
      * @return array<string, mixed>|null
+     * @throws \InvalidArgumentException
      */
     protected function prepareImageContent(string $imagePath, string $detail = 'auto'): ?array
     {
-        // Si es URL, usar directamente
-        if (filter_var($imagePath, FILTER_VALIDATE_URL)) {
+        $trimmed = trim($imagePath);
+
+        // 1. Si ya es data-URI base64 de un MIME permitido
+        if (preg_match('/^data:(image\/(?:jpeg|jpg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+\/=\r\n]+)$/', $trimmed) === 1) {
             return [
                 'type' => 'image_url',
                 'image_url' => [
-                    'url' => $imagePath,
+                    'url' => $trimmed,
                     'detail' => $detail,
                 ],
             ];
         }
 
-        // Si es archivo local, convertir a base64
-        if (file_exists($imagePath)) {
-            $mimeType = mime_content_type($imagePath);
-            $base64 = base64_encode(file_get_contents($imagePath));
-
-            return [
-                'type' => 'image_url',
-                'image_url' => [
-                    'url' => "data:{$mimeType};base64,{$base64}",
-                    'detail' => $detail,
-                ],
-            ];
+        // 2. Bloquear URLs remotas (SSRF), rutas absolutas y path traversal (LFI)
+        if (
+            $trimmed === ''
+            || str_contains($trimmed, "\0")
+            || str_contains($trimmed, '://')
+            || filter_var($trimmed, FILTER_VALIDATE_URL) !== false
+            || str_starts_with($trimmed, '/')
+            || str_starts_with($trimmed, '\\')
+            || preg_match('/^[a-zA-Z]:/', $trimmed) === 1
+            || str_contains($trimmed, '..')
+            || str_contains($trimmed, '\\')
+        ) {
+            throw new \InvalidArgumentException(
+                'Origen de imagen no permitido: se prohíben URLs remotas, rutas absolutas y secuencias de traversal.'
+            );
         }
 
-        // Si ya es base64, usar directamente
-        if (str_starts_with($imagePath, 'data:image')) {
-            return [
-                'type' => 'image_url',
-                'image_url' => [
-                    'url' => $imagePath,
-                    'detail' => $detail,
-                ],
-            ];
+        // 3. Confinar estrictamente la lectura dentro de Storage::disk('private')
+        $disk = Storage::disk('private');
+        $privateRoot = realpath($disk->path(''));
+
+        if ($privateRoot === false || ! $disk->exists($trimmed)) {
+            throw new \InvalidArgumentException('El archivo de imagen no existe en el almacenamiento privado.');
         }
 
-        return null;
+        $resolvedPath = realpath($disk->path($trimmed));
+        $normalizedRoot = rtrim($privateRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+        if ($resolvedPath === false || ! str_starts_with($resolvedPath, $normalizedRoot) || ! is_file($resolvedPath)) {
+            throw new \InvalidArgumentException('Acceso denegado fuera del almacenamiento privado.');
+        }
+
+        $mimeType = mime_content_type($resolvedPath) ?: '';
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+        if (! in_array($mimeType, $allowedMimes, true)) {
+            throw new \InvalidArgumentException("Tipo MIME no permitido para Vision API: {$mimeType}.");
+        }
+
+        $contents = file_get_contents($resolvedPath);
+        if ($contents === false) {
+            return null;
+        }
+
+        $base64 = base64_encode($contents);
+
+        return [
+            'type' => 'image_url',
+            'image_url' => [
+                'url' => "data:{$mimeType};base64,{$base64}",
+                'detail' => $detail,
+            ],
+        ];
     }
 
     /**

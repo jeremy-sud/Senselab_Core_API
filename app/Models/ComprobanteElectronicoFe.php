@@ -32,7 +32,6 @@ class ComprobanteElectronicoFe extends Model
      * Atributos asignables en masa.
      */
     protected $fillable = [
-        'empresa_id',
         'tipo_documento',
         'clave',
         'consecutivo',

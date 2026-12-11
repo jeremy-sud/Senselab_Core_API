@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Rules\ValidateWebhookUrlRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateTenantWebhookRequest extends FormRequest
@@ -20,7 +21,7 @@ class UpdateTenantWebhookRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'max:100'],
-            'url' => ['sometimes', 'url', 'max:500'],
+            'url' => ['sometimes', 'string', 'url', 'max:500', new ValidateWebhookUrlRule()],
             'events' => ['sometimes', 'array', 'min:1'],
             'events.*' => ['required', 'string', 'max:100'],
             'active' => ['sometimes', 'boolean'],

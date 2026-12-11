@@ -23,7 +23,7 @@ class FeCertificadoDigitalServiceTest extends TestCase
 
     private function crearCertificado(array $override = []): FeCertificadoDigital
     {
-        return FeCertificadoDigital::create(array_merge([
+        return FeCertificadoDigital::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Certificado Test ' . uniqid(),
             'tipo' => 'p12',
@@ -44,7 +44,7 @@ class FeCertificadoDigitalServiceTest extends TestCase
         $this->crearCertificado();
 
         $otraEmpresa = $this->createEmpresa(['email' => uniqid() . '@empresa.com']);
-        FeCertificadoDigital::create([
+        FeCertificadoDigital::createWithTenant([
             'empresa_id' => $otraEmpresa->id,
             'nombre' => 'Otro',
             'tipo' => 'p12',

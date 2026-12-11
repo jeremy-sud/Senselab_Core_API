@@ -29,7 +29,7 @@ class DetallePresupuestoTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->presupuesto = Presupuesto::create([
+        $this->presupuesto = Presupuesto::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Presupuesto 2026',
             'periodo_inicio' => '2026-01-01',
@@ -47,7 +47,7 @@ class DetallePresupuestoTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->cuentaContable = CuentaContable::create([
+        $this->cuentaContable = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_cuenta_id' => $tipoCuenta->id,
             'codigo' => '1-01-01',

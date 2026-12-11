@@ -33,7 +33,6 @@ class OrdenCompra extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'proveedor_id',
         'usuario_id',
         'numero_orden',

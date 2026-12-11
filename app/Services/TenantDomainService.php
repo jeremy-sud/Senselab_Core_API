@@ -39,16 +39,20 @@ class TenantDomainService
     {
         $cleanDomain = $this->normalizeDomain($rawDomain);
 
-        $domain = TenantDomain::withoutGlobalScopes()->firstOrCreate(
-            ['domain' => $cleanDomain],
-            [
+        $domain = TenantDomain::withoutGlobalScopes()
+            ->where('domain', $cleanDomain)
+            ->first();
+
+        if (! $domain) {
+            $domain = TenantDomain::withoutGlobalScopes()->forceCreate([
+                'domain' => $cleanDomain,
                 'empresa_id' => $empresaId,
                 'status' => 'pending',
                 'ssl_enabled' => false,
                 'type' => 'custom',
                 'cname_target' => null,
-            ]
-        );
+            ]);
+        }
 
         if ((int) $domain->empresa_id !== $empresaId) {
             throw new \App\Exceptions\MultiTenancyException('El dominio ya se encuentra registrado por otra organización.');
@@ -108,17 +112,23 @@ class TenantDomainService
             throw new \App\Exceptions\MultiTenancyException('El dominio ya se encuentra reclamado por otra organización.');
         }
 
-        $domainModel = TenantDomain::withoutGlobalScopes()->updateOrCreate(
-            ['domain' => $cleanDomain],
-            [
+        $attributes = [
+            'status' => $verified ? 'verified' : 'pending',
+            'ssl_enabled' => $verified,
+            'type' => 'custom',
+            'cname_target' => $target,
+            'verified_at' => $verified ? now() : null,
+        ];
+
+        if ($existing) {
+            $existing->update($attributes);
+            $domainModel = $existing;
+        } else {
+            $domainModel = TenantDomain::withoutGlobalScopes()->forceCreate(array_merge($attributes, [
+                'domain' => $cleanDomain,
                 'empresa_id' => $empresaId,
-                'status' => $verified ? 'verified' : 'pending',
-                'ssl_enabled' => $verified,
-                'type' => 'custom',
-                'cname_target' => $target,
-                'verified_at' => $verified ? now() : null,
-            ]
-        );
+            ]));
+        }
 
         return [
             'success' => true,

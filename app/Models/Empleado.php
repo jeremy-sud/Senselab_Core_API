@@ -34,7 +34,6 @@ class Empleado extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'usuario_id',
         'nombre',
         'primer_apellido',

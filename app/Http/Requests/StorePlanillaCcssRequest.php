@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePlanillaCcssRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class StorePlanillaCcssRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['nullable', 'exists:empresas,id'],
-            'periodo_nomina_id' => ['required', 'exists:periodos_nomina,id'],
+            'periodo_nomina_id' => ['required', Rule::exists('periodos_nomina', 'id')->where('empresa_id', $empresaId)],
             'periodo' => ['required', 'string', 'max:20'],
             'fecha_generacion' => ['required', 'date'],
             'fecha_presentacion' => ['nullable', 'date'],
@@ -54,7 +52,6 @@ class StorePlanillaCcssRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'periodo.required' => 'El período es obligatorio',
             'periodo.regex' => 'Formato del período: YYYY-MM',
             'fecha_generacion.required' => 'La fecha de generación es obligatoria',

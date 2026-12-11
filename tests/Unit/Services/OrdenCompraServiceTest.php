@@ -29,7 +29,7 @@ class OrdenCompraServiceTest extends TestCase
         $this->empresa = $this->createEmpresa();
         $this->usuario = $this->createAdminUsuario();
 
-        $this->proveedor = Proveedor::create([
+        $this->proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => uniqid('PROV-'),
@@ -44,7 +44,7 @@ class OrdenCompraServiceTest extends TestCase
 
     private function crearOrden(array $override = []): OrdenCompra
     {
-        return OrdenCompra::create(array_merge([
+        return OrdenCompra::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedor->id,
             'usuario_id' => $this->usuario->id,
@@ -92,7 +92,7 @@ class OrdenCompraServiceTest extends TestCase
     {
         $this->crearOrden();
 
-        $otroProveedor = Proveedor::create([
+        $otroProveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => uniqid('P2-'),

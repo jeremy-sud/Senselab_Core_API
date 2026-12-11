@@ -31,7 +31,6 @@ class Producto extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'categoria_id',
         'unidad_medida_id',
         'marca_id',

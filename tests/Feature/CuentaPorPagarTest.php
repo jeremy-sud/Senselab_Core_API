@@ -26,7 +26,7 @@ class CuentaPorPagarTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->proveedor = Proveedor::create([
+        $this->proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3101654321',

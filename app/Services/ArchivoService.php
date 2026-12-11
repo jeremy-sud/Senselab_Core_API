@@ -24,7 +24,7 @@ class ArchivoService
             $ruta = $file->storeAs('archivos', $nombreAlmacenado, 'private');
             $hashSha256 = hash_file('sha256', $file->getRealPath());
 
-            $archivo = Archivo::create([
+            $archivo = Archivo::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresaId,
                 'usuario_id' => $usuarioId,
                 'entidad_tipo' => $data['entidad_tipo'],

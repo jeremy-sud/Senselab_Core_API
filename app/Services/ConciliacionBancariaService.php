@@ -99,7 +99,7 @@ class ConciliacionBancariaService
                     continue;
                 }
 
-                $importadas[] = MovimientoBancario::create([
+                $importadas[] = MovimientoBancario::withoutGlobalScopes()->forceCreate([
                     'empresa_id' => $empresaId,
                     'cuenta_bancaria_id' => $cuentaBancariaId,
                     'fecha_movimiento' => $linea['fecha'],
@@ -265,7 +265,7 @@ class ConciliacionBancariaService
                 'no_encontrados_en_banco' => $pendientesLibros,
             ];
 
-            $conciliacion = ConciliacionBancaria::create([
+            $conciliacion = ConciliacionBancaria::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresaId,
                 'cuenta_bancaria_id' => $cuenta->id,
                 'usuario_id' => $usuarioId,

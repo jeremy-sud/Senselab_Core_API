@@ -17,7 +17,6 @@ class Reserva extends Model
     public const DELETED_AT = 'eliminado_en';
 
     protected $fillable = [
-        'empresa_id',
         'cliente_id',
         'usuario_id',
         'servicio',

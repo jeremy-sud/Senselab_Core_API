@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRetencionImpuestoRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class StoreRetencionImpuestoRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
-            'proveedor_id' => ['nullable', 'exists:proveedores,id'],
+            'proveedor_id' => ['nullable', Rule::exists('proveedores', 'id')->where('empresa_id', $empresaId)],
             'compra_id' => ['nullable', 'integer'],
             'venta_id' => ['nullable', 'integer'],
             'tipo_retencion' => ['required', 'in:renta,iva,otras'],
@@ -51,7 +49,6 @@ class StoreRetencionImpuestoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'tipo_retencion.required' => 'El tipo de retención es obligatorio',
             'tipo_retencion.in' => 'Tipo válido: renta, iva u otras',
             'porcentaje_retencion.required' => 'El porcentaje es obligatorio',

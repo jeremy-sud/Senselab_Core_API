@@ -93,7 +93,7 @@ class VentaService
             $identificacionDgt = $venta->empresa->num_identificacion_dgt ?? '310112345678';
             $clave = $generadorClave->generar($fechaEmision, $identificacionDgt, $consecutivo, '1');
 
-            \App\Models\ComprobanteElectronicoFe::create([
+            \App\Models\ComprobanteElectronicoFe::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $venta->empresa_id,
                 'tipo_documento' => $tipoDoc,
                 'clave' => $clave,

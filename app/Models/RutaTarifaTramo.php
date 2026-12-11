@@ -18,7 +18,6 @@ class RutaTarifaTramo extends Model
     protected $table = 'ruta_tarifas_tramos';
 
     protected $fillable = [
-        'empresa_id',
         'ruta_id',
         'parada_origen_id',
         'parada_destino_id',

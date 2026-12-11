@@ -30,7 +30,7 @@ class CuentaPorPagarServiceTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->actingAs($this->usuario, 'sanctum');
 
-        $this->proveedor = Proveedor::create([
+        $this->proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => uniqid('PROV-'),
@@ -91,7 +91,7 @@ class CuentaPorPagarServiceTest extends TestCase
     {
         $this->crearCuenta();
 
-        $otroProveedor = Proveedor::create([
+        $otroProveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => uniqid('P2-'),

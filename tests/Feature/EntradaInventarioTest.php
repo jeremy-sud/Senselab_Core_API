@@ -26,7 +26,7 @@ class EntradaInventarioTest extends TestCase
         $this->seedPermisos();
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
-        $this->almacen = Almacen::create([
+        $this->almacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',
@@ -36,7 +36,7 @@ class EntradaInventarioTest extends TestCase
 
     private function crearEntrada(array $overrides = []): EntradaInventario
     {
-        return EntradaInventario::create(array_merge([
+        return EntradaInventario::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_entrada' => now(),
@@ -48,7 +48,7 @@ class EntradaInventarioTest extends TestCase
 
     private function crearProducto(string $codigo = 'PROD-001'): Producto
     {
-        return Producto::create([
+        return Producto::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => $codigo,
             'nombre' => 'Producto Test ' . $codigo,

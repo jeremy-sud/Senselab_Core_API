@@ -46,7 +46,6 @@ class ComprobanteRecibidoElectronico extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'proveedor_id',
         'clave_numerica',
         'consecutivo',

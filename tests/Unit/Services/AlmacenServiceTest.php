@@ -32,7 +32,7 @@ class AlmacenServiceTest extends TestCase
 
     private function crearAlmacen(array $override = []): Almacen
     {
-        return Almacen::create(array_merge([
+        return Almacen::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $this->sucursal->id,
             'nombre' => 'Almacén Test ' . uniqid(),

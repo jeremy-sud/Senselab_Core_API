@@ -37,7 +37,6 @@ class SalidaInventario extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'almacen_id',
         'fecha_salida',
         'tipo_salida',

@@ -42,7 +42,7 @@ class ClienteTest extends TestCase
 
     private function crearCliente(array $overrides = []): Cliente
     {
-        return Cliente::create(array_merge([
+        return Cliente::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1' . rand(10000000, 99999999),
@@ -126,7 +126,7 @@ class ClienteTest extends TestCase
         $response = $this->authenticatedJson('POST', '/api/clientes', [], $this->usuario);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['empresa_id', 'tipo_identificacion', 'numero_identificacion', 'nombre']);
+            ->assertJsonValidationErrors(['tipo_identificacion', 'numero_identificacion', 'nombre']);
     }
 
     #[Test]

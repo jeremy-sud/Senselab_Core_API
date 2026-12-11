@@ -30,7 +30,6 @@ class RetencionImpuesto extends Model
     const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
-        'empresa_id',
         'proveedor_id',
         'compra_id',
         'venta_id',

@@ -39,7 +39,6 @@ class Configuracion extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'clave',
         'valor',
         'tipo_dato',

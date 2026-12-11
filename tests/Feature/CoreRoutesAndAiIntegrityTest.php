@@ -123,7 +123,7 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
     #[Test]
     public function endpoints_restaurados_de_productos_clientes_contabilidad_y_usuarios_funcionan(): void
     {
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Bodega Central',
             'codigo' => 'BOD-01',
@@ -156,7 +156,7 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $producto->id);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1111-2222',
@@ -177,7 +177,7 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $cliente->id);
 
-        $asiento = AsientoContable::create([
+        $asiento = AsientoContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'usuario_id' => $this->admin->id,
             'numero_asiento' => 'ASI-2026-000099',
@@ -268,7 +268,7 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
 
         // Caja + toggleActivo
         $sucursal = $this->createSucursal($this->empresa);
-        $caja = \App\Models\Caja::create([
+        $caja = \App\Models\Caja::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Caja Fase 31',
@@ -286,7 +286,7 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
         $empleado = \App\Models\Empleado::factory()->create([
             'empresa_id' => $this->empresa->id,
         ]);
-        $cajaChica = \App\Models\CajaChica::create([
+        $cajaChica = \App\Models\CajaChica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Fondo Operativo 31',
             'monto_inicial' => 100000,

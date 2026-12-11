@@ -319,7 +319,7 @@ class OrdenCompraService
             }
 
             // 1. Crear cabecera de EntradaInventario
-            $entrada = EntradaInventario::create([
+            $entrada = EntradaInventario::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresaId,
                 'almacen_id' => $almacenId,
                 'fecha_entrada' => $fechaRecepcion,

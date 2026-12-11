@@ -19,7 +19,6 @@ class AsientoBloqueoTemporal extends Model
     protected $table = 'asientos_bloqueos_temporales';
 
     protected $fillable = [
-        'empresa_id',
         'horario_ruta_id',
         'asiento_numero',
         'bus_asiento_id',

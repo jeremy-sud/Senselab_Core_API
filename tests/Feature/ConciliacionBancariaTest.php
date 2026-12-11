@@ -35,7 +35,7 @@ class ConciliacionBancariaTest extends TestCase
         $this->admin = $this->createUsuario([], ['Administrador']);
         $this->empresa = $this->admin->empresa;
 
-        $this->cuenta = CuentaBancaria::create([
+        $this->cuenta = CuentaBancaria::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'banco' => 'BAC Credomatic',
             'numero_cuenta' => '901234567',
@@ -85,7 +85,7 @@ class ConciliacionBancariaTest extends TestCase
     public function ejecuta_conciliacion_1_a_1_sinpe_y_ventana_de_fechas(): void
     {
         // Mov 1: Coincide 1:1 exacto por referencia SINPE + monto
-        $movExacto = MovimientoBancario::create([
+        $movExacto = MovimientoBancario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'cuenta_bancaria_id' => $this->cuenta->id,
             'fecha_movimiento' => '2026-11-20',
@@ -98,7 +98,7 @@ class ConciliacionBancariaTest extends TestCase
         ]);
 
         // Mov 2: Sin referencia coincidente, pero coincide por monto + dirección + ±2 días
-        $movVentana = MovimientoBancario::create([
+        $movVentana = MovimientoBancario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'cuenta_bancaria_id' => $this->cuenta->id,
             'fecha_movimiento' => '2026-11-21',
@@ -152,7 +152,7 @@ class ConciliacionBancariaTest extends TestCase
     #[Test]
     public function permite_conciliacion_manual_y_aisla_cuentas_por_inquilino_y_rbac(): void
     {
-        $mov = MovimientoBancario::create([
+        $mov = MovimientoBancario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'cuenta_bancaria_id' => $this->cuenta->id,
             'fecha_movimiento' => '2026-11-27',

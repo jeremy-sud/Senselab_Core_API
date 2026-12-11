@@ -30,7 +30,6 @@ class FeCertificadoDigital extends Model
      * Atributos asignables en masa.
      */
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'tipo',
         'numero_serie',

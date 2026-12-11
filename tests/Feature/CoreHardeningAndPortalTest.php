@@ -64,7 +64,7 @@ class CoreHardeningAndPortalTest extends TestCase
 
         // Empresa ID 1 (Enterprise)
         $empresa1 = $this->createEmpresa(['nombre' => 'Central HQ', 'email' => 'hq@scisenselab.com']);
-        Subscription::create([
+        Subscription::createWithTenant([
             'tenant_id' => 'sl_tenant_' . str_pad((string) $empresa1->id, 6, '0', STR_PAD_LEFT),
             'empresa_id' => $empresa1->id,
             'plan' => 'enterprise',
@@ -144,7 +144,7 @@ class CoreHardeningAndPortalTest extends TestCase
 
         $created = $this->authenticatedJson('POST', '/api/v5/tenant/webhooks', [
             'name' => 'Hook Real A',
-            'url' => 'https://hooks.empresa-a.com/events',
+            'url' => 'https://example.com/events',
             'events' => ['venta.creada', 'pago.recibido'],
         ], $userA);
 
@@ -155,7 +155,7 @@ class CoreHardeningAndPortalTest extends TestCase
         $this->assertDatabaseHas('webhooks', [
             'id' => (int) $webhookId,
             'empresa_id' => $userA->empresa_id,
-            'url' => 'https://hooks.empresa-a.com/events',
+            'url' => 'https://example.com/events',
             'eliminado' => false,
         ]);
 
@@ -163,7 +163,7 @@ class CoreHardeningAndPortalTest extends TestCase
         $this->authenticatedJson('GET', '/api/v5/tenant/webhooks', [], $userA)
             ->assertStatus(200)
             ->assertJsonCount(1)
-            ->assertJsonFragment(['url' => 'https://hooks.empresa-a.com/events']);
+            ->assertJsonFragment(['url' => 'https://example.com/events']);
 
         \Illuminate\Support\Facades\Auth::forgetGuards();
         $this->authenticatedJson('GET', '/api/v5/tenant/webhooks', [], $userB)
@@ -258,20 +258,38 @@ class CoreHardeningAndPortalTest extends TestCase
 
         $domainId = (int) $createRes->json('id');
 
-        // Dominio pendiente → Caddy ask devuelve 403
+        // Sin CADDY_ASK_TOKEN configurado → fail-closed 503
+        config()->set('trustedproxy.caddy_ask_token', null);
+        $this->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
+            ->assertStatus(503);
+
+        // Configurar token obligatorio
+        config()->set('trustedproxy.caddy_ask_token', 'test-caddy-ask-secret');
+
+        // Sin token en petición → 403
         $this->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
             ->assertStatus(403);
 
-        // Marcar dominio como verificado → Caddy ask devuelve 200
+        // Dominio pendiente con token válido → Caddy ask devuelve 403
+        $this->withHeader('X-Caddy-Ask-Token', 'test-caddy-ask-secret')
+            ->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
+            ->assertStatus(403);
+
+        // Marcar dominio como verificado → Caddy ask devuelve 200 (vía cabecera o query token de Caddy)
         TenantDomain::withoutGlobalScopes()
             ->where('id', $domainId)
             ->update(['status' => 'verified', 'ssl_enabled' => true, 'verified_at' => now()]);
 
-        $this->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
+        $this->withHeader('X-Caddy-Ask-Token', 'test-caddy-ask-secret')
+            ->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
             ->assertStatus(200);
 
-        // IP externa no autorizada → Caddy ask devuelve 403
+        $this->get('/api/internal/caddy/ask?token=test-caddy-ask-secret&domain=erp.cliente-real.com')
+            ->assertStatus(200);
+
+        // IP externa no autorizada (aun con token válido) → Caddy ask devuelve 403
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.55'])
+            ->withHeader('X-Caddy-Ask-Token', 'test-caddy-ask-secret')
             ->get('/api/internal/caddy/ask?domain=erp.cliente-real.com')
             ->assertStatus(403);
 

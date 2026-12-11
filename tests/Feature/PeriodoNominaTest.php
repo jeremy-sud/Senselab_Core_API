@@ -38,7 +38,7 @@ class PeriodoNominaTest extends TestCase
 
     private function crearPeriodo(array $overrides = []): PeriodoNomina
     {
-        return PeriodoNomina::create(array_merge([
+        return PeriodoNomina::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre_periodo' => 'Periodo Test',
             'fecha_inicio' => '2026-03-01',

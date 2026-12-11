@@ -35,7 +35,7 @@ class PresupuestoServiceTest extends TestCase
 
     private function crearPresupuesto(array $override = []): Presupuesto
     {
-        return Presupuesto::create(array_merge([
+        return Presupuesto::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Presupuesto Test ' . uniqid(),
             'periodo_inicio' => now()->startOfMonth()->toDateString(),
@@ -48,7 +48,7 @@ class PresupuestoServiceTest extends TestCase
 
     private function agregarDetalle(Presupuesto $presupuesto): DetallePresupuesto
     {
-        $cuenta = CuentaContable::create([
+        $cuenta = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Cuenta Test ' . uniqid(),
             'codigo' => 'CT-' . uniqid(),

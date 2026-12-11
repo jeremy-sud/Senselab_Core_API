@@ -167,7 +167,7 @@ class AuthorizationTest extends TestCase
     public function test_usuario_no_puede_ver_recursos_de_otra_empresa(): void
     {
         // Crear producto en empresa 1
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $this->empresa1->id,
             'nombre' => 'Producto Empresa 1',
             'codigo' => 'PROD-001',
@@ -277,7 +277,7 @@ class AuthorizationTest extends TestCase
     {
         // Crear productos en ambas empresas
         for ($i = 1; $i <= 5; $i++) {
-            Producto::create([
+            Producto::createWithTenant([
                 'empresa_id' => $this->empresa1->id,
                 'nombre' => "Producto E1-{$i}",
                 'codigo' => "PE1-{$i}",
@@ -288,7 +288,7 @@ class AuthorizationTest extends TestCase
         }
         
         for ($i = 1; $i <= 3; $i++) {
-            Producto::create([
+            Producto::createWithTenant([
                 'empresa_id' => $this->empresa2->id,
                 'nombre' => "Producto E2-{$i}",
                 'codigo' => "PE2-{$i}",
@@ -347,7 +347,7 @@ class AuthorizationTest extends TestCase
         ]);
 
         // Crear producto con todos los campos obligatorios
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $this->empresa1->id,
             'nombre' => 'Producto Test',
             'codigo' => 'PROD-TEST',
@@ -385,7 +385,7 @@ class AuthorizationTest extends TestCase
     public function test_policy_verifica_recurso_no_eliminado(): void
     {
         // Crear cliente
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa1->id,
             'nombre' => 'Cliente',
             'apellidos' => 'Test',

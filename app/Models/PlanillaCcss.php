@@ -31,7 +31,6 @@ class PlanillaCcss extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'periodo_nomina_id',
         'periodo',
         'fecha_generacion',

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Request de validación para crear órdenes de compra
@@ -18,25 +19,24 @@ class StoreOrdenCompraRequest extends FormRequest
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
-            'proveedor_id' => ['required', 'exists:proveedores,id'],
-            'usuario_id' => ['required', 'exists:usuarios,id'],
+            'proveedor_id' => ['required', Rule::exists('proveedores', 'id')->where('empresa_id', $empresaId)],
+            'usuario_id' => ['required', Rule::exists('usuarios', 'id')->where('empresa_id', $empresaId)],
             'fecha_orden' => ['required', 'date'],
             'fecha_entrega_esperada' => ['nullable', 'date', 'after_or_equal:fecha_orden'],
             'estado' => ['required', 'in:borrador,pendiente,aprobada,recibida,cancelada'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'detalles' => ['required', 'array', 'min:1'],
-            'detalles.*.producto_id' => ['required', 'exists:productos,id'],
+            'detalles.*.producto_id' => ['required', Rule::exists('productos', 'id')->where('empresa_id', $empresaId)],
             'detalles.*.cantidad' => ['required', 'numeric', 'min:0.01'],
             'detalles.*.precio_unitario' => ['required', 'numeric', 'min:0'],
             'detalles.*.descuento' => ['nullable', 'numeric', 'min:0'],
@@ -45,9 +45,6 @@ class StoreOrdenCompraRequest extends FormRequest
     }
 
     /**
-     * @return array<string, string>
-     */
-    /**
      * Get the error messages for the defined validation rules.
      *
      * @return array<string, string>
@@ -55,7 +52,6 @@ class StoreOrdenCompraRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'proveedor_id.required' => 'El proveedor es obligatorio',
             'usuario_id.required' => 'El usuario es obligatorio',
             'fecha_orden.required' => 'La fecha de orden es obligatoria',

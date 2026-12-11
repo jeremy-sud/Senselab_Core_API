@@ -43,7 +43,7 @@ class TaxReportingDgtTest extends TestCase
         $this->admin = $this->createUsuario([], ['Administrador']);
         $this->empresa = $this->admin->empresa;
 
-        $this->clienteGrande = Cliente::create([
+        $this->clienteGrande = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3-101-555111',
@@ -53,7 +53,7 @@ class TaxReportingDgtTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->clientePequeno = Cliente::create([
+        $this->clientePequeno = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',
@@ -63,7 +63,7 @@ class TaxReportingDgtTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $this->proveedorGrande = Proveedor::create([
+        $this->proveedorGrande = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '02',
             'numero_identificacion' => '3-101-999444',
@@ -82,7 +82,7 @@ class TaxReportingDgtTest extends TestCase
         $formaPago = $this->getFormaPago();
 
         // Venta gravada 13%: base 1,000,000 + IVA 130,000
-        $venta1 = Venta::create([
+        $venta1 = Venta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $this->clienteGrande->id,
@@ -117,7 +117,7 @@ class TaxReportingDgtTest extends TestCase
         ]);
 
         // Nota de crédito emitida: base 100,000 + IVA 13,000 (reduce débito a 117,000)
-        Venta::create([
+        Venta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $this->clienteGrande->id,
@@ -137,7 +137,7 @@ class TaxReportingDgtTest extends TestCase
         ]);
 
         // Comprobante recibido aceptado: IVA crédito 50,000
-        ComprobanteRecibidoElectronico::create([
+        ComprobanteRecibidoElectronico::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedorGrande->id,
             'clave_numerica' => '50628112600310199944400100001010000000001100000001',
@@ -155,7 +155,7 @@ class TaxReportingDgtTest extends TestCase
         ]);
 
         // Orden de compra recibida: IVA crédito 17,000 (total crédito = 67,000 → a pagar = 50,000)
-        OrdenCompra::create([
+        OrdenCompra::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedorGrande->id,
             'usuario_id' => $this->admin->id,
@@ -202,7 +202,7 @@ class TaxReportingDgtTest extends TestCase
         $formaPago = $this->getFormaPago();
 
         // Cliente grande: 3,000,000 (>= 2,500,000 → reportable)
-        Venta::create([
+        Venta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $this->clienteGrande->id,
@@ -222,7 +222,7 @@ class TaxReportingDgtTest extends TestCase
         ]);
 
         // Cliente pequeño: 500,000 (< 2,500,000 → excluido)
-        Venta::create([
+        Venta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $this->clientePequeno->id,
@@ -242,7 +242,7 @@ class TaxReportingDgtTest extends TestCase
         ]);
 
         // Proveedor grande: 2,800,000 neto (>= 2,500,000 → reportable)
-        OrdenCompra::create([
+        OrdenCompra::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedorGrande->id,
             'usuario_id' => $this->admin->id,

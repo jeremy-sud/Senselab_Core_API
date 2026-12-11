@@ -6,6 +6,7 @@ namespace App\Services\AI;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Servicio de integración con Google Gemini API (GRATUITO)
@@ -146,16 +147,16 @@ class GeminiService implements AIServiceInterface
 
         $model = $options['model'] ?? config('gemini.ocr.model', 'gemini-1.5-flash');
 
-        try {
-            // Leer y codificar imagen
-            $imageData = $this->prepareImageData($imagePath);
-            if (!$imageData) {
-                return [
-                    'success' => false,
-                    'error' => 'No se pudo leer la imagen',
-                ];
-            }
+        // Validar y leer imagen confinada antes de invocar la API (propaga InvalidArgumentException en SSRF/LFI)
+        $imageData = $this->prepareImageData($imagePath);
+        if (! $imageData) {
+            return [
+                'success' => false,
+                'error' => 'No se pudo leer la imagen',
+            ];
+        }
 
+        try {
             $response = $this->makeRequest($model, [
                 'contents' => [
                     [
@@ -295,7 +296,8 @@ PROMPT;
 
         try {
             $response = Http::timeout(5)
-                ->get("{$this->baseUrl}/models?key={$this->apiKey}");
+                ->withHeaders(['x-goog-api-key' => $this->apiKey])
+                ->get("{$this->baseUrl}/models");
 
             return $response->successful();
         } catch (\Exception $e) {
@@ -316,7 +318,8 @@ PROMPT;
 
         try {
             $response = Http::timeout(10)
-                ->get("{$this->baseUrl}/models?key={$this->apiKey}");
+                ->withHeaders(['x-goog-api-key' => $this->apiKey])
+                ->get("{$this->baseUrl}/models");
 
             if ($response->successful()) {
                 $models = $response->json()['models'] ?? [];
@@ -339,69 +342,93 @@ PROMPT;
     // ========== MÉTODOS PRIVADOS ==========
 
     /**
-     * Realizar petición a la API de Gemini
+     * Realizar petición a la API de Gemini enviando la credencial exclusivamente por cabecera `x-goog-api-key`.
      *
      * @param array<string, mixed> $payload
      */
     protected function makeRequest(string $model, array $payload): \Illuminate\Http\Client\Response
     {
-        $url = "{$this->baseUrl}/models/{$model}:generateContent?key={$this->apiKey}";
+        $url = "{$this->baseUrl}/models/{$model}:generateContent";
 
         return Http::timeout(60)
+            ->withHeaders(['x-goog-api-key' => $this->apiKey])
             ->retry(2, 1000)
             ->post($url, $payload);
     }
 
     /**
-     * Preparar datos de imagen para la API
+     * Preparar datos de imagen para la API de forma segura (sin SSRF ni LFI).
+     *
+     * Acepta únicamente data-URI base64 validada o rutas relativas confinadas dentro
+     * de `Storage::disk('private')` sin traversal (`..`).
      *
      * @return array<string, mixed>|null
+     * @throws \InvalidArgumentException
      */
     protected function prepareImageData(string $imagePath): ?array
     {
-        // Si es una URL
-        if (filter_var($imagePath, FILTER_VALIDATE_URL)) {
-            try {
-                $response = Http::timeout(30)->get($imagePath);
-                if ($response->successful()) {
-                    $content = $response->body();
-                    $mimeType = $response->header('Content-Type') ?: 'image/jpeg';
-                    return [
-                        'base64' => base64_encode($content),
-                        'mime_type' => explode(';', $mimeType)[0],
-                    ];
-                }
-            } catch (\Exception $e) {
-                Log::error('Error downloading image', ['url' => $imagePath, 'error' => $e->getMessage()]);
-            }
-            return null;
-        }
+        $trimmed = trim($imagePath);
 
-        // Si es un archivo local
-        if (file_exists($imagePath)) {
-            $content = file_get_contents($imagePath);
-            $mimeType = mime_content_type($imagePath);
-
-            // Convertir PDF a imagen si es necesario
-            if ($mimeType === 'application/pdf') {
-                return $this->convertPdfToImage($imagePath);
-            }
-
+        // 1. Si ya es data-URI base64 de un MIME permitido
+        if (preg_match('/^data:(image\/(?:jpeg|jpg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+\/=\r\n]+)$/', $trimmed, $matches) === 1) {
             return [
-                'base64' => base64_encode($content),
-                'mime_type' => $mimeType,
-            ];
-        }
-
-        // Si ya es base64
-        if (preg_match('/^data:([^;]+);base64,(.+)$/', $imagePath, $matches)) {
-            return [
-                'base64' => $matches[2],
+                'base64' => preg_replace('/\s+/', '', $matches[2]) ?? $matches[2],
                 'mime_type' => $matches[1],
             ];
         }
 
-        return null;
+        // 2. Bloquear URLs remotas (SSRF), rutas absolutas y path traversal (LFI)
+        if (
+            $trimmed === ''
+            || str_contains($trimmed, "\0")
+            || str_contains($trimmed, '://')
+            || filter_var($trimmed, FILTER_VALIDATE_URL) !== false
+            || str_starts_with($trimmed, '/')
+            || str_starts_with($trimmed, '\\')
+            || preg_match('/^[a-zA-Z]:/', $trimmed) === 1
+            || str_contains($trimmed, '..')
+            || str_contains($trimmed, '\\')
+        ) {
+            throw new \InvalidArgumentException(
+                'Origen de imagen no permitido: se prohíben URLs remotas, rutas absolutas y secuencias de traversal.'
+            );
+        }
+
+        // 3. Confinar estrictamente la lectura dentro de Storage::disk('private')
+        $disk = Storage::disk('private');
+        $privateRoot = realpath($disk->path(''));
+
+        if ($privateRoot === false || ! $disk->exists($trimmed)) {
+            throw new \InvalidArgumentException('El archivo de imagen no existe en el almacenamiento privado.');
+        }
+
+        $resolvedPath = realpath($disk->path($trimmed));
+        $normalizedRoot = rtrim($privateRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+        if ($resolvedPath === false || ! str_starts_with($resolvedPath, $normalizedRoot) || ! is_file($resolvedPath)) {
+            throw new \InvalidArgumentException('Acceso denegado fuera del almacenamiento privado.');
+        }
+
+        $mimeType = mime_content_type($resolvedPath) ?: '';
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+        if (! in_array($mimeType, $allowedMimes, true)) {
+            throw new \InvalidArgumentException("Tipo MIME no permitido para análisis visual: {$mimeType}.");
+        }
+
+        // Convertir PDF a imagen si es necesario
+        if ($mimeType === 'application/pdf') {
+            return $this->convertPdfToImage($resolvedPath);
+        }
+
+        $content = file_get_contents($resolvedPath);
+        if ($content === false) {
+            return null;
+        }
+
+        return [
+            'base64' => base64_encode($content),
+            'mime_type' => $mimeType,
+        ];
     }
 
     /**

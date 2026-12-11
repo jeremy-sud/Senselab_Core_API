@@ -26,7 +26,7 @@ class BusUnidadServiceTest extends TestCase
 
     private function crearBus(array $override = []): BusUnidad
     {
-        return BusUnidad::create(array_merge([
+        return BusUnidad::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'placa' => strtoupper('BUS-' . uniqid()),
             'modelo_id' => $this->modelo->id,

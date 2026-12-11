@@ -20,7 +20,6 @@ class ConfiguracionApi extends Model
     public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'clave',
         'valor',
         'tipo',
@@ -136,18 +135,28 @@ class ConfiguracionApi extends Model
     {
         $empresaId = $empresaId ?? auth()->user()->empresa_id ?? null;
 
-        return self::updateOrCreate(
-            [
-                'empresa_id' => $empresaId,
-                'clave' => $clave,
-            ],
-            [
-                'valor' => $valor,
-                'tipo' => $tipo,
-                'categoria' => $categoria,
-                'encriptado' => $encriptado,
-                'activo' => true,
-            ]
-        );
+        $existing = self::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->where('clave', $clave)
+            ->first();
+
+        $payload = [
+            'valor' => $valor,
+            'tipo' => $tipo,
+            'categoria' => $categoria,
+            'encriptado' => $encriptado,
+            'activo' => true,
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+
+            return $existing;
+        }
+
+        return self::withoutGlobalScopes()->forceCreate(array_merge($payload, [
+            'empresa_id' => $empresaId,
+            'clave' => $clave,
+        ]));
     }
 }
