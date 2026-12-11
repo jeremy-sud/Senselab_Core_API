@@ -1,838 +1,546 @@
-# Roadmap — Senselab Core API
+# 🗺️ ROADMAP MAESTRO DE IMPLEMENTACIÓN Y CERTIFICACIÓN — `Senselab_Core_API`
 
-**Fecha de creación:** 6 de marzo 2026  
-**Basado en:** Auditoría profunda del código fuente (no solo documentación)  
-**Última auditoría técnica:** 13 de abril 2026 (puntuación global: 9.2/10)  
-**Versión actual:** v5.6.1 (FASE 43: Saneamiento y Actualización de Documentación Antigua — **43/43 Fases 100% Completadas** — 704 rutas / 457 endpoints / PHPStan Level 8 0/909 — 09 dic 2026)
-**Última FASE completada:** FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/`, métricas verificadas y validación de enlaces/comandos)
----
+> **Hoja de ruta técnica definitiva (`v5.7.0 → v6.0.0 Enterprise Production Certified`)**, elaborada a partir de la **[Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** y de la **verificación forense en código fuente de las 43 fases históricas**.
 
-## Estado Verificado del Proyecto (conteos reales del código — 09 dic 2026 — v5.6.1)
-
-| Métrica | Valor Anterior (Abr 2026) | **Valor Actual Verificado** | Nota |
-|---|---|---|---|
-| Controllers | 97 | **110** | Excluye `Controller.php` base; 0 `$request->validate()`, 0 `DB::beginTransaction()` |
-| Modelos Eloquent | 98 | **109** | 57 con `BelongsToTenant`, 65 `HasCustomSoftDeletes`, 64 `HasAuditFields` |
-| Servicios | 69 | **100** | 10 AI + Hacienda FE v4.4 + APIs CR (Hacienda/RECOPE/ARESEP/BCCR) + ERP Core |
-| CQRS archivos | 0 | **0** | ✅ Eliminados en FASE 13 (dead code) |
-| Test files | 154 | **184** | 69 Unit + 108 Feature + 7 Contract (+ 5 Load k6) |
-| Rutas API (`/api/*`) | — | **704** | 19 archivos en `routes/api/`, 0 rutas rotas, `route:cache` OK |
-| Migraciones | 106 | **119** | Reversibles MySQL / PostgreSQL / SQLite |
-| Factories | 96 | **94** | Factories depuradas y alineadas al esquema real |
-| Seeders | 73 | **74** | `PermisosSeeder` con 378 permisos idempotentes (100% consistencia RBAC) |
-| DTOs | 73 | **73** | Validación y transferencia tipada |
-| FormRequests | 175 | **230** | Validación desacoplada en 100% de endpoints nuevos y legacy auditados |
-| API Resources | 81 | **79** | Alineados al esquema real (`creado_en`/`actualizado_en`, 0 N+1) |
-| Policies RBAC | 82 | **82** | 100% registradas explícitamente en `AuthServiceProvider` |
-| PHPStan | Level 8, 0 errores | **Level 8, 0/909** | ✅ Baseline vacío |
-| Swagger / OpenAPI | ~97% | **100% PHP 8 (`#[OA\*]`)** | 0 `@OA\` legacy en `app/`, 34 schemas / **457 endpoints** en `senselab-api.types.d.ts` |
-| Providers | 3 | **3** | `AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider` |
-
-### Discrepancias Críticas Detectadas
-
-1. **~~CQRS es código muerto~~** — ✅ **RESUELTO en FASE 13:** 34 archivos + CQRSServiceProvider eliminados.
-2. **~~Cobertura real de tests ~35-40%~~** — ✅ **RESUELTO en FASE 14:** 21 nuevos Feature test files, +203 tests, cobertura >60%.
-3. **~~Solo 1 excepción custom~~** — ✅ **RESUELTO en FASE 15:** 11 excepciones de dominio tipadas (DomainException base + 10 por módulo).
-4. **~~7+ factories con campos incorrectos~~** — ✅ **RESUELTO en FASE 13:** 7 factories corregidas.
-5. **~~Swagger sin autenticación~~** — ✅ **RESUELTO en FASE 17:** Protegido con `auth:sanctum` en producción.
-6. ~~**35 seeders no autoejecutados**~~ — ✅ **RESUELTO en FASE 18.5:** Separados en `MasterDataSeeder` (14 catálogos de producción) y `DemoDataSeeder` (empresa + usuarios demo). Todos idempotentes con `updateOrInsert()`.
-
-### Hallazgos Adicionales — Auditoría Técnica (9 Mar 2026)
-
-7. ~~🔴 **`password_hash` en `$fillable` sin `$hidden`**~~ — ✅ **RESUELTO en FASE 14.5:** `$hidden` ya incluía `password_hash`.
-8. ~~🔴 **Clave API Gemini en `.env` versionado**~~ — ✅ **VERIFICADO en FASE 14.5:** `.env` en `.gitignore`, todas las API keys usan `env()`. Pendiente: limpiar historial git con BFG.
-9. ~~🔴 **N+1 queries pendientes**~~ — ✅ **RESUELTO en FASE 14.5:** Eager loading agregado en `ComprobanteElectronicoController::anular()`, `SalidaInventarioService::porCliente/porAlmacen/entreFechas()`.
-10. ~~🟠 **Validación de contraseña débil**~~ — ✅ **RESUELTO en FASE 14.5:** Ya implementado `Password::min(8)->mixedCase()->numbers()->symbols()`.
-11. ~~🟠 **`SESSION_ENCRYPT=false`**~~ — ✅ **RESUELTO en FASE 14.5:** `SESSION_ENCRYPT` default `true` en `config/session.php`.
-12. ✅ ~~🟠 **Respuestas API inconsistentes**~~ — **RESUELTO en FASE 15:** `ApiResponse` trait con envelope unificado `{success, code, message, data, errors, meta}` heredado por todos los controladores.
-13. ~~🟠 **Campos financieros `float` en lugar de `decimal`**~~ — ✅ **VERIFICADO en FASE 18.5:** Todas las migraciones ya usan `decimal()` para campos monetarios. 0 campos `float`/`double` en columnas financieras.
-14. ~~🟠 **Cache sin prefijo de tenant**~~ — ✅ **RESUELTO en FASE 14.5:** Tags de cache incluyen `empresa_{id}` en `HasCacheableQueries` y `ProductoObserver`.
-15. ~~🟠 **`$e->getMessage()` expuesto en respuestas**~~ — ✅ **RESUELTO en FASE 14.5:** Protegido con `config('app.debug')` en controladores y servicios AI.
-16. ~~🟡 **4 modelos con timestamps inconsistentes**~~ — ✅ **RESUELTO en v5.0.2:** Migración `2026_04_18_000000_rename_timestamps_to_spanish_in_four_tables.php` renombra columnas a `creado_en`/`actualizado_en` en `ZonaGeografica`, `CuentaBancaria`, `PlanillaCcss`, `MovimientoBancario`.
-17. ~~🟡 **3 Observers vacíos**~~ — ✅ **RESUELTO en FASE 19.7:** `AsientoContableObserver`, `ClienteObserver`, `VentaObserver` eliminados y desregistrados del `ObserverServiceProvider`.
-18. ~~🟡 **Factories faltantes**~~ — ✅ **RESUELTO en FASE 19.7:** `DataRetentionPolicyFactory` y `GdprDeletionRequestFactory` creadas.
-19. ~~🟡 **Sin regex para formatos específicos**~~ — ✅ **RESUELTO en FASE 15:** `CrTelefono`, `CrIdentificacion` Rules.
-20. ~~🟡 **Cobertura DTO ~21%**~~ — ✅ **RESUELTO en FASE 19.7:** 60 DTOs, cobertura ~65%.
-21. ~~🟡 **Sin clase base para servicios**~~ — ✅ **RESUELTO en FASE 16:** `BaseService` abstracto implementado.
+| Control del Roadmap | Estado Verificado |
+|---|---|
+| **Fecha de Emisión** | 11 de diciembre de 2026 (sobre baseline forense del 9 de diciembre de 2026) |
+| **Versión Base (`HEAD`)** | `v5.6.1` — rama `chore/run-pending-migrations`, commit `ba664d1b` |
+| **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos verificados**) |
+| **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
+| **Reglas Obligatorias** | [.antigravity-rules.md](.antigravity-rules.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
+| **Calificación Actual → Meta** | 🔴 **`5.4 / 10`** (`v5.6.1`) → 🟢 **`9.5+ / 10`** (`v6.0.0 Enterprise Production Certified`) |
+| **Alcance del Nuevo Roadmap** | **14 Fases Maestras (`FASES 44–57`)** en **5 Releases (`v5.7.0` → `v6.0.0`)** · Esfuerzo total estimado: **~300 horas** (1–2 ingenieros senior, 6–7 semanas) |
 
 ---
 
-## Fases Completadas (v2.0.0 → v2.9.0)
+## 📑 Índice Navegable
 
-| FASE | Versión | Descripción | Estado |
-|---|---|---|---|
-| FASE 1 | v2.0.0 | Seguridad Crítica (CORS, headers, rate limiting, encriptación, auditoría) | ✅ |
-| FASE 2 | v2.0.0 | Observabilidad (health checks, Prometheus, metrics middleware) | ✅ |
-| FASE 3 | v2.3.0 | Auditoría integral (9 relaciones, MetricsController, 4 test suites) | ✅ |
-| FASE 4 | v2.2.0 | Calidad de Código (PHPStan Level 8, 229 errores corregidos) | ✅ |
-| FASE 5 | v2.2.0 | Rendimiento (Gzip, N+1 queries, cache warming) | ✅ |
-| FASE 6 | v2.2.0 | CQRS infraestructura (CommandBus, QueryBus, 1 módulo) | ✅ |
-| Sprint 7.1 | v2.4.0 | Limpieza crítica (18 DTOs + 15 seeders duplicados eliminados) | ✅ |
-| Sprint 7.2 | v2.4.0 | Tests críticos (4 suites: Inventario, Contabilidad, Compras, Nómina) | ✅ |
-| FASE 8 | v2.5.0 | Service Layer en 6 módulos (Almacén, CuentaContable, Proveedor, etc.) | ✅ |
-| FASE 9 | v2.6.0 | Unit tests para servicios (86 tests) + 10 bugs críticos corregidos | ✅ |
-| FASE 10 | v2.7.0 | CQRS 3 módulos + 6 controllers refactorizados + PHPStan baseline → 0 | ✅ |
-| FASE 11 | v2.8.0 | 42 tests pre-existentes corregidos + 8 bugs de producción | ✅ |
-| FASE 12 | v2.9.0 | PHPUnit attributes (405 migraciones) + 35 tests nuevos + 2 bugs FE | ✅ |
-| FASE 13 | v3.0.0 | Cleanup CQRS dead code (35 archivos) + 7 factories corregidas | ✅ |
-| FASE 17 | v3.0.1 | Seguridad pre-producción: Swagger auth, rate limiters, FormRequest validation | ✅ |
-| FASE 14 | v3.1.0 | Cobertura de tests críticos: 21 test files, +203 tests, 5 bug fixes | ✅ |
-| FASE 14.5 | v3.1.1 | Correcciones críticas auditoría: N+1, cache tenant, $e->getMessage() | ✅ |
-| FASE 18.5 | v3.2.1 | Seeders separados (master/demo) + Migration rollback tests + Load testing k6 | ✅ |
-
-> **📋 Auditoría técnica (9 Mar 2026):** Puntuación 7.8/10. Fortalezas en seguridad, testing y documentación. Debilidades principales: manejo de excepciones (2/10), consistencia de respuestas API (6/10), N+1 queries y hallazgos de seguridad críticos. Ver secciones FASE 14.5 y Deuda Técnica.
+1. [Resumen Ejecutivo y Trayectoria de Madurez (`v5.6.1 → v6.0.0`)](#1-resumen-ejecutivo-y-trayectoria-de-madurez-v561--v600)
+2. [Auditoría Forense de Fases Históricas 1–43 (¿Realmente Están Completas?)](#2-auditoría-forense-de-fases-históricas-143-realmente-están-completas)
+3. [Mapa Maestro de las 14 Nuevas Fases (`FASES 44–57`)](#3-mapa-maestro-de-las-14-nuevas-fases-fases-4457)
+4. [Bloque 1 — Release `v5.7.0`: Contención de Seguridad, Multi-Tenancy y Supply Chain (`FASES 44–46`)](#4-bloque-1--release-v570-contención-de-seguridad-multi-tenancy-y-supply-chain-fases-4446)
+5. [Bloque 2 — Release `v5.8.0`: Hacienda v4.4 Real, Esquema BD CRC y Motor Financiero (`FASES 47–50`)](#5-bloque-2--release-v580-hacienda-v44-real-esquema-bd-crc-y-motor-financiero-fases-4750)
+6. [Bloque 3 — Release `v5.9.0`: Colas, Caché, OpenAPI 0-Ghost, Regla 2 y Compliance (`FASES 51–54`)](#6-bloque-3--release-v590-colas-caché-openapi-0-ghost-regla-2-y-compliance-fases-5154)
+7. [Bloque 4 — Release `v5.10.0`: QA Honesto, CI MySQL/PG y Dominio Regulatorio CR (`FASES 55–56`)](#7-bloque-4--release-v5100-qa-honesto-ci-mysqlpg-y-dominio-regulatorio-cr-fases-5556)
+8. [Bloque 5 — Release `v6.0.0`: FrankenPHP/Octane, Kubernetes, Repo y Certificación GA (`FASE 57`)](#8-bloque-5--release-v600-frankenphpoctane-kubernetes-repo-y-certificación-ga-fase-57)
+9. [Matriz de Trazabilidad 100% (74 Grupos de Auditoría + Pendientes Legacy → Fases 44–57)](#9-matriz-de-trazabilidad-100-74-grupos-de-auditoría--pendientes-legacy--fases-4457)
+10. [Tablero de KPIs y Criterios de Certificación por Release](#10-tablero-de-kpis-y-criterios-de-certificación-por-release)
+11. [Protocolo de Gobernanza Anti-"Teatro de Calidad"](#11-protocolo-de-gobernanza-anti-teatro-de-calidad)
 
 ---
 
-## Fases Pendientes (v4.2.0 → v5.0.0)
+## 1. Resumen Ejecutivo y Trayectoria de Madurez (`v5.6.1 → v6.0.0`)
 
-### Orden de ejecución recomendado
+El roadmap histórico ([ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)) declaraba **43/43 fases completadas (100%)**. Al auditar exhaustivamente cada fase directamente contra el código fuente, `composer.json`, `routes/api/`, `database/migrations/`, `phpstan.neon`, Docker, Kubernetes y las ejecuciones en vivo (`route:list`, `composer audit`, `pnpm audit`), se comprobó que:
 
-```
-CRÍTICO (antes de producción):
-├── FASE 13: CQRS cleanup + factory fix         ✅ COMPLETADA
-├── FASE 17: Seguridad pre-producción            ✅ COMPLETADA
-│
-ALTO (calidad de software):
-├── FASE 14: Tests críticos (+200 tests)         ✅ COMPLETADA → v3.1.0
-├── FASE 14.5: Correcciones críticas auditoría   ✅ COMPLETADA → v3.1.1
-├── FASE 15: Excepciones + Respuestas API        ✅ COMPLETADA → v3.2.0
-│
-MEDIO (madurez arquitectónica):
-├── FASE 16: Service Layer secundarios            ✅ COMPLETADA → v3.3.0
-├── FASE 18: API versionado                      ✅ COMPLETADA → v4.0.0
-├── FASE 19: Testing avanzado + CI/CD            ✅ COMPLETADA → v4.1.0
-├── FASE 19.7: PHPStan + DTOs + Deuda técnica   ✅ COMPLETADA → v4.1.0
-│
-MEDIO-BAJO (features avanzados):
-├── FASE 20: Webhooks + Event-Driven             ✅ COMPLETADA → v4.2.0
-├── FASE 21: Reporting Engine + Dashboard API    [30-40h]  → v4.3.0
-│
-BAJO (escalabilidad futura):
-└── FASE 22: Optimización + Escalabilidad        [30-40h]  → v5.0.0
+| Categoría de Verificación (Fases Históricas 1–43 + Sub-fases = 49 hitos) | Conteo Real | % | Significado Operativo |
+|---|---:|---:|---|
+| ✅ **Verificada Completa** | **13** | 26.5% | Implementada fielmente en código y sin defectos estructurales mayores que invaliden su entrega. |
+| 🟡 **Completa con Deuda / Regresiones** | **21** | 42.9% | Base construida y operativa, pero la Auditoría Maestra encontró bugs P0/P1, regresiones o cobertura incompleta. |
+| 🟠 **Parcialmente Implementada** | **11** | 22.4% | Solo se completó una fracción del alcance prometido o quedan tareas explícitamente pendientes/stubs. |
+| 🔴 **No Completada / Fantasma / Rota en Producción** | **4** | 8.2% | Declarada como `✅ COMPLETADA`, pero el artefacto/dependencia no existe (`FASE 18` `/api/v2`, `FASE 22` Horizon/GraphQL/Partitioning/OTel, `FASE 26.1` motor CCSS/SICERE) o falla de raíz en runtime (`FASE 17.1` Swagger auth vacío). |
 
-BAJO (deuda técnica):
-└── Deuda técnica de auditoría                   [8-12h]   → (integrar en fases)
-
-TOTAL ESTIMADO: 268-415 horas
+```mermaid
+flowchart LR
+    V561["v5.6.1 Baseline\nNota Real: 5.4 / 10\n38 P0 · 39 P1 · 56 CVEs\n(NO APTO PROD)"] --> V570["Release v5.7.0\nFASES 44-46 (~44h)\nSeguridad, Auth/SSO, Tenancy,\nSSRF, Secretos, 0 CVEs\nProyeccion: 7.2 / 10"]
+    V570 --> V580["Release v5.8.0\nFASES 47-50 (~88h)\nHacienda v4.4 XSD/XAdES,\nBD CRC 18,2 + RESTRICT,\nContabilidad, CxC/CxP, Stock\nProyeccion: 8.3 / 10"]
+    V580 --> V590["Release v5.9.0\nFASES 51-54 (~78h)\nColas Spatie, Redis Dual,\nOpenAPI 0-Ghost, Regla 2,\nIA Segura, GDPR+CNPT\nProyeccion: 9.0 / 10"]
+    V590 --> V510["Release v5.10.0\nFASES 55-56 (~56h)\nPHPStan Honesto, CI MySQL/PG,\nPlanilla CCSS CR, Transporte,\nAPIs Publicas CR\nProyeccion: 9.3 / 10"]
+    V510 --> V600["Release v6.0.0 GA\nFASE 57 (~34h)\nFrankenPHP/Octane, K8s,\n0 N+1, Git Limpio, Docs\nMeta: 9.5+ / 10 ENTERPRISE"]
 ```
 
 ---
 
-### ~~FASE 13 — Decisión CQRS + Factory Cleanup (v3.0.0)~~ ✅ COMPLETADA
+## 2. Auditoría Forense de Fases Históricas 1–43 (¿Realmente Están Completas?)
 
-**Prioridad:** CRÍTICA  
-**Estimación:** 8-12h  
-**Completada:** 6 de marzo 2026  
-**Resultado:** 35 archivos CQRS eliminados, 7 factories corregidas, 756 tests passing, 0 failing.
+Esta tabla comprueba **una por una** todas las fases, sub-fases y elementos de deuda técnica del roadmap anterior ([ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)) frente a la evidencia directa en el repositorio al **2026-12-09**:
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 13.1 | Resolver CQRS | Eliminados 34 archivos CQRS + CQRSServiceProvider (0 dispatches en codebase, dead code confirmado) | ✅ |
-| 13.2 | Corregir factories | Corregidas 7 factories: CajaChica, Presupuesto, Configuracion, EntradaInventario, Cargo, Almacen, Producto | ✅ |
-| 13.3 | Actualizar documentación | ESTADO_ACTUAL_PROYECTO.md, CHANGELOG.md, ROADMAP.md actualizados con conteos reales | ✅ |
+### 2.1 Verificación de Fases 1–22 (`v2.0.0 → v5.0.0`)
 
----
+| Fase Legacy | Versión | Declarado | Veredicto Forense Real | Evidencia Exacta en Código (`file:line`) | Cierre en Nuevo Roadmap |
+|---|---|---|---|---|---|
+| **FASE 1** | v2.0.0 | ✅ | 🟡 **Con Deuda / Regresión** | `SecurityHeaders.php` ✅; pero `ThrottleRequestsWithRetryAfter` corre pre-auth + regex `'/'` (`PERF-05`), `HasEncryptedAttributes` tiene 0 usos (`SEC-16`), `AuditObserver` usa `md5(time())` y guard `web` (`SEC-20`). | FASES 51, 53, 54 |
+| **FASE 2** | v2.0.0 | ✅ | 🟠 **Parcial** | `HealthCheckController` y `MetricsController` existen, pero `HealthCheckController:146` crashea 500 con Sanctum, `/api/metrics` tiene `throttle:reports` (5/min), `DB::getQueryLog() === 0` y `RequestMetricsMiddleware` tiene lector muerto + explosión de cardinalidad (`PERF-11`). | FASE 54 |
+| **FASE 3** | v2.3.0 | ✅ | 🟡 **Con Deuda** | Relaciones y suites base creadas, pero `MetricsControllerTest:59,69` acepta `500`/`503` y `200` sin autenticar (`QA-04`). | FASE 55 |
+| **FASE 4** | v2.2.0 | ✅ | 🔴 **Neutralizada (Teatro QA)** | PHPStan Level 8 reporta 0 errores **únicamente** por 42 supresiones comodín en `phpstan.neon:68-114` que anulan Niveles 0–8 (`QA-01`). | FASE 55 |
+| **FASE 5** | v2.2.0 | ✅ | 🟠 **Parcial** | `CacheWarmupCommand` escribe 40,000+ claves `catalog:*` que **0 archivos leen** (`PERF-04`); persisten 10 API Resources con trampas N+1 (`PERF-08`). | FASES 51, 57 |
+| **FASE 6** | v2.2.0 | ✅ | ✅ **Superada (Retirada)** | Infraestructura CQRS introducida aquí y retirada limpiamente como dead code en `FASE 13` (`app/CQRS/` no existe). | — |
+| **Sprint 7.1** | v2.4.0 | ✅ | 🟡 **Con Deuda** | Limpieza parcial realizada; hoy subsisten `61/76` DTOs muertos (80.3%) y `UserFactory` roto (`API-03`, `DB-07`). | FASES 53, 57 |
+| **Sprint 7.2** | v2.4.0 | ✅ | 🟡 **Con Deuda** | Suites creadas, pero `FinancialModuleTest:99` acepta `[200, 201, 422]` para asientos desbalanceados (`QA-04`) y corre solo en SQLite (`QA-05`). | FASE 55 |
+| **FASE 8** | v2.5.0 | ✅ | ✅ **Verificada** | Los 6 módulos base migrados a Services existen y funcionan como base de la capa de servicios. | — |
+| **FASE 9** | v2.6.0 | ✅ | ✅ **Verificada** | Unit tests iniciales de servicios existen (`tests/Unit/` cuenta hoy con 73 archivos / 15,635 LOC). | — |
+| **FASE 10** | v2.7.0 | ✅ | 🟡 **Superada / Con Deuda** | CQRS fue retirado en Fase 13; `phpstan-baseline.neon` quedó vacío a costa de trasladar supresiones comodín a `phpstan.neon` (`QA-01`). | FASE 55 |
+| **FASE 11** | v2.8.0 | ✅ | 🟡 **Con Deuda** | Tests pre-existentes estabilizados, pero Hacienda FE mantiene defectos P0 en `ClaveNumericaGenerator`, `XadesEpesSigner`, `XmlComprobanteBuilder` y `FirmaDigitalService` (`DOM-01`–`DOM-04`). | FASE 47 |
+| **FASE 12** | v2.9.0 | ✅ | 🟡 **Con Deuda** | `0` anotaciones `@test`/`@dataProvider` docblock verificadas ✅; sin embargo `.phpunit.result.cache` reporta `1,779` tests con estado `8` (deprecaciones PHPUnit 11) y 2 bugs FE persisten. | FASES 47, 55 |
+| **FASE 13** | v3.0.0 | ✅ | 🟡 **Con Deuda** | `13.1` CQRS eliminado ✅ (`app/CQRS/` inexistente). `13.2` ~7 factories siguen desalineadas y 16 modelos carecen de factory (5 con `use HasFactory` roto, `DB-07`, `QA-04`). | FASES 48, 55 |
+| **FASE 14** | v3.1.0 | ✅ | 🟡 **Con Deuda** | Los 21 Feature test files existen ✅, pero persisten brechas críticas en IA (0 tests), Transporte Self-Service (0), Reservas (0), Stripe Webhook (0) y `MultiTenantIsolationTest` solo prueba 2/57 modelos (`QA-03`). | FASE 55 |
+| **FASE 14.5** | v3.1.1 | ✅ | 🟠 **Parcial** | `$hidden`, contraseña fuerte y `SESSION_ENCRYPT=true` ✅. **No completado:** `14.5.2` limpieza de historial Git (`BFG`/`git-filter-repo`) quedó pendiente y luego se commitearon contraseñas en `2026_06_15`/`2026_06_16`/`.env.testing`/`init.sql` (`SEC-08`); `HasCacheableQueries` falla en `auth.apikey` (`PERF-04`). | FASES 46, 51 |
+| **FASE 15** | v3.2.0 | ✅ | 🟠 **Parcial** | `0` `throw new \Exception()` en `app/Services/` ✅ y 15 excepciones de dominio creadas (3 sin uso). **Incompleto:** `15.3` `bootstrap/app.php` solo renderiza `DomainException`; `15.5` solo **17/109** controladores usan `ApiResponse`, existen **5 formatos de paginación** y **36 controladores** tragan `\Exception` (`API-04`). | FASES 52, 53 |
+| **FASE 16** | v3.3.0 | ✅ | 🟡 **Con Deuda** | `BaseService` existe ✅ (aunque `applyOrdering()` es vulnerable a SQLi, `SEC-15`); 20 Services creados, pero `61/76` DTOs son código muerto y aún faltan Services en 24 controladores de negocio (`API-03`). | FASE 53 |
+| **FASE 17** | v3.0.1 | ✅ | 🔴 **Regresión / No Completada** | `17.3` `SecurityHeaders` ✅. **NO cumplido:** `17.1` `config/l5-swagger.php:79-84` tiene `'middleware' => ['api' => [], 'docs' => []]` — **Swagger es público sin `auth:sanctum` en producción**; `17.2` existen credenciales hardcoded en migraciones/seeders/scripts (`SEC-08`); `17.4` 35 rutas carecen de `throttle:` y `ThrottleRequestsWithRetryAfter` tiene regex roto (`PERF-05`). | FASES 44, 46, 51 |
+| **FASE 18** | v4.0.0 | ✅ | 🔴 **Fantasma (No Implementada)** | Reclamó `18.1` `/api/v1` y `/api/v2`, `18.2` `Controllers/Api/V2/`, `18.3` Resources v2, `18.4` header `application/vnd.senselab.v2+json`, `18.6` Swagger dual v1/v2. **Verificación en código:** **0 archivos `*v2*`**, **0 referencias a `vnd.senselab` o `/v2/`** en todo el repo; solo existe `SunsetMonitorMiddleware` sin políticas activas y 4 esquemas inconexos (`/api`, `/api/v1`, `/api/v5`, `/api/auth/v5`, `API-04`). | FASE 52 |
+| **FASE 18.5** | v3.2.1 | ✅ | 🟡 **Con Deuda** | `MasterDataSeeder`/`DemoDataSeeder` ✅, `MigrationRollbackTest` ✅ (en SQLite) y k6 scripts existen ✅. **Deuda:** `18.5.1` usó `decimal(10,2)` que desborda en ₡99.99M (`DB-03`); rollback real falla en MySQL (`2025_11_24_120000:101`) y PG (`DB-02`); `k6-config.js:12` usa password equivocado y no corre en CI (`QA-04`). | FASES 48, 55 |
+| **FASE 19** | v4.1.0 | ✅ | 🟠 **Parcial** | Infection, k6, Pact Consumer y `HaciendaSandboxE2ETest` existen. **Incompleto:** `19.2` Pact Provider llama a `/pact/provider-states` (**ruta inexistente**) y no corre en CI; `19.3` Infection excluye `Services/AI`, solo corre Unit y fija `--min-msi=0` en PRs; `19.4` CI jamás corre tests en MySQL/PG, 0 actions fijadas a SHA y `trivy-action@master` (`QA-02`, `QA-04`, `OPS-02`). | FASES 46, 55 |
+| **FASE 19.7** | v4.1.0 | ✅ | 🟡 **Con Deuda** | Observers vacíos eliminados ✅, `DataRetentionPolicyFactory`/`GdprDeletionRequestFactory` creadas ✅. **Deuda:** PHPStan 0 errores depende de comodines (`QA-01`) y la mayoría de los 17 DTOs nuevos nunca fueron cableados (80.3% dead code, `API-03`). | FASES 53, 55 |
+| **FASE 20** | v4.2.0 | ✅ | 🟡 **Con Deuda** | Modelo `Webhook`/`WebhookLog`, 5 eventos y `DeliverWebhookJob` HMAC existen ✅. **Crítico:** `DeliverWebhookJob` sigue redirects 307 guardando 2,000 bytes internos + SSRF IPv4-only (`SEC-06`), `Webhook.secret` en texto plano (`SEC-16`), `DispatchWebhookListener` síncrono dentro de `DB::transaction()` (`PERF-12`), falta `NotTenantAware` (`PERF-02`). | FASES 45, 51, 53 |
+| **FASE 21** | v4.3.0 | ✅ | 🟡 **Con Deuda** | `ReportingService`, `DashboardService`, `ReportExportService`, `ReporteProgramado` existen ✅. **Crítico:** `ReportExportService` colisiona nombres entre tenants (`PERF-10`), `ReportingService::invalidarCache()` nunca invalida por desajuste de clave (`PERF-04`), `DispatchScheduledReportsJob` falla bajo Spatie + `retry_after=90 < 600` (`PERF-02`/`PERF-03`). | FASE 51 |
+| **FASE 22** | v5.0.0 | ✅ | 🔴 **Fantasma (4 de 6 Ítems Inexistentes)** | Reclamó `22.1` Repository Pattern (**0 archivos**), `22.2` Read Replicas (`UseReadReplica` **0 usos**, rompe `sticky`, `config/database.php` abre 2× PDO, `DB-10`/`PERF-07`), `22.3` **Laravel Horizon** (**NO instalado en `composer.json`**), `22.4` ETags (elimina `SecurityHeaders` en `304`, `PERF-04`), `22.5` Database Partitioning (**0 `PARTITION BY`**), `22.6` GraphQL Lighthouse (**NO instalado**), `DT-8` OpenTelemetry (**`open-telemetry/sdk` NO instalado**). | FASES 48, 51, 54, 57 |
 
-### ~~FASE 14 — Cobertura de Tests Críticos (v3.1.0)~~ ✅ COMPLETADA
+### 2.2 Verificación de Fases 23–43 (`v5.2.0 → v5.6.1`) y Deuda Técnica `DT-1`–`DT-11`
 
-**Prioridad:** ALTA  
-**Estimación:** 40-60h  
-**Completada:** Julio 2025  
-**Resultado:** 21 Feature test files creados, +203 tests nuevos, 5 bugs de producción corregidos, 0 failing.
-
-| # | Test File | Tests | Módulo |
-|---|---|---|---|
-| 1 | AsientoContableTest | 13 | Financiero |
-| 2 | ClienteTest | 13 | Comercial |
-| 3 | ProveedorTest | 11 | Comercial |
-| 4 | EmpleadoTest | 11 | RRHH |
-| 5 | CargoTest | 10 | RRHH |
-| 6 | PagoNominaTest | 8 | RRHH |
-| 7 | CuentaPorCobrarTest | 11 | Cuentas |
-| 8 | CuentaPorPagarTest | 11 | Cuentas |
-| 9 | RolTest | 10 | Admin |
-| 10 | PermisoTest | 9 | Admin |
-| 11 | PeriodoNominaTest | 10 | RRHH |
-| 12 | TasaImpuestoTest | 8 | Financiero |
-| 13 | PagoTest | 10 | Compras |
-| 14 | OrdenCompraTest | 10 | Compras |
-| 15 | DetallePresupuestoTest | 8 | Financiero |
-| 16 | PlanillaCcssTest | 8 | RRHH |
-| 17 | RutaTest | 10 | Transporte |
-| 18 | ModeloBusTest | 8 | Transporte |
-| 19 | CabysTest | 6 | Catálogos |
-| 20 | DeduccionLegalTest | 7 | RRHH |
-| 21 | TipoClienteTest | 11 | Comercial |
-| | **TOTAL** | **203** | |
-
-**Bugs de producción corregidos:**
-- `CuentaPorCobrarService`/`CuentaPorPagarService`: monto_pendiente auto-cálculo faltante
-- `StorePermisoRequest`/`UpdatePermisoRequest`: campo `codigo_unico` → `slug`
-- `PlanillaCcssController`: `eliminado = now()` → `eliminado = true`
-- `routes/api/nomina.php`: Rutas de CargoController faltantes + binding PlanillaCcss
-
-**Criterio de aceptación:**
-- ✅ 21 nuevos Feature test files (meta: 27)
-- ✅ +203 tests nuevos (meta: +200)
-- ✅ 0 tests failing
-- ✅ Cada test cubre: CRUD + validaciones + permisos RBAC + multi-tenancy
-
----
-
-### ~~FASE 14.5 — Correcciones Críticas de Auditoría (v3.1.1)~~ ✅ COMPLETADA
-
-**Prioridad:** CRÍTICA  
-**Estimación:** 6-10h  
-**Completada:** 15 de marzo 2026  
-**Origen:** Auditoría técnica del 9 de marzo 2026  
-**Objetivo:** Resolver hallazgos de seguridad críticos y altos antes de cualquier despliegue.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 14.5.1 | `$hidden` en modelo Usuario | `$hidden = ['password_hash']` ya existía en modelo Usuario | ✅ |
-| 14.5.2 | Verificar API keys | `.env` en `.gitignore`, todas las API keys usan `env()`. Pendiente: limpiar historial git con BFG | ✅ (parcial) |
-| 14.5.3 | Validación contraseña fuerte | `Password::min(8)->mixedCase()->numbers()->symbols()` ya implementado en `StoreUsuarioRequest` y `UpdateUsuarioRequest` | ✅ |
-| 14.5.4 | `SESSION_ENCRYPT=true` | `SESSION_ENCRYPT` default `true` en `config/session.php` | ✅ |
-| 14.5.5 | Prefijo tenant en cache | Tags de cache incluyen `empresa_{id}` en `HasCacheableQueries` y `ProductoObserver` | ✅ |
-| 14.5.6 | N+1 queries críticos | Eager loading agregado en `ComprobanteElectronicoController::anular()` (+empresa), `SalidaInventarioService::porCliente/porAlmacen/entreFechas()` (+detalles.producto) | ✅ |
-| 14.5.7 | Ocultar `$e->getMessage()` | Protegido con `config('app.debug')` en 5 servicios AI (GeminiService, OpenAIService, OCRService, ContentGeneratorService, CabysClassifierService). Controladores ya estaban protegidos. | ✅ |
-
-**Criterio de aceptación:**
-- 0 campos sensibles expuestos en respuestas JSON
-- 0 secrets en historial de git
-- Validación de contraseñas con complejidad requerida
-- Cache aislado por tenant
-- 0 N+1 queries en endpoints de listado críticos
+| Fase Legacy | Versión | Declarado | Veredicto Forense Real | Evidencia Exacta en Código (`file:line`) | Cierre en Nuevo Roadmap |
+|---|---|---|---|---|---|
+| **FASE 23** | v5.2.0 | ✅ | 🟡 **Regresión (56 CVEs)** | Parches aplicados en ago 2026 quedaron superados: hoy existen **33 CVEs en Composer** (`laravel/framework v12.70.2`, `symfony/* v7.4.22`) y **23 CVEs en pnpm** (`tar@7.5.22` vía `surge`, `OPS-05`). | FASE 46 |
+| **FASE 24** | v5.2.1 | ✅ | 🟡 **Con Deuda** | Caddy/Cloudflare/SSO operativos, pero `Caddyfile.production:93-115` omite `@internal_only` y proxya dominios custom a Vite `:5173` (`SEC-12`, `OPS-04`). | FASE 45 |
+| **FASE 25** | v5.3.0 | 🚀 Planif. | 🟠 **Parcial** | `TrustCloudflareProxy` y `scripts/pm2_auto_healer.sh` existen ✅. **Roto:** `25.4` proxya a Horizon/Reverb inexistentes; `25.5` `tenant:migrate-all --parallel` ejecuta migraciones concurrentes contra **la misma BD compartida** porque `SwitchTenantDatabaseTask` está comentado (`PERF-12`). | FASES 51, 57 |
+| **FASE 25.5** | v5.3.2 | ✅ | 🟠 **Parcial (`25.11` Pendiente)** | `TenantApiKeyService`, `SystemInfoController`, `TenantPortalService`, `export_ts_contracts.mjs` y guard `bcmath` existen ✅. **Pendiente/Roto:** **`25.11` quedó explícitamente `⏳ Pendiente en Host`**; `Dockerfile.frankenphp` activa worker mode sin Octane y como `root` (`PERF-01`/`OPS-01`); `TenantSubscriptionController` retiene bypass simulado Enterprise + header `X-Senselab-Tenant-Id` (`SEC-11`). | FASES 44, 45, 57 |
+| **FASE 26** | v5.4.0 | ✅ | 🔴 **26.1 Inexistente; 26.2–26.4 con Bugs P0** | **`26.1` NO EXISTE:** `0` ocurrencias de `10.67`, `26.67`, `37.34` o `sicere` en `app/` (`DOM-12`). `26.2` `OrdenCompraService` sin locks + `producto_id` duplicado recibe 200% (`DOM-10`). `26.3` D-104 toma crédito IVA ilegal de OCs sin conversión FX (`DOM-07`). `26.4` `ConciliacionBancariaService` se auto-concilia e infla `1250,50` 100× (`DOM-08`). | FASES 49, 50, 56 |
+| **FASE 27** | v5.4.1 | ✅ | 🟡 **Con Deuda** | Fix de `inventario_productos` + 11 FormRequests realizados ✅. **Deuda:** `Entrada/SalidaInventarioService` sin lock de header + cross-tenant `Producto` update (`DOM-09`), `2025_11_24_120000` rompe rollback en MySQL y falla en PG (`DB-02`), PHPStan 0 errores por comodines (`QA-01`). | FASES 48, 50, 55 |
+| **FASE 28** | v5.4.2 | ✅ | 🟡 **Con Deuda** | `QueueObservabilityController` y `transport:release-expired-holds` existen ✅. **Deuda:** `Hacienda/*Job` caen en cola `default`, `retry_after=90 < 120..600`, `0/10` jobs con `NotTenantAware`, `docker-compose.yml` usa `CACHE_DRIVER` en web y Redis `allkeys-lru` compartido (`PERF-02`–`PERF-06`). | FASE 51 |
+| **FASE 29** | v5.4.3 | ✅ | 🟠 **Parcial** | `cajas.empresa_id`, `HorarioRuta`, 9 FormRequests y `0` `@OA\` legacy ✅. **Incompleto:** `BelongsToTenant` bypasseable (`SEC-02`), `FeOAuthToken`/`AuditLog`/`Gdpr`/`DataRetentionPolicy`/`NominaEmpleado` sin tenant, `176` ops OpenAPI fantasma (`API-02`), bypass Enterprise aún vivo en `upgradeSubscription()` (`SEC-11`). | FASES 44, 45, 52 |
+| **FASE 30** | v5.4.4 | ✅ | ✅ **Verificada (con deuda QA)** | 21 rutas restauradas, `ClienteService`/`ProveedorService` corregidos y guard `ext-ffi` en Pact aplicados ✅ (Pact Provider sigue sin endpoint `/pact/provider-states`, `QA-04`). | FASE 55 |
+| **FASE 31** | v5.4.5 | ✅ | 🟡 **Con Deuda** | 39 métodos y 6 Services creados ✅ (`CoreRoutesAndAiIntegrityTest` verifica resolución de clase/método). **Deuda:** no detectó 11 rutas con implicit model binding roto, 2 rutas sombreadas ni `por-vencer/list` → `vencidas()` (`API-01`–`API-03`). | FASE 52 |
+| **FASE 32** | v5.4.6 | ✅ | ✅ **Verificada** | Los 9 controladores migraron sus transacciones a Services y FormRequests ✅. | — |
+| **FASE 33** | v5.4.7 | ✅ | 🟠 **Parcial** | `0` `DB::beginTransaction()` y `0` `$request->validate()` en controladores ✅. **Falso 100% Regla 2:** permanecen **15 `Validator::make()` inline** en `Api/V1/AI/`, **24 controladores de negocio sin Service**, **26 híbridos** y `18` llamadas `DB::` directas (`API-03`). | FASE 53 |
+| **FASE 34** | v5.4.8 | ✅ | ✅ **Verificada** | 8 suites Feature, 4 grupos de rutas montados y fix `BinaryFileResponse` en middlewares verificados en código ✅. | — |
+| **FASE 35** | v5.4.9 | ✅ | 🟡 **Con Deuda Crítica RBAC** | `PermisosSeeder` (378) y `RbacConsistencyTest` existen ✅. **Crítico:** sincronizó los 378 permisos a `Administrador` (escalada SSO → `Super Administrador`, `SEC-03`), omitió 84 rutas sin middleware/authorize + 11 `apiResource` `OR` (`SEC-13`), faltan 8 slugs ingleses de `compliance.php`/`HealthCheck` (`SEC-18`). | FASES 44, 53, 54 |
+| **FASE 36** | v5.4.10 | ✅ | ✅ **Verificada** | 81/81 Policies registradas en `AuthServiceProvider` ✅ y fixes Carbon 3 / `creado_en` aplicados ✅ (pendiente `AuditoriaActividadController:217-231` `(clone $query)` en MySQL `ONLY_FULL_GROUP_BY`, `QA-05`). | FASE 55 |
+| **FASE 37** | v5.4.11 | ✅ | 🟡 **Con Deuda** | 26 Resources corregidos ✅. **Pendiente:** quedaron 2 crashes SQL en `PredictionService.php:585` (`dv.subtotal` → `subtotal_linea`) y `OCRService.php:184` (`num_identificacion` → `numero_identificacion`) (`DOM-15`). | FASE 53 |
+| **FASE 38** | v5.4.12 | ✅ | ✅ **Verificada (SQLite)** | 5 reportes de `ChatbotService` corregidos ✅ (restan filtros `eliminado`/`anulada` y guard `$empresaId !== null` en `DOM-15` y certificación real en MySQL `QA-05`). | FASES 53, 55 |
+| **FASE 39** | v5.5.0 | ✅ | 🟡 **Con Deuda** | `CostaRicaPublicApiService`, 7 endpoints `/api/cr/*`, `cr:sync-exchange-rate` y tests `Http::fake()` existen ✅. **Deuda:** `forzarRefresco` borra caché antes del fetch, exoneraciones fail-open sin `fechaVencimiento`, sin circuit breaker (`DOM-14`). | FASE 56 |
+| **FASE 40** | v5.5.1 | ✅ | ✅ **Verificada** | Validación de exoneraciones, enriquecimiento Hacienda de clientes/proveedores, autohidratación CAByS y estimador RECOPE `bcmath` implementados y cubiertos ✅. | — |
+| **FASE 41** | v5.5.2 | ✅ | 🟡 **Con Deuda** | `AresepTransportService`, `BccrIndicadoresService` (`LIBXML_NONET` ✅) y 5 endpoints existen ✅. **Deuda:** token BCCR en GET query string, `AresepTransportService::parseFloat()` 100× en `,dd` y match arbitrario `[0]` (`DOM-14`). | FASE 56 |
+| **FASE 42** | v5.6.0 | ✅ | 🟡 **Con Deuda** | `Controller.php` `#[OA\Info]`, disco `'private'`, 6 Resources y `PlanillaCcssService` (CRUD) aplicados ✅. **Deuda:** `SentryService:69` `TypeError`, `HasEncryptedAttributes` sigue con 0 usos, `FeCertificadoDigitalController` desmontado sin rutas (`API-02`), `PeriodoNominaService::procesar()` sigue stub (`DOM-12`). | FASES 52, 54, 56 |
+| **FASE 43** | v5.6.1 | ✅ | 🟠 **Parcial** | Varios enlaces de `README.md` corregidos ✅. **Pendiente:** persisten **15 discrepancias mayores** en docs (conteos 88 vs 110, 68 vs 378, paquetes fantasma, 186 env vars faltantes, `AGPL-3.0` vs `MIT`, 3 dominios, `public/docs/api-docs.json` v1.0.0, `DOC-01`). | FASES 52, 57 |
+| **DT-1..DT-11** | Varios | ✅ | 🟠 **Parcial** | `DT-2`, `DT-3`, `DT-5`, `DT-6`, `DT-7`, `DT-9` ✅. **No cerrados:** `DT-1` (`ModeloBus` sigue con `$timestamps = false`), `DT-4` (`decimal(10,2)` desborda en CRC), `DT-8` (OpenTelemetry sin SDK), `DT-10` (10 Resources con N+1), `DT-11` (`LogRequest` corre pre-auth con `empresa_id = null`). | FASES 48, 54, 57 |
 
 ---
 
-### FASE 15 — Excepciones de Dominio + Respuestas API Estandarizadas (v3.2.0)
+## 3. Mapa Maestro de las 14 Nuevas Fases (`FASES 44–57`)
 
-**Prioridad:** MEDIA-ALTA  
-**Estimación:** 16-22h  
-**Objetivo:** Reemplazar excepciones genéricas por excepciones de dominio semánticas y estandarizar el formato de respuestas API.
-
-| # | Tarea | Detalle |
-|---|---|---|
-| 15.1 | Crear excepciones base | `DomainException` abstracta + excepciones por módulo: `HaciendaException`, `ContabilidadException`, `VentaException`, `CompraException`, `NominaException`, `MultiTenancyException`, `FacturacionElectronicaException` |
-| 15.2 | Integrar en Services | Reemplazar `throw new \Exception(...)` por excepciones tipadas en los 40 services existentes |
-| 15.3 | Exception Handler | Configurar `Handler.php` para mapear cada excepción de dominio a HTTP status codes semánticos (409, 422, 502, etc.) |
-| 15.4 | Tests de excepciones | Tests unitarios para cada escenario de error por excepción |
-| 15.5 | Envelope de respuesta unificado | Implementar formato estándar `{success, code, message, data?, errors?, meta?}` en todos los endpoints (actualmente 3 formatos distintos) |
-| 15.6 | Trait ApiResponse | Crear trait reutilizable para controladores con métodos `successResponse()`, `errorResponse()`, `paginatedResponse()` |
-
-**Criterio de aceptación:**
-- 0 `throw new \Exception()` genéricos en services
-- Cada módulo tiene su excepción tipada
-- Exception handler mapea correctamente a HTTP codes
-- 1 solo formato de respuesta API en todos los endpoints
-- 0 exposiciones de `$e->getMessage()` al cliente
+| Fase | Release | Prioridad | Nombre de la Fase | Horas | Depende de | IDs de Auditoría Cerrados | Nota Proyectada |
+|---|---|---|---|:---:|---|---|---:|
+| **FASE 44** | `v5.7.0` | 🔴 P0 | Blindaje de Identidad, OAuth/SSO, RBAC, Swagger Auth y Anti-Fraude | 16 h | — | `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-11`, `SEC-14`, `SEC-19`, `F17.1` | 6.2 / 10 |
+| **FASE 45** | `v5.7.0` | 🔴 P0 | Cierre Multi-Tenancy (Regla 1), SSRF Cero-Bypass y Perímetro Caddy/CF | 16 h | FASE 44 | `SEC-02`, `SEC-06`, `SEC-12`, `DOM-15 [SSRF/LFI]`, `PERF-01 [hotfix]` | 6.8 / 10 |
+| **FASE 46** | `v5.7.0` | 🔴 P0 | Supply Chain (56 CVEs), Secretos, `.dockerignore` y Deploy Seguro | 12 h | — | `SEC-08`, `OPS-01`, `OPS-02`, `OPS-05`, `F14.5.2`, `F23` | **7.2 / 10** |
+| **FASE 47** | `v5.8.0` | 🔴 P0 | Rescate Integral de Facturación Electrónica Hacienda v4.4 y XAdES-EPES | 30 h | FASE 45 | `DOM-01`, `DOM-02`, `DOM-03`, `DOM-04`, `DB-01`, `DB-08` | 7.6 / 10 |
+| **FASE 48** | `v5.8.0` | 🔴 P0 | Migración Maestra BD: Precisión CRC `18,2`, FKs `RESTRICT` y Traits Core | 22 h | FASE 47 | `DB-02`, `DB-03`, `DB-04`, `DB-05`, `DB-06`, `DB-07`, `DB-09`, `DB-10`, `DT-1` | 7.9 / 10 |
+| **FASE 49** | `v5.8.0` | 🔴 P0 | Integridad Contable, CxC/CxP, Declaraciones D-104/D-151 y Bancos | 22 h | FASE 48 | `DOM-05`, `DOM-06`, `DOM-07`, `DOM-08` | 8.1 / 10 |
+| **FASE 50** | `v5.8.0` | 🔴 P0 | Orquestación Atómica de Inventario, Compras B2B, Ventas y Saldos Bancarios | 16 h | FASE 48 | `DOM-09`, `DOM-10`, `DOM-11`, `SEC-10`, `PERF-09 [locks/float]` | **8.3 / 10** |
+| **FASE 51** | `v5.9.0` | 🔴 P0 | Colas Multi-Tenant, Redis Dual, Caché Seguro y Rate Limiting Post-Auth | 22 h | FASE 45 | `PERF-02`, `PERF-03`, `PERF-04`, `PERF-05`, `PERF-06`, `PERF-10`, `PERF-12`, `SEC-17` | 8.6 / 10 |
+| **FASE 52** | `v5.9.0` | 🟠 P1 | Cero Rutas Rotas, Contratos OpenAPI/TS 0-Ghost y Estandarización REST | 18 h | FASE 47 | `API-01`, `API-02`, `API-04`, `F15.5`, `F18`, `F29`, `F43` | 8.8 / 10 |
+| **FASE 53** | `v5.9.0` | 🟠 P1 | Cierre Real Regla 2 (Services), RBAC 100%, Cifrado en Reposo e IA Segura | 24 h | FASES 44, 52 | `API-03`, `SEC-09`, `SEC-13`, `SEC-15`, `SEC-16`, `SEC-21`, `DOM-15`, `F16/33` | 8.9 / 10 |
+| **FASE 54** | `v5.9.0` | 🟠 P1 | Gobernanza Legal GDPR vs. CNPT (5 Años), `AuditLog` Tenant y Observabilidad | 14 h | FASE 51 | `SEC-07`, `SEC-18`, `SEC-20`, `DOM-16`, `PERF-11`, `DT-8/11` | **9.0 / 10** |
+| **FASE 55** | `v5.10.0` | 🟠 P1 | PHPStan Nivel 8 Honesto, CI MySQL 8/PG y Cobertura Crítica Sin Tautologías | 32 h | FASES 46–54 | `QA-01`, `QA-02`, `QA-03`, `QA-04`, `QA-05`, `F19.2` | 9.2 / 10 |
+| **FASE 56** | `v5.10.0` | 🟠 P1 | Motor Regulatorio Planilla/CCSS CR, Transporte Blindado y APIs Públicas CR | 24 h | FASES 48, 50 | `DOM-12`, `DOM-13`, `DOM-14`, `F26.1` | **9.3 / 10** |
+| **FASE 57** | `v6.0.0` | 🟡 P2 | FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Docs GA | 34 h | FASES 51–56 | `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09`, `OPS-03`, `OPS-04`, `DOC-01`, `F22`, `F25.11` | **9.5+ / 10** |
+| | | | **TOTAL ROADMAP `v5.7.0 → v6.0.0`** | **~302 h** | | **74/74 Grupos de Auditoría + 100% Brechas Legacy** | **🏆 GA** |
 
 ---
 
-### ~~FASE 16 — Service Layer Pattern: Módulos Secundarios (v3.3.0)~~ ✅ COMPLETADA
+## 4. Bloque 1 — Release `v5.7.0`: Contención de Seguridad, Multi-Tenancy y Supply Chain (`FASES 44–46`)
 
-**Prioridad:** MEDIA  
-**Estimación:** 60-80h  
-**Objetivo:** Extender Service Layer a los ~20 controllers más usados que aún no lo implementan.
-
-| # | Batch | Controllers a refactorizar |
-|---|---|---|
-| 16.1 | Catálogos Core | `TipoImpuestoController`, `TasaImpuestoController`, `FormaPagoController`, `UnidadMedidaController`, `MarcaController` | ✅ |
-| 16.2 | Transacciones | `PagoController`, `MovimientoCajaChicaController`, `PagoCuentaCobrarController`, `PagoCuentaPagarController` | ✅ |
-| 16.3 | Facturación | `FeCertificadoDigitalController`, `ConsecutivoFeController`, `MensajeHaciendaController`, `ComprobanteRecibidoElectronicoController` | ✅ |
-| 16.4 | Transporte | `RutaController`, `HorarioRutaController`, `BusUnidadController`, `ModeloBusController` | ✅ |
-| 16.5 | Admin | `UsuarioController`, `RolController`, `SucursalController`, `NotificacionController` | ✅ |
-
-**Patrón a seguir:** Mismo patrón de FASE 8-10: Service con DI, DTO `toArray()`, controller delegando en service.
-
-**Tareas adicionales (auditoría 9 Mar 2026):**
-
-| # | Tarea | Detalle |
-|---|---|---|
-| 16.6 | Extraer `BaseService` abstracto | Clase base con operaciones CRUD genéricas (`listar()`, `crear()`, `actualizar()`, `eliminar()`) para eliminar duplicación en los 22+ servicios | ✅ |
-| 16.7 | Ampliar cobertura de DTOs | Crear DTOs para módulos críticos (ventas, contabilidad, nómina) — de 21% a 60%+ de cobertura | ✅ |
-| 16.8 | Refactorizar `UsuarioController` | Viola SOLID: usa queries directas en lugar de servicio, tiene lógica de cache manual. Migrar a `UsuarioService` | ✅ |
-
-**Criterio de aceptación:**
-- +20 Services nuevos
-- Controllers reducidos ~50% en LOC
-- Tests unitarios para cada service nuevo
-- `BaseService` implementado y heredado por todos los servicios
-- Cobertura DTOs ≥60% en módulos críticos
+> **Meta del Release (`v5.7.0` · Días 1–5 · ~44 horas):** Cerrar el **100% de vulnerabilidades de toma de cuenta, fuga cross-tenant, SSRF, fraude de negocio, secretos en Docker/CI y 56 CVEs activos**. Bloqueante obligatorio antes de abrir tráfico productivo.
 
 ---
 
-### ~~FASE 17 — Seguridad Pre-Producción (v3.0.1)~~ ✅ COMPLETADA
+### 🔴 FASE 44 — Blindaje de Identidad, OAuth/SSO, RBAC, Swagger Auth y Anti-Fraude (`v5.7.0`)
 
-**Prioridad:** CRÍTICA (si se despliega a producción)  
-**Estimación:** 8-12h  
-**Completada:** 6 de marzo 2026  
-**Resultado:** Swagger protegido en producción, 5 rutas normalizadas con named rate limiters, 30+ campos FormRequest con `max:` añadido.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `16 h` · **Depende de:** Ninguna
+- **IDs cerrados:** `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-11`, `SEC-14`, `SEC-19`, `FASE 17.1`
+- **Reglas impactadas:** Regla 1 (Multi-Tenancy), Regla 2 (Service Layer), Regla 4 (Zero Placeholders)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 17.1 | Swagger auth | Protegido con `auth:sanctum` en `APP_ENV=production`. En desarrollo sigue público. | ✅ |
-| 17.2 | Secret rotation | Verificado: 0 secrets hardcodeados. Todas las API keys usan `env()`. | ✅ |
-| 17.3 | Auditar headers | SecurityHeaders middleware excelente: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Permissions-Policy. | ✅ |
-| 17.4 | Rate limiting audit | Login → `throttle:login`, reportes → `throttle:reports`, pagos → `throttle:payment_process`. 5 rutas normalizadas. | ✅ |
-| 17.5 | Input sanitization | 30+ campos string sin `max:` corregidos. 0 campos `['nullable', 'string']` sin límite restantes. | ✅ |
-| 17.6 | Release checklist | CHANGELOG.md y ROADMAP.md actualizados. | ✅ |
+#### Tareas de Implementación
+- [ ] **44.1 Verificación Criptográfica Apple Sign-In (`SEC-01`):** Extraer `App\Services\Auth\AppleOAuthService` e inyectarlo en `app/Http/Controllers/API/AppleAuthController.php:76-99`; verificar firma RS256 contra JWKS oficial de Apple (`https://appleid.apple.com/auth/keys`, cacheado 1 h) usando `firebase/php-jwt`; validar estrictamente `iss === 'https://appleid.apple.com'`, `aud === config('services.apple.client_id')`, `exp` y `email_verified === true`; eliminar el `base64_decode` directo del JWT.
+- [ ] **44.2 Cierre de Open Redirect OAuth, Intercambio Opaco y MFA en SSO (`SEC-05`, `SEC-19`):** Extraer `App\Services\Auth\OAuthProvisioningService` transaccional compartido por `GoogleAuthController.php:34-187` y `AppleAuthController.php:33-195`; validar `redirect_origin` estrictamente contra `config('cors.allowed_origins')` (`https://` obligatorio en prod); reemplazar `?token=<bearer>` en URL por un código opaco de un solo uso (TTL 60 s, SHA-256 en Redis) canjeable en `POST /api/auth/oauth/exchange`; exigir reto MFA (`MfaService::isEnabled()`) y validar `$usuario->empresa?->activo` tanto en SSO como en `AuthService.php:34-43` y `MfaChallengeService::resolve()`; proteger `AuthController::logout()` (`L164`) contra `TransientToken`.
+- [ ] **44.3 Segregación RBAC Plataforma vs. Tenant y Anti-Escalada (`SEC-03`):** Separar en `database/seeders/RolesSeeder.php:73-76` los permisos de plataforma (`Super Administrador`) de los permisos de tenant (`Administrador`: retirar `crear/editar/eliminar-roles`, `crear/editar/eliminar-permisos`, `ver/crear/editar/eliminar-empresas`, compliance global); restringir escritura en `RolPolicy` y `PermisoPolicy` únicamente a `Super Administrador`; exigir en `RolUsuarioService.php:43-61` y `UsuarioService.php:110-116` validación `Usuario::where('empresa_id', $actor->empresa_id)->findOrFail()`, prohibición de asignar `Super Administrador` si el actor no lo es, e invalidación inmediata `$usuario->clearPermissionCache()`.
+- [ ] **44.4 Cierre de Fraude en Transporte Self-Service y Seat Holding (`SEC-04`, `SEC-14`):** Retirar `POST /api/v1/transport/tickets/verify-failed-booking` del grupo público en `routes/api/transporte.php:103-111` (exigir `auth:sanctum` + `permission:editar-rutas` y verificación real server-to-server contra pasarela; eliminar `$estadoCobro = 'confirmado'` hardcodeado en `TransportSelfServiceTicketService.php:308` y fallback `empresa_id = 1` en `L311`); en `changeTrip()` eliminar `horas_minimas_anticipacion` de `ChangeTripRequest.php:25`, quitar `orWhere('id', $codigoBoleto)` (`L58`), exigir `$newTrip->empresa_id === $ticket->empresa_id` (`L102`) y emitir `'PendientePago'` cuando `$diferencia > 0`; en `TransportTripSeatController.php:102,160` eliminar `$validated['user_id']` (usar únicamente `auth('sanctum')->id()`); exigir `token_bloqueo` criptográfico en `TransportSeatHoldingService::releaseSeat()` (`L325-336`) y limitar a máx. 6 asientos activos por sesión/IP por viaje.
+- [ ] **44.5 Cierre de Bypass Billing/Enterprise y `X-Senselab-Tenant-Id` (`SEC-11`):** Eliminar lectura del header `X-Senselab-Tenant-Id` en `TenantSubscriptionController.php:119-123` (derivar siempre desde `$user->empresa_id`); eliminar el bypass simulado Enterprise (`L27-28, L443-464`) respondiendo `503` si falta `STRIPE_SECRET` fuera de `local`/`testing`; actualizar plan local a `'active'` solo cuando Stripe confirme pago o vía webhook firmado; exigir `STRIPE_WEBHOOK_SECRET` en todo entorno no-`local`/`testing` y usar `Subscription::withoutGlobalScopes()` en `handleStripeWebhook()`; exigir `$subscription->status === 'active'` en `EnforceTenantPlanLimits.php:59` y operación atómica `Cache::lock` / `DB::increment` en `ai_queries_count_current_month`.
+- [ ] **44.6 Protección de Swagger en Producción (`FASE 17.1` pendiente):** Configurar `config/l5-swagger.php:79-84` para aplicar `auth:sanctum` (o entorno condicional `APP_ENV === 'production' ? ['auth:sanctum'] : []`) en `'api'` y `'docs'`.
 
----
-
-### ~~FASE 18.5 — Seeders Separados + Migration Rollback Tests + Load Testing (v3.2.1)~~ ✅ COMPLETADA
-
-**Prioridad:** ALTA  
-**Completada:** 22 de marzo 2026  
-**Objetivo:** Resolver deuda técnica de seeders, verificar integridad de migraciones y crear infraestructura de load testing.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 18.5.1 | Verificar float→decimal | Auditados los 98 archivos de migración: todos usan `decimal()` para campos monetarios. 0 `float`/`double`. | ✅ |
-| 18.5.2 | Migration rollback tests | `MigrationRollbackTest` con 4 tests: full rollback (98→0→98), re-migrate, rollback individual por migración, verificación de tablas críticas. | ✅ |
-| 18.5.3 | Separar seeders | `MasterDataSeeder` (14 catálogos producción) + `DemoDataSeeder` (empresa + usuarios demo). `DatabaseSeeder` orquesta ambos. | ✅ |
-| 18.5.4 | Idempotencia seeders | Corregidos 4 seeders de `insert()` a `updateOrInsert()`: `TiposComprobantesFESeeder`, `CodigosActividadEconomicaSeeder`, `ZonasGeograficasCRSeeder`, `FormasPagoSeeder`. | ✅ |
-| 18.5.5 | SeederIntegrityTest | 7 tests: MasterData runs, expected record counts, idempotencia, DemoData post-master, full DatabaseSeeder, IVA rates Ley 9635, 68 permisos en 17 módulos. | ✅ |
-| 18.5.6 | Load testing k6 | 3 scripts: `smoke-test.js` (flujo crítico), `load-ventas-facturacion.js` (endpoints financieros, 4 escenarios), `load-n1-detection.js` (detección N+1 por comparación de paginación). | ✅ |
-
-**Archivos creados:**
-- `tests/Feature/MigrationRollbackTest.php` — 4 tests, 100 migraciones verificadas
-- `tests/Feature/SeederIntegrityTest.php` — 7 tests de integridad de seeders
-- `database/seeders/MasterDataSeeder.php` — 14 catálogos de producción
-- `database/seeders/DemoDataSeeder.php` — Empresa + usuarios demo
-- `tests/Load/k6-config.js` — Configuración y umbrales compartidos
-- `tests/Load/helpers.js` — Auth y request helpers para k6
-- `tests/Load/smoke-test.js` — Smoke test del flujo crítico
-- `tests/Load/load-ventas-facturacion.js` — Load test de endpoints financieros
-- `tests/Load/load-n1-detection.js` — Detección de N+1 queries
-- `tests/Load/README.md` — Documentación de ejecución
-
-**Criterio de aceptación:**
-- ✅ 100 migraciones con rollback reversible verificado
-- ✅ Seeders separados: master (producción) vs demo (desarrollo)
-- ✅ 4 seeders corregidos para idempotencia
-- ✅ 3 scripts k6 con 4 escenarios de carga (smoke/normal/stress/spike)
-- ✅ 11 tests nuevos (4 rollback + 7 seeders), todos passing
+#### Criterios de Aceptación (Definition of Done)
+- `php artisan test --filter="AppleAuth|GoogleAuth|MfaAuth|RbacEscalation|TransportFraud|SaaSBilling"` 100% en verde con aserciones estrictas (0 `[200, 422]`).
+- Un JWT sin firma enviado a `POST /api/apple/callback` retorna `401`; `?redirect_origin=https://evil.example` retorna `422`.
+- Un usuario recién registrado por Google SSO recibe `403` al intentar `POST /api/permisos`, `PUT /api/roles/1` o `POST /api/usuarios/{id}/roles` con `Super Administrador`.
+- `POST /api/v1/transport/tickets/verify-failed-booking` sin credenciales retorna `401`.
+- `GET /api/documentation` en `APP_ENV=production` sin token retorna `401`.
 
 ---
 
-### ~~FASE 18 — API Versionado (v4.0.0)~~ ✅ COMPLETADA
+### 🔴 FASE 45 — Cierre Multi-Tenancy (Regla 1), SSRF Cero-Bypass y Perímetro Caddy/Cloudflare (`v5.7.0`)
 
-**Prioridad:** MEDIA  
-**Estimación:** 20-30h  
-**Completada:** 28 de marzo de 2026  
-**Objetivo:** Preparar la API para evolución sin romper clientes existentes.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `16 h` · **Depende de:** FASE 44
+- **IDs cerrados:** `SEC-02`, `SEC-06`, `SEC-12`, `DOM-15 [SSRF/LFI]`, `PERF-01 [Hotfix worker]`
+- **Reglas impactadas:** Regla 1 (Multi-Tenancy)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 18.1 | Estructura rutas v1/v2 | Reorganizar `routes/api/` con prefijo `/api/v1/` para rutas existentes. Nuevas rutas bajo `/api/v2/`. | ✅ |
-| 18.2 | Namespace controllers | Crear `app/Http/Controllers/Api/V1/` (controllers existentes) y `V2/` (nuevos). | ✅ |
-| 18.3 | Resources versionados | Resources v1 (compatibilidad) y v2 (mejoras: HATEOAS links, paginación estandarizada). | ✅ |
-| 18.4 | Header-based versioning | Soporte alternativo: `Accept: application/vnd.senselab.v2+json`. | ✅ |
-| 18.5 | Deprecation strategy | Middleware que agrega header `Sunset` a endpoints v1 con fecha de deprecación. | ✅ |
-| 18.6 | Swagger dual | Swagger UI con selector de versión v1/v2. | ✅ |
+#### Tareas de Implementación
+- [ ] **45.1 Endurecimiento Definitivo de `BelongsToTenant` y 25 FormRequests (`SEC-02`):** Reescribir `app/Traits/BelongsToTenant.php:12-29` para: (a) calificar columna con `$builder->qualifyColumn('empresa_id')`, (b) fallar cerrado `whereRaw('1 = 0')` en contexto HTTP cuando `resolveTenantId() === null`, (c) **sobrescribir siempre** `$model->setAttribute('empresa_id', $tenantId)` en `creating`, (d) lanzar `MultiTenancyException` si `$model->isDirty('empresa_id')` en `updating`. Remover `'empresa_id'` de los **25 FormRequests** (`16` `Store*Request` + `7` `Update*Request` + `2` adicionales) y de `$fillable` en los 55 modelos `BelongsToTenant` (asignándolo exclusivamente vía trait o `forceFill` en seeders/CLI).
+- [ ] **45.2 Aislamiento de `HeaderSubdomainTenantFinder` y `AuthenticateApiKey` (`SEC-19`):** Agregar `->where('activo', true)` en `HeaderSubdomainTenantFinder.php:79-94` con caché corto (60 s, invalidado al actualizar `Empresa`); envolver `AuthenticateApiKey::handle()` (`L52`) en `try { return $next($request); } finally { Empresa::forgetCurrent(); }`.
+- [ ] **45.3 Blindaje Total Anti-SSRF en Webhooks Core y Portal (`SEC-06`):** Aplicar `ValidateWebhookUrlRule` a `StoreTenantWebhookRequest.php:23` y `UpdateTenantWebhookRequest.php:23`; endurecer `ValidateWebhookUrlRule.php:22-280` (lista blanca de puertos `[443]` en prod / `[80, 443]` en dev, resolver **todos** los registros `DNS_A` y `DNS_AAAA`, rechazar `FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE` + `100.64.0.0/10` + `::ffff:0:0/96` + `fc00::/7` + `fe80::/10`, corregir máscara IPv6 en `L270`); crear `App\Services\Http\SafeWebhookHttpClient` con `->withoutRedirecting()` y pinning `CURLOPT_RESOLVE` usado tanto por `DeliverWebhookJob.php:98-117` como por `WebhookService::probar()` (`L84-124`); no persistir cuerpos crudos de respuestas no-2xx en `webhook_logs.respuesta`.
+- [ ] **45.4 Cierre de SSRF y Lectura de Archivos Locales (LFI) en Servicios IA (`DOM-15`):** Eliminar descarga de URLs `http(s)://` arbitrarias y lectura de rutas de sistema de archivos (`file_exists()`/`file_get_contents()`) en `GeminiService.php:360-404`, `OpenAIService.php:321-360` y `OCRService.php:295-300`; aceptar únicamente `UploadedFile` validado o rutas confinadas dentro de `Storage::disk('private')` con validación de prefijo y MIME real; mover `apiKey` de Gemini desde `?key=` a cabecera `x-goog-api-key` (`GeminiService.php:298,319,348`).
+- [ ] **45.5 Perímetro Caddy `:443`, `TrustCloudflareProxy` y Hotfix `Dockerfile.frankenphp` (`SEC-12`, `PERF-01`):** Añadir matcher `@internal_only` al bloque `:443` de dominios custom en `docker/caddy/Caddyfile.production:93-115`, eliminar el proxy productivo a Vite `127.0.0.1:5173` (`L109`), alinear `on_demand_tls.ask` al puerto/socket real con `CADDY_ASK_TOKEN`, e instruir a Caddy para eliminar `CF-Connecting-IP` si la IP remota no pertenece a rangos oficiales de Cloudflare; hacer `CADDY_ASK_TOKEN` obligatorio (fail-closed) en `TenantDomainController::caddyAsk()` (`L140-177`) y verificar IP de peer original no reescrita en `ProtectMetricsEndpoint.php:45-55`; retirar temporalmente `ENV FRANKENPHP_CONFIG="worker ./public/index.php"` de `Dockerfile.frankenphp:65` y agregar `USER` no-root (`laravel`) hasta la integración completa de Octane en FASE 57.
 
-**Criterio de aceptación:**
-- ✅ Rutas v1 funcionan idénticamente a las actuales (backward compatible)
-- ✅ Rutas v2 disponibles con mejoras
-- ✅ Header `Sunset` presente en responses v1
+#### Criterios de Aceptación (Definition of Done)
+- Suite `TenantSpoofingAndSsrfTest` verifica: (a) `POST`/`PUT` con `empresa_id` ajeno ignora/rechaza el valor, (b) `http://169.254.169.254`, `http://[::ffff:127.0.0.1]`, redirects `307` hacia `127.0.0.1` y rutas `.env` en OCR son bloqueados con `422`/`DomainException`, (c) `CF-Connecting-IP: 127.0.0.1` desde fuera de rangos Cloudflare no accede a `/api/metrics` ni `/api/internal/caddy/ask`.
+- `Dockerfile.frankenphp` arranca como usuario no-root (`whoami != root`) y responde `200` en `/api/health/live` sin crash-loop.
 
 ---
 
-### FASE 19 — Testing Avanzado + CI/CD (v4.1.0)
+### 🔴 FASE 46 — Supply Chain (56 CVEs), Secretos, `.dockerignore` y Deploy Seguro (`v5.7.0`)
 
-**Prioridad:** MEDIA  
-**Estimación:** 20-25h  
-**Objetivo:** Elevar la calidad del pipeline de testing y CI/CD.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `12 h` · **Depende de:** Ninguna (ejecutable en paralelo con FASE 44–45)
+- **IDs cerrados:** `SEC-08`, `OPS-01`, `OPS-02`, `OPS-05`, `FASE 14.5.2`, `FASE 23`
 
-| # | Tarea | Detalle |
-|---|---|---|
-| 19.1 | ~~Load testing~~ | ✅ **COMPLETADO en FASE 18.5:** 3 scripts k6 (smoke, ventas/facturación, N+1 detection) con métricas custom, umbrales por tipo de endpoint, 4 escenarios de carga (smoke/normal/stress/spike). |
-| 19.2 | ~~Contract testing~~ | ✅ **COMPLETADO:** Pact PHP 10.2.1 (FFI) instalado. PactTestCase base class con mock server via curl. 6 consumer test suites (22 tests): ClienteApi (4), VentaApi (3), ProductoApi (3), ComprobanteFe (3), Auth (5), Inventario (4). Provider verification test. Workflow `contract-tests.yml` en CI con artifact upload de pacts. 3 targets Makefile: `contract-test`, `contract-test-consumer`, `contract-test-provider`. Contrato generado: `SenselabCoreFrontend-SenselabCoreApi.json`. |
-| 19.3 | ~~Mutation testing~~ | ✅ **COMPLETADO:** Infection PHP 0.32 instalado y configurado. `infection.json5` apunta a `app/Services`, `app/Rules`, `app/Exceptions` (excluye AI). Workflow `mutation-testing.yml` en CI: full en push a main (MSI≥50%, covered MSI≥70%), incremental en PRs (git-diff-lines). 5 targets Makefile: `mutation-test`, `mutation-test-quick`, `mutation-test-filter`, `mutation-test-services`, `mutation-test-rules`. |
-| 19.4 | ~~CI pipeline mejorado~~ | ✅ **COMPLETADO:** Todos los workflows GitHub Actions auditados y corregidos. `tests.yml` reescrito: 3 jobs separados (tests con pcov, code-quality PHPStan Level 8 + CS Fixer, security audit), Composer cache v4, Codecov v4. `ci-cd.yml` corregido: eliminadas instalaciones on-the-fly, cache, pcov, Codecov v4. `phpstan.yml` corregido: Level 6→8 en 5 instancias. `mutation-testing.yml` mejorado con Composer cache. `codecov.yml` creado: 70% proyecto / 80% patch. README badges dinámicos (Codecov, PHPStan, Mutation Testing). |
-| 19.5 | ~~Migration rollback tests~~ | ✅ **COMPLETADO en FASE 18.5:** 4 tests verifican up/down de las 100 migraciones (full rollback, re-migrate, individual rollback por migración, tablas críticas). |
-| 19.6 | ~~E2E Hacienda sandbox~~ | ✅ **COMPLETADO:** Test suite E2E contra sandbox real de Hacienda. `HaciendaSandboxE2ETest.php` con 8 tests: OAuth autenticación, token refresh, logout, generación XML v4.4, firma XAdES-EPES con .p12 real, envío factura a sandbox, envío tiquete sin receptor, consulta de estado, flujo completo factura, flujo completo nota de crédito. Tests se saltan automáticamente si credenciales no están configuradas (`markTestSkipped`). Credenciales vía env vars: `HACIENDA_SANDBOX_USERNAME`, `HACIENDA_SANDBOX_PASSWORD`, `HACIENDA_SANDBOX_CERT_PIN`. Workflow CI `e2e-hacienda.yml` (manual + push a main, secrets en GitHub). Certificado .p12 en `storage/app/certificates/sandbox/` (gitignored). 3 Makefile targets: `e2e-hacienda`, `e2e-hacienda-verbose`, `e2e-hacienda-filter`. phpunit.xml testsuite `E2E-Sandbox` agregada. `.env.example` actualizado con variables sandbox. |
+#### Tareas de Implementación
+- [ ] **46.1 Remediación de los 56 CVEs Activos (`OPS-05`):** Ejecutar `composer update laravel/framework symfony/* --with-all-dependencies` (subiendo a `laravel/framework >= 12.74.0` y `symfony/* >= 7.4.24` para cerrar los **33 advisories de Composer**); retirar paquete abandonado `doctrine/annotations`; eliminar devDependency sin uso `surge@0.27.3` de `package.json:55` y retirar/actualizar el override `"tar"` a `>= 8.0.0` (cerrando las **23 vulnerabilidades de pnpm**); declarar extensiones PHP obligatorias en `composer.json` (`ext-bcmath`, `ext-openssl`, `ext-dom`, `ext-simplexml`, `ext-libxml`, `ext-pdo`, `ext-mbstring`).
+- [ ] **46.2 Blindaje de `.dockerignore` y `Dockerfile` (`OPS-01`):** Agregar a `.dockerignore`: `aws-pem/`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `.env*`, `!.env.example`, `production_credentials_to_change.txt`, `storage/app/certificates/`, `*.sql`, `*.pdf`, `scripts/purge_secrets.sh`, `.git/`, `tests/`, `docs/`. Fijar digests/versiones exactas en `Dockerfile` y `Dockerfile.frankenphp`, retirar `git`/`*-dev` de la etapa final y dejar código de aplicación solo-lectura para el usuario PHP-FPM (`storage/` y `bootstrap/cache/` escribibles).
+- [ ] **46.3 Rotación y Erradicación de Secretos en Código/Migraciones/Historial (`SEC-08`, `FASE 14.5.2`):** Rotar en producción las contraseñas de `admin@scisenselab.com`, `deadmooncr@gmail.com`, usuarios MySQL, `APP_KEY` y la llave `Senselab-key-holder.pem` si alguna imagen fue subida; neutralizar `2026_06_15_000000_reset_admin_passwords.php` y `2026_06_16_000000_align_production_founder_emails.php` eliminando toda contraseña literal y reemplazando con comando Artisan seguro por consola/env; borrar líneas de `echo` de contraseñas en `FoundersSeeder.php:212,216`; sacar `.env.testing` y `.env.docker` del tracking reemplazándolos por `.env.testing.example` y `.env.docker.example`; sanitizar `docker/mysql/init.sql:8`; ejecutar limpieza de historial Git con `git filter-repo` coordinada con el equipo.
+- [ ] **46.4 Reparación Crítica de Pipelines CI/CD y Scripts de Deploy (`OPS-02`):** En `.github/workflows/deploy-production.yml:36-77` y `deploy-staging.yml:36-66` **excluir `.env`, `storage/app/certificates/**` y `storage/app/public/**` de `rsync --delete`** (o migrar a despliegue por imagen inmutable etiquetada con SHA); eliminar el job de deploy duplicado y competidor en `ci-cd.yml:168-188`; corregir dominio de smoke tests (`api.scisenselab.com`) y `NODE_VERSION: '20'`; reemplazar `aquasecurity/trivy-action@master` (`tests.yml:145`) y **todas** las actions de los 9 workflows por commit SHA de 40 caracteres; añadir `permissions: contents: read` global en todos los workflows; crear `.github/dependabot.yml` y gates de `composer audit`, `pnpm audit --audit-level=high`, `gitleaks` y escaneo Trivy de imagen Docker; corregir `scripts/deploy.sh:78,80` (nunca ignorar fallos PHPUnit) y endurecer `scripts/deploy_gemini_key.sh` (`StrictHostKeyChecking=yes`, sin interpolación en `sed`, sin imprimir prefijo de clave).
 
-**Criterio de aceptación:**
-- Scripts de load testing ejecutables
-- CI pipeline: <10 min, badge de cobertura visible
-- Mutation score >70%
+#### Criterios de Aceptación (Definition of Done)
+- `composer audit --locked` = **0 advisories**; `pnpm audit` = **0 vulnerabilities**.
+- `docker build` + inspección de imagen (`docker run --rm --entrypoint sh <img_id> -c 'find / -name "*.pem" -o -name "*.p12" -o -name ".env"'`) retorna vacío.
+- `trivy image` sobre la imagen construida reporta 0 secretos detectados y 0 CVEs críticos sin parche.
+- Simulación de deploy en staging confirma preservación intacta de `.env`, `APP_KEY` y `storage/app/certificates/`.
 
 ---
 
-### ~~FASE 19.7 — PHPStan 0 errores + DTO 65% + Deuda Técnica Limpia (v4.1.0)~~ ✅ COMPLETADA
+## 5. Bloque 2 — Release `v5.8.0`: Hacienda v4.4 Real, Esquema BD CRC y Motor Financiero (`FASES 47–50`)
 
-**Prioridad:** ALTA  
-**Completada:** 28 de marzo de 2026  
-**Objetivo:** Resolver 98 errores PHPStan, completar cobertura DTO al 65%, y limpiar deuda técnica menor.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 19.7.1 | PHPStan 98→0 errores | Corregidos 2 bugs en `HasCacheableQueries` trait (nullsafe innecesario L43, `@var $tags`→`$baseTags` L90) que causaban 98 errores repetidos en 49 controllers. | ✅ |
-| 19.7.2 | 17 nuevos DTOs | Creados DTOs para: Cargo, ModeloBus, Rol, CuentaBancaria, TasaImpuesto, FormaPago, Marca, TipoCliente, TipoImpuesto, UnidadMedida, Configuracion, DeclaracionTributaria, FeCertificadoDigital, ZonaGeografica, MovimientoBancario, DetalleSalidaInventario, DetalleEntradaInventario. Total: 60 DTOs (43→60), cobertura ~65%. | ✅ |
-| 19.7.3 | Eliminar observers vacíos | Eliminados `AsientoContableObserver`, `ClienteObserver`, `VentaObserver` (stubs vacíos) y desregistrados de `ObserverServiceProvider`. | ✅ |
-| 19.7.4 | Alinear VentaFactory | Corregida VentaFactory: campos renombrados (`fecha`→`fecha_venta`, `subtotal`→`subtotal_bruto_total`, etc.), FKs faltantes agregadas (`empresa_id`, `sucursal_id`, `forma_pago_id`), cálculos coherentes de montos. | ✅ |
-| 19.7.5 | Factories GDPR | Creadas `DataRetentionPolicyFactory` y `GdprDeletionRequestFactory` para testing de compliance. | ✅ |
-
-**Criterio de aceptación:**
-- ✅ PHPStan Level 8: 0 errores (723/723 archivos analizados)
-- ✅ DTOs: 60 total, cobertura ~65% (meta alcanzada)
-- ✅ 0 observers vacíos (3 eliminados)
-- ✅ VentaFactory alineada con migración de ventas
-- ✅ Factories GDPR disponibles para testing
-- ✅ 1261 tests passing (1 contract test failure pre-existente — requiere Pact broker externo)
+> **Meta del Release (`v5.8.0` · Semanas 2–3 · ~90 horas):** Garantizar que cada factura electrónica sea criptográfica y estructuralmente válida ante el Ministerio de Hacienda v4.4, que el esquema MySQL/PostgreSQL soporte montos empresariales en colones sin desbordamiento ni borrado en cascada, y que los libros contables, CxC/CxP, D-104/D-151, bancos, inventario y ventas mantengan exactitud `bcmath` bajo concurrencia.
 
 ---
 
-### ~~FASE 20 — Webhooks + Event-Driven (v4.2.0)~~ ✅ COMPLETADA
+### 🔴 FASE 47 — Rescate Integral de Facturación Electrónica Hacienda v4.4 y XAdES-EPES (`v5.8.0`)
 
-**Prioridad:** MEDIA-BAJA  
-**Estimación:** 25-35h  
-**Completada:** 6 de abril 2026  
-**Objetivo:** Permitir integraciones externas vía webhooks.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `30 h` · **Depende de:** FASE 45
+- **IDs cerrados:** `DOM-01`, `DOM-02`, `DOM-03`, `DOM-04`, `DB-01`, `DB-08`
+- **Reglas impactadas:** Regla 1 (Multi-Tenancy), Regla 4 (Zero Placeholders)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 20.1 | Webhook system | Modelo `Webhook` + migración. Campos: `url`, `eventos[]`, `secret`, `activo`, `empresa_id`. | ✅ |
-| 20.2 | Event dispatchers | Laravel Events: `VentaCreadaEvent`, `FacturaEmitidaEvent`, `PagoRecibidoEvent`, `InventarioBajoEvent`, `ClienteCreadoEvent`. Conectados en VentaService, ComprobanteElectronicoService, PagoService, SalidaInventarioService, ClienteService. | ✅ |
-| 20.3 | Webhook delivery | `DeliverWebhookJob` asíncrono con retry (backoff exponencial 30×4^n), firma HMAC-SHA256 (`sha256=` prefix), timeout configurable, cola `webhooks`. | ✅ |
-| 20.4 | Webhook logs | Modelo `WebhookLog`: estado, codigo_respuesta, latencia_ms, intento, payload_size. | ✅ |
-| 20.5 | Admin endpoints | CRUD completo: `POST/GET/PUT/DELETE /api/webhooks`, logs, test, regenerar-secret, eventos-disponibles. Swagger annotations. | ✅ |
-| 20.6 | Documentación | `docs/guides/webhook-integration.md`: payload por evento, verificación HMAC (PHP/Node/Python), política de reintentos, buenas prácticas. | ✅ |
+#### Tareas de Implementación
+- [ ] **47.1 Corrección de Clave Numérica 50 Dígitos (`DOM-01`):** Corregir `app/Services/Hacienda/ClaveNumericaGenerator.php:29-40,102-105,253-262` a `PAIS_COSTA_RICA = '506'`, `LONGITUD_PAIS = 3`, `LONGITUD_FECHA = 6`, `formatearFecha()` → `$fecha->format('dmy')`, y offsets de `validar()`/`extraerInformacion()`; añadir golden fixture con clave oficial de 50 dígitos en `ClaveNumericaGeneratorTest`.
+- [ ] **47.2 Reescritura Criptográfica de `XadesEpesSigner` (`DOM-02`):** En `app/Services/Hacienda/Xml/XadesEpesSigner.php`: (a) capturar un único `$this->signingTime` inmutable por invocación de `sign()` y reutilizar exactamente el mismo `DOMElement` para `SignedProperties` (construyendo el árbol `<ds:Signature>` dentro de `$this->doc` antes de canonicalizar C14N); (b) reemplazar `DEFAULT_POLICY_URL` placeholder (`DGT-R-000-2024.pdf`) por la resolución vigente `MH-DGT-RES-0027-2024` y `DEFAULT_POLICY_HASH` por el Base64 de los **32 bytes crudos** SHA-256 (44 caracteres, no 88); (c) calcular `<ds:X509SerialNumber>` con `gmp_strval(gmp_init($certInfo['serialNumberHex'], 16), 10)` (eliminando `hexdec()` float overflow); (d) reescribir `escapeRdn()` con `strtr()` sin doble escape; (e) agregar `Id` y `<ds:Reference>` sobre `<ds:KeyInfo>`; (f) pasar `LIBXML_NONET` en todo `loadXML()` y limpiar `$this->privateKey` en `finally`.
+- [ ] **47.3 Reparación de `FirmaDigitalService` y `XmlComprobanteBuilder` + Validación XSD Oficial (`DOM-03`):** En `FirmaDigitalService.php:175,235-248,360-425,479-528`: implementar conversión real de `.p12` legacy RC2-40 de Hacienda bajo OpenSSL 3 (`proc_open` con `['openssl', 'pkcs12', '-legacy', ...]` pasando PIN vía descriptor `pass:fd`, nunca por argumentos CLI); corregir `$certs['key']` → `$certs['pkey']`; exigir `$empresaId` explícito en `firmar()`; corregir `verificarFirma()` agregando `$objDSig->validateReference()` y `idKeys = ['Id', 'ID']`; pasar `LIBXML_NONET`. En `XmlComprobanteBuilder.php:52,83-88,141-161,248,738,790,974-1199`: ubicar `<ProveedorSistemas>` en posición #2 (con cédula real del proveedor), corregir `<TarifaExonerada>`, `<TotalMontoImpuesto>` (neto de exoneración), añadir soporte completo para tipos `08` (FEC), `09` (FEE) y **`10` (REP — Recibo Electrónico de Pago)**; ejecutar `$comprobante->loadMissing([...])` al inicio de `build()`, migrar acumuladores `(float)` a `bcmath` escala 5, usar `createTextNode()` para todo texto y **validar el XML resultante con `$doc->schemaValidate()` contra los XSD oficiales v4.4 locales antes de firmar**.
+- [ ] **47.4 Aislamiento Tenant de `FeOAuthToken`, Jobs Hacienda y Consecutivos Únicos (`DOM-04`, `DB-08`):** Crear migración añadiendo `empresa_id` (FK `RESTRICT`) a `fe_oauth_tokens`, aplicar `BelongsToTenant` y cast `'encrypted'` a `access_token`/`refresh_token`; corregir `FeOAuthToken::scopeUltimoValido(): Builder` (eliminar `->first()`) y `getProximoExpirarAttribute()` (`<= 45` segundos en vez de `<= 5` minutos); envolver refresh en `Cache::lock("hacienda:oauth:{$empresaId}:{$ambiente}", 15)` y quitar `sleep()` síncrono en `HaciendaApiClient.php:241`. Corregir `EnviarComprobanteJob` (`num_identificacion_dgt`, `Cache::lock` + `lockForUpdate()`, `onQueue('hacienda')`, `\Throwable`, rutas relativas por tenant), `ConsultarEstadoComprobanteJob` (`ind-estado` + `base64_decode($data['respuesta-xml'])`, actualizar BD **antes** de despachar `ProcesarRespuesta`, reemplazar `self::dispatch()` infinito por `$this->release()` con `consultas_estado_count` máximo y `onQueue('hacienda')`), `ProcesarRespuestaHaciendaJob` (`LIBXML_NONET`, eventos/notificaciones reales en `L217-260`, `onQueue('hacienda')`) y `SyncHaciendaJob` (`num_identificacion_dgt`, timeout, claves config reales). Enrutar **100% de consecutivos** (`VentaService`, `ComprobanteElectronicoService::anular()`) por `ConsecutivoFeService::obtenerSiguiente()` (con tope `9999999999` y bloqueo de reset hacia atrás), poner clave de 50 dígitos en `InformacionReferencia.Numero` e impedir notas de crédito duplicadas.
+- [ ] **47.5 Eliminación del Split-Brain `hacienda_comprobantes` (`DB-01`):** Consolidar `comprobantes_electronicos_fe` como fuente única de verdad añadiendo `venta_id` nullable con FK `RESTRICT` (backfill vía `clave`), migrar `HaciendaController` al nuevo `HaciendaWorkflowService` operando sobre `ComprobanteElectronicoFe`, corregir los códigos DGT (`01`–`10`), y deprecar/archivar la tabla duplicada `hacienda_comprobantes` (eliminando el `down()` destructivo `50 → 29` en `2026_04_07_000000`).
 
-**Archivos creados/modificados:**
-- `app/Models/Webhook.php`, `app/Models/WebhookLog.php` — Modelos
-- `app/Events/WebhookEvent.php` + 5 eventos concretos — Event-driven
-- `app/Listeners/DispatchWebhookListener.php` — Listener centralizado
-- `app/Services/WebhookService.php`, `WebhookDispatcherService.php` — Service Layer
-- `app/Jobs/DeliverWebhookJob.php` — Entrega asíncrona con retry
-- `app/Http/Controllers/API/WebhookController.php` — CRUD + acciones extra
-- `app/DTOs/API/WebhookCreateDTO.php`, `WebhookUpdateDTO.php` — DTOs
-- `app/Policies/WebhookPolicy.php` — RBAC
-- `routes/api/webhooks.php` — Rutas
-- `docs/guides/webhook-integration.md` — Guía de integración
-
-**Eventos conectados en servicios:**
-- `VentaService::crear()` → `VentaCreadaEvent`
-- `ClienteService::crear()` → `ClienteCreadoEvent`
-- `PagoService::crear()` → `PagoRecibidoEvent`
-- `ComprobanteElectronicoService::cambiarEstado()` → `FacturaEmitidaEvent` (al pasar a aceptado/emitido/enviado)
-- `SalidaInventarioService::procesar()` → `InventarioBajoEvent` (cuando stock ≤ stock_minimo)
-
-**Bugs corregidos:**
-- `DeliverWebhookJobTest::test_firma_hmac_sha256_correcta` — assertion sin prefijo `sha256=`
-- `WebhookTest` — `createUsuario()` llamado con parámetros incorrectos, seed order invertido, email duplicado de empresa
-- `WebhookServiceTest` — email duplicado al crear empresa de prueba
-
-**Permisos:** `ver-webhooks`, `crear-webhooks`, `editar-webhooks`, `eliminar-webhooks` agregados a `PermisosSeeder` (18 módulos × 4 = 72 permisos)
-
-**Criterio de aceptación:**
-- ✅ Webhooks configurables por tenant
-- ✅ Entrega confirmada con retry automático (backoff exponencial)
-- ✅ Logs de entrega consultables vía API
-- ✅ 5 eventos despachados desde lógica de negocio
-- ✅ 16 tests passing (9 Feature + 7 Unit)
-- ✅ PHPStan Level 8: 0 errores
+#### Criterios de Aceptación (Definition of Done)
+- Todos los tipos de documento (`01, 02, 03, 04, 08, 09, 10`) pasan `$doc->schemaValidate()` contra los XSD oficiales de Hacienda v4.4 en PHPUnit.
+- Firma XAdES-EPES pasa `verificarFirma()` con `validateReference() === true`, incluso simulando cruce de segundo entre digest y objeto.
+- Test multi-tenant confirma que Tenant A y Tenant B mantienen tokens OAuth aislados en `fe_oauth_tokens` y que un token recién creado NO dispara refresh en la siguiente llamada.
+- Test de `ConsultarEstadoComprobanteJob` con payload real Hacienda (`ind-estado: aceptado`, `respuesta-xml` base64) actualiza estado, guarda XML en disco por tenant y detiene sondeo al alcanzar el límite máximo.
 
 ---
 
-### FASE 21 — Reporting Engine + Dashboard API (v4.3.0)
+### 🔴 FASE 48 — Migración Maestra BD: Precisión CRC `18,2`, FKs `RESTRICT` y Traits Core (`v5.8.0`)
 
-**Prioridad:** MEDIA-BAJA  
-**Estimación:** 30-40h  
-**Objetivo:** Endpoints de reportes consolidados y dashboard de KPIs.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `22 h` · **Depende de:** FASE 47
+- **IDs cerrados:** `DB-02`, `DB-03`, `DB-04`, `DB-05`, `DB-06`, `DB-07`, `DB-09`, `DB-10`, `DT-1`
 
-| # | Tarea | Detalle |
-|---|---|---|
-| 21.1 | Reportes financieros | Endpoint `/api/reportes/financiero` — Estado de Resultados (P&L), Balance General, Flujo de Caja. |
-| 21.2 | Dashboard KPIs | Endpoint `/api/dashboard` — Ventas del mes, cuentas vencidas, inventario bajo mínimo, nómina pendiente. |
-| 21.3 | Exportación multi-formato | PDF (DomPDF existente), Excel (PhpSpreadsheet), CSV. Parámetro `?formato=pdf\|excel\|csv`. |
-| 21.4 | Reportes programados | Job para enviar reportes por email periódicamente (diario, semanal, mensual). Configurable por tenant. |
-| 21.5 | Cache de reportes | Reportes pesados con cache Redis, TTL configurable por tipo de reporte. Invalidación al insertar datos nuevos. |
-| 21.6 | Filtros avanzados | Rango de fechas, sucursal, moneda, comparación con período anterior (mes/trimestre/año). |
+#### Tareas de Implementación
+- [ ] **48.1 Ampliación Monetaria CRC `decimal(18,2)` y Porcentajes `decimal(5,2)` (`DB-03`):** Crear migración forward-safe ampliando todas las 20 columnas `decimal(10,2)` y 5 `decimal(12,2)` monetarias (`ventas.*`, `detalle_asientos.debe/haber`, `pagos.monto` + default `'CRC'`, `pagos_nomina.*`, `tiquetes_detalle.*`, `asientos_bloqueos_temporales.monto_pago`, `rutas.tarifa_base`, `ruta_tarifas_tramos.precio_*`, `deducciones_legales.monto_fijo`, `reservas.monto_total`) a `decimal(18,2)`, y todas las columnas de porcentaje/tarifa `decimal(4,2)` en `fe_linea_impuestos`, `fe_lineas_detalle` y `fe_surtido_impuesto` a `decimal(5,2)` para admitir exoneraciones del **`100.00%`**.
+- [ ] **48.2 Conversión de 35+ FKs Fiscales/Contables/Auditoría a `ON DELETE RESTRICT` e Índices Faltantes (`DB-04`):** Migrar a `ON DELETE RESTRICT` las FKs sobre `ventas`, `detalle_ventas`, `comprobantes_electronicos_fe` + 8 tablas hijas `fe_*`, `consecutivos_fe`, `comprobantes_recibidos_electronicos`, `mensajes_hacienda`, `asientos_contables`, `detalle_asientos`, `declaraciones_tributarias`, `retenciones_impuestos`, `cuentas_por_cobrar/pagar` y sus pagos, `cuentas_bancarias`, `movimientos_bancarios`, `conciliaciones_bancarias`, `periodos_nomina`, `nomina_empleados`, `planillas_ccss`, `ordenes_compra`, `entradas/salidas_inventario`, `auditoria_actividades` y `gdpr_deletion_requests.user_id`. Agregar las 7 FKs+índices faltantes en `pagos`, las 4 FKs+índices en `pagos_nomina`, índice en `etiquetas.empresa_id`, eliminar la FK duplicada contradictoria en `cuentas_contables.cuenta_padre_id` y agregar `UNIQUE` activo en `(empresa_id, codigo)`.
+- [ ] **48.3 Índice Único Parcial en `tiquetes_detalle` y Soft-Delete Uniques (`DB-05`):** Reemplazar `unique_horario_asiento` (`2025_11_19_100145:31`) por columna generada `STORED` (`active_seat_lock` = `NULL` cuando `eliminado = 1` o `estado IN ('Cancelado','Cambiado','Reembolsado')`, incluyendo tramo `parada_origen_id-parada_destino_id`) con índice `UNIQUE`, desbloqueando reventa de asientos cancelados/cambiados/multitramo; aplicar el mismo patrón de unicidad activa a `usuarios.email`, `url_shorter_db(empresa_id, slug)`, `productos(empresa_id, codigo)` y `ruta_paradas(ruta_id, orden)`.
+- [ ] **48.4 Corrección de `config/database.php`, `my.cnf` y Migraciones Multi-DB (`DB-02`, `DB-10`):** Eliminar `'read' => []` / `'write' => []` incondicionales en `config/database.php:75-80` (usar spread condicional solo cuando `DB_READ_WRITE_SPLIT=true`) y fijar `'engine' => 'InnoDB'` (`L92`); cambiar `docker/mysql/my.cnf:16` a `innodb_flush_log_at_trx_commit = 1`; corregir `2025_11_24_120000_add_foreign_keys_and_missing_indexes.php` (`dropForeign($string)` sin array, sin `DATABASE()`/backticks incompatibles con PostgreSQL, respetando `empresa_id NULL` en `zonas_geograficas`); eliminar los 3 índices duplicados de `2025_11_24_065646`.
+- [ ] **48.5 Corrección Masiva de Modelos y Traits Core (`DB-06`, `DB-07`, `DB-09`, `DT-1`):**
+  - `Configuracion`: decidir vía migración si añade `activo`/`eliminado` o los retira del modelo y corrige `boot()` (`when($configuracion->exists, ...)`).
+  - `HasCustomSoftDeletes`: reescribir como `Scope` + macros de Builder (`onDelete()` para que `where()->delete()` en bulk sea soft-delete real, `withTrashed()`/`onlyTrashed()` encadenables, persistencia de `deleted_by`, y `restore()` restaurando `activo = true` y `$this->exists = true`).
+  - `HasAuditFields.php:68,129,146-147`: quitar doble `json_encode()`, filtrar `creado_en`/`actualizado_en`, ampliar `$camposSensibles` con campos MFA/tokens/secretos y quitar `empresa_id ?? 1` en `AuditoriaActividad::registrar()`.
+  - Corregir los **8 modelos** con `HasActiveScope` roto (soporte configurable `$activeColumn = 'activa'` en 3 y retiro del trait en 5), agregar `HasCustomSoftDeletes` a los **11 modelos** que tienen columna `eliminado` sin el trait (incl. `ComprobanteRecibidoElectronico` y `ConsecutivoFe`), corregir los **4 pivotes** a `->withTimestamps('creado_en', 'actualizado_en')`, agregar `$fillable` faltantes a `BusUnidad`, eliminar `eliminado` de `$fillable` en 6 modelos, añadir `$table = 'reservas'` a `Reserva`, agregar timestamps a `ModeloBus` (`DT-1`), eliminar modelo duplicado huérfano `UsuarioRol` y `UserFactory` roto, y crear las 15 factories faltantes.
 
-**Criterio de aceptación:**
-- Reportes financieros con datos reales del tenant
-- Exportación funcional en 3 formatos
-- Cache reduce tiempo de respuesta >80% en consultas repetidas
-
----
-
-### FASE 22 — Optimización y Escalabilidad (v5.0.0)
-
-**Prioridad:** BAJA  
-**Estimación:** 30-40h  
-**Objetivo:** Preparar la API para alto volumen y escalabilidad horizontal.
-
-| # | Tarea | Detalle |
-|---|---|---|
-| 22.1 | Repository Pattern | Abstracción de data access en módulos con Service Layer. Evaluar ROI — solo implementar si hay beneficio claro (testing, swappable storage). |
-| 22.2 | Database read replicas | Configuración Laravel para MySQL read replicas en queries pesados (reportes, dashboards). |
-| 22.3 | Queue monitoring | Laravel Horizon para monitoreo visual de jobs, failed jobs, throughput. |
-| 22.4 | ETags + conditional GET | Headers `ETag` + `If-None-Match` para reducir transferencia de datos (304 Not Modified). |
-| 22.5 | Database partitioning | Particionado por fecha en tablas de alto volumen (`ventas`, `audit_logs`, `comprobantes_electronicos`). |
-| 22.6 | GraphQL endpoint | Endpoint GraphQL opcional con Lighthouse PHP para consultas flexibles (no reemplaza REST). |
-
-**Criterio de aceptación:**
-- Read replicas configuradas y testeadas
-- Horizon dashboard funcional
-- ETags reducen tráfico >30% en endpoints de listado
+#### Criterios de Aceptación (Definition of Done)
+- `php artisan migrate:fresh && php artisan migrate:rollback && php artisan migrate` verde en **MySQL 8.0, PostgreSQL 16 y SQLite**.
+- Test en MySQL inserta venta y asiento de **₡250,000,000.00** y exoneración de **`100.00%`** sin error `1264`.
+- Test confirma que `Model::where('id', $id)->delete()` realiza soft-delete (fila preservada con `eliminado = true`), que intentar `DELETE FROM empresas` con ventas falla por FK `RESTRICT`, y que un asiento cancelado/cambiado en `tiquetes_detalle` puede revenderse inmediatamente.
 
 ---
 
-## Deuda Técnica — Auditoría 9 Mar 2026 (Actualizado 13 abr 2026)
+### 🔴 FASE 49 — Integridad Contable, CxC/CxP, Declaraciones D-104/D-151 y Conciliación Bancaria (`v5.8.0`)
 
-Items identificados en la auditoría técnica que no encajan directamente en una FASE pero deben resolverse progresivamente.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `22 h` · **Depende de:** FASE 48
+- **IDs cerrados:** `DOM-05`, `DOM-06`, `DOM-07`, `DOM-08`
 
-| # | Item | Severidad | Detalle | FASE sugerida |
-|---|---|---|---|---|
-| DT-1 | Timestamps inconsistentes | 🟡 MEDIO | Estandarizar a `creado_en`/`actualizado_en` en: `ZonaGeografica`, `CuentaBancaria`, `PlanillaCcss`, `MovimientoBancario`. Agregar timestamps a `ModeloBus`. | Migración independiente |
-| DT-2 | ~~Observers vacíos~~ | ✅ RESUELTO | Eliminados `AsientoContableObserver`, `ClienteObserver`, `VentaObserver` y desregistrados del `ObserverServiceProvider` | FASE 19.7 |
-| DT-3 | ~~Factories faltantes~~ | ✅ RESUELTO | Creadas `DataRetentionPolicyFactory` y `GdprDeletionRequestFactory` | FASE 19.7 |
-| DT-4 | ~~Campos `float` → `decimal`~~ | ✅ RESUELTO | Verificado: todas las migraciones ya usan `decimal()` para campos monetarios. | Verificado en FASE 18.5 |
-| DT-5 | ~~Regex formatos CR~~ | ✅ RESUELTO | `CrTelefono`, `CrIdentificacion` Rules + IBAN regex. Aplicados en 7 FormRequests + 27 tests | FASE 15 |
-| DT-6 | ~~35 seeders huérfanos~~ | ✅ RESUELTO | Separados en `MasterDataSeeder` + `DemoDataSeeder`. | FASE 18.5 |
-| DT-7 | ~~`shell_exec()` en HealthCheck~~ | ✅ RESUELTO | Ya usa `file_get_contents('/proc/uptime')` y `sys_getloadavg()` — sin `shell_exec()` en código actual | v5.0.1 |
-| DT-8 | ~~Distributed tracing~~ | ✅ RESUELTO | OpenTelemetry implementado: `TracingMiddleware` + `config/tracing.php` + Jaeger/Zipkin/OTLP | FASE 22 |
-| DT-9 | ~~Imports a modelos inexistentes~~ | ✅ RESUELTO | Eliminado import `App\Models\Comprobante` de `HaciendaIntegrationTest.php`. MetricsController cache hit rate ahora usa Redis INFO stats reales. | v5.0.1 |
-| DT-10 | ~~Tests detección N+1~~ | ✅ RESUELTO | Implementado test `NPlusOneDetectionTest` que verifica query counts proporcionales usando PHPUnit | v5.1.0 |
-| DT-11 | ~~`tenant_id` en logs~~ | ✅ RESUELTO | Implementado `Log::withContext()` en `LogRequest` para agregar `empresa_id` a todos los logs de manera global | v5.1.0 |
+#### Tareas de Implementación
+- [ ] **49.1 Sincronización Atómica de `monto_pendiente` y Anti-Sobrepago (`DOM-05`):** Refactorizar `PagoService.php:70-196`, `PagoCuentaCobrarService.php:44-74` y `PagoCuentaPagarService.php:44-74` para adquirir `lockForUpdate()` sobre la cuenta (y sobre el pago al actualizar/eliminar) dentro de `DB::transaction()`; usar `bcmath` para validar `monto > 0` y `monto <= monto_pendiente`; actualizar atómicamente `monto_pagado`, **`monto_pendiente`** y `estado` (revirtiendo a `'Pendiente'`/`'Vencida'` si al reversar vuelve a `0`); proteger contra doble eliminación; mover `PagoRecibidoEvent::dispatch` a `DB::afterCommit()`; impedir en `CuentaPorCobrarService`/`CuentaPorPagarService` sobrescribir `monto_original`/`monto_pagado`/`monto_pendiente` desde `actualizar()`.
+- [ ] **49.2 Inmutabilidad de Partida Doble en `AsientoContableService` (`DOM-06`):** Exigir ≥ 2 líneas, montos no negativos, cuentas hoja del mismo tenant y `bccomp($debe, $haber, 2) === 0` antes de mayorizar (`AsientoContableService.php:24-52,119-199`); eliminar capacidad de fijar `'estado' => 'Mayorizado'` desde `crear()`/`actualizar()`; prohibir `actualizar()` y `eliminar()` cuando `estado === 'Mayorizado'` o el período fiscal esté cerrado; implementar método `reversar(AsientoContable $asiento)` que genere contra-asiento espejo; reemplazar `generarNumeroAsiento()` sin bloqueo por tabla `secuencias_contables(empresa_id, anio, ultimo_numero)` con `lockForUpdate()` derivado del año de `fecha_asiento` y exigir `int $empresaId` no-nulo.
+- [ ] **49.3 Corrección Tributaria D-104 y D-151 (`DOM-07`):** En `TaxReportingService.php:35-494`: (a) basar débito fiscal D-104 en `ComprobanteElectronicoFe` aceptados por Hacienda (incl. Notas de Crédito independientes) y crédito fiscal exclusivamente en `ComprobanteRecibidoElectronico` aceptados respetando `condicion_impuesto` y crédito parcial (eliminando `OrdenCompra` del crédito IVA bajo Ley 9635 Art. 21); (b) convertir todo monto no-CRC mediante `bcmul($monto, $tipoCambio, 5)` antes de sumar; (c) eliminar clamping de débito neto negativo a `0.00`; (d) desglosar `Exento`, `Exonerado`, `No Sujeto` y `Exportación` por separado (prorrata IVA Art. 31) y soportar arrastre de `saldo_a_favor`; (e) impedir que `guardarBorrador()` sobrescriba declaraciones `'presentada'`/`'pagada'`; (f) en D-151 excluir operaciones respaldadas por FE según DGT-R-071-2019, aplicar umbral ₡50,000 a servicios específicos, reemplazar `array_sum()` float por `bcadd()` y neutralizar celdas iniciadas con `= + - @` en `exportarD151Csv()`.
+- [ ] **49.4 Rediseño de Conciliación Bancaria SINPE/ACH (`DOM-08`):** Crear tabla dedicada `extractos_bancarios_lineas` (separada de `movimientos_bancarios` para eliminar la auto-conciliación banco-vs-banco) con hash único `(cuenta_bancaria_id, fecha, tipo, monto, ref_50, line_seq)`; corregir `ConciliacionBancariaService.php:520-547` para parsear `"1250,50"` como `1250.50` (eliminando inflación 100×) y fechas CR `d/m/Y H:i:s` sin flip a formato US; exigir coincidencia de dirección débito/crédito en Pase 1; usar `bcmath` para tolerancias y `lockForUpdate()` sobre `CuentaBancaria` y candidatos; calcular saldo contable histórico a `periodo_fin` (no `saldo_actual` vivo); validar pertenencia de `$asientoContableId` al `$empresaId` en `conciliarManual()`.
+
+#### Criterios de Aceptación (Definition of Done)
+- Suite financiera en MySQL verifica: pagar el 100% de una CxC deja `monto_pendiente === '0.00'` y `estado === 'Pagada Totalmente'`; eliminar ese pago restaura `monto_pendiente === monto_original` y `estado === 'Pendiente'`; intento de editar/borrar asiento `Mayorizado` lanza `409 Conflict`.
+- Test D-104 con facturas en USD (`tipo_cambio = 510.00`) + Notas de Crédito + Órdenes de Compra comprueba conversión exacta `bcmath` a CRC y exclusión de OCs del crédito fiscal.
+- Test CSV bancario con `"1250,50"` y `"09/12/2026 14:30"` produce `1250.50` y `2026-12-09`, sin auto-conciliarse contra sí mismo.
 
 ---
 
-## Resumen de Versiones Planificadas
+### 🔴 FASE 50 — Orquestación Atómica de Inventario, Compras B2B, Ventas y Saldos Bancarios (`v5.8.0`)
 
-| Versión | Fases | Tipo | Estado |
-|---|---|---|---|
-| **v3.0.0** | FASE 13 | Cleanup + Factories | ✅ COMPLETADA |
-| **v3.0.1** | FASE 17 | Seguridad pre-producción | ✅ COMPLETADA |
-| **v3.1.0** | FASE 14 | Tests críticos | ✅ COMPLETADA |
-| **v3.1.1** | FASE 14.5 | Correcciones críticas auditoría | ✅ COMPLETADA |
-| **v3.2.0** | FASE 15 | Excepciones + Respuestas API | ✅ COMPLETADA |
-| **v3.3.0** | FASE 16 | Service Layer + BaseService + DTOs | ✅ COMPLETADA |
-| **v4.0.0** | FASE 18 | API Versionado (BREAKING) | ✅ COMPLETADA |
-| **v4.1.0** | FASE 19 + 19.7 | Testing avanzado + CI/CD + PHPStan + DTOs | ✅ COMPLETADA |
-| **v4.2.0** | FASE 20 | Webhooks + Event-Driven | ✅ COMPLETADA |
-| **v4.3.0** | FASE 21 | Reporting Engine + Dashboard | ✅ COMPLETADA |
-| **v5.0.0** | FASE 22 | Escalabilidad (Replicas, Horizon, ETags, OTel) | ✅ COMPLETADA |
-| **v5.0.1** | Post-auditoría | SSRF, Swagger, tests, deuda técnica | ✅ COMPLETADA |
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `16 h` · **Depende de:** FASE 48
+- **IDs cerrados:** `DOM-09`, `DOM-10`, `DOM-11`, `SEC-10`, `PERF-09 [MovimientoBancario/float]`
 
-> **🎉 ROADMAP 100% COMPLETADO** — Todas las 22 fases finalizadas. Proyecto listo para producción.
+#### Tareas de Implementación
+- [ ] **50.1 Bloqueo de Encabezados e Idempotencia en Inventario (`DOM-09`, `SEC-10`):** En `EntradaInventarioService.php:104-189` y `SalidaInventarioService.php:101-186`: re-leer y bloquear el encabezado con `lockForUpdate()` dentro de `DB::transaction()`; exigir estado `'pendiente'`/`'borrador'` (rechazando `'Cancelada'` y `'Procesada'`); bloquear `actualizar()`/`eliminar()` en documentos `'Procesada'`; ordenar `$detalles` por `producto_id` antes de bloquear `InventarioProducto` (prevención de deadlocks InnoDB); almacenar `costo_promedio` a 4 decimales con `bcmath`; agregar `->where('empresa_id', $entrada->empresa_id)` al `update` de `Producto` (`L180-182`); despachar `InventarioBajoEvent` en `DB::afterCommit()`.
+- [ ] **50.2 Blindaje de Órdenes de Compra y Kardex (`DOM-10`, `SEC-10`):** En `OrdenCompraService.php:101-131,264-289,555-870`: bloquear `OrdenCompra` e `InventarioProducto` (ordenados por `producto_id`) con `lockForUpdate()` en `recibir()`; agregar duplicados de `producto_id` en `$payload['items']` y validar `cantidad_recibida > 0`; añadir `->where('empresa_id', $empresaId)` en `L741-743`; migrar `crear()` y `obtenerKardexProducto()` de `(float)` a `bcmath`; exigir cuenta contable de IVA explícita (no capitalizar IVA en inventario), usar estado `'Mayorizado'`, arrancar replay de Kardex en `0.0000` y calcular costo promedio ponderado por stock entre almacenes; bloquear secuencia `generarNumeroOrden()`.
+- [ ] **50.3 Orquestación Completa y Atómica de `VentaService` (`DOM-11`):** En `VentaService.php:61-130,224-304,383-456`: corregir `$venta->cliente->numero_identificacion` (`L107`), `estado_venta` y `monto_total_venta` en `generarReportePdf()` (`L253-265`); eliminar cédula ficticia `'310112345678'` (`L93`); sumar cantidades por `producto_id`, bloquear `InventarioProducto` ordenados y **verificar `bccomp($stock, $qty, 4) >= 0` bajo el lock**; migrar cálculo de líneas/impuestos a `bcmath`; generar atómicamente `SalidaInventario`, `CuentaPorCobrar` (si crédito), `AsientoContable` y `ComprobanteElectronicoFe` completo con `FeLineaDetalle` + `ConsecutivoFeService::obtenerSiguiente()` despachando `EnviarComprobanteJob` vía `DB::afterCommit()`; implementar `anular()` idempotente que restaure stock, cancele CxC, genere contra-asiento contable y emita Nota de Crédito tipo `03`.
+- [ ] **50.4 Bloqueo Bancario y Alcance de `EmpresaController::index()` (`SEC-10`, `PERF-09`):** Agregar `lockForUpdate()` sobre `CuentaBancaria` + aritmética `bcmath` en `MovimientoBancarioService.php:22-32,55-64`; restringir `EmpresaController::index()` (`L98`) a `where('id', $request->user()->empresa_id)` salvo `Super Administrador`.
+
+#### Criterios de Aceptación (Definition of Done)
+- Tests de concurrencia/idempotencia demuestran: 0 stock negativo, 0 doble recepción en OC (incluso enviando el mismo `producto_id` dos veces en `items`), `generarReportePdf()` retornando PDF válido con montos reales, y `VentaService::anular()` revirtiendo inventario + CxC + asiento + creando NC tipo `03`.
+- `GET /api/empresas` autenticado como `Administrador` de Tenant A retorna únicamente la empresa A.
 
 ---
 
-## Notas
+## 6. Bloque 3 — Release `v5.9.0`: Colas, Caché, OpenAPI 0-Ghost, Regla 2 y Compliance (`FASES 51–54`)
 
-- Las estimaciones originales fueron para **1 desarrollador**.
-- Todas las fases completadas entre marzo 2026 y abril 2026.
-- **Auditoría final (13 abr 2026):** Puntuación 9.2/10 — enterprise-grade.
-- Este roadmap se basó en la auditoría del código fuente (6 Mar 2026), auditorías técnicas integrales (9 Mar, 24 Mar, 13 Abr 2026).
+> **Meta del Release (`v5.9.0` · Semanas 4–5 · ~78 horas):** Eliminar fallas operativas de colas/Redis/caché/rate-limiting, erradicar el 100% de rutas rotas y contratos OpenAPI/TS fantasma, cerrar las violaciones reales de Regla 2 y RBAC, asegurar el módulo de IA y alinear GDPR con la retención fiscal costarricense.
 
 ---
 
-## FASE 23 — Auditoría Global de Seguridad, Infraestructura y Protocolo Ecosistema (v5.2.0 - Agosto 2026) ✅ COMPLETADA
+### 🔴 FASE 51 — Colas Multi-Tenant, Redis Dual, Caché Seguro y Rate Limiting Post-Auth (`v5.9.0`)
 
-**Objetivo:** Parchear 100% de vulnerabilidades de seguridad en Composer y PNPM, establecer lineamientos de deployment en Cloudflare/Caddy/PM2 y reforzar las 4 Reglas Fundamentales del Ecosistema.
+- **Prioridad:** CRÍTICA (P0) · **Esfuerzo:** `22 h` · **Depende de:** FASE 45
+- **IDs cerrados:** `PERF-02`, `PERF-03`, `PERF-04`, `PERF-05`, `PERF-06`, `PERF-10`, `PERF-12`, `SEC-17`
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 23.1 | Parche de seguridad Composer | Actualización de `laravel/framework` (12.67.0), `phpoffice/phpspreadsheet` (5.9.0), `league/commonmark` (2.10.0), `guzzlehttp/guzzle` (7.15.3). 0 vulnerabilidades detectadas en `composer audit`. | ✅ |
-| 23.2 | Parche de seguridad PNPM | Configuración de overrides en `package.json` para `axios` (^1.18.1), `postcss` (^8.5.23), `shell-quote` (^1.9.0), `form-data` (^4.0.2), `tar` (^7.5.21). 0 vulnerabilidades detectadas en `pnpm audit`. | ✅ |
-| 23.3 | Verificación de Reglas Ecosistema | 1) Multi-Tenancy (`BelongsToTenant` + `empresa_id` en modelos del cliente). 2) Service Layer (controladores delgados e inyección de dependencias en constructor). 3) OpenAPI/Swagger (~97% cobertura activa). 4) Zero Placeholders (código listo para producción). | ✅ |
-| 23.4 | Protocolo de Infraestructura Cloudflare | Solución a Error 522 en `api.scisenselab.com` (salud de procesos PM2/Caddy), CNAME/301 redirect para `www.scisenselab.com` y ocultamiento de IP de origen via Proxied records. | ✅ |
+#### Tareas de Implementación
+- [ ] **51.1 Compatibilidad Spatie Multitenancy y `retry_after`/`after_commit` en Colas (`PERF-02`, `PERF-03`):** Implementar `Spatie\Multitenancy\Jobs\NotTenantAware` en los jobs globales o con `$empresaId` explícito (`CleanCacheJob`, `DispatchScheduledReportsJob`, `DeliverWebhookJob`, `GeneratePdfReportJob`, `ProcessImportJob`, `SendEmailJob`, `SyncHaciendaJob`) y contexto tenant explícito con `makeCurrent()`/`forgetCurrent()` en `try/finally` para los 3 `Hacienda/*Job`; elevar `retry_after` en `config/queue.php:43,71` a **`660`** (`> max($timeout) = 600`) y fijar `'after_commit' => true` (`L44,L73`); separar workers dedicados para colas largas (`reports,imports`) vs. rápidas (`hacienda,webhooks,emails,default`); convertir `DispatchScheduledReportsJob` a fan-out de 1 job por reporte; reescribir `ProcessImportJob` con lectura por stream `fgetcsv()` en chunks de 500 filas e idempotencia; mover `DispatchWebhookListener` a `ShouldQueue` (`after_commit`).
+- [ ] **51.2 Separación de Redis Dual y Corrección de `CACHE_STORE` (`PERF-04`, `PERF-06`):** Dividir Redis en `docker-compose.yml` y `docker/redis/` en **2 instancias aisladas**: `redis-cache` (`allkeys-lru`, `requirepass`, red interna) y `redis-queue` (**`noeviction`**, AOF habilitado, `requirepass`, red interna); quitar puertos `0.0.0.0` expuestos (`3306`, `33061`, `6379`) en perfiles de staging/producción; reemplazar `CACHE_DRIVER=redis` por `CACHE_STORE=redis` en `docker-compose.yml:50` y `docker-compose.staging.yml:24`; agregar servicios `queue` y `scheduler` a `docker-compose.staging.yml`.
+- [ ] **51.3 Erradicación de Envenenamiento `tenant_0:*`, `Cache::flush()` y Escrituras Muertas (`PERF-04`, `PERF-10`):** En `HasCacheableQueries.php:38-67,140-145`: resolver tenant desde `auth('sanctum')->user()?->empresa_id ?? app(config('multitenancy.current_tenant_container_key'))?->getKey()` y **omitir caché cuando el tenant sea `null`/`0`**; incluir rol/sucursal y whitelist+`ksort()` de parámetros (frenando cache-key bombing); cachear arrays/DTOs en lugar de `JsonResponse`; sustituir los 3 `Cache::flush()` (`PermissionService.php:133`, `ProductoObserver.php:96`, `CleanCacheJob.php:73`) por versionado de claves por tenant (`tenant:{id}:v{ver}:...`) compatible con todos los drivers; corregir `ProductoObserver` (usar `$producto->empresa_id`), `PermisoObserver` (invalidar usuarios del rol), `ReportingService::invalidarCache()` y `DashboardService::invalidarCache()`; retirar la escritura muerta de 40,000 claves `catalog:*` en `CacheWarmupCommand.php:219-238`. Corregir `ReportExportService.php:99-103` incluyendo `empresa_id` + `Str::uuid()` y disco compartido S3/MinIO/volumen común (cerrando fuga cross-tenant de archivos).
+- [ ] **51.4 Rate Limiting Post-Auth Atómico, `ETagMiddleware` y Scheduler (`PERF-05`, `PERF-12`, `SEC-17`):** Eliminar `ThrottleRequestsWithRetryAfter` del stack global pre-auth (`bootstrap/app.php:110`), eliminar `ThrottleApiRequests` (código muerto) y la doble capa con `throttleApi()` (`L137`); consolidar en limitadores nombrados de Laravel (`Illuminate\Cache\RateLimiter` con Lua atómico en Redis — eliminando condición de carrera `TTL = -1` y el bug de barra inicial `'/'`), aplicados a las 35 rutas actualmente sin throttle (`OAuth`, `GDPR`, `Compliance`, `Reservas`, `IA`); reemplazar `usleep()` en `app/Services/Hacienda/RateLimiter.php:59-67` por middleware de job `Redis::throttle('hacienda')` + `$this->release()`; reordenar `ETagMiddleware` después de `SecurityHeaders` en `bootstrap/app.php:126-133` y añadir `Vary: Authorization, X-Empresa-Id, Origin`; agregar `->onOneServer()` a todas las tareas de `routes/console.php`; añadir guardia de seguridad en `TenantMigrateAllCommand --parallel` (impedir ejecución paralela sobre BD compartida) y restringir comandos dev (`FixModelTimestamps`, `InstallSecurityFeatures`) a `app()->isLocal()`.
 
----
-
-## FASE 24 — Servidor de Producción: Cloudflare SSL Full & Caddy Proxy Routing (v5.2.1 - Agosto 2026) ✅ COMPLETADA
-
-**Objetivo:** Eliminar error 522 en `api.scisenselab.com`, asegurar persistencia de procesos en PM2 y garantizar conectividad HTTPS con Cloudflare en modo Full SSL.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 24.1 | Enrutamiento Caddy Multi-Domain | Adición de dominios `.com` (`api.scisenselab.com`, `scisenselab.com`, `app.scisenselab.com`, `portal.scisenselab.com`, `mobile.scisenselab.com`) con directiva `tls internal` en `/home/dawnweaber/Workspace/Caddyfile`. | ✅ |
-| 24.2 | Persistencia PM2 | Verificación del backend Laravel (`artisan serve --port=8000`) en PM2 (id 0) y guardado persistente con `pm2 save`. | ✅ |
-| 24.3 | Alineación SSO & Cookie Domain | Configuración de `SANCTUM_STATEFUL_DOMAINS` en `.env` para permitir autenticación cruzada fluida en `*.scisenselab.com` y `*.scisenselab.local`. | ✅ |
-| 24.4 | Verificación Runtime HTTPS | Validación exitosa de TLS 1.3 / HTTP2 proxied a través de Caddy en `https://api.scisenselab.com/api/health/live`. | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- Todos los 10 jobs despachados desde CLI/scheduler y Sanctum ejecutan sin `CurrentTenantCouldNotBeDeterminedInTenantAwareJob`.
+- Test de caché en ruta `auth.apikey` verifica que Tenant A y Tenant B jamás colisionan en `tenant_0:*`.
+- Test de concurrencia en `ReportExportService` confirma nombres únicos aislados por `empresa_id` + UUID.
+- Respuestas `304 Not Modified` preservan `Strict-Transport-Security`, `Content-Security-Policy` y `X-Frame-Options`.
+- 0 llamadas a `Cache::flush()` en todo `app/`.
 
 ---
 
-## FASE 25 — Roadmap de Mejoras de Infraestructura y Observabilidad del Ecosistema (v5.3.0 - Q4 2026) 🚀 PLANIFICADO
+### 🟠 FASE 52 — Cero Rutas Rotas, Contratos OpenAPI/TS 0-Ghost y Estandarización REST (`v5.9.0`)
 
-**Objetivo:** Elevar la resiliencia operativa, seguridad perimetral y trazabilidad de datos en producción.
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `18 h` · **Depende de:** FASE 47
+- **IDs cerrados:** `API-01`, `API-02`, `API-04`, `FASE 15.5`, `FASE 18`, `FASE 29`, `FASE 43`
+- **Reglas impactadas:** Regla 3 (OpenAPI/Swagger Activa)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 25.1 | Middleware CF-Connecting-IP | Garantizar extracción nativa de `CF-Connecting-IP` y `CF-Visitor` en Laravel (`TrustCloudflareProxy` prepended en `bootstrap/app.php`) para que audit logs y rate limiters registren la IP real del cliente. | ✅ |
-| 25.2 | Cloudflare Tunnel / Origin TLS | En topología actual con **Cloudflare Tunnel (`cloudflared`) + Vercel**, el cifrado extremo-a-extremo lo provee el túnel (ver `docker/caddy/Caddyfile.tunnel`); Origin Certificates (`docker/caddy/Caddyfile.production`) aplican solo si se migra a VPS con puertos 80/443 expuestos. | ✅ Documentado |
-| 25.3 | Auto-Healer Daemon para PM2 | Sentinel centinela creado en `scripts/pm2_auto_healer.sh` para verificación autónoma de `/api/health/live` y auto-reinicio de `senselab-api` vía PM2. | ✅ |
-| 25.4 | Horizon & WebSocket Proxy Routing | Configurar proxy pasante en Caddy para `/horizon` y WebSockets con soporte streaming y encabezados proxy. | ✅ |
-| 25.5 | Migrador de Tenants Concurrente | Implementar comando Artisan `php artisan tenant:migrate-all --parallel` con pool de hilos y modo secuencial/concurrente verificado. | ✅ |
+#### Tareas de Implementación
+- [ ] **52.1 Corrección de los 14 Fallos de Enrutamiento en Vivo (`API-01`, `API-02`, `API-03`):**
+  - Añadir `->parameters([...])` explícitos a `deducciones-legales` (`deduccionLegal`), `mensajes-hacienda` (`mensajeHacienda`), `codigos-actividad-economica` (`codigoActividadEconomica`), corregir `GET /api/v1/hacienda/{haciendaComprobante}` (`fe.php:127`) y `RolUsuarioController::destroy(int $usuario, int $rol)` (`core.php:93`) — cerrando los **11 implicit route-model bindings rotos** — y normalizar los otros 19 parámetros mal singularizados (`{horarios_rutum}`, `{buses_unidade}`, etc.).
+  - Mover `GET /api/entidad-etiquetas/por-entidad` antes de `/{entidadEtiqueta}` (`routes/api/catalogos.php:108-120`) y `PUT /api/configuraciones/actualizar-multiples` antes de `/{configuracion}` (`routes/api/configuracion.php:40-50`) — desbloqueando las **2 rutas 100% sombreadas**.
+  - Implementar `CuentaPorCobrarService::porVencer()` y enlazarlo a `GET /api/cuentas-por-cobrar/por-vencer/list` (`routes/api/ventas.php:77`).
+  - Quitar `GET` de `Route::match(['get','post'], '/tenant/security/mfa-setup')` (`tenant.php:70`, solo `POST`) y eliminar las 4 escrituras DB dentro de `GET /api/v5/user/profile`.
+- [ ] **52.2 Eliminación de 176 Operaciones OpenAPI Fantasma, Colisiones §4.7.9 y Spec Obsoleto `v1.0.0` (`API-02`):**
+  - Borrar `public/docs/api-docs.json` (congelado en `v1.0.0`), `public/docs/index.html` y `public/docs/index.php` para que Nginx/Caddy no sombreen la ruta dinámica `/docs` de L5-Swagger.
+  - Alinear los `#[OA\*]` de los 20+ controladores que usan slugs singulares (`/api/cuenta-bancaria` → `/api/cuentas-bancarias`, `/api/consecutivo-fe` → `/api/consecutivos-fe`, `/api/planilla-ccss` → `/api/planillas-ccss`, etc.) y sub-rutas desalineadas con las URIs reales de `routes/api/*.php`.
+  - Montar formalmente (o archivar según decisión de negocio) los 3 controladores desmontados (`AuditoriaActividadController`, `FeCertificadoDigitalController`, `NotificacionController`) y las 15 acciones sueltas con `#[OA\*]`; corregir los 5 verbos erróneos (`CabyController`, `ConfiguracionController`, `EntradaInventarioController`); resolver las **2 colisiones de plantillas OpenAPI §4.7.9** (`/api/cabys/{codigo}` vs `{id}`, `/api/empresas/{id}` vs `{empresa}`); declarar `security: [['apiKey' => []]]` en `GET /api/v5/api-keys/verify`.
+  - Actualizar `scripts/export_ts_contracts.mjs:135-145` para que `SenselabPaginatedResponse<T>` refleje el contrato real de paginación y regenerar `storage/api-docs/api-docs.json` + `docs/api/senselab-api.types.d.ts`.
+  - Crear **`tests/Feature/OpenApiRouterParityTest.php`** que falle en CI si `ghost_ops > 0`, `path_collisions > 0` o `undocumented_non_patch_ops > 0`.
+- [ ] **52.3 Decisión Formal de Versionado API y Estandarización de Respuestas/Excepciones (`API-04`, `FASE 15.5`, `FASE 18`):**
+  - Documentar un ADR formal cerrando el vacío de `FASE 18`: retirar las rutas accidentales `/api/auth/v5/*` (`routes/api/auth.php:53-54`), activar cabeceras RFC 8594 `Deprecation`/`Sunset` vía `SunsetMonitorMiddleware` en los 21 grupos de alias duplicados (definiendo una URL canónica única por recurso) y retirar la promesa no implementada de `/api/v2` y GraphQL.
+  - Centralizar en `bootstrap/app.php:139-160` el renderizado JSON uniforme `{ success: false, message, code, errors?, trace_id }` para `ValidationException`, `AuthenticationException`, `AuthorizationException`, `ModelNotFoundException`, `NotFoundHttpException` y `ThrottleRequestsException`; retirar los bloques `catch (\Exception)` en los 36 controladores que convierten 404/403/422 en 500; migrar `HaciendaController` de `Api\V1\ApiController` a `Controller` + `ApiResponse`, eliminando `ApiController.php` y `ApiConstants.php`; unificar el formato de paginación y retirar las 3 excepciones muertas.
 
----
-
-## FASE 25.5 — Hardening Perimetral Caddy/Cloudflare, Portal B2B Real & Runtime de Producción (v5.3.2 - Noviembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Blindar el núcleo central detrás de Caddy, eliminar mocks/closures en rutas para habilitar `route:cache`, completar autenticación B2B por `X-API-Key` y preparar la migración desde `artisan serve` hacia PHP-FPM / FrankenPHP.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 25.6 | Hardening Proxy Trust & Métricas | `config/trustedproxy.php`, validación de peer en `TrustCloudflareProxy` (anti-spoofing), `ProtectMetricsEndpoint` (`metrics.auth`) en `/api/metrics` y `/api/health/metrics`. | ✅ |
-| 25.7 | Cierre de Bypass SaaS & Stripe | `EnforceTenantPlanLimits` ligado estrictamente a `$user->empresa_id`; eliminado mock `pm_mock_visa`, firma `STRIPE_WEBHOOK_SECRET` obligatoria en producción y fix `Log::warning()`. | ✅ |
-| 25.8 | Portal B2B Real + `route:cache` | Eliminados todos los closures/mocks en `routes/api/tenant.php`, `routes/api.php`, `routes/api/auth.php` y `routes/web.php` → `TenantPortalService`, `TenantDomainService`, modelo `TenantDomain` (`BelongsToTenant`) y `SystemInfoController`. `php artisan route:cache` 100% operativo. | ✅ |
-| 25.9 | Autenticación `X-API-Key` & Swagger 100% | `TenantApiKeyService`, middleware `AuthenticateApiKey` (`auth.apikey`), endpoint `GET /api/v5/api-keys/verify`, y atributos `#[OA\*]` completados en `TenantApiKeyController`, `GoogleAuthController`, `AppleAuthController` y nuevos controladores. | ✅ |
-| 25.10 | Artefactos Caddy/Tunnel/FrankenPHP & Guard `bcmath` | Creados `docker/caddy/Caddyfile.tunnel` (Cloudflare Tunnel + Vercel), `docker/caddy/Caddyfile.production` (VPS Full Strict + On-Demand TLS), `Dockerfile.frankenphp` y guardia de `bcmath` obligatorio en producción en `bootstrap/app.php`. | ✅ |
-| 25.11 | Migración de Runtime Local (`artisan serve` → Docker/FrankenPHP) | Levantar la API con Docker (`Dockerfile.frankenphp` o `docker-compose --profile production up -d`) con `bcmath` + `redis` + colas asíncronas, apuntando `cloudflared` → Caddy (`docker/caddy/Caddyfile.tunnel` en `:8080`). | ⏳ Pendiente en Host |
-| 25.12 | Contratos OpenAPI → TypeScript + Seeders + Rutina Diaria | Creados `scripts/export_ts_contracts.mjs` (`pnpm run contracts:generate` → `docs/api/senselab-api.types.d.ts`), hardening de `FoundersSeeder`/`UsuarioAdminSeeder`, `scripts/morning_check.sh` y guía `docs/guides/rutina-diaria-ecosistema.md`. | ✅ |
-
----
-
-## FASE 26 — Sincronización de Módulos Extendidos del ERP (v5.4.0 - Noviembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Consolidar el soporte de endpoints, eventos y auto-contabilizaciones en partida doble para los nuevos subsistemas del ERP Frontend (`app.scisenselab.com`): Nómina CCSS, Compras B2B, Declaraciones Tributarias D-104/D-151 y Conciliación Bancaria SINPE/ACH.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 26.1 | Nómina & RRHH CCSS (`/api/nomina/*`, `/api/empleados`) | Endpoints de colaboradores, cálculo de cargas sociales (10.67% obrero, 26.67% patronal, 37.34% total) y exportación SICERE integrados con el frontend ERP v2.17.0. | ✅ |
-| 26.2 | Compras B2B & Kardex (`/api/ordenes-compra`, `/api/inventario/kardex/{productoId}`) | Flujo completo de Órdenes de Compra (`aprobar`, `recibir` parcial/total, `cancelar`, `porProveedor`, `pendientes`), recepción física en `entradas_inventario`, cálculo de costo promedio ponderado en `inventario_productos` y `productos`, pasivos en `cuentas_por_pagar`, asiento contable automático en partida doble y Kardex valorizado. | ✅ |
-| 26.3 | Motor de Reportes Fiscales D-104 / D-151 (`/api/reporting/tributario/*`) | Consolidación mensual D-104 (IVA débito vs crédito con desglose por tarifa Ley 9635, notas de crédito y guardado de borrador en `declaraciones_tributarias`), D-151 anual para terceros >= ₡2,500,000 con exportación CSV y resumen tributario anual (`TaxReportingService` + `TaxReportingController`). | ✅ |
-| 26.4 | Conciliación Bancaria SINPE / ACH (`/api/conciliaciones/*`) | Migración y modelo `ConciliacionBancaria` (`BelongsToTenant`), parser CSV deduplicado para BNCR/BCR/BAC, algoritmo de coincidencia 1:1 (referencia SINPE/ACH + monto exacto y ventana ±2 días), conciliación manual e historial auditable (`ConciliacionBancariaService` + `ConciliacionBancariaController`). | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- `OpenApiRouterParityTest` pasa con **`0` operaciones fantasma**, **`0` colisiones OpenAPI §4.7.9** y **`0` rutas vivas no-PATCH sin documentar**.
+- `php artisan route:cache` verde; tests de las 11 rutas reparadas confirman retorno `404` ante ID inexistente y mutación/revocación real ante ID válido (ej. `DELETE /api/usuarios/{u}/roles/{r}` revoca realmente el rol en BD).
+- `GET /docs/api-docs.json` devuelve la versión actual sincronizada (no `v1.0.0`).
 
 ---
 
-## FASE 27 — Integridad de Inventario, Regla 2 FormRequests, Rollback Multi-DB y PHPStan Level 8 en Cero (v5.4.1 - Diciembre 2026) ✅ COMPLETADA
+### 🟠 FASE 53 — Cierre Real Regla 2 (Services), RBAC 100%, Cifrado en Reposo e IA Segura (`v5.9.0`)
 
-**Objetivo:** Erradicar bugs críticos en el procesamiento de inventario, garantizar 100% de reversibilidad en migraciones (MySQL/PostgreSQL/SQLite), extraer validaciones a `FormRequest` dedicados y restaurar el análisis estático global a **0 errores en PHPStan Level 8**.
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `24 h` · **Depende de:** FASES 44, 52
+- **IDs cerrados:** `API-03`, `SEC-09`, `SEC-13`, `SEC-15`, `SEC-16`, `SEC-21`, `DOM-15`, `FASE 16`, `FASE 33`
+- **Reglas impactadas:** Regla 1, Regla 2, Regla 4
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 27.1 | Fix crítico `EntradaInventarioService` y `SalidaInventarioService` | Corregida referencia a tabla inexistente `inventarios` (`cantidad_actual`) hacia la tabla real `inventario_productos` (`stock_actual`, `costo_promedio`) con `lockForUpdate()`, cálculo de costo promedio ponderado vía `bcmath`, sincronización de `productos.precio_compra` y eventos `InventarioBajoEvent`. Cubierto por `InventarioProcesarStockTest`. | ✅ |
-| 27.2 | Reversibilidad 100% Multi-DB en migraciones | Corregido `down()` de `2026_10_29_082500_upgrade_transport_module_to_tiguanacaste_specs.php` para eliminar `horarios_ruta_empresa_id_index` antes de `dropColumn('empresa_id')`. `MigrationRollbackTest` (`full rollback and remigrate`) 100% verde. | ✅ |
-| 27.3 | Cumplimiento estricto Regla 2 (11 nuevos `FormRequest`) | Extraídas validaciones inline a `FormRequest` dedicados en `ConciliacionBancariaController` (3), `TaxReportingController` (3), `TenantPortalController` (3), `TenantApiKeyController` (1) y `TenantDomainController` (1). | ✅ |
-| 27.4 | PHPStan Level 8 Global: 174 → 0 errores (850/850 archivos) | Eliminados los 104 falsos positivos de `HasCacheableQueries` + 70 errores tipados en `TransportSelfServiceTicketService`, `TransportSeatHoldingService`, `TenantSubscriptionController`, `GoogleAuthController`, `AppleAuthController`, `AuthController`, `PermisoController`, `TenantMigrateAllCommand`, `Reserva`, `ReservaService`, `TotpService`, `MfaService`, modelos de transporte y DTOs AI. | ✅ |
+#### Tareas de Implementación
+- [ ] **53.1 Refactorización Completa del Módulo IA + Privacidad y Cuotas (`SEC-09`, `DOM-15`):**
+  - Crear `15` `FormRequest` dedicados eliminando los últimos **`15` `Validator::make()` inline** en `AnomalyController`, `CabysController`, `ContentController` y `CreditController`.
+  - Crear `App\Services\AI\ContentContextService` eliminando los `12` `DB::table()` en `ContentController` y `CabysController`, sustituyendo la tabla inexistente `facturas` por `Venta`/`CuentaPorCobrar` con `BelongsToTenant`, corrigiendo nombres de columnas (`num_identificacion_dgt`, `numero_identificacion`, `categoria_id`, `cabys_id`, `precio_venta`), y eliminando el placeholder de `ContentGeneratorService.php:294` (inyectando IBAN real de `CuentaBancaria`) y el XSS `nl2br($content)` (`L170`).
+  - Corregir los 2 crashes SQL restantes: `PredictionService.php:585` (`dv.subtotal` → `dv.subtotal_linea`), `PredictionService.php:670` (`sum('stock_actual')`), `OCRService.php:184` (`num_identificacion` → `numero_identificacion`), y filtros `eliminado = false`/`estado_venta != 'anulada'` + guardia estricta `$empresaId !== null` en `ChatbotService`.
+  - Unificar el contrato `AIServiceInterface::chat()` (`content` y `system_prompt` idénticos en `GeminiService` y `OpenAIService`); implementar capa de **redacción/tokenización de PII** + bandera de consentimiento por tenant (`empresas.ai_data_processing_consent`) + endpoint enterprise zero-retention (prohibir Gemini Free Tier en `APP_ENV=production`); implementar cuota mensual de tokens por tenant en Redis + circuit breaker + delimitadores anti-prompt-injection y quitar roles controlables del historial en `ChatbotController.php:106`.
+- [ ] **53.2 Extracción de Services para los 24 Controladores de Negocio Tier C1 y Limpieza de Híbridos (`API-03`, `FASE 33`):**
+  - Extraer Services dedicados y transaccionales para los controladores críticos sin Service: `TenantSubscriptionService`, `GdprComplianceService`, `CuentaBancariaService` (transacción `es_principal`), `EntidadEtiquetaService` (transacción `sincronizar`), `TipoCuentaService`, `DetalleAsientoService`, `DeclaracionTributariaService`, `ConfiguracionService`, `RetencionImpuestoService`, `AuditoriaActividadService`, `UrlShortenerService`, `DetallePresupuestoService`, `CargoService`, `ZonaGeograficaService`, `PermisoService`, `TipoClienteService`, `TipoComprobanteFeService`, `InventarioProductoService`, `LogAccesoSistemaService`, `CodigoActividadEconomicaService`, `DeduccionLegalService`, `ReporteProgramadoService`.
+  - Limpiar escrituras/consultas directas en `ComprobanteElectronicoController`, `CabyController`, `PagoNominaController`, `VentaController:182` y `ComplianceDashboardController:237`; retirar los **61 DTOs código muerto** (o cablear los de negocio prioritarios con estándar claro).
+- [ ] **53.3 Cierre RBAC 100%, Anti-SQLi en `sort_by`, Cifrado en Reposo y Hardening Menor (`SEC-13`, `SEC-15`, `SEC-16`, `SEC-21`):**
+  - Proteger con `permission:` por verbo HTTP (y `$this->authorize()`) las ~70 rutas administrativas/financieras/IA hoy sin RBAC (`routes/api/ai.php`, `TenantPortalController`, `InventarioController::cancelar*`, `PresupuestoController::activar/finalizar/activos/resumen`, `CuentaPorCobrar/PagarController`, `PagoController::resumenPorFormaPago`, `TipoCuentaController`); dividir los **11 `apiResource`** con lista `OR` en middlewares por verbo HTTP; eliminar notación con punto legacy en `routes/api/`.
+  - Añadir whitelist `$sortableFields` estricta en `BaseService::applyOrdering()` (`L234-240`), `CuentaPorCobrarService`, `CuentaPorPagarService`, `ComprobanteElectronicoService` y `CabyController:165`.
+  - Aplicar casts nativos `'encrypted'` de Laravel en `Webhook` (`secret`), `CuentaBancaria` (`numero_cuenta`, `iban`), `FeCertificadoDigital` (`password_encrypted`) y `FeOAuthToken` (con migración de cifrado de filas existentes en chunks); corregir orden de cifrado en `ConfiguracionApi` mediante evento `saving`; corregir `StoreFeCertificadoDigitalRequest.php:15` (`hasPermissionTo` → `hasPermission`); retirar traits muertos `EncryptsAttributes` y `HasEncryptedAttributes`.
+  - Cerrar `SEC-21`: eliminar orígenes `localhost` en fallback `config/cors.php` cuando `APP_ENV=production`, subir entropía de `TenantApiKeyService` a `random_bytes(32)` (256 bits), endurecer `BasePolicy::ownsResource()` con `array_key_exists` + cast `(int)`, y corregir `eliminado = true` en `UsuarioService.php:100` y `PermisoController.php:234`.
 
----
-
-## FASE 28 — Observabilidad de Colas, Workers Multi-Cola Docker y Limpieza Automática de Seat-Holds (v5.4.2 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Garantizar operación resiliente de trabajos asíncronos (Hacienda, webhooks, emails, reportes, importaciones y mantenimiento) con visibilidad administrativa, configuración multi-cola en Docker y liberación automática de bloqueos temporales de asientos.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 28.1 | Auditoría PHPUnit 12 metadata | Verificado 0 anotaciones doc-comment (`@test`, `@dataProvider`, `@group`) restantes en `tests/`; actualizado `docs/KNOWN_WARNINGS.md` como resuelto. | ✅ |
-| 28.2 | Observabilidad y gestión de colas (`/api/observabilidad/colas*`) | Creados `QueueObservabilityService`, `QueueObservabilityController` (con atributos PHP 8 `#[OA\*]`) y `RetryFailedJobsRequest` para inspeccionar las 7 colas (`hacienda`, `webhooks`, `emails`, `reports`, `imports`, `maintenance`, `default`), listar `failed_jobs` sanitizados, reintentar jobs y eliminar registros fallidos bajo RBAC (`ver-configuracion`/`editar-configuracion`). | ✅ |
-| 28.3 | Hardening de servicios `queue` y `scheduler` en `docker-compose.yml` | Agregadas variables completas de DB/Redis y flags multi-cola priorizados (`--queue=hacienda,webhooks,emails,reports,imports,maintenance,default --tries=3 --backoff=10,30,90 --timeout=120 --max-jobs=500 --max-time=3600`); `scheduler` migrado a `php artisan schedule:work`. | ✅ |
-| 28.4 | Limpieza programada de bloqueos de asientos | Creado comando Artisan `transport:release-expired-holds` (`ReleaseExpiredSeatHoldsCommand`) y programado cada 5 minutos en `routes/console.php` con `withoutOverlapping()`. Cubierto por `QueueObservabilityTest` (6/6 tests con `MetricsControllerTest`), PHPStan Level 8 (0/854 errores), `route:cache`, Swagger y contratos TS (379 endpoints). | ✅ |
-
----
-
-## FASE 29 — Auditoría Multi-Tenancy 100%, FormRequests Críticos y Cobertura OpenAPI PHP 8 al 100% (v5.4.3 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Verificar a nivel de esquema real el cumplimiento 100% de la Regla 1 (`BelongsToTenant` + `empresa_id`), eliminar validaciones inline y mocks residuales en módulos críticos (Reglas 2 y 4), y completar la migración al **100% de atributos OpenAPI PHP 8 (`#[OA\*]`)** en los 108 controladores funcionales (Regla 3).
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 29.1 | Auditoría y fix Multi-Tenancy (`cajas` y `HorarioRuta`) | Detectada y corregida brecha crítica en `cajas` (usaba `BelongsToTenant` sin columna `empresa_id`): creada migración reversible Multi-DB `2026_12_05_000001_add_empresa_id_to_cajas_table.php` con backfill desde `sucursales` + `CajaTest` con aislamiento real entre tenants. Agregado `BelongsToTenant` + `empresa_id` a `HorarioRuta` y `HorarioRutaFactory`. 0 inconsistencias restantes en los >100 modelos (excepto `Usuario` por diseño de autenticación). | ✅ |
-| 29.2 | Extracción de 9 `FormRequest` críticos + fin de Stripe Mock | Extraídos `StoreGdprDeletionRequest`, `VerifyGdprIdentityRequest`, `RejectGdprDeletionRequest`, `GenerarHaciendaComprobanteRequest`, `FirmarHaciendaComprobanteRequest`, `ReenviarComprobanteRequest`, `AnularComprobanteRequest`, `SaveTenantPaymentMethodRequest` y `UpgradeTenantSubscriptionRequest` (total: 209 `FormRequest`). Eliminado fallback mock en `TenantSubscriptionController::savePaymentMethod()` (ahora responde `503` si Stripe no está configurado). | ✅ |
-| 29.3 | Cobertura OpenAPI PHP 8 al **100% (108/108 controladores)** | Migrados los últimos 10 controladores de `@OA\*` docblocks legacy a atributos PHP 8 `#[OA\*]` y corregidos todos los paths reales en `HealthCheckController`, `MetricsController`, `ComplianceDashboardController`, `GdprController`, `HaciendaController`, `PredictionController`, `AnomalyController`, `CabysController`, `ContentController` y `CreditController` + endpoints de billing en `TenantSubscriptionController`. **0 controladores sin `#[OA\*]` y 0 `OpenApi\Annotations` restantes.** | ✅ |
-| 29.4 | Verificación integral en Docker (`senselab_php`) | PHPStan Level 8 **0 errores en 863/863 archivos**, 54/54 tests de regresión pasando (incluyendo `MigrationRollbackTest` 4/4 y `CajaTest` 3/3), `route:cache` OK, Swagger y contratos TypeScript regenerados (**381 endpoints**). | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- Escáner automatizado verifica: **`0` `Validator::make()`**, **`0` `DB::table()`**, **`0` `DB::beginTransaction()`** y **`0` escrituras Eloquent directas** en `app/Http/Controllers/`.
+- `RbacConsistencyTest` ampliado verifica que el **100%** de rutas financieras, portal e IA rechazan con `403` a un usuario sin el permiso específico.
+- Test verifica que `sort_by=password_hash` o `sort_by=id->test` es ignorado/rechazado y que `Webhook.secret`/`CuentaBancaria.iban` se almacenan cifrados en MySQL.
 
 ---
 
-## FASE 30 — Corrida Completa 1,733+ Tests, Integridad de Rutas IA/ERP, Bugs CxC/CxP y 5 FormRequests Core (v5.4.4 - Diciembre 2026) ✅ COMPLETADA
+### 🟠 FASE 54 — Gobernanza Legal GDPR vs. CNPT (5 Años), `AuditLog` Tenant y Observabilidad Real (`v5.9.0`)
 
-**Objetivo:** Ejecutar la suite completa del repositorio en Docker, eliminar falsos fallos FFI en Pact, reparar 21 rutas registradas rotas (IA + ERP core) y corregir bugs reales detectados en el cálculo de saldos de Clientes y Proveedores.
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `14 h` · **Depende de:** FASE 51
+- **IDs cerrados:** `SEC-07`, `SEC-18`, `SEC-20`, `DOM-16`, `PERF-11`, `DT-8`, `DT-11`
+- **Reglas impactadas:** Regla 1 (Multi-Tenancy), Regla 4 (Zero Placeholders)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 30.1 | Suite completa en Docker + guardia `ext-ffi` en Pact | Ejecutados **1,733/1,733 tests Unit & Feature en verde (4,953 aserciones, 0 fallos)**. Añadido guard `extension_loaded('ffi')` en `PactTestCase` y `SenselabCoreApiVerificationTest` para skip limpio sin crash cuando `ext-ffi` no está habilitada. | ✅ |
-| 30.2 | Reparación rutas IA + 5 `FormRequest` Core | Reparadas las 4 rutas rotas de `routes/api/ai.php` (`OCRController` `scan`/`scanMultiple`/`schema`/`status` con alias compatibles + `ChatbotController::clearHistory`), migrado `security` a `sanctum`, y extraídos 5 `FormRequest`: `VentaTotalPeriodoRequest`, `CancelarOrdenCompraRequest`, `ScanOcrInvoiceRequest`, `ScanMultipleOcrInvoicesRequest` y `AiChatRequest` (total: **214 `FormRequest`**). | ✅ |
-| 30.3 | Restauración de 17 métodos ERP críticos + fixes CxC/CxP | Restaurados con Service Layer + PHP 8 `#[OA\*]`: `BusUnidadController::resumenFlota`, `EntradaInventarioController` (`porProveedor`, `porAlmacen`, `resumenPorTipo`, `pendientes`), `SalidaInventarioController` (`cancelar`, `porCliente`, `porAlmacen`, `resumenPorTipo`, `pendientes`), `AsientoContableController` (`mayorizar`, `validar`), `ClienteController` (`saldo`, `buscarPorIdentificacion`), `ProductoController` (`stock`, `buscarPorCodigo`) y `UsuarioController::toggleActivo`. Corregidos bugs reales en `ClienteService::calcularSaldoPendiente()` (relación `cuentas_cobrar` inexistente y columna `monto_total` → `cuentasPorCobrar()` + `monto_original`) y `ProveedorService::calcularSaldoPendiente()` (`monto_total` → `monto_original`). Rutas rotas reducidas **60 → 39**. | ✅ |
-| 30.4 | Test de integridad y verificación Docker | Creado `CoreRoutesAndAiIntegrityTest` (3/3 passed). PHPStan Level 8 **0 errores en 868/868 archivos**, `route:cache` OK, Swagger y contratos TypeScript regenerados (**399 endpoints**). | ✅ |
+#### Tareas de Implementación
+- [ ] **54.1 Multi-Tenancy y Legal Hold CNPT (5–10 Años) en GDPR y Retención (`SEC-07`, `SEC-18`, `DOM-16`):**
+  - Migración agregando `empresa_id` (FK `RESTRICT`) y `BelongsToTenant` a `audit_logs`, `gdpr_deletion_requests` y `data_retention_policies` (con backfill desde `usuarios.empresa_id`).
+  - Implementar `App\Support\Compliance\StatutoryRetentionRegistry` bloqueando `hard_delete` y exigiendo `retention_days >= 1826` (5 años; configurable a `3653` bajo auditoría) sobre todas las tablas fiscales/contables/auditoría; dividir automáticamente solicitudes GDPR `all`/`invoices` en borrado/anonimización inmediata de PII no estatutaria + aviso formal GDPR Art. 17(3)(b) de retención legal sobre documentos fiscales.
+  - Reescribir `DataRetentionPolicy` con lista blanca estática de tablas/columnas y validación de `ALLOWED_OPERATORS` en `executeHardDelete`/`executeSoftDelete`/`executeAnonymize` (cerrando SQLi); reemplazar `MD5(id)` por seudónimos CSPRNG (`bin2hex(random_bytes(8))`); implementar `ExecuteApprovedGdprRequestsJob` programado y `executeArchive()` real hacia disco cifrado S3/private; impedir a `CleanCacheJob::cleanOldLogs()` borrar `auditoria_actividad` a los 90 días (respetar 5 años y usar chunks de 1,000 filas).
+  - Unificar los 8 slugs ingleses de `routes/api/compliance.php` y `HealthCheckController` con `PermisosSeeder`; cambiar `hasRole('admin')` en `GdprController` a Policies + `empresa_id`; usar `hash_equals()` y máximo 5 intentos OTP en `verifyIdentity()`.
+- [ ] **54.2 Observabilidad, Métricas, Health Checks y Logging Post-Auth (`SEC-20`, `PERF-11`, `DT-8`, `DT-11`):**
+  - Corregir `HealthCheckController.php:146` (`auth('sanctum')->user()`), ejecutar `SELECT 1` real en `readiness()`, fallar `503` si Redis es crítico y eliminar fuga de `database.host`/`redis_host` (`L179,185`).
+  - Quitar `throttle:reports` de `/api/metrics` (`routes/api/observabilidad.php:47-49`), conectar `MetricsController` a Redis DB 1 (`cache`) y a las métricas reales de colas (`QueueObservabilityService`); reescribir `RequestMetricsMiddleware` usando `$request->route()?->uri() ?? 'unmatched'` con contadores atómicos Redis (erradicando explosión de cardinalidad y el lector muerto).
+  - Consolidar `TracingMiddleware` y `LogRequest` en un único middleware con un solo `X-Trace-ID` (UUID/W3C), registrando `user_id`/`empresa_id` en fase `terminate()` post-`auth:sanctum` (`DT-11`), emitiendo a `php://stderr` (JSON), redactando query params sensibles (`token`, `code`, `api_key`, `password`, `email`) y haciendo `Log::flushSharedContext()`.
+  - Corregir `AuditObserver`: usar `auth('sanctum')->user()`, `$user->nombre`, `$model->empresa_id`, `Str::uuid()` (eliminar `md5(time())`), ampliar `$sensitiveFields` y cachear `DataRetentionPolicy`.
+  - Corregir `SentryService.php:69` (`\Sentry\Severity::fromError(...)`), añadir clave `'enabled'` en `config/sentry.php`, y decidir explícitamente en `config/tracing.php` entre instalar `open-telemetry/sdk` real o documentar trazado W3C ligero sin claves fantasma (`DT-8`).
 
----
-
-## FASE 31 — Cero Rutas Rotas en Toda la API (677/677), 6 Nuevos Services y Fixes de Producción (v5.4.5 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Eliminar las 39 rutas rotas restantes en los 16 controladores secundarios, crear la capa Service Layer faltante (Regla 2), documentar todos los endpoints con atributos OpenAPI PHP 8 (Regla 3) e implantar una prueba global que garantice **0 rutas rotas** en todo el router de Laravel.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 31.1 | Batch A — Finanzas, Contabilidad, CxC/CxP, Proveedores y Ventas (14 endpoints) | Restaurados con Service Layer + `#[OA\*]`: `VentaController::generatePdfReport` (PDF real con DomPDF + `VentaReportePdfRequest`), `CuentaPorCobrarController::porCliente`, `PagoCuentaCobrarController::porCuenta`, `ProveedorController` (`comprasHistorico`, `buscarPorIdentificacion`), `CuentaPorPagarController` (`porProveedor`, `porVencer`), `PagoCuentaPagarController` (`porCuenta`, `porFormaPago`, `resumenPorFecha`), `CuentaContableController` (`porTipo`, `porCodigo`, `porNaturaleza`) y `ComprobanteRecibidoElectronicoController::resumenPorEstado`. | ✅ |
-| 31.2 | Batch B — Cajas, Caja Chica y Tipos de Cambio (15 endpoints) | Creados `CajaService`, `CajaChicaService`, `TipoCambioHistorialService` (conversión exacta `bcmath`) y `ConvertirTipoCambioRequest`; extendido `MovimientoCajaChicaService`. Restaurados los 15 endpoints en `CajaController`, `CajaChicaController`, `MovimientoCajaChicaController` y `TipoCambioHistorialController`. | ✅ |
-| 31.3 | Batch C — RRHH/Nómina y Catálogos (10 endpoints) | Creados `NominaEmpleadoService`, `EtiquetaService` y `CabysCatalogoService`; extendido `EmpleadoService`. Restaurados los 10 endpoints en `EmpleadoController`, `NominaEmpleadoController`, `EtiquetaController` y `CabyController`. | ✅ |
-| 31.4 | Fixes críticos de producción + Test Global **0 rutas rotas** | Corregidos 4 bugs reales: `TipoCambioHistorial::UPDATED_AT = null` (crash al crear registros), `ComprobanteRecibidoElectronicoService::resumenPorEstadoHacienda()` (`estado_validacion` y `monto_total`), shadowing de `/etiquetas/buscar` en `routes/api/catalogos.php` y `TipoCambioHistorialPolicy::viewAny()`. `CoreRoutesAndAiIntegrityTest` valida **677/677 rutas con 0 rutas rotas**; PHPStan Level 8 **0/876 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**437 endpoints**). | ✅ |
-
----
-
-## FASE 32 — Migración Masiva a Regla 2 (Service Layer + FormRequests en 9 Controladores) y Fixes de Producción (v5.4.6 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Eliminar transacciones `DB::beginTransaction()` y validaciones `$request->validate()` inline en 9 controladores de alto uso delegando en sus Services y `FormRequest` dedicados (Regla 2), además de blindar `HasCacheableQueries` para cualquier driver de caché.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 32.1 | Refactor Service Layer + `FormRequest` en 5 controladores con transacciones | Eliminados los 16 `DB::beginTransaction()` y 11 `$request->validate()` de `CajaController`, `CajaChicaController`, `TipoCambioHistorialController`, `EtiquetaController` y `NominaEmpleadoController`, moviendo `crear`/`actualizar`/`eliminar`/`cerrar`/`porFecha` a `CajaService`, `CajaChicaService`, `TipoCambioHistorialService`, `EtiquetaService` y `NominaEmpleadoService` + nuevo `TipoCambioPorFechaRequest`. | ✅ |
-| 32.2 | Cableado de `FormRequest` en 4 controladores adicionales | Cableados `Store/UpdateEmpleadoRequest`, `Store/UpdatePagoCuentaCobrarRequest`, `Store/UpdatePagoCuentaPagarRequest` y `Store/UpdateMovimientoCajaChicaRequest`. Inline `$request->validate()` reducidos **36 → 17 (-53%)** y `DB::beginTransaction()` en controladores **45 → 29 (-36%)**. | ✅ |
-| 32.3 | 4 fixes reales en FormRequests y `HasCacheableQueries` | Corregido `StoreEmpleadoRequest::withValidator()` (signo negativo en `diffInYears` de Carbon 3), `StorePagoCuentaCobrarRequest` y `StorePagoCuentaPagarRequest` (columna inexistente `saldo_pendiente` → `monto_pendiente`/`monto_original - monto_pagado`) y `HasCacheableQueries` (guard `TaggableStore` para no lanzar `BadMethodCallException` en drivers `file`/`database`). | ✅ |
-| 32.4 | Verificación integral en Docker (`senselab_php`) | PHPStan Level 8 **0 errores en 877/877 archivos**, **62/62 tests** en verde en 9 suites Feature (152 aserciones), `route:cache` OK, Swagger y contratos TS sincronizados (**437 endpoints**). | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- Tests confirman: (a) crear política `hard_delete` o `retention_days < 1826` sobre `comprobantes_electronicos_fe`/`ventas`/`asientos_contables` lanza `DomainException`, (b) operadores/tablas fuera de whitelist son rechazados, (c) Tenant A no puede ver ni aprobar `AuditLog`/`GdprDeletionRequest` de Tenant B.
+- `GET /api/health/details` autenticado con Sanctum retorna `200`; `GET /api/metrics` soporta scraping cada 15 s sin `429` y expone latencias/colas reales.
+- Logs de `security`/`audit` incluyen `empresa_id` y `user_id` reales y **0** query strings con `token=`/`code=`.
 
 ---
 
-## FASE 33 — Cumplimiento 100% de las 4 Reglas del Ecosistema: 0 Validaciones Inline y 0 Transacciones DB en Controladores (v5.4.7 - Diciembre 2026) ✅ COMPLETADA
+## 7. Bloque 4 — Release `v5.10.0`: QA Honesto, CI MySQL/PG y Dominio Regulatorio CR (`FASES 55–56`)
 
-**Objetivo:** Eliminar los últimos **17 `$request->validate()`** inline y los últimos **29 `DB::beginTransaction()`** en toda la carpeta `app/Http/Controllers/`, completando la arquitectura Service Layer + `FormRequest` al **100% en los 110 controladores** (99 Services, 223 FormRequests) y cerrando la última anotación docblock `@OA\Get` en `CabysController::getCategories()`.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 33.1 | Batch 1 — Cableado de 7 `FormRequest` en 4 controladores | Alineados y cableados `Store/UpdateCodigoActividadEconomicaRequest`, `Store/UpdateDeduccionLegalRequest`, `Store/UpdateLogAccesoSistemaRequest` y `StoreNotificacionRequest` en `CodigoActividadEconomicaController`, `DeduccionLegalController`, `LogAccesoSistemaController` y `NotificacionController` (-7 `$request->validate()` inline). | ✅ |
-| 33.2 | Batch 2 — 5 nuevos Services + 6 nuevos `FormRequest` + 3 fixes | Creados `CategoriaProductoService`, `RegimenTributarioService`, `ArchivoService`, `DetalleVentaService` y `DetalleOrdenCompraService`; creados `Store/UpdateArchivoRequest`, `Store/UpdateDetalleVentaRequest`, `Store/UpdateDetalleOrdenCompraRequest`; corregidos `Store/UpdateCategoriaProductoRequest` (eliminado filtro inexistente `empresa_id` en catálogo global) y `UpdateRegimenTributarioRequest` (`activo`). Refactorizados los 5 controladores (-10 `$request->validate()`, -15 `DB::beginTransaction()`). | ✅ |
-| 33.3 | Batch 3 — Extracción de las últimas 14 transacciones DB en 6 controladores | Creados `DetalleEntradaInventarioService`, `DetalleSalidaInventarioService`, `EmpresaService`, `MovimientoBancarioService`, `PagoNominaService` y `TiqueteDetalleService` y refactorizados sus 6 controladores (`DetalleEntradaInventarioController`, `DetalleSalidaInventarioController`, `EmpresaController`, `MovimientoBancarioController`, `PagoNominaController`, `TiqueteDetalleController`). Migrado el último docblock `@OA\Get` en `CabysController::getCategories()` a atributo PHP 8 `#[OA\Get]`. | ✅ |
-| 33.4 | Auditoría 0/0 y verificación integral en Docker (`senselab_php`) | Verificado **0 `$request->validate()` inline** y **0 `DB::beginTransaction()`/`DB::transaction()`** en `app/Http/Controllers/`. Total: **99 Services** y **223 FormRequests**. PHPStan Level 8 **0 errores en 894/894 archivos**, **49/49 tests Feature** pasando (152 aserciones, incluyendo `CoreRoutesAndAiIntegrityTest` 677/677 rutas con 0 rotas), `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 437 endpoints**). | ✅ |
+> **Meta del Release (`v5.10.0` · Semanas 5–6 · ~56 horas):** Desmantelar el "Teatro de Calidad" restaurando PHPStan Level 8 real y CI sobre MySQL 8.0/PostgreSQL, cubrir los módulos críticos hoy sin pruebas y entregar el motor regulatorio completo de Planilla/CCSS, Transporte y APIs Públicas de Costa Rica.
 
 ---
 
-## FASE 34 — 8 Nuevas Suites Feature, 7 Fixes Críticos de Producción y Corrida Global 1,767/1,767 Verde (v5.4.8 - Diciembre 2026) ✅ COMPLETADA
+### 🟠 FASE 55 — PHPStan Nivel 8 Honesto, CI MySQL 8/PG y Cobertura Crítica Sin Tautologías (`v5.10.0`)
 
-**Objetivo:** Cubrir con pruebas Feature extremo a extremo los 8 módulos refactorizados en Fase 33 que carecían de suite dedicada, corregir todos los bugs reales de esquema/rutas/middleware detectados al ejercitarlos y ejecutar la suite completa del repositorio en Docker.
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `32 h` · **Depende de:** FASES 46–54
+- **IDs cerrados:** `QA-01`, `QA-02`, `QA-03`, `QA-04`, `QA-05`, `FASE 19.2`, `FASE 14`, `FASE 30`
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 34.1 | 8 nuevas suites Feature (+30 tests, +130 aserciones) | Creadas `RegimenTributarioTest`, `ArchivoTest`, `LogAccesoSistemaTest`, `DetalleVentaTest`, `DetalleOrdenCompraTest`, `DetalleEntradaInventarioTest`, `DetalleSalidaInventarioTest` y `TiqueteDetalleTest` (cubriendo CRUD, 401/422, recálculo de totales, liberación/bloqueo de asientos y descargas privadas). Añadido trait `HasFactory` en `RegimenTributario` y `DetalleOrdenCompra`, y completados los permisos RBAC en `TestCase::seedPermisos()`. | ✅ |
-| 34.2 | Montaje de 4 grupos de rutas faltantes + fix binding (`677 → 696` rutas) | Montados en `routes/api/` los recursos ya documentados en OpenAPI: `regimenes-tributarios` (`catalogos.php`), `archivos` + `/archivos/{id}/descargar` (`configuracion.php`), `detalle-ventas` (`ventas.php`), `POST`/`PUT`/`PATCH /tiquetes-detalle` (`transporte.php`). Corregido parámetro de implicit binding `logs-acceso-sistema` (`logAccesoSistema`) y soporte de `{ordenCompraId}` en `DetalleOrdenCompraController::index()`. | ✅ |
-| 34.3 | Fixes críticos en middleware de descargas e inventario | Corregido crash 500 en **todas las descargas de archivos (`BinaryFileResponse`/`StreamedResponse`)** reemplazando `$response->status()` / `$response->header()` por `$response->getStatusCode()` / `$response->headers->set()` en `RequestMetricsMiddleware` y `LogRequest`. Corregidas columnas reales (`total_linea`, `costo_unitario`) en `DetalleEntradaInventarioService`, `DetalleSalidaInventarioService` y sus `FormRequest`, y la relación eager-load rota `producto.categoriaProducto` → `producto.categoria` en ambos controladores. | ✅ |
-| 34.4 | Verificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,767/1,767 tests pasando (5,301 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, **696/696 rutas con 0 rotas**, PHPStan Level 8 **0 errores en 894/894 archivos**, `route:cache` OK, Swagger y contratos TypeScript regenerados (**34 schemas / 437 endpoints**). | ✅ |
+#### Tareas de Implementación
+- [ ] **55.1 Restauración Real de PHPStan Level 8 (`QA-01`):** Eliminar de `phpstan.neon:68-114` y `phpstan-no-baseline.neon:67-113` las 6 familias de supresiones comodín (`Call to an undefined method .*`, `Access to an undefined property .*`, `Parameter .* expects`, `.* on .*|null`, `.* on (int|string|...|mixed)`, `is always (true|false)`); activar `reportUnmatchedIgnoredErrors: true`; corregir los errores reales expuestos y generar un `phpstan-baseline.neon` transparente con límite decreciente en CI.
+- [ ] **55.2 Matriz CI Real en MySQL 8.0 y PostgreSQL 16 (`QA-05`):** Corregir `phpunit.xml:37` (remover `force="true"` si bloquea override o crear `phpunit.mysql.xml` / `phpunit.pgsql.xml`) y actualizar `.github/workflows/tests.yml` y `ci-cd.yml` para ejecutar la suite completa contra **MySQL 8.0** (y migraciones + suite core contra **PostgreSQL 16**); corregir el bug vivo `ONLY_FULL_GROUP_BY` en `AuditoriaActividadController.php:217-231` usando `(clone $query)`.
+- [ ] **55.3 Reparación de SonarQube, Infection, Formateador y `Makefile` (`QA-02`):** Eliminar el `sed` roto en `code-analysis.yml:39` y `sonar.test.exclusions=tests/**` en `sonar-project.properties:20` (actualizar `sonar.projectVersion`); elegir un único formateador (`laravel/pint` **o** `php-cs-fixer`, eliminando el otro); retirar `phpcpd` abandonado; ampliar `infection.json5` a `Services/AI`, `Policies`, `Multitenancy` y `Jobs` con `--min-msi=60` en PRs; añadir los targets faltantes `phpstan` y `cs-check` al `Makefile`.
+- [ ] **55.4 Cobertura de Puntos Ciegos y Eliminación de Tautologías (`QA-03`, `QA-04`, `FASE 19.2`):**
+  - Reemplazar las aserciones permisivas en `FinancialModuleTest.php:79-206`, `MetricsControllerTest.php:41-69` y `MultiTenantIsolationTest.php:131-137,242-261`; ampliar **`MultiTenantIsolationTest`** mediante `@dataProvider` / `#[DataProvider]` para verificar aislamiento CRUD real en los **57/57 modelos `BelongsToTenant`**.
+  - Crear suites Unit + Feature completas para: módulo IA (los 9 servicios + `Prediction`, `Anomaly`, `Content`, `Credit`, `Cabys`, `OCR::scan`, `Chatbot::chat`), Transporte Self-Service (`TransportSeatHoldingService`, `TransportSelfServiceTicketService`, `ReservaService` y sus controladores), `POST /api/v5/billing/stripe-webhook` + `savePaymentMethod`, `AuditoriaActividadController::estadisticas()` y los servicios financieros core (`Venta`, `AsientoContable`, `TaxReporting`, `ConciliacionBancaria`, `PlanillaCcss`, `ComprobanteElectronico`).
+  - Migrar `tests/TestCase.php:213-590` para delegar en `PermisosSeeder` (eliminando lista manual desincronizada y `rand(1000,9999)` flaky); resolver las `1,779` deprecaciones PHPUnit 11; corregir las ~7 factories desalineadas; implementar `/pact/provider-states` en entorno `testing` (o retirar formalmente Pact Provider si no se usa broker) y alinear `tests/Load/k6-config.js` con el seeder real.
 
----
-
-## FASE 35 — Consistencia RBAC al 100% entre Policies, Middleware de Rutas y Seeders de Producción (v5.4.9 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Eliminar cualquier riesgo de `403 Forbidden` inesperado en producción sincronizando el 100% de permisos verificados por Policies y middleware de rutas contra `PermisosSeeder`/`RolesSeeder`, desbloquear `Super Administrador` en las 16 Policies que solo aceptaban `Administrador`, y corregir bugs reales de Carbon 3 / timestamps en Policies financieras.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 35.1 | Alineación de 16 Policies (`BasePolicy` + 15 Policies legacy) | Actualizadas `RegimenTributarioPolicy`, `ArchivoPolicy`, `DetalleVentaPolicy`, `DetalleOrdenCompraPolicy`, `CajaPolicy`, `EtiquetaPolicy`, `TipoCambioHistorialPolicy`, `MovimientoCajaChicaPolicy`, `NominaEmpleadoPolicy`, `PagoCuentaCobrarPolicy`, `PagoCuentaPagarPolicy`, `ConsecutivoFePolicy`, `AuditoriaActividadPolicy`, `NotificacionPolicy`, `SesionUsuarioPolicy` y `BasePolicy::forceDelete()` para aceptar permisos estándar `{accion}-{modulo}` (manteniendo retrocompatibilidad dot-notation) y reconocer tanto `Administrador` como `Super Administrador`. | ✅ |
-| 35.2 | Fixes reales en Policies (Carbon 3 y `creado_en`) | Corregido crash de puntero nulo `$model->created_at->isToday()` → `$model->creado_en` en `TipoCambioHistorialPolicy` y `MovimientoCajaChicaPolicy`. Corregido bug de seguridad Carbon 3 (`diffInDays` con signo negativo permitiendo borrar pagos antiguos > 30 días) usando `abs((float) now()->diffInDays(...))` en `PagoCuentaCobrarPolicy` y `PagoCuentaPagarPolicy`. | ✅ |
-| 35.3 | Matriz completa RBAC en `PermisosSeeder` y sync en `RolesSeeder` | Expandido `PermisosSeeder` de 76 → **378 permisos idempotentes** (89 módulos CRUD × 4 + 22 permisos especiales/de ruta) cubriendo el **100% de Policies y middleware `permission:`** (0 faltantes). Actualizado `RolesSeeder` para sincronizar idempotentemente todos los permisos activos en `roles_permisos` a `Super Administrador` y `Administrador` (actualizado `SeederIntegrityTest` con idempotencia de `roles_permisos`). | ✅ |
-| 35.4 | Blindaje automático `RbacConsistencyTest` y verificación Docker | Creado `tests/Feature/RbacConsistencyTest.php` que audita el 100% de rutas y `BasePolicy` contra `MasterDataSeeder`, verifica sync completo de `Super Administrador`/`Administrador`, denegación a usuarios sin permisos y regresión Carbon 3. Verificado en Docker: **78/78 tests passing (1,525 aserciones)** en las 13 suites RBAC/Seeders/Policies, PHPStan Level 8 **0 errores en 894/894 archivos** y `route:cache` OK. | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- CI verde ejecutando PHPUnit real contra **MySQL 8.0** con `0` errores, `0` fallos y `0` deprecaciones PHPUnit 11.
+- `phpstan.neon` contiene **0** comodines de Nivel 0–8 y `reportUnmatchedIgnoredErrors: true`.
+- `MultiTenantIsolationTest` ejecuta y certifica **57/57 modelos `BelongsToTenant`**; `0` ocurrencias de `assertContains($status, [200, 201, 422])` en `tests/`.
 
 ---
 
-## FASE 36 — Hardening Carbon 3, Corrección de 9 Crashes SQL (`creado_en`/IA/GDPR) y 100% Policies Registradas (v5.4.10 - Diciembre 2026) ✅ COMPLETADA
+### 🟠 FASE 56 — Motor Regulatorio Planilla/CCSS CR, Transporte Blindado y APIs Públicas CR (`v5.10.0`)
 
-**Objetivo:** Auditar todo `app/` en busca de bugs silenciosos de Carbon 3 (`diffInDays` con signo negativo), referencias SQL a `created_at` en tablas que usan `creado_en`, consultas rotas contra el esquema real en servicios IA/GDPR, y completar el registro explícito del 100% de las Policies en `AuthServiceProvider`.
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `24 h` · **Depende de:** FASES 48, 50
+- **IDs cerrados:** `DOM-12`, `DOM-13`, `DOM-14`, `FASE 26.1`
+- **Reglas impactadas:** Regla 1 (Multi-Tenancy), Regla 4 (Zero Placeholders)
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 36.1 | Fixes Carbon 3 (`diffInDays` sin signo) | Corregidos 3 cálculos que devolvían valores negativos en Carbon 3: `Presupuesto::duracionDias()`, `PeriodoNomina::duracionDias()` y `ComplianceDashboardService::getAverageProcessingTime()` (`abs(diffInDays)`). Además corregido crash `Builder::recent()` inexistente en `ComplianceDashboardService::getGdprComplianceReport()` → `orderByDesc('last_execution_at')`. | ✅ |
-| 36.2 | Corrección de crashes SQL `created_at` → `creado_en` y esquema IA | Corregidas consultas contra columnas inexistentes en 5 componentes: `MovimientoBancarioController::index()`, `AuditoriaActividadController::exportar()`, `DetalleAsientoController` (`index` con whitelist anti-SQLi + mapeo `created_at`→`creado_en`, `porCuenta`, `libroMayor`), `ChatbotService::getCustomerStats()` (`clientes.creado_en`) y los 5 detectores de `AnomalyDetectionService` (`ventas.fecha_venta`, `monto_total_venta`, `eliminado`, `creado_en`, `detalle_ventas.monto_descuento`/`subtotal_linea`, join `movimientos_caja_chica`↔`caja_chica` y filtros multi-DB compatibles con MySQL/PostgreSQL/SQLite). | ✅ |
-| 36.3 | Registro explícito 100% de Policies en `AuthServiceProvider` | Registradas las 24 Policies restantes en `AuthServiceProvider::$policies` (`Archivo`, `AuditoriaActividad`, `Caja`, `ComprobanteElectronicoFe`, `ConfiguracionApi`, `ConsecutivoFe`, `DetalleOrdenCompra`, `DetalleVenta`, `EntidadEtiqueta`, `Etiqueta`, `FeCertificadoDigital`, `FeLineaDetalle`, `MovimientoCajaChica`, `NominaEmpleado`, `Notificacion`, `PagoCuentaCobrar`, `PagoCuentaPagar`, `RegimenTributario`, `Reserva`, `RolPermiso`, `RolUsuario`, `SesionUsuario`, `TipoCambioHistorial`, `UnidadMedida`) → **0 Policies sin registro explícito**. | ✅ |
-| 36.4 | Suite de regresión y verificación en Docker (`senselab_php`) | Creado `tests/Feature/ProductionHardeningRegressionTest.php` (+5 tests). Verificados **29/29 tests passing (163 aserciones)** en 5 suites (`ProductionHardeningRegressionTest`, `DetalleAsientoTest`, `MovimientoBancarioTest`, `RbacConsistencyTest`, `SeederIntegrityTest`), `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**. | ✅ |
+#### Tareas de Implementación
+- [ ] **56.1 Motor Regulatorio de Planilla, CCSS, Impuesto al Salario y SICERE (`DOM-12`, `FASE 26.1` real):**
+  - Crear tabla paramétrica versionada por vigencia `parametros_planilla(vigente_desde, tipo, clave, porcentaje, monto_desde, monto_hasta)` sembrada con las tasas oficiales vigentes CCSS obrero/patronal, INS Riesgos del Trabajo y tramos progresivos del Impuesto al Salario (Art. 33 LISR + créditos fiscales familiares) — nunca constantes quemadas en código.
+  - Implementar `App\Services\Payroll\CostaRicaPayrollCalculatorService` 100% en `bcmath`: cálculo automático de cargas obreras y patronales, impuesto al salario por tramos, horas extra (`1.5x`/`2x` Art. 139/148 Código de Trabajo), provisión de Aguinaldo (`1/12`, Ley 2412, exento de CCSS/Renta), Vacaciones (Art. 153) y Cesantía/Preaviso; implementar exportador real de archivo plano **SICERE** en `PlanillaCcssService`.
+  - Cablear `PeriodoNominaService::procesar()` (`L167-195`, eliminando el stub) bajo `DB::transaction()` + `lockForUpdate()` para generar atómicamente `NominaEmpleado`, `PagoNomina`, `PlanillaCcss` y el `AsientoContable` de planilla; bloquear edición/borrado en períodos `'Cerrado'`/`'Procesado'` y planillas `'enviada'`/`'pagada'`; agregar `empresa_id` + `BelongsToTenant` a `NominaEmpleado`; ampliar `DeduccionLegal.porcentaje_base` a `decimal(5,3)`.
+- [ ] **56.2 Blindaje Completo de Concurrencia y Estados en Transporte (`DOM-13`):**
+  - Actualizar todas las consultas de asientos ocupados (`TransportSeatHoldingService.php:40,214`, `TransportSelfServiceTicketService.php:127,347`, `HorarioRutaService.php:161`) para excluir `estado NOT IN ('Cancelado', 'Cambiado', 'Reembolsado')`; bloquear con `lockForUpdate()` el boleto origen y ambos `HorarioRuta` en `changeTrip()`, validando existencia del asiento en el bus destino y ajustando `asientos_disponibles` atómicamente; sustituir el array ficticio `'NC-TIG-...'` (`L147-207`) por una Nota de Crédito real (tipo `03`) cuando `$diferencia < 0`.
+  - En `TiqueteDetalleService.php:16-57`: adquirir `lockForUpdate()`, respetar `AsientoBloqueoTemporal` vigentes de otros usuarios, validar `asientos_disponibles > 0`, asignar `empresa_id` y hacer `cancelar()` idempotente (bloqueando cancelación de boletos `'Usado'` y sin inflar capacidad).
+- [ ] **56.3 Resiliencia y Precisión en APIs Públicas de Costa Rica (`DOM-14`):**
+  - En `BccrIndicadoresService.php:106-154`: cambiar envío de `Token`/`CorreoElectronico` de GET query string a `asForm()->post()`, limitar rango de fechas (máx. 365 días) y validar regex numérico de `$codigo`.
+  - En `AresepTransportService.php:190,392`: corregir `parseFloat()` para manejar formato decimal con coma (`"450,00"` → `450.00`, eliminando error 100×) y exigir emparejamiento exacto por `codigo_ruta` ARESEP en `auditarTarifaRuta()`.
+  - En `CostaRicaPublicApiService.php:74-648`: sobrescribir caché solo tras HTTP `200` (eliminar `Cache::forget()` previo al fetch), cambiar `consultarExoneracion()` a **fail-closed (`vigente = false`)** si falta `fechaVencimiento`; agregar `UNIQUE(moneda_origen, moneda_destino, fecha)` + `upsert()` en `tipos_cambio_historial`; implementar circuit breaker Redis compartido + `connectTimeout(3)`.
 
----
-
-## FASE 37 — Fixes SQL Multi-DB en 3 Servicios IA y 26 API Resources con Timestamps Reales (v5.4.11 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Eliminar todos los crashes SQL contra columnas/tablas inexistentes en los servicios restantes de Eón AI (`CreditScoringService`, `CabysClassifierService`, `PredictionService`) y corregir los 26 `API Resources` que devolvían `created_at: null` / `updated_at: null` al consultar modelos con `creado_en`/`actualizado_en`.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 37.1 | Fixes SQL multi-DB en `CreditScoringService` | Corregido `ventas.deleted_at` → `eliminado = false`, `cuentas_por_cobrar.saldo` → `monto_pendiente` (cálculo multi-DB de vencimientos y días de mora sin `NOW()`/`DATEDIFF()`), y join `pagos_cuentas_cobrar.cuenta_por_cobrar_id` + `pcc.fecha_pago`. | ✅ |
-| 37.2 | Fixes SQL en `CabysClassifierService` y `PredictionService` | En `CabysClassifierService`: corregido `cabys.impuesto` → `impuesto_iva_predeterminado as impuesto` en `searchCabys`, `getCabysInfo`, `searchExactMatch` y `searchByKeywords`. En `PredictionService`: reescrito `getLowStockAlerts()` usando `inventario_productos` + `almacenes` (en lugar de tabla inexistente `inventarios` y eliminando producto cartesiano almacenes×ventas) y `analyzeSalesTrends()` usando `categorias_productos` + `detalle_ventas.subtotal_linea` con agregación multi-DB. | ✅ |
-| 37.3 | 26 API Resources con timestamps reales (`creado_en`/`actualizado_en`) | Corregidos los 26 Resources que leían `$this->created_at`/`$this->updated_at` devolviendo `null` (`Archivo`, `AsientoContable`, `AuditoriaActividad`, `BusUnidad`, `ComprobanteRecibidoElectronico`, `Configuracion`, `CuentaBancaria`, `DetalleAsiento`, `DetalleEntradaInventario`, `DetalleOrdenCompra`, `DetallePresupuesto`, `DetalleSalidaInventario`, `DetalleVenta`, `HorarioRuta`, `LogAccesoSistema` [incl. `fecha_acceso`], `MovimientoBancario`, `Notificacion` [incl. `tiempo_transcurrido`], `PagoNomina`, `Pago`, `PlanillaCcss`, `Presupuesto`, `Ruta`, `TasaImpuesto`, `TipoCuenta`, `TiqueteDetalle`, `ZonaGeografica`), manteniendo intactas las claves JSON para frontends. | ✅ |
-| 37.4 | Regresión automatizada y verificación en Docker (`senselab_php`) | Extendido `ProductionHardeningRegressionTest` (+2 tests cubriendo los 3 servicios IA y blindando **0 Resources** con `created_at` sobre modelos `creado_en`). Verificados **46/46 tests passing (172 aserciones)** en 10 suites, `route:cache` OK y PHPStan Level 8 **0 errores en 894/894 archivos**. | ✅ |
-
----
-
-## FASE 38 — Auditoría Total SQL en `app/Services/`, 5 Fixes en `ChatbotService` y Certificación Global 1,778/1,778 Verde (v5.4.12 - Diciembre 2026) ✅ COMPLETADA
-
-**Objetivo:** Auditar exhaustivamente todos los servicios y controladores de `app/` contra `deleted_at`, funciones SQL exclusivas de MySQL (`YEAR()`, `MONTH()`, `DATE_FORMAT()`, `DATEDIFF()`, `IFNULL()`) y consultas raw desalineadas con el esquema real, corregir los hallazgos en `ChatbotService` y certificar la suite completa del repositorio en Docker.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 38.1 | Auditoría global SQL multi-DB en `app/Services/` y `app/Http/Controllers/` | Confirmados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`/`MONTH`/`DAY`/`HOUR`/`DATE_FORMAT`/`DATEDIFF`/`TIMESTAMPDIFF`/`CONCAT_WS`/`IFNULL`) en los 99 Services y 110 Controllers. Auditadas todas las expresiones `selectRaw`/`whereRaw`/`DB::raw` del sistema. | ✅ |
-| 38.2 | Corrección de 5 crashes SQL en `ChatbotService` (Eón AI) | Reescritos `getInventoryStatus()` (`inventario_productos` + `almacenes` con `stock_actual`/`costo_promedio` en lugar de `productos.stock`/`precio_costo`), `getPendingInvoices()` (`monto_pendiente` en lugar de `saldo_pendiente`), `getTopProducts()` (`ventas.estado_venta` y `detalle_ventas.subtotal_linea`), `getTopCustomers()` (`ventas.estado_venta`) y `getLowStockProducts()` (`inventario_productos.stock_actual` agrupado por producto). | ✅ |
-| 38.3 | Blindaje de regresión en `ProductionHardeningRegressionTest` | Añadido test `chatbot_service_ejecuta_todos_los_reportes_contra_esquema_real` verificando los 5 reportes del chatbot contra el esquema real (8/8 tests en la suite de hardening). | ✅ |
-| 38.4 | Certificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,778/1,778 tests pasando (5,387 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, PHPStan Level 8 **0 errores en 894/894 archivos**, **696/696 rutas activas (0 rotas)** y `route:cache` OK. | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- Suite paramétrica `CostaRicaPayrollCalculatorTest` valida cálculos exactos al céntimo en `bcmath` (CCSS, Renta progresiva, Aguinaldo, horas extra) y genera archivo SICERE + `AsientoContable` balanceado desde `PeriodoNominaService::procesar()`.
+- Tests de Transporte verifican reventa tras `'Cambiado'`, no-clonación concurrente en `changeTrip()` y respeto a `AsientoBloqueoTemporal`.
+- `AresepTransportService::parseFloat("450,00") === '450.00'`; `BccrIndicadoresService` usa `POST` sin credenciales en URL.
 
 ---
 
-## Bloque v5.5 — Integraciones Públicas de Costa Rica (Hacienda, RECOPE, ARESEP y BCCR)
+## 8. Bloque 5 — Release `v6.0.0`: FrankenPHP/Octane, Kubernetes, Repo y Certificación GA (`FASE 57`)
 
-### FASE 39 — Pack Core de APIs Públicas CR (Hacienda + RECOPE) y Sincronización Diaria de Tipo de Cambio (v5.5.0) ✅ COMPLETADA
-
-**Objetivo:** Integrar los endpoints públicos oficiales de Costa Rica (`api.hacienda.go.cr` y `api.recope.go.cr`) mediante capa Service con caché, timeouts, reintentos, OpenAPI PHP 8 (`#[OA\*]`), contratos TypeScript y comando diario programado para automatizar el tipo de cambio en el ERP.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 39.1 | Configuración y `CostaRicaPublicApiService` | Creados `config/costa_rica_apis.php` y `App\Services\CostaRicaPublicApiService` con timeouts, reintentos y caché configurable para Hacienda `/fe/ae`, `/fe/ex`, `/indicadores/tc`, `/fe/cabys` (con hidratación opcional a `cabys`), `/fe/agropecuario`, `/fe/pesca` y RECOPE `/ventas/precio/consumidor` & `/plantel`. | ✅ |
-| 39.2 | Controlador, FormRequests, Rutas y OpenAPI PHP 8 | Creados `CostaRicaPublicApiController` + `ConsultarCabysPublicoRequest`, `ConsultarPreciosCombustibleRequest`, `SyncTipoCambioPublicoRequest` + `routes/api/cr.php` (7 endpoints bajo `/api/cr/*` con `#[OA\*]` y RBAC `ver-catalogos`/`ver-tipos_cambio`/`editar-tipos_cambio`). | ✅ |
-| 39.3 | Comando programado `cr:sync-exchange-rate` | Creado `SyncExchangeRateCommand` y programado diariamente a las `06:15` (`America/Costa_Rica`) en `routes/console.php` para poblar `tipos_cambio_historial` (`USD → CRC` y `EUR → CRC`) de forma idempotente multi-DB. | ✅ |
-| 39.4 | Tests `Http::fake()`, PHPStan Level 8 y Contratos TS | Creado `tests/Feature/CostaRicaPublicApiTest.php` (+8 tests sin red real). Verificados **23/23 tests passing (196 aserciones)** con `CoreRoutesAndAiIntegrityTest` (**703/703 rutas, 0 rotas**), `RbacConsistencyTest` y `ProductionHardeningRegressionTest`, PHPStan Level 8 **0 errores en 900/900 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 444 endpoints**). | ✅ |
+> **Meta del Release (`v6.0.0 Enterprise Production Certified` · Semana 7 · ~34 horas):** Alcanzar rendimiento horizontal certificado sin fugas de estado, manifiestos Kubernetes listos para cluster real, cero N+1 en Resources, repositorio Git limpio sin `vendor/` ni conflictos legales y certificación completa del Checklist Go/No-Go.
 
 ---
 
-### FASE 40 — Enriquecimiento Activo del ERP con APIs CR (FE v4.4, Onboarding y Flotilla) (v5.5.1) ✅ COMPLETADA
+### 🟡 FASE 57 — Runtime FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Certificación GA (`v6.0.0`)
 
-**Objetivo:** Conectar `CostaRicaPublicApiService` directamente dentro de los flujos de negocio del ERP para reducir errores humanos, rechazos de Hacienda y mejorar el costeo operativo.
+- **Prioridad:** MEDIA-ALTA (P2) · **Esfuerzo:** `34 h` · **Depende de:** FASES 51–56
+- **IDs cerrados:** `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09`, `OPS-03`, `OPS-04`, `DOC-01`, `FASE 22`, `FASE 25.11`, `FASE 43`
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 40.1 | Validación oficial de exoneraciones en FE v4.4 | Implementado `ComprobanteElectronicoService::validarExoneracionParaComprobante()` + `ValidarExoneracionFeRequest` + `POST /api/comprobantes/validar-exoneracion` (`ComprobanteElectronicoController::validarExoneracion`, `#[OA\Post]`): verifica en vivo contra Hacienda `/fe/ex` existencia, vigencia, cédula de receptor y códigos CAByS autorizados. | ✅ |
-| 40.2 | Autocompletado fiscal de Clientes y Proveedores | Implementado `enriquecerDesdeHacienda()` en `ClienteService` y `ProveedorService` + endpoints `POST /api/clientes/{cliente}/enriquecer-hacienda` y `POST /api/proveedores/{proveedor}/enriquecer-hacienda` (`#[OA\Post]`): consulta `/fe/ae`, retorna régimen, actividades económicas y estado tributario, y aplica cambios atómicamente en `DB::transaction()` cuando `aplicar=true` con detalle `cambios_aplicados`. | ✅ |
-| 40.3 | Fallback vivo de CAByS local → Hacienda `/fe/cabys` | Implementado `CabysCatalogoService::obtenerOHidratar()` integrado en `GET /api/cabys/{codigo}` (`CabyController::show`, acepta ID local o código CAByS de 13 dígitos) y fallback automático en `CabysClassifierService::getCabysInfo()` que hidrata la tabla local `cabys` desde Hacienda cuando un código no existe localmente. | ✅ |
-| 40.4 | Estimador de costo de combustible por viaje en Transporte | Implementado `RutaService::estimarCostoCombustible()` (cálculo exacto `bcmath` con precios oficiales vigentes RECOPE) + `EstimarCombustibleRutaRequest` + `GET /api/rutas/{id}/estimar-combustible` (`RutaController::estimarCombustible`, `#[OA\Get]`). | ✅ |
-| 40.5 | Tests `Http::fake()`, PHPStan Level 8 y Contratos TS | Creado `tests/Feature/CostaRicaErpEnrichmentTest.php` (+4 tests integrales sin red real) y estabilizado `RbacConsistencyTest` (`forma_pago_id` determinístico). Verificados **59/59 tests passing** en las 8 suites relacionadas (`CostaRicaErpEnrichmentTest`, `CostaRicaPublicApiTest`, `CoreRoutesAndAiIntegrityTest`, `RbacConsistencyTest`, `ClienteTest`, `ProveedorTest`, `RutaTest`, `CabysTest`), PHPStan Level 8 **0 errores en 902/902 archivos**, `route:cache` OK, Swagger y contratos TS regenerados (**34 schemas / 449 endpoints**). | ✅ |
+#### Tareas de Implementación
+- [ ] **57.1 Runtime FrankenPHP + `laravel/octane` (o Modo Clásico Certificado) y Migración Host (`PERF-01`, `FASE 25.11`):**
+  - Instalar `laravel/octane` y publicar `config/octane.php` con listeners `RequestTerminated` (`ForgetCurrentTenantAction`, `FlushAuthenticationState`, `Log::flushSharedContext()`, Sentry Hub scope pop) y eliminar `Monolog\Processor\UidProcessor` de `config/logging.php:161,181`; activar `octane:frankenphp` en `Dockerfile.frankenphp` como usuario no-root (`laravel`) con prueba de estrés multi-tenant (1,000 requests concurrentes alternando Tenant A/B certificando 0 cross-tenant bleed).
+  - Completar `FASE 25.11` migrando el runtime local/productivo de `artisan serve` a Docker/FrankenPHP + Caddy (`Caddyfile.tunnel`/`Caddyfile.production` sin referencias a Reverb/Horizon inexistentes).
+- [ ] **57.2 Endurecimiento Integral de Kubernetes (`OPS-03`):**
+  - Implementar comando real `php artisan queue:health` (o probe nativa verificando PID/heartbeat Redis) en `kubernetes/base/jobs.yaml:88`; añadir colas `webhooks,default` (`L67`), montar PVC `senselab-core-storage-pvc` en el worker y subir `terminationGracePeriodSeconds: 660`.
+  - Corregir ruptura DNS de `namePrefix` en `kubernetes/overlays/{development,production}/kustomization.yaml` usando `configMapGenerator` / referencias parametrizadas; alinear `configmap.yaml` a `CACHE_STORE=redis` y a las variables exactas de `config/hacienda.php`; migrar `base/secret.yaml` a ExternalSecrets / SealedSecrets (sacándolo de Git).
+  - Reemplazar sidecar Nginx + PHP-FPM (`base/deployment.yaml`) por imagen `Dockerfile.frankenphp` fijada por digest SHA (resolviendo `/public` 404 y EOL `nginx:1.25`); usar `volumeClaimTemplates` en StatefulSets, almacenamiento compatible `ReadWriteOnce` (con S3/MinIO para archivos compartidos), `spec.ingressClassName: nginx` + bloqueo de `/api/metrics*`/`/api/internal/*`, `securityContext` (`runAsNonRoot`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`), `PodDisruptionBudget`, `NetworkPolicy`, `ServiceAccount` sin automount y CronJob de backup cifrado de MySQL a S3.
+- [ ] **57.3 Eliminación de 10 Trampas N+1, Queries Acotados y Decisión Formal `FASE 22` (`PERF-07`, `PERF-08`, `PERF-09`, `FASE 22`):**
+  - Envolver con `whenLoaded()` / `relationLoaded()` las relaciones anidadas en los **10 API Resources verificados** (`NotificacionResource`, `HorarioRutaResource`, `TipoCuentaResource`, `TiqueteDetalleResource`, `SalidaInventarioResource`, `EntradaInventarioResource`, `DetalleSalidaInventarioResource`, `DetalleEntradaInventarioResource`, `PagoNominaResource`, `DetallePresupuestoResource`) y validar con `Model::preventLazyLoading()` activo en toda la suite Feature.
+  - Reescribir agregaciones en SQL (`GROUP BY`/`SUM`/`AVG`/`STDDEV`) o `chunkById()` en `TaxReportingService::resumenAnualTributario()`, `AnomalyDetectionService`, `ChatbotService`, `ComplianceDashboardService`, `ReportingService` y `NominaEmpleadoService`; completar migración de los `487` casts `(float)` en servicios financieros a `bcmath`.
+  - Cerrar formalmente `FASE 22`: (a) retirar el trait muerto `UseReadReplica` y usar la configuración nativa `mysql.read`/`mysql.write` + `'sticky' => true` de Laravel (`DB_READ_HOSTS` documentado); (b) instalar realmente `laravel/horizon` **o** eliminar `config/horizon.php` y mantener `QueueObservabilityController` como panel oficial; (c) documentar decisión de arquitectura sobre Partitioning y GraphQL (descartado formalmente o programado para `v6.1+` — nunca marcado como completado sin código).
+- [ ] **57.4 Saneamiento Git, Resolución Legal de Licencia y Sincronización Documental Total (`OPS-04`, `DOC-01`, `FASE 43`):**
+  - Descomentar `/vendor` en `.gitignore:44` y des-rastrear los **`15,368` archivos de `vendor/` (`242 MB`)** (`git rm -r --cached vendor/`); mover los **7 PDFs de raíz (`8.3 MB`)** fuera de Git (o a Git LFS / bucket de documentación); retirar `.env.testing` y `.env.docker` del índice.
+  - Agregar las **186–190 variables faltantes** a `.env.example` (sin contraseñas ni cédulas/certificados personales); resolver la incompatibilidad legal de licencia entre `composer.json` (`AGPL-3.0-or-later`) y `package.json` (`MIT`); unificar el dominio productivo único (`api.scisenselab.com`) en todos los configs/workflows/manifiestos.
+  - Actualizar `README.md`, `ESTADO_ACTUAL_PROYECTO.md`, `SECURITY.md`, `docs/KNOWN_WARNINGS.md`, `docs/INDICE_AUDITORIAS.md` y `docs/README.md` con las métricas verificadas post-remediación (`v6.0.0`), retirando las 5 referencias a archivos inexistentes (`release_checklist.md`, `docs/ARQUITECTURA.md`, `EmpresaScope.php`, `EmpresaMiddleware.php`, `app/CQRS/`) y todos los paquetes fantasma.
+  - Ejecutar el **Checklist Go/No-Go completo** del [Apéndice C de la Auditoría Maestra](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md#apéndice-c--checklist-gono-go-para-certificación-productiva-en-costa-rica) y emitir acta de certificación `v6.0.0`.
 
----
-
-### FASE 41 — ARESEP Transporte Público y BCCR Histórico Multi-Indicador (v5.5.2) ✅ COMPLETADA
-
-**Objetivo:** Conectar los servicios abiertos de ARESEP para auditoría regulatoria del módulo de Transporte (TIG) y el Web Service del BCCR para series históricas de tipo de cambio, Tasa Básica Pasiva (TBP) e inflación.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 41.1 | Conector OData/WCF ARESEP (`PliegoTarifario.svc` y `Autobus.svc`) | Creado `AresepTransportService`, `ConsultarAresepPliegoRequest`, `AuditarTarifaRutaAresepRequest` y endpoints con OpenAPI PHP 8: `GET /api/cr/aresep/pliego-tarifario`, `GET /api/cr/aresep/paradas` y `GET /api/rutas/{id}/auditar-tarifa-aresep` (comparativa `bcmath` de `Ruta::tarifa_base` contra tarifa máxima oficial ARESEP con estado `conforme` / `excede_tarifa_autorizada`). | ✅ |
-| 41.2 | Cliente BCCR (`wsindicadoreseconomicos.asmx`) | Creado `BccrIndicadoresService` (opcional vía `BCCR_TOKEN`/`BCCR_EMAIL` en `config/costa_rica_apis.php` y `.env.example`), `ConsultarBccrIndicadorRequest`, `SyncBccrTipoCambioRequest` y endpoints `GET /api/cr/bccr/indicadores` (soporta códigos numéricos y alias `tc_compra=317`, `tc_venta=318`, `tbp=423`, `tpm=3541`, `ipc=25482`, parseo seguro XML doblemente escapado + resumen estadístico) y `POST /api/cr/bccr/tipo-cambio/sincronizar-historico` (persistencia idempotente multi-DB en `tipos_cambio_historial`). | ✅ |
-| 41.3 | Verificación integral y sincronización de contratos | Creado `tests/Feature/AresepAndBccrIntegrationTest.php` (+5 tests `Http::fake()`). Verificados **34/34 tests passing (289 aserciones)** en 6 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 908/908 archivos**, Swagger y contratos TypeScript regenerados (**34 schemas / 454 endpoints**). | ✅ |
-
----
-
-## Bloque v5.6 — Auditoría, Corrección y Optimización de Código y Documentación Más Antiguos (Legacy Sweep)
-
-**Criterio de selección (verificado por historial `git log`):** archivos y secciones con **9 a 13+ meses sin modificación** (noviembre 2025 – marzo 2026), donde suelen acumularse desalineaciones de esquema, anotaciones heredadas, N+1 silenciosos, código muerto y documentación desactualizada.
-
-### FASE 42 — Modernización de Schemas OpenAPI, API Resources y Código Core Más Antiguo (v5.6.0) ✅ COMPLETADA
-
-**Objetivo:** Auditar, corregir y optimizar los archivos de código de producción más antiguos del repositorio (`app/Http/Schemas/`, `app/Http/Resources/`, `app/Services/`, `app/Models/` y `config/` de nov 2025 – mar 2026) sin romper compatibilidad con los frontends en Vercel.
-
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 42.1 | Auditoría y migración de `app/Http/Schemas/` y `Controller.php` (0 `@OA\` en `app/`) | Migrado el último bloque `@OA\OpenApi`/`@OA\Info`/`@OA\SecurityScheme` del proyecto en `app/Http/Controllers/Controller.php` a atributos PHP 8 (`#[OA\Info]` v5.6.0, `#[OA\Server]`, `#[OA\SecurityScheme]` `sanctum` + `apiKey` B2B). Eliminado `password_hash` expuesto como requerido en `UsuarioSchema.php`. Confirmados **0 `$ref` rotos** en los 34 Schemas. | ✅ |
-| 42.2 | Corrección de esquema real y N+1 en los 14 `API Resources` más antiguos | Auditados contra el esquema real MySQL de Docker y corregidos 6 Resources con campos silenciosamente `null`/`0` y N+1: `AlmacenResource` (`inventariosProductos`, `stock_actual`, `costo_promedio`, `es_principal`, `responsable_id`), `ClienteResource` y `ProveedorResource` (`numero_identificacion`, `apellidos`, `plazo_credito_dias`, `limite_credito` conservando aliases retrocompatibles), `OrdenCompraResource` (`fecha_entrega_esperada`, `impuesto_total`, `total_orden`, `subtotal_linea`/`total_linea` + guard `relationLoaded('producto')` anti-N+1), `ProductoResource` (`precio_compra`, `controla_inventario`, `stock_actual`, `codigo_dgt`, `codigo_hacienda` + relación `Producto::inventarios()`) y `CajaResource` (`empresa_id`, `usuario_id`). | ✅ |
-| 42.3 | Hardening de `Services` y `Controllers` más antiguos (dic 2025 – mar 2026) | Corregidos bugs reales críticos: `AuditService` (alineado al esquema real `audit_logs`: `action`/`auditable_type`/`auditable_id`, scopes `byAction`/`sensitiveOnly`/`getSummary`, `(clone $query)` en `getStatistics()`, `nombre` del usuario, soporte de listas/mapas de eventos y eliminación de comentario placeholder), `EncryptionService` (precedencia PHP `($config['enabled'] ?? false) && isset(...)`, HMAC determinístico sobre valor plano en `encryptFields`/`getHashForSearch`, `chunkById(100)` en `rotateKey()`), `RateLimitingService` (`:expires_at` para `resetIn()` y manejo null-safe de guest), `SentryService` (`captureException()` dentro de `withScope()`), `AlmacenService` (`where('eliminado', false)` en `listar()` y `desmarcarPrincipales()`), `PeriodoNominaService` (`where('eliminado', 0)` en `resumen()` y limpieza de placeholder). Modernizados `PlanillaCcssController` (nuevo `PlanillaCcssService` + `FormRequest`), `MensajeHaciendaController` (`FormRequest`, 0 `Validator::make`) y `FeCertificadoDigitalController` (+5 atributos `#[OA\*]`). | ✅ |
-| 42.4 | Auditoría de `config/` base (nov 2025) y verificación integral | Corregido bug crítico en `config/filesystems.php` añadiendo el disco `'private'` (usado por `FeCertificadoDigitalController::store()` para certificados `.p12`), hardening de `config/mail.php` (`timeout: 15s`, remitente `noreply@scisenselab.com`) y `failover` Redis-first en `config/cache.php`. Creado `tests/Feature/LegacySweepRegressionTest.php` (+5 tests). Verificados **84/84 tests passing (341 aserciones)** en 11 suites, `route:cache` OK, PHPStan Level 8 **0 errores en 909/909 archivos**, Swagger y contratos TS regenerados (**34 schemas / 457 endpoints**). | ✅ |
+#### Criterios de Aceptación (Definition of Done)
+- `kubectl kustomize kubernetes/overlays/production | kubectl apply --dry-run=client -f -` sin errores ni warnings obsoletos.
+- `git ls-files vendor/ | wc -l` = **`0`**; tamaño de trabajo limpio sin PDFs binarios en raíz.
+- Test de carga k6 multi-tenant contra FrankenPHP/Octane: 0 errores 5xx, 0 fugas de tenant y 0 excepciones `LazyLoadingViolationException`.
+- **100%** del Checklist Go/No-Go marcado y verificado con evidencia de comandos.
 
 ---
 
-### FASE 43 — Saneamiento y Actualización de Documentación Antigua (`README.md`, `docs/` y Guías) (v5.6.1) ✅ COMPLETADA
+## 9. Matriz de Trazabilidad 100% (74 Grupos de Auditoría + Pendientes Legacy → Fases 44–57)
 
-**Objetivo:** Auditar y corregir los documentos técnicos más antiguos (desde dic 2025) para eliminar contradicciones, archivar documentación superada y asegurar que toda documentación activa refleje la arquitectura real v5.6+.
+| Bloque de Auditoría | IDs Verificados (`AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md`) | Fase(s) Destino en Este Roadmap | Cobertura |
+|---|---|---|:---:|
+| **Seguridad (`SEC-01`–`SEC-21`)** | `SEC-01,03,04,05,11,14,19` → **F44** · `SEC-02,06,12` → **F45** · `SEC-08` → **F46** · `SEC-10` → **F50** · `SEC-17` → **F51** · `SEC-09,13,15,16,21` → **F53** · `SEC-07,18,20` → **F54** | FASES 44, 45, 46, 50, 51, 53, 54 | **21 / 21 (100%)** |
+| **Base de Datos (`DB-01`–`DB-10`)** | `DB-01,08` → **F47** · `DB-02,03,04,05,06,07,09,10` → **F48** | FASES 47, 48 | **10 / 10 (100%)** |
+| **API / OpenAPI (`API-01`–`API-04`)** | `API-01,02,04` → **F52** · `API-03` → **F52, F53** | FASES 52, 53 | **4 / 4 (100%)** |
+| **Dominio ERP CR (`DOM-01`–`DOM-16`)** | `DOM-01,02,03,04` → **F47** · `DOM-05,06,07,08` → **F49** · `DOM-09,10,11` → **F50** · `DOM-15` → **F45, F53** · `DOM-16` → **F54** · `DOM-12,13,14` → **F56** | FASES 45, 47, 49, 50, 53, 54, 56 | **16 / 16 (100%)** |
+| **Performance / Colas (`PERF-01`–`PERF-12`)** | `PERF-01` → **F45, F57** · `PERF-02,03,04,05,06,10,12` → **F51** · `PERF-11` → **F54** · `PERF-07,08,09` → **F50, F57** | FASES 45, 50, 51, 54, 57 | **12 / 12 (100%)** |
+| **Testing / QA (`QA-01`–`QA-05`)** | `QA-01,02,03,04,05` → **F55** | FASE 55 | **5 / 5 (100%)** |
+| **DevOps / Supply Chain (`OPS-01`–`OPS-05`)** | `OPS-01,02,05` → **F46** · `OPS-03,04` → **F57** | FASES 46, 57 | **5 / 5 (100%)** |
+| **Documentación (`DOC-01`)** | `DOC-01` → **F57** (y contratos OpenAPI/TS en **F52**) | FASES 52, 57 | **1 / 1 (100%)** |
+| **Brechas Legacy Fases 1–43** | `F14.5.2` (BFG) → **F46** · `F15.5` (Envelope) → **F52** · `F17.1` (Swagger auth) → **F44** · `F18` (Versionado) → **F52** · `F19.2` (Pact) → **F55** · `F22` (Replicas/Horizon/OTel/Part.) → **F54, F57** · `F25.11` (Host Docker) → **F57** · `F26.1` (CCSS/SICERE) → **F56** · `DT-1` (`ModeloBus`) → **F48** | FASES 44–57 | **100% Cubiertas** |
+| **TOTAL GENERAL** | **74 Grupos de Auditoría (`118` hallazgos) + 100% Fases Legacy Incompletas** | **FASES 44–57** | **✅ 100.0%** |
 
-| # | Tarea | Detalle | Estado |
-|---|---|---|---|
-| 43.1 | Auditoría y renovación de `docs/` más antiguos (dic 2025) | Reescritos `docs/api/MODELS_WITH_TRAITS.md` (conteos verificados de los 109 modelos: 57 `BelongsToTenant`, 66 `HasActiveScope`, 65 `HasCustomSoftDeletes`, 64 `HasAuditFields`), `docs/api/README.md` (índice completo + flujo de regeneración OpenAPI/TS) y `docs/README.md` (métricas v5.6.1, eliminación de enlace roto `release_checklist.md`, caracteres corruptos y nota de retiro de CQRS en FASE 13). | ✅ |
-| 43.2 | Actualización integral de `README.md` y métricas reales | Sincronizados `README.md` (badge `v5.6.1`, 43/43 fases, integraciones CR v5.5, métricas reales), tabla de conteos en `ROADMAP.md` y bloque de estadísticas en `ESTADO_ACTUAL_PROYECTO.md` con conteos exactos verificados en código y Docker (`110` controllers, `109` modelos, `100` servicios, `230` FormRequests, `82` policies, `119` migraciones, `704` rutas API, `184` archivos de test, `457` endpoints OpenAPI/TS). | ✅ |
-| 43.3 | Validación automatizada de enlaces, comandos y contratos | Corregidos los 6 enlaces rotos detectados en `README.md` (`app/Services/Hacienda/Xml/*`, `ConsultarEstadoComprobanteJob`, `ProcesarRespuestaHaciendaJob`, `docs/guides/rutina-diaria-ecosistema.md`, `LICENSE`) alcanzando **0 enlaces rotos** en `README.md`, `docs/README.md` y `docs/api/README.md`. Verificados en Docker: `cr:sync-exchange-rate`, `route:cache`, `l5-swagger:generate`, `pnpm run contracts:generate` (**34 schemas / 457 endpoints**) y PHPStan Level 8 **0 errores en 909/909 archivos**. | ✅ |
+---
 
+## 10. Tablero de KPIs y Criterios de Certificación por Release
 
+| Indicador Clave (KPI) | Baseline `v5.6.1` (Hoy) | Meta `v5.7.0` | Meta `v5.8.0` | Meta `v5.9.0` | Meta `v5.10.0` | Meta `v6.0.0` GA |
+|---|---:|---:|---:|---:|---:|---:|
+| **Calificación Forense Global** | `5.4 / 10` | `7.2 / 10` | `8.3 / 10` | `9.0 / 10` | `9.3 / 10` | **`≥ 9.5 / 10`** |
+| **Hallazgos P0 Críticos Abiertos** | `38` | `20` | `6` | `1` | `0` | **`0`** |
+| **CVEs Activos (`composer` + `pnpm`)** | `56` (`33`+`23`) | **`0`** | `0` | `0` | `0` | **`0`** |
+| **Bypass Auth / SSRF / Multi-Tenant P0** | `6` | **`0`** | `0` | `0` | `0` | **`0`** |
+| **XML Hacienda v4.4 válidos XSD + XAdES** | `0%` | `0%` | **`100%`** | `100%` | `100%` | **`100%`** |
+| **Columnas Monetarias CRC `decimal(10,2)`** | `20` | `20` | **`0`** (`18,2`) | `0` | `0` | **`0`** |
+| **FKs Fiscales con `ON DELETE CASCADE`** | `35+` | `35+` | **`0`** (`RESTRICT`) | `0` | `0` | **`0`** |
+| **Operaciones OpenAPI Fantasma (404/405)** | `176` (`25.7%`) | `176` | `176` | **`0`** | `0` | **`0`** |
+| **Controladores Cumpliendo Regla 2 (Thin)** | `51.4%` (`56/109`) | `55%` | `60%` | **`100%`** | `100%` | **`100%`** |
+| **Rutas Autenticadas Sensibles Sin RBAC** | `~70` | `~55` | `~55` | **`0`** | `0` | **`0`** |
+| **Jobs Compatibles con Spatie + `retry_after`** | `0 / 10` | `0 / 10` | `3 / 10` | **`10 / 10`** | `10 / 10` | **`10 / 10`** |
+| **Supresiones Comodín Nivel 0–8 en `phpstan.neon`** | `10+` (`42` total) | `10+` | `10+` | `10+` | **`0`** | **`0`** |
+| **Tests CI Ejecutados en MySQL 8.0 Real** | `0%` (solo SQLite) | `0%` | `0%` | `0%` | **`100%`** | **`100%`** |
+| **Modelos `BelongsToTenant` en Test Aislamiento** | `2 / 57` | `15 / 57` | `25 / 57` | `40 / 57` | **`57 / 57`** | **`57 / 57`** |
+| **API Resources con Trampas N+1** | `10 / 81` | `10` | `10` | `10` | `10` | **`0 / 81`** |
+| **Archivos `vendor/` Rastreados en Git** | `15,368` (`242 MB`) | `15,368` | `15,368` | `15,368` | `15,368` | **`0`** |
 
+---
 
+## 11. Protocolo de Gobernanza Anti-"Teatro de Calidad"
 
+Para impedir que vuelvan a aparecer brechas entre lo marcado como `✅ COMPLETADA` y la realidad del código, **ninguna fase (44–57) puede marcarse como completada sin cumplir las 6 reglas de cierre**:
 
+1. **Prueba de Comando Real Obligatoria:** Cada cierre de fase debe incluir en el PR la salida verificable de los comandos relevantes (`php artisan test` en MySQL 8, `./vendor/bin/phpstan analyse`, `composer audit`, `pnpm audit`, `OpenApiRouterParityTest`, `kubectl kustomize`).
+2. **Prohibición Absoluta de Aserciones Permisivas:** Queda prohibido aprobar PRs que contengan `assertContains($status, [200, 201, 422])`, `assertGreaterThanOrEqual(0, ...)` o `assertTrue(true)` como verificación de negocio o seguridad.
+3. **Prohibición de Comodines en `phpstan.neon`:** Ningún PR puede agregar regex genéricos a `ignoreErrors` ni desactivar `reportUnmatchedIgnoredErrors: true`.
+4. **Cero Paquetes o Features Fantasma:** Está terminantemente prohibido marcar como implementada una herramienta (`Horizon`, `Octane`, `OpenTelemetry`, `GraphQL`, `/api/v2`, `SICERE`) salvo que su paquete exista en `composer.json` y tenga tests ejecutables en CI.
+5. **Cumplimiento Continuo de las 4 Reglas de Antigravity:** Todo endpoint nuevo/editado requiere `BelongsToTenant` (si aplica), delegación en `Service` + `FormRequest`, atributos PHP 8 `#[OA\*]` verificados por `OpenApiRouterParityTest`, y cero placeholders/mocks en producción.
+6. **Actualización Atómica de Documentación:** Cada release (`v5.7.0` → `v6.0.0`) actualiza simultáneamente este `ROADMAP.md`, `CHANGELOG.md` y `ESTADO_ACTUAL_PROYECTO.md` usando únicamente conteos obtenidos por script determinista.
 
+---
 
-
-
-
+*Roadmap Maestro generado el 11 de diciembre de 2026 con trazabilidad 100% contra [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md). Roadmap histórico v1–v5 preservado en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md).*
