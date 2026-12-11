@@ -9,7 +9,7 @@
 # ==============================================================================
 
 # Etapa 1: Dependencias de Composer
-FROM php:8.4-alpine@sha256:27dfa2ee8fca616cd19da27b5e14393f0345e531a258d19182fbb0534b17353f AS composer
+FROM php:8.6-alpine@sha256:ca671116dd094a156512b434feecf5b5c36864b06813135e356d3259fd453b19 AS composer
 
 COPY --from=composer/composer:2-bin@sha256:d3e0428ae2845c9a97ffc106720a3eacd8316729f976b760b29c226a84fce6af /composer /usr/bin/composer
 
