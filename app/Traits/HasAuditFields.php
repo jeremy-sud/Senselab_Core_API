@@ -137,7 +137,7 @@ trait HasAuditFields
             }
 
             // Crear registro de auditoría
-            AuditoriaActividad::create([
+            AuditoriaActividad::withoutGlobalScopes()->forceCreate([
                 'usuario_id' => $usuario->id,
                 'empresa_id' => $empresaId,
                 'accion' => $accion,

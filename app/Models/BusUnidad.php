@@ -31,7 +31,6 @@ class BusUnidad extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'placa',
         'modelo_id',
         'capacidad_asientos',

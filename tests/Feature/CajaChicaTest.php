@@ -26,7 +26,7 @@ class CajaChicaTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->empleado = Empleado::create([
+        $this->empleado = Empleado::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Juan',
             'primer_apellido' => 'Pérez',
@@ -40,7 +40,7 @@ class CajaChicaTest extends TestCase
 
     private function crearCajaChica(array $overrides = []): CajaChica
     {
-        return CajaChica::create(array_merge([
+        return CajaChica::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Caja Chica Test',
             'monto_inicial' => 50000,

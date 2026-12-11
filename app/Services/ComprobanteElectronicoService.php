@@ -126,7 +126,7 @@ class ComprobanteElectronicoService
                 $datos['situacion'] ?? '1'
             );
 
-            $comprobante = ComprobanteElectronicoFe::create([
+            $comprobante = ComprobanteElectronicoFe::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresaId,
                 'tipo_documento' => $datos['tipo_documento'],
                 'clave' => $clave,
@@ -218,7 +218,7 @@ class ComprobanteElectronicoService
                 '1'
             );
 
-            $notaCredito = ComprobanteElectronicoFe::create([
+            $notaCredito = ComprobanteElectronicoFe::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $comprobanteOriginal->empresa_id,
                 'tipo_documento' => '03',
                 'clave' => $clave,

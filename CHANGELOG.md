@@ -5,6 +5,33 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [v5.7.0] — 2026-12-11 — Bloque 1: Blindaje de Seguridad, Multi-Tenancy, SSRF Cero-Bypass y Supply Chain (`FASES 44–46`)
+
+### FASE 44 — Identidad, OAuth/SSO, RBAC, Swagger Auth y Anti-Fraude
+- **Apple & Google OAuth/SSO Endurecidos:** Creados `AppleOAuthService` (verificación criptográfica RS256 contra JWKS oficial de Apple cacheado 1 h con rotación `kid` y rechazo de `alg: none`/HS256) y `OAuthProvisioningService` (allowlist estricta de `redirect_origin`, provisión atómica en transacción, intercambio de código opaco de un solo uso `POST /api/auth/oauth/exchange` TTL 60 s con hash SHA-256 en caché, exigencia de reto MFA y validación de `empresa.activo`).
+- **Segregación RBAC Plataforma vs. Tenant:** `RolesSeeder` segrega permisos exclusivos de plataforma únicamente a `Super Administrador`; `RolPolicy`, `PermisoPolicy`, `RolPermisoPolicy`, `RolUsuarioPolicy`, `RolUsuarioService` y `UsuarioService` impiden escalada horizontal/vertical e invalidan caché de permisos al reasignar roles.
+- **Anti-Fraude Transporte y Billing:** `POST /api/v1/transport/tickets/verify-failed-booking` movido a `auth:sanctum + permission:editar-rutas + throttle:payment_process`; `TransportSelfServiceTicketService` y `TransportSeatHoldingService` bloquean saltos cross-tenant, tope de 6 retenciones simultáneas (`429`) y exigen `token_bloqueo` o titular autenticado para liberar asientos (`403`). `TenantSubscriptionController` elimina bypass Enterprise simulado y cabecera `X-Senselab-Tenant-Id`, exige `STRIPE_WEBHOOK_SECRET` fuera de `local`/`testing` y `EnforceTenantPlanLimits` exige `status === 'active'` + `Cache::lock` en cuota IA.
+- **Swagger en Producción:** `config/l5-swagger.php` exige `auth:sanctum` en `api` y `docs` cuando `APP_ENV=production`.
+
+### FASE 45 — Multi-Tenancy (Regla 1), SSRF Cero-Bypass y Perímetro Caddy/Cloudflare
+- **Multi-Tenancy Fail-Closed:** `BelongsToTenant` reescrito con columna calificada (`qualifyColumn`), fail-closed `1 = 0` en HTTP sin tenant, sobrescritura forzada en `creating`, bloqueo de mutación de `empresa_id` en `updating`, y helpers seguros `createForTenant()`/`createWithTenant()`. Retirado `'empresa_id'` de `$fillable` en los **55 modelos `BelongsToTenant`** y de `rules()` en **23 FormRequests**, agregando `Rule::exists()->where('empresa_id', ...)` en FKs de negocio. `HeaderSubdomainTenantFinder` filtra `activo = true` con caché 60 s; `AuthenticateApiKey` garantiza `Empresa::forgetCurrent()` en `finally`.
+- **SSRF Cero-Bypass (`SafeWebhookHttpClient`):** Nuevo cliente HTTP centralizado con allowlist de esquema/puerto, resolución completa `DNS_A` + `DNS_AAAA`, bloqueo CIDR a nivel de bit (privados, loopback, metadata, CGNAT `100.64.0.0/10`, ULA `fc00::/7`, link-local `fe80::/10`, IPv4-mapped `::ffff:0:0/96`), pinning `CURLOPT_RESOLVE`, `withoutRedirecting()` y sanitización de cuerpos no-2xx en `webhook_logs`. Aplicado en `ValidateWebhookUrlRule`, `Store/UpdateTenantWebhookRequest`, `DeliverWebhookJob` y `WebhookService::probar()`.
+- **Confinamiento IA y Perímetro:** Eliminado SSRF/LFI (`Http::get`/`file_exists`) en `OCRService`, `GeminiService` y `OpenAIService` (solo `UploadedFile` o rutas relativas dentro de `Storage::disk('private')` sin `..`); API key de Gemini movida a cabecera `x-goog-api-key`. Endurecidos `docker/caddy/Caddyfile.production`, `TrustCloudflareProxy` (`ORIG_REMOTE_ADDR`), `ProtectMetricsEndpoint` (peer original + anti-spoofing CF), `TenantDomainController::caddyAsk()` (`CADDY_ASK_TOKEN` obligatorio fail-closed `503`/`403`) y `Dockerfile.frankenphp` (no-root `laravel`, modo clásico D2).
+
+### FASE 46 — Supply Chain, Secretos, `.dockerignore` y Deploy Seguro
+- **Dependencias & Docker:** Declaradas extensiones PHP obligatorias en `composer.json`; `.dockerignore` bloquea secretos/certificados/dumps/tests/docs; `Dockerfile` y `Dockerfile.frankenphp` fijan digests SHA-256 inmutables, purgan `git`/`*-dev` y corren con código solo-lectura bajo usuario `laravel`.
+- **Erradicación de Credenciales:** Neutralizadas migraciones `2026_06_15` y `2026_06_16`; agregado comando seguro `php artisan senselab:admin-reset-password` (`AdminResetPasswordCommand`); removidos `echo` de contraseñas en `FoundersSeeder`; sanitizado `docker/mysql/init.sql` + `docker/mysql/02-grants.sh`; reemplazados `.env.testing`/`.env.docker` por plantillas `.example` (`git rm --cached`).
+- **CI/CD & Scripts de Deploy:** Endurecidos los **9 workflows** en `.github/workflows/` (exclusión de `.env`/certificados/uploads en `rsync --delete`, eliminado deploy duplicado en `ci-cd.yml`, **100% actions fijadas a commit SHA de 40 chars**, `permissions: contents: read`, `NODE_VERSION: '20'`, `api.scisenselab.com`, gates `composer audit`, `pnpm audit`, `gitleaks` y `trivy`), agregado `.github/dependabot.yml` y endurecidos `scripts/deploy.sh` y `scripts/deploy_gemini_key.sh`.
+
+### Verificación Bloque 1 (`v5.7.0` Gate)
+- `php artisan test`: **1,820 passed (5,715+ assertions), 35 skipped, 0 failed** (incluyendo 4 nuevas suites en `tests/Feature/Security/`: `AuthAndOAuthHardeningTest`, `RbacPrivilegeEscalationTest`, `TransportFraudAndBillingHardeningTest`, `TenantSpoofingAndSsrfTest`, `AdminResetPasswordCommandTest`).
+- `vendor/bin/phpstan analyse --memory-limit=1G` (914 archivos): **`[OK] No errors`**.
+- `composer audit --locked` = **0 advisories** · `pnpm audit --audit-level=moderate` = **0 vulnerabilities**.
+- `docker build -f Dockerfile.frankenphp`: usuario **`laravel`** (no-root), **0** archivos `.env`/`.pem`/`.p12` en `/app`.
+- OpenAPI/Swagger y contratos TypeScript regenerados (`34 schemas, 458 endpoints`).
+
+---
+
 ## [v5.6.2] — 2026-12-11 — Remediación Integral de Seguridad Dependabot (`86 CVEs → 0`), Auditoría Maestra y Alineación Documental
 
 ### Seguridad y Supply Chain (`composer.lock` & `pnpm-lock.yaml` — `0 CVEs`)

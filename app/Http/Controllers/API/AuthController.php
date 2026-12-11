@@ -3,19 +3,23 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ExchangeOAuthCodeRequest;
 use App\Http\Requests\LoginRequest;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use OpenApi\Attributes as OA;
 use App\Http\Resources\UsuarioResource;
-use Illuminate\Http\JsonResponse;
 use App\Services\Auth\AuthService;
+use App\Services\Auth\OAuthProvisioningService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
+use OpenApi\Attributes as OA;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly AuthService $authService)
-    {
+    public function __construct(
+        private readonly AuthService $authService,
+        private readonly OAuthProvisioningService $oauthProvisioning,
+    ) {
     }
 
     /**
@@ -124,6 +128,55 @@ class AuthController extends Controller
     }
 
     /**
+     * Intercambiar código opaco OAuth de un solo uso por sesión Sanctum o desafío MFA.
+     */
+    #[OA\Post(
+        path: '/api/auth/oauth/exchange',
+        operationId: 'exchangeOAuthCode',
+        summary: 'Intercambiar código opaco OAuth por sesión',
+        description: 'Canjea un código opaco de un solo uso (TTL 60s) emitido tras el callback de Google o Apple por un token Bearer Sanctum, o retorna un desafío MFA si el usuario tiene 2FA activo.',
+        tags: ['Autenticación'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['code'],
+                properties: [
+                    new OA\Property(property: 'code', type: 'string', minLength: 128, maxLength: 128, example: 'a1b2c3...'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Sesión emitida o desafío MFA requerido'),
+            new OA\Response(response: 401, description: 'Código inválido, expirado o ya utilizado'),
+            new OA\Response(response: 403, description: 'Usuario o empresa inactiva'),
+            new OA\Response(response: 422, description: 'Formato de código inválido'),
+        ]
+    )]
+    public function exchangeOAuthCode(ExchangeOAuthCodeRequest $request): JsonResponse
+    {
+        $result = $this->oauthProvisioning->exchangeCode((string) $request->validated('code'));
+
+        if ($result['mfa_required']) {
+            return response()->json([
+                'success' => true,
+                'mfa_required' => true,
+                'mfa_token' => $result['mfa_token'],
+                'expires_in' => $result['expires_in'],
+                'message' => 'Se requiere el código de verificación en dos pasos.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Autenticación OAuth exitosa',
+            'user' => new UsuarioResource($result['usuario']),
+            'token' => $result['token'],
+            'permissions' => $result['permissions'],
+            'plan' => $result['plan'],
+        ]);
+    }
+
+    /**
      * Logout de usuario
      */
     #[OA\Post(
@@ -157,11 +210,12 @@ class AuthController extends Controller
     )]
     public function logout(Request $request): JsonResponse
     {
-        /** @var \App\Models\Usuario $user */
-        $user = Auth::user();
+        $token = $request->user()?->currentAccessToken();
 
-        // Revocar solo el token actual
-        $request->user()->currentAccessToken()->delete();
+        // Revocar solo si corresponde a un PersonalAccessToken persistido (evita crash con TransientToken SPA)
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
 
         return response()->json([
             'message' => 'Sesión cerrada exitosamente'

@@ -26,6 +26,12 @@ class TrustCloudflareProxy
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Preservar siempre el peer TCP inmediato antes de cualquier reescritura de REMOTE_ADDR
+        $originalRemoteAddr = (string) $request->server->get('REMOTE_ADDR', '');
+        if (! $request->server->has('ORIG_REMOTE_ADDR') && $originalRemoteAddr !== '') {
+            $request->server->set('ORIG_REMOTE_ADDR', $originalRemoteAddr);
+        }
+
         if (! (bool) config('trustedproxy.cloudflare_enabled', true)) {
             return $next($request);
         }

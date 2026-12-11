@@ -2,17 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Rol;
 use App\Models\RolUsuario;
 use App\Models\Usuario;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Servicio para gestionar la relación Rol-Usuario.
- *
- * Encapsula la lógica de negocio para asignación de roles
- * a usuarios, incluyendo asignación masiva con transacciones.
+ * Servicio para gestionar la relación Rol-Usuario con aislamiento multi-tenant,
+ * prevención de escalada de privilegios e invalidación inmediata de caché RBAC.
  */
 class RolUsuarioService
 {
@@ -39,25 +39,59 @@ class RolUsuarioService
 
     /**
      * @param array<string, mixed> $data
+     * @throws AuthorizationException
      */
-    public function asignar(array $data): RolUsuario
+    public function asignar(array $data, ?Usuario $actor = null): RolUsuario
     {
-        return RolUsuario::create($data);
-    }
+        $usuarioId = (int) $data['usuario_id'];
+        $rolId = (int) $data['rol_id'];
 
-    /**
-     * @param array<string, mixed> $data
-     */
-    public function actualizar(RolUsuario $rolUsuario, array $data): RolUsuario
-    {
-        $rolUsuario->update($data);
+        $targetUsuario = $this->resolveTargetUsuario($usuarioId, $actor);
+        $this->assertRoleAssignmentAllowed($actor, $targetUsuario, [$rolId]);
+
+        $rolUsuario = RolUsuario::updateOrCreate(
+            [
+                'usuario_id' => $targetUsuario->id,
+                'rol_id' => $rolId,
+            ],
+            [
+                'activo' => 1,
+                'eliminado' => 0,
+            ]
+        );
+
+        $targetUsuario->clearPermissionCache();
 
         return $rolUsuario;
     }
 
-    public function eliminar(RolUsuario $rolUsuario): void
+    /**
+     * @param array<string, mixed> $data
+     * @throws AuthorizationException
+     */
+    public function actualizar(RolUsuario $rolUsuario, array $data, ?Usuario $actor = null): RolUsuario
     {
+        $targetUsuario = $this->resolveTargetUsuario((int) $rolUsuario->usuario_id, $actor);
+
+        $rolIds = isset($data['rol_id']) ? [(int) $data['rol_id']] : [(int) $rolUsuario->rol_id];
+        $this->assertRoleAssignmentAllowed($actor, $targetUsuario, $rolIds);
+
+        $rolUsuario->update($data);
+        $targetUsuario->clearPermissionCache();
+
+        return $rolUsuario;
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function eliminar(RolUsuario $rolUsuario, ?Usuario $actor = null): void
+    {
+        $targetUsuario = $this->resolveTargetUsuario((int) $rolUsuario->usuario_id, $actor);
+        $this->assertCanModifyTarget($actor, $targetUsuario);
+
         $rolUsuario->update(['eliminado' => 1, 'activo' => 0]);
+        $targetUsuario->clearPermissionCache();
     }
 
     /**
@@ -90,22 +124,27 @@ class RolUsuarioService
     /**
      * @param array<int, int> $roles
      * @return array<int, RolUsuario>
+     * @throws AuthorizationException
      */
-    public function asignarRoles(int $empresaId, int $usuarioId, array $roles): array
+    public function asignarRoles(int $empresaId, int $usuarioId, array $roles, ?Usuario $actor = null): array
     {
-        Usuario::where('empresa_id', $empresaId)->findOrFail($usuarioId);
+        $targetUsuario = $actor !== null
+            ? $this->resolveTargetUsuario($usuarioId, $actor)
+            : Usuario::where('empresa_id', $empresaId)->findOrFail($usuarioId);
+
+        $this->assertRoleAssignmentAllowed($actor, $targetUsuario, array_map('intval', $roles));
 
         $rolesAsignados = [];
 
-        DB::transaction(function () use ($usuarioId, $roles, &$rolesAsignados) {
-            RolUsuario::where('usuario_id', $usuarioId)
+        DB::transaction(function () use ($targetUsuario, $roles, &$rolesAsignados): void {
+            RolUsuario::where('usuario_id', $targetUsuario->id)
                 ->update(['activo' => 0]);
 
             foreach ($roles as $rolId) {
                 $rolesAsignados[] = RolUsuario::updateOrCreate(
                     [
-                        'usuario_id' => $usuarioId,
-                        'rol_id' => $rolId,
+                        'usuario_id' => $targetUsuario->id,
+                        'rol_id' => (int) $rolId,
                     ],
                     [
                         'activo' => 1,
@@ -115,6 +154,70 @@ class RolUsuarioService
             }
         });
 
+        $targetUsuario->clearPermissionCache();
+
         return $rolesAsignados;
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function resolveTargetUsuario(int $usuarioId, ?Usuario $actor): Usuario
+    {
+        if ($actor !== null && !$actor->hasRole('Super Administrador')) {
+            /** @var Usuario|null $target */
+            $target = Usuario::find($usuarioId);
+            if ($target === null) {
+                throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Usuario no encontrado.');
+            }
+            if ($target->empresa_id !== $actor->empresa_id) {
+                throw new AuthorizationException('No tiene permisos para gestionar roles de usuarios de otra empresa.');
+            }
+
+            return $target;
+        }
+
+        return Usuario::findOrFail($usuarioId);
+    }
+
+    /**
+     * @param array<int, int> $rolIds
+     * @throws AuthorizationException
+     */
+    private function assertRoleAssignmentAllowed(?Usuario $actor, Usuario $targetUsuario, array $rolIds): void
+    {
+        if ($actor === null || $actor->hasRole('Super Administrador')) {
+            return;
+        }
+
+        $this->assertCanModifyTarget($actor, $targetUsuario);
+
+        if ($rolIds !== []) {
+            $containsSuperAdmin = Rol::whereIn('id', $rolIds)
+                ->where('nombre', 'Super Administrador')
+                ->exists();
+
+            if ($containsSuperAdmin) {
+                throw new AuthorizationException('Solo un Super Administrador puede asignar el rol Super Administrador.');
+            }
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function assertCanModifyTarget(?Usuario $actor, Usuario $targetUsuario): void
+    {
+        if ($actor === null || $actor->hasRole('Super Administrador')) {
+            return;
+        }
+
+        if ($targetUsuario->empresa_id !== $actor->empresa_id) {
+            throw new AuthorizationException('No tiene permisos para gestionar usuarios de otra empresa.');
+        }
+
+        if ($targetUsuario->hasRole('Super Administrador')) {
+            throw new AuthorizationException('No tiene permisos para modificar los roles de un Super Administrador.');
+        }
     }
 }

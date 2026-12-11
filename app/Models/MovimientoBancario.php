@@ -31,7 +31,6 @@ class MovimientoBancario extends Model
 
     protected $fillable = [
         'cuenta_bancaria_id',
-        'empresa_id',
         'fecha_movimiento',
         'fecha_valor',
         'tipo_movimiento',

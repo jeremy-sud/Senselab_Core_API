@@ -29,7 +29,6 @@ class MovimientoPresupuesto extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'sucursal_id',
         'detalle_presupuesto_id',
         'monto',

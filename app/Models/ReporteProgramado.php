@@ -22,7 +22,6 @@ class ReporteProgramado extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'usuario_id',
         'nombre',
         'tipo_reporte',

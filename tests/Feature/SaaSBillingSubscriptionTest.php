@@ -137,22 +137,20 @@ class SaaSBillingSubscriptionTest extends TestCase
     public function test_enforces_monthly_invoices_limit_on_starter_plan()
     {
         // Forzar límite de facturación mensual a 0 para esta prueba
-        Subscription::updateOrCreate(
-            ['tenant_id' => $this->tenantId],
-            [
-                'empresa_id' => $this->empresa->id,
-                'usuario_id' => $this->usuario->id,
-                'plan' => 'starter',
-                'status' => 'active',
-                'max_users' => 1,
-                'max_invoices_month' => 0, // 0 facturas máximo
-                'max_ai_queries_month' => 10,
-                'current_period_end' => now()->addYear()
-            ]
-        );
+        Subscription::withoutGlobalScopes()->where('tenant_id', $this->tenantId)->delete();
+        Subscription::createForTenant($this->empresa->id, [
+            'tenant_id' => $this->tenantId,
+            'usuario_id' => $this->usuario->id,
+            'plan' => 'starter',
+            'status' => 'active',
+            'max_users' => 1,
+            'max_invoices_month' => 0, // 0 facturas máximo
+            'max_ai_queries_month' => 10,
+            'current_period_end' => now()->addYear(),
+        ]);
 
         $sucursal = $this->createSucursal($this->empresa);
-        $cliente = \App\Models\Cliente::create([
+        $cliente = \App\Models\Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',
@@ -163,7 +161,7 @@ class SaaSBillingSubscriptionTest extends TestCase
             'activo' => true,
             'eliminado' => false
         ]);
-        $almacen = \App\Models\Almacen::create([
+        $almacen = \App\Models\Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',
@@ -201,19 +199,17 @@ class SaaSBillingSubscriptionTest extends TestCase
     public function test_enforces_ai_queries_limit_on_starter_plan()
     {
         // Forzar límite de consultas de IA a 0 para esta prueba
-        Subscription::updateOrCreate(
-            ['tenant_id' => $this->tenantId],
-            [
-                'empresa_id' => $this->empresa->id,
-                'usuario_id' => $this->usuario->id,
-                'plan' => 'starter',
-                'status' => 'active',
-                'max_users' => 1,
-                'max_invoices_month' => 50,
-                'max_ai_queries_month' => 0, // 0 consultas de IA máximo
-                'current_period_end' => now()->addYear()
-            ]
-        );
+        Subscription::withoutGlobalScopes()->where('tenant_id', $this->tenantId)->delete();
+        Subscription::createForTenant($this->empresa->id, [
+            'tenant_id' => $this->tenantId,
+            'usuario_id' => $this->usuario->id,
+            'plan' => 'starter',
+            'status' => 'active',
+            'max_users' => 1,
+            'max_invoices_month' => 50,
+            'max_ai_queries_month' => 0, // 0 consultas de IA máximo
+            'current_period_end' => now()->addYear(),
+        ]);
 
         $response = $this->authenticatedJson('POST', '/api/ai/chat', [
             'message' => 'Hola, asistente Senselab'

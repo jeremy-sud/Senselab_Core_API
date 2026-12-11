@@ -120,10 +120,9 @@ class ProductoTest extends TestCase
         // Act: Crear sin campos requeridos
         $response = $this->authenticatedJson('POST', '/api/productos', [], $usuario);
 
-        // Assert: Debe fallar por falta de campos requeridos
+        // Assert: Debe fallar por falta de campos requeridos (empresa_id se deriva del tenant autenticado)
         $response->assertStatus(422)
             ->assertJsonValidationErrors([
-                'empresa_id',
                 'categoria_id',
                 'unidad_medida_id',
                 'nombre',

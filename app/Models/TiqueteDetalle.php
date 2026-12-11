@@ -31,7 +31,6 @@ class TiqueteDetalle extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'detalle_venta_id',
         'horario_ruta_id',
         'parada_origen_id',

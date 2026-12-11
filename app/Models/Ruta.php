@@ -35,7 +35,6 @@ class Ruta extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'origen',
         'destino',

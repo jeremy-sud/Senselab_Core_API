@@ -62,7 +62,7 @@ class EmpleadoService
     public function crear(array $data): Empleado
     {
         return DB::transaction(function () use ($data) {
-            $empleado = Empleado::create($data);
+            $empleado = Empleado::createWithTenant($data);
 
             return $empleado->load(['usuario', 'departamento', 'cargo']);
         });

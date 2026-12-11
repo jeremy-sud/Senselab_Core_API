@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMovimientoBancarioRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class UpdateMovimientoBancarioRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'cuenta_bancaria_id' => ['sometimes', 'exists:cuentas_bancarias,id'],
-            'empresa_id' => ['sometimes', 'exists:empresas,id'],
+            'cuenta_bancaria_id' => ['sometimes', Rule::exists('cuentas_bancarias', 'id')->where('empresa_id', $empresaId)],
             'fecha_movimiento' => ['sometimes', 'date', 'before_or_equal:today'],
             'fecha_valor' => ['nullable', 'date'],
             'tipo_movimiento' => ['sometimes', 'in:deposito,retiro,transferencia_entrada,transferencia_salida,comision,interes,ajuste'],
@@ -39,7 +37,7 @@ class UpdateMovimientoBancarioRequest extends FormRequest
             'beneficiario' => ['nullable', 'string', 'max:200'],
             'conciliado' => ['boolean'],
             'fecha_conciliacion' => ['nullable', 'date', 'required_if:conciliado,true'],
-            'asiento_contable_id' => ['nullable', 'exists:asientos_contables,id'],
+            'asiento_contable_id' => ['nullable', Rule::exists('asientos_contables', 'id')->where('empresa_id', $empresaId)],
             'notas' => ['nullable', 'string', 'max:1000'],
         ];
     }

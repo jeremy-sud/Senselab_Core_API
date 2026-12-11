@@ -77,8 +77,7 @@ class TransportTripSeatController extends Controller
                 required: ['seat_number'],
                 properties: [
                     new OA\Property(property: 'seat_number', type: 'string', example: '14'),
-                    new OA\Property(property: 'passenger_session_id', type: 'string', example: 'sess_9f82ab3c'),
-                    new OA\Property(property: 'user_id', type: 'integer', example: 5)
+                    new OA\Property(property: 'passenger_session_id', type: 'string', example: 'sess_9f82ab3c')
                 ]
             )
         ),
@@ -91,7 +90,8 @@ class TransportTripSeatController extends Controller
                 response: 409,
                 description: 'Conflicto: El asiento ya está ocupado o retenido por otro usuario'
             ),
-            new OA\Response(response: 422, description: 'Error de validación en parámetros')
+            new OA\Response(response: 422, description: 'Error de validación en parámetros'),
+            new OA\Response(response: 429, description: 'Máximo de 6 asientos retenidos simultáneamente por viaje alcanzado')
         ]
     )]
     public function holdSeat(HoldSeatRequest $request, int $trip): JsonResponse
@@ -99,7 +99,7 @@ class TransportTripSeatController extends Controller
         $validated = $request->validated();
         $seatNumber = (string) $validated['seat_number'];
         $sessionId = $validated['passenger_session_id'] ?? $request->header('X-Session-ID');
-        $userId = $validated['user_id'] ?? (auth('sanctum')->check() ? auth('sanctum')->id() : null);
+        $userId = auth('sanctum')->check() ? (int) auth('sanctum')->id() : null;
         $ip = $request->ip();
 
         try {
@@ -110,20 +110,21 @@ class TransportTripSeatController extends Controller
                 'data' => $result,
             ], 200);
         } catch (SeatHoldConflictException $e) {
+            $status = $e->getHttpStatusCode();
             return response()->json([
                 'success' => false,
-                'error' => 'Conflict',
+                'error' => $status === 429 ? 'Too Many Seat Holds' : 'Conflict',
                 'message' => $e->getMessage(),
                 'seat_number' => $seatNumber,
                 'trip_id' => $trip,
-            ], 409);
+            ], $status);
         }
     }
 
     #[OA\Post(
         path: '/api/v1/transport/trips/{trip}/release-seat',
         summary: 'Liberación voluntaria de un asiento retenido',
-        description: 'Permite al usuario deseleccionar voluntariamente el asiento o abandonar la compra antes del vencimiento del holding time.',
+        description: 'Permite al titular deseleccionar el asiento retenido antes del vencimiento del holding time presentando token_bloqueo o sesión autenticada propietaria.',
         tags: ['Transporte'],
         parameters: [
             new OA\Parameter(
@@ -140,8 +141,8 @@ class TransportTripSeatController extends Controller
                 required: ['seat_number'],
                 properties: [
                     new OA\Property(property: 'seat_number', type: 'string', example: '14'),
-                    new OA\Property(property: 'passenger_session_id', type: 'string', example: 'sess_9f82ab3c'),
-                    new OA\Property(property: 'user_id', type: 'integer', example: 5)
+                    new OA\Property(property: 'token_bloqueo', type: 'string', example: '550e8400-e29b-41d4-a716-446655440000'),
+                    new OA\Property(property: 'passenger_session_id', type: 'string', example: 'sess_9f82ab3c')
                 ]
             )
         ),
@@ -149,7 +150,8 @@ class TransportTripSeatController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Asiento liberado correctamente'
-            )
+            ),
+            new OA\Response(response: 403, description: 'Sin prueba válida de propiedad (token_bloqueo o titular autenticado)')
         ]
     )]
     public function releaseSeat(ReleaseSeatRequest $request, int $trip): JsonResponse
@@ -157,9 +159,16 @@ class TransportTripSeatController extends Controller
         $validated = $request->validated();
         $seatNumber = (string) $validated['seat_number'];
         $sessionId = $validated['passenger_session_id'] ?? $request->header('X-Session-ID');
-        $userId = $validated['user_id'] ?? (auth('sanctum')->check() ? auth('sanctum')->id() : null);
+        $holdToken = $validated['token_bloqueo'] ?? $request->header('X-Hold-Token');
+        $userId = auth('sanctum')->check() ? (int) auth('sanctum')->id() : null;
 
-        $result = $this->holdingService->releaseSeat($trip, $seatNumber, $sessionId, $userId);
+        $result = $this->holdingService->releaseSeat(
+            $trip,
+            $seatNumber,
+            $sessionId !== null ? (string) $sessionId : null,
+            $userId,
+            $holdToken !== null ? (string) $holdToken : null
+        );
 
         return response()->json([
             'success' => true,

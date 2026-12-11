@@ -298,7 +298,7 @@ class HasAuditFieldsTest extends TestCase
         Auth::logout();
         
         // Crear producto (sin usuario autenticado)
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'categoria_id' => $this->getCategoriaProducto()->id,
             'unidad_medida_id' => $this->getUnidadMedida()->id,
@@ -356,7 +356,7 @@ class HasAuditFieldsTest extends TestCase
     public function trait_funciona_en_diferentes_modelos()
     {
         // Probar con Cliente
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',

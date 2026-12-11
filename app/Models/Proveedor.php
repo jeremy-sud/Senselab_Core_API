@@ -31,7 +31,6 @@ class Proveedor extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'tipo_identificacion',
         'numero_identificacion',
         'nombre',

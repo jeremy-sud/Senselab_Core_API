@@ -591,7 +591,7 @@ class HaciendaSandboxE2ETest extends TestCase
             '1'
         );
 
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '01',
             'clave' => $clave,
@@ -650,7 +650,7 @@ class HaciendaSandboxE2ETest extends TestCase
             '1'
         );
 
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '04',
             'clave' => $clave,
@@ -705,7 +705,7 @@ class HaciendaSandboxE2ETest extends TestCase
             '1'
         );
 
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '03',
             'clave' => $clave,

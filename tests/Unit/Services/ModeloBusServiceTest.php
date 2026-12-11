@@ -103,7 +103,7 @@ class ModeloBusServiceTest extends TestCase
         $modelo = $this->crearModeloBus();
         $empresa = $this->createEmpresa();
 
-        \App\Models\BusUnidad::create([
+        \App\Models\BusUnidad::createWithTenant([
             'empresa_id' => $empresa->id,
             'placa' => 'ABC-' . rand(1000, 9999),
             'modelo_id' => $modelo->id,

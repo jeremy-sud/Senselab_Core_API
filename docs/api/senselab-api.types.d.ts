@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API — Open Source ERP System v5.6.0)
- * Schemas: 34 | Paths: 457
+ * Schemas: 34 | Paths: 458
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -147,8 +147,8 @@ export interface CuentaContable {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  tipoCuenta?: TipoCuenta;
-  cuentaPadre?: CuentaContable;
+  tipoCuenta?: TipoCuenta | (null) | null;
+  cuentaPadre?: CuentaContable | (null) | null;
   subCuentas?: Array<CuentaContable>;
 }
 
@@ -170,7 +170,7 @@ export interface CuentaPorCobrar {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  cliente?: Cliente;
+  cliente?: Cliente | (null) | null;
 }
 
 export interface CuentaPorPagar {
@@ -191,7 +191,7 @@ export interface CuentaPorPagar {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  proveedor?: Proveedor;
+  proveedor?: Proveedor | (null) | null;
 }
 
 export interface DetalleAsiento {
@@ -205,7 +205,7 @@ export interface DetalleAsiento {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  cuentaContable?: CuentaContable;
+  cuentaContable?: CuentaContable | (null) | null;
 }
 
 export interface DetalleEntradaInventario {
@@ -226,7 +226,7 @@ export interface DetalleEntradaInventario {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  producto?: Producto;
+  producto?: Producto | (null) | null;
 }
 
 export interface DetalleSalidaInventario {
@@ -243,7 +243,7 @@ export interface DetalleSalidaInventario {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  producto?: Producto;
+  producto?: Producto | (null) | null;
 }
 
 export interface DetalleVenta {
@@ -266,7 +266,7 @@ export interface DetalleVenta {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  producto?: Producto;
+  producto?: Producto | (null) | null;
 }
 
 export interface Empleado {
@@ -288,7 +288,7 @@ export interface Empleado {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  cargo?: Cargo;
+  cargo?: Cargo | (null) | null;
 }
 
 export interface Empresa {
@@ -331,9 +331,9 @@ export interface EntradaInventario {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  almacen?: Almacen;
-  proveedor?: Proveedor;
-  ordenCompra?: OrdenCompra;
+  almacen?: Almacen | (null) | null;
+  proveedor?: Proveedor | (null) | null;
+  ordenCompra?: OrdenCompra | (null) | null;
   detalles?: Array<DetalleEntradaInventario>;
 }
 
@@ -361,7 +361,7 @@ export interface InventarioProducto {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  producto?: Producto;
+  producto?: Producto | (null) | null;
 }
 
 export interface Marca {
@@ -392,7 +392,7 @@ export interface OrdenCompra {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  proveedor?: Proveedor;
+  proveedor?: Proveedor | (null) | null;
 }
 
 export interface Pago {
@@ -447,9 +447,9 @@ export interface Producto {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  categoria?: CategoriaProducto;
-  unidadMedida?: UnidadMedida;
-  marca?: Marca;
+  categoria?: CategoriaProducto | (null) | null;
+  unidadMedida?: UnidadMedida | (null) | null;
+  marca?: Marca | (null) | null;
 }
 
 export interface Proveedor {
@@ -502,10 +502,10 @@ export interface SalidaInventario {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  almacen?: Almacen;
-  cliente?: Cliente;
-  proveedor?: Proveedor;
-  venta?: Venta;
+  almacen?: Almacen | (null) | null;
+  cliente?: Cliente | (null) | null;
+  proveedor?: Proveedor | (null) | null;
+  venta?: Venta | (null) | null;
   detalles?: Array<DetalleSalidaInventario>;
 }
 
@@ -533,7 +533,7 @@ export interface TasaImpuesto {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  tipoImpuesto?: TipoImpuesto;
+  tipoImpuesto?: TipoImpuesto | (null) | null;
 }
 
 export interface TipoCuenta {
@@ -612,7 +612,7 @@ export interface Venta {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
-  cliente?: Cliente;
+  cliente?: Cliente | (null) | null;
   detalles?: Array<DetalleVenta>;
 }
 
@@ -673,6 +673,7 @@ export interface SenselabApiPaths {
   "/api/auditoria-actividades/estadisticas": { GET: { operationId: "ad6717808ae07b1ae29f9a95916cea24" } };
   "/api/auditoria-actividades/exportar": { GET: { operationId: "25ba0441b0713c546c019f232640afc6" } };
   "/api/auditoria-actividades/{id}": { GET: { operationId: "5d74e80e4fe562ecd819f3499e2ff43c" } };
+  "/api/auth/oauth/exchange": { POST: { operationId: "exchangeOAuthCode" } };
   "/api/buses-unidades": { GET: { operationId: "fc83874f9fdbc0e8337c51c5263a258b" }; POST: { operationId: "0a96852d8292d74aa9f4e6e8aff30080" } };
   "/api/buses-unidades/disponibles": { GET: { operationId: "8b39120420df92e77fe8132746dc97e0" } };
   "/api/buses-unidades/modelo/{modeloId}": { GET: { operationId: "6df65b353f0f90fbd0265c5e3d107eb7" } };

@@ -8,7 +8,7 @@
 #   docker build -f Dockerfile.frankenphp -t senselab-core-api:frankenphp .
 # ==============================================================================
 
-FROM dunglas/frankenphp:1-php8.4-alpine
+FROM dunglas/frankenphp:1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4
 
 LABEL maintainer="Senselab <deadmooncr@gmail.com>"
 LABEL description="Senselab Core API — FrankenPHP (Caddy + PHP 8.4 Production Runtime)"
@@ -26,10 +26,12 @@ RUN install-php-extensions \
     pdo_pgsql \
     redis \
     xsl \
-    zip
+    zip \
+    && addgroup -g 1000 -S laravel \
+    && adduser -D -u 1000 -S -G laravel laravel
 
 # Copiar Composer
-COPY --from=composer/composer:2-bin /composer /usr/bin/composer
+COPY --from=composer/composer:2-bin@sha256:d3e0428ae2845c9a97ffc106720a3eacd8316729f976b760b29c226a84fce6af /composer /usr/bin/composer
 
 WORKDIR /app
 
@@ -42,12 +44,15 @@ RUN composer install \
     --prefer-dist \
     --optimize-autoloader
 
-# Copiar código de la aplicación
+# Copiar código de la aplicación (código solo lectura para usuario no-root; solo storage/cache escribibles)
 COPY . .
 
 RUN composer dump-autoload --optimize --classmap-authoritative \
-    && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+    && mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache /data/caddy /config/caddy \
+    && chown -R root:laravel /app \
+    && chmod -R 755 /app \
+    && chown -R laravel:laravel /app/storage /app/bootstrap/cache /data/caddy /config/caddy \
+    && chmod -R 775 /app/storage /app/bootstrap/cache
 
 # OPcache optimizado para producción
 RUN { \
@@ -61,10 +66,15 @@ RUN { \
     echo 'opcache.jit_buffer_size=128M'; \
 } > /usr/local/etc/php/conf.d/opcache-production.ini
 
+# Decisión D2 (v5.7.0): Operar en modo clásico FrankenPHP no-root (sin worker mode persistente)
+# hasta instalar laravel/octane con listeners de limpieza multi-tenant en FASE 57 (v6.0.0).
 ENV SERVER_NAME=":8000"
-ENV FRANKENPHP_CONFIG="worker ./public/index.php"
+ENV XDG_DATA_HOME="/data"
+ENV XDG_CONFIG_HOME="/config"
 
-EXPOSE 8000 443
+USER laravel
+
+EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
     CMD curl -fsS http://127.0.0.1:8000/api/health/live || exit 1

@@ -39,7 +39,6 @@ class Venta extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'sucursal_id',
         'cliente_id',
         'usuario_id',

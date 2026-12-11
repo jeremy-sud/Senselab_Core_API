@@ -24,7 +24,6 @@ class WebhookLog extends Model
 
     protected $fillable = [
         'webhook_id',
-        'empresa_id',
         'evento',
         'estado',
         'codigo_respuesta',

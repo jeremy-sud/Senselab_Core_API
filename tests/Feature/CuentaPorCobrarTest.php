@@ -27,7 +27,7 @@ class CuentaPorCobrarTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->cliente = Cliente::create([
+        $this->cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '123456789',

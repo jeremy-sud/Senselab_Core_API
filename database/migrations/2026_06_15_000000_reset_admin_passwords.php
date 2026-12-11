@@ -1,33 +1,21 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * FASE 46 Security Hardening:
+     * Esta migración histórica restablecía contraseñas de administradores con valores literales.
+     * Se neutraliza a no-op preservando su nombre para mantener intacto el historial de la tabla
+     * `migrations` en producción. Utilice `php artisan senselab:admin-reset-password <email>` para
+     * restablecer credenciales administrativas de forma segura.
      */
     public function up(): void
     {
-        // Reset password for admin@scisenselab.com to Senselab2024!
-        DB::table('usuarios')
-            ->where('email', 'admin@scisenselab.com')
-            ->update([
-                'password_hash' => Hash::make('Senselab2024!'),
-                'activo' => true,
-                'eliminado' => false
-            ]);
-
-        // Reset password for deadmooncr@gmail.com to Senselab2024!
-        DB::table('usuarios')
-            ->where('email', 'deadmooncr@gmail.com')
-            ->update([
-                'password_hash' => Hash::make('Senselab2024!'),
-                'activo' => true,
-                'eliminado' => false
-            ]);
+        // Intencionalmente no-op tras remediación de seguridad FASE 46 (v5.7.0).
     }
 
     /**
@@ -35,6 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // No operation needed for rollback as it's a password correction
+        // No operation needed.
     }
 };

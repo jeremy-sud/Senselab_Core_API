@@ -32,7 +32,7 @@ class CuentaContableTest extends TestCase
 
     private function crearCuenta(array $overrides = []): CuentaContable
     {
-        return CuentaContable::create(array_merge([
+        return CuentaContable::createWithTenant(array_merge([
             'empresa_id' => $this->usuario->empresa_id,
             'nombre' => 'Caja General',
             'codigo' => '1.1.01',

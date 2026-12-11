@@ -30,8 +30,7 @@ class TransportSelfServiceTicketController extends Controller
                     new OA\Property(property: 'identificacion_pasajero', type: 'string', example: '1-1234-0567'),
                     new OA\Property(property: 'nuevo_horario_ruta_id', type: 'integer', example: 12),
                     new OA\Property(property: 'nuevo_asiento_numero', type: 'string', example: '18'),
-                    new OA\Property(property: 'motivo', type: 'string', example: 'Cambio de itinerario por reunión de trabajo'),
-                    new OA\Property(property: 'horas_minimas_anticipacion', type: 'integer', example: 2)
+                    new OA\Property(property: 'motivo', type: 'string', example: 'Cambio de itinerario por reunión de trabajo')
                 ]
             )
         ),
@@ -40,6 +39,7 @@ class TransportSelfServiceTicketController extends Controller
                 response: 200,
                 description: 'Cambio de viaje procesado exitosamente con comprobante y nuevo boleto'
             ),
+            new OA\Response(response: 403, description: 'Viaje destino pertenece a otra empresa'),
             new OA\Response(response: 404, description: 'Boleto o viaje no encontrado'),
             new OA\Response(response: 409, description: 'El nuevo asiento solicitado ya está ocupado o bloqueado'),
             new OA\Response(response: 422, description: 'No se cumple la política de anticipación mínima u horario inválido')
@@ -61,8 +61,9 @@ class TransportSelfServiceTicketController extends Controller
 
     #[OA\Post(
         path: '/api/v1/transport/tickets/verify-failed-booking',
-        summary: 'Autoservicio: Auditoría y resolución de Reserva Fallida',
-        description: 'Consulta por referencia bancaria/pasarela si un cobro fue procesado pero la emisión del boleto quedó interrumpida (pending/failed). Permite diagnosticar el estado, forzar la reemisión del boleto si el asiento sigue disponible o disparar el webhook de reembolso.',
+        summary: 'Auditoría y resolución de Reserva Fallida (Staff autenticado)',
+        description: 'Endpoint protegido para personal autorizado (editar-rutas). Consulta por referencia bancaria/pasarela dentro de la empresa autenticada si un cobro fue verificado en el sistema pero la emisión quedó interrumpida.',
+        security: [['sanctum' => []]],
         tags: ['Transporte - Autoservicio'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -82,14 +83,18 @@ class TransportSelfServiceTicketController extends Controller
                 response: 200,
                 description: 'Auditoría completada exitosamente o acción ejecutada'
             ),
-            new OA\Response(response: 404, description: 'Viaje o reserva no localizada'),
-            new OA\Response(response: 422, description: 'Error en parámetros de auditoría o resolución')
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Permisos insuficientes'),
+            new OA\Response(response: 404, description: 'Viaje o reserva no localizada en la empresa'),
+            new OA\Response(response: 422, description: 'Cobro no verificado o parámetros inválidos')
         ]
     )]
     public function verifyFailedBooking(VerifyFailedBookingRequest $request): JsonResponse
     {
         try {
-            $result = $this->selfService->verifyFailedBooking($request->validated());
+            /** @var \App\Models\Usuario $user */
+            $user = $request->user();
+            $result = $this->selfService->verifyFailedBooking($request->validated(), (int) $user->empresa_id);
 
             return response()->json($result, 200);
         } catch (DomainException $e) {

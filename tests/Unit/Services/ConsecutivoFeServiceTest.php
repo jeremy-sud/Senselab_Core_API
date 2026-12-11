@@ -23,7 +23,7 @@ class ConsecutivoFeServiceTest extends TestCase
 
     private function crearConsecutivo(array $override = []): ConsecutivoFe
     {
-        return ConsecutivoFe::create(array_merge([
+        return ConsecutivoFe::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $this->sucursal->id,
             'tipo_comprobante' => '01',
@@ -67,7 +67,7 @@ class ConsecutivoFeServiceTest extends TestCase
 
         $otraEmpresa = $this->createEmpresa(['email' => uniqid() . '@empresa.com']);
         $otraSucursal = $this->createSucursal($otraEmpresa);
-        ConsecutivoFe::create([
+        ConsecutivoFe::createWithTenant([
             'empresa_id' => $otraEmpresa->id,
             'sucursal_id' => $otraSucursal->id,
             'tipo_comprobante' => '01',

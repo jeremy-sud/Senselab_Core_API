@@ -32,7 +32,6 @@ class PeriodoNomina extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'nombre_periodo',
         'fecha_inicio',
         'fecha_fin',

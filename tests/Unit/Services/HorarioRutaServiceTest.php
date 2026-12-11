@@ -25,7 +25,7 @@ class HorarioRutaServiceTest extends TestCase
         $this->service = new HorarioRutaService();
         $this->empresa = $this->createEmpresa();
 
-        $this->ruta = Ruta::create([
+        $this->ruta = Ruta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Ruta Test',
             'origen' => 'San José',
@@ -37,7 +37,7 @@ class HorarioRutaServiceTest extends TestCase
 
         $modelo = ModeloBus::create(['nombre' => 'Modelo Test']);
 
-        $this->bus = BusUnidad::create([
+        $this->bus = BusUnidad::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'placa' => 'TST-' . uniqid(),
             'modelo_id' => $modelo->id,

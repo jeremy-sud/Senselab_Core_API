@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRetencionImpuestoRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class UpdateRetencionImpuestoRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['sometimes', 'exists:empresas,id'],
-            'proveedor_id' => ['nullable', 'exists:proveedores,id'],
+            'proveedor_id' => ['nullable', Rule::exists('proveedores', 'id')->where('empresa_id', $empresaId)],
             'compra_id' => ['nullable', 'integer'],
             'venta_id' => ['nullable', 'integer'],
             'tipo_retencion' => ['sometimes', 'in:renta,iva,otras'],

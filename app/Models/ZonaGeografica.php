@@ -30,7 +30,6 @@ class ZonaGeografica extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'codigo',
         'nombre',
         'tipo',

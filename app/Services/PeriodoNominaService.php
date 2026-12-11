@@ -59,11 +59,10 @@ class PeriodoNominaService
      */
     public function crear(int $empresaId, array $data): PeriodoNomina
     {
-        $data['empresa_id'] = $empresaId;
         $data['estado'] = $data['estado'] ?? 'Abierto';
         $data['activo'] = $data['activo'] ?? 1;
 
-        $periodo = PeriodoNomina::create($data);
+        $periodo = PeriodoNomina::createForTenant($empresaId, $data);
 
         return $periodo->load(['empresa']);
     }

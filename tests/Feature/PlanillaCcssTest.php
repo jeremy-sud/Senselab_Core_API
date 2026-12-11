@@ -26,7 +26,7 @@ class PlanillaCcssTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->periodoNomina = PeriodoNomina::create([
+        $this->periodoNomina = PeriodoNomina::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre_periodo' => 'Enero 2026',
             'fecha_inicio' => '2026-01-01',

@@ -32,7 +32,6 @@ class PagoNomina extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'empleado_id',
         'periodo_nomina_id',
         'fecha_pago',

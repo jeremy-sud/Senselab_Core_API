@@ -38,7 +38,6 @@ class HaciendaComprobante extends Model
 
     protected $fillable = [
         'comprobante_id',
-        'empresa_id',
         'clave',
         'tipo_comprobante',
         'estado',

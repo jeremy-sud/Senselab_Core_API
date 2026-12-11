@@ -18,8 +18,8 @@ class ReleaseSeatRequest extends FormRequest
     {
         return [
             'seat_number' => ['required', 'string', 'max:10'],
+            'token_bloqueo' => ['nullable', 'string', 'max:100'],
             'passenger_session_id' => ['nullable', 'string', 'max:100'],
-            'user_id' => ['nullable', 'integer'],
         ];
     }
 

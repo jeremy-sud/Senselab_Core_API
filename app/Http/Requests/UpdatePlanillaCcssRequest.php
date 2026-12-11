@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePlanillaCcssRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class UpdatePlanillaCcssRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['sometimes', 'exists:empresas,id'],
-            'periodo_nomina_id' => ['nullable', 'exists:periodos_nomina,id'],
+            'periodo_nomina_id' => ['nullable', Rule::exists('periodos_nomina', 'id')->where('empresa_id', $empresaId)],
             'periodo' => ['sometimes', 'string', 'max:20'],
             'fecha_generacion' => ['sometimes', 'date'],
             'fecha_presentacion' => ['nullable', 'date'],

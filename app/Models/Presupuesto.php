@@ -31,7 +31,6 @@ class Presupuesto extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'periodo_inicio',
         'periodo_fin',

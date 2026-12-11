@@ -31,7 +31,6 @@ class Webhook extends Model
     ];
 
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'url',
         'eventos',

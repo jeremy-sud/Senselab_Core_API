@@ -116,7 +116,7 @@ class FacturacionElectronicaE2ETest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{50}$/', $clave);
 
         // 2. Crear comprobante en BD
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '01', // Factura electrónica
             'clave' => $clave,
@@ -219,7 +219,7 @@ class FacturacionElectronicaE2ETest extends TestCase
                 '1'
             );
 
-            $comprobante = ComprobanteElectronicoFe::create([
+            $comprobante = ComprobanteElectronicoFe::createWithTenant([
                 'empresa_id' => $this->empresa->id,
                 'tipo_documento' => $codigo,
                 'clave' => $clave,
@@ -257,7 +257,7 @@ class FacturacionElectronicaE2ETest extends TestCase
             '1'
         );
 
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '01',
             'clave' => $clave,
@@ -317,7 +317,7 @@ class FacturacionElectronicaE2ETest extends TestCase
             '1'
         );
 
-        $comprobante = ComprobanteElectronicoFe::create([
+        $comprobante = ComprobanteElectronicoFe::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_documento' => '01',
             'clave' => $clave,
@@ -349,7 +349,7 @@ class FacturacionElectronicaE2ETest extends TestCase
                 '1'
             );
 
-            $comprobante = ComprobanteElectronicoFe::create([
+            $comprobante = ComprobanteElectronicoFe::createWithTenant([
                 'empresa_id' => $this->empresa->id,
                 'tipo_documento' => '01',
                 'clave' => $clave,
@@ -390,7 +390,7 @@ class FacturacionElectronicaE2ETest extends TestCase
                 '1'
             );
 
-            $comprobante = ComprobanteElectronicoFe::create([
+            $comprobante = ComprobanteElectronicoFe::createWithTenant([
                 'empresa_id' => $this->empresa->id,
                 'tipo_documento' => '01',
                 'clave' => $clave,
@@ -427,7 +427,7 @@ class FacturacionElectronicaE2ETest extends TestCase
                 '1'
             );
 
-            $comprobante = ComprobanteElectronicoFe::create([
+            $comprobante = ComprobanteElectronicoFe::createWithTenant([
                 'empresa_id' => $this->empresa->id,
                 'tipo_documento' => '01',
                 'clave' => $clave,

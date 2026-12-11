@@ -67,7 +67,7 @@ class TenantApiKeyTest extends TestCase
         $usuario = $this->usuarioAdministrador();
         
         // Crear algunas llaves previas
-        ApiKey::create([
+        ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'name' => 'Key 1',
             'prefix' => 'sl_live_',
@@ -76,7 +76,7 @@ class TenantApiKeyTest extends TestCase
             'activo' => true,
         ]);
 
-        ApiKey::create([
+        ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'name' => 'Key 2 (Inactiva)',
             'prefix' => 'sl_sandbox_',
@@ -104,7 +104,7 @@ class TenantApiKeyTest extends TestCase
     {
         $usuario = $this->usuarioAdministrador();
         
-        $key = ApiKey::create([
+        $key = ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'name' => 'Key to Revoke',
             'prefix' => 'sl_live_',
@@ -151,7 +151,7 @@ class TenantApiKeyTest extends TestCase
     {
         $usuario = $this->createUsuario();
 
-        $key = ApiKey::create([
+        $key = ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'name' => 'Key protegida',
             'prefix' => 'sl_live_',

@@ -21,7 +21,6 @@ class Etiqueta extends Model
     protected $table = 'etiquetas';
 
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'color_hex',
         'activo',

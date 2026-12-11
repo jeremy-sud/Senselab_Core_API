@@ -18,7 +18,6 @@ class BusAsiento extends Model
     protected $table = 'bus_asientos';
 
     protected $fillable = [
-        'empresa_id',
         'plantilla_id',
         'bus_id',
         'piso',

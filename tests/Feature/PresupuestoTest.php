@@ -27,7 +27,7 @@ class PresupuestoTest extends TestCase
 
     private function crearPresupuesto(array $overrides = []): Presupuesto
     {
-        return Presupuesto::create(array_merge([
+        return Presupuesto::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Presupuesto Anual ' . now()->year,
             'periodo_inicio' => now()->startOfYear()->format('Y-m-d'),

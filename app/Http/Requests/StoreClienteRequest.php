@@ -30,7 +30,6 @@ class StoreClienteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'tipo_identificacion' => ['required', 'in:01,02,03,04,05,06,07'],
             'numero_identificacion' => ['required', 'string', 'max:50', new CrIdentificacion()],
             'nombre' => ['required', 'string', 'max:255'],
@@ -86,8 +85,10 @@ class StoreClienteRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            // Validar unicidad de identificación por empresa
-            $existe = \App\Models\Cliente::where('empresa_id', $this->empresa_id)
+            // Validar unicidad de identificación en la empresa del usuario autenticado
+            $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+            $existe = \App\Models\Cliente::where('empresa_id', $empresaId)
                 ->where('numero_identificacion', $this->numero_identificacion)
                 ->exists();
 

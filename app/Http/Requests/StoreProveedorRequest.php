@@ -27,7 +27,6 @@ class StoreProveedorRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'tipo_identificacion' => ['required', 'in:fisica,juridica,dimex,nite,extranjero'],
             'numero_identificacion' => ['required', 'string', 'max:50', new CrIdentificacion()],
             'nombre' => ['required', 'string', 'max:255'],

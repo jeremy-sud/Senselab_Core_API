@@ -4,92 +4,59 @@ namespace App\Policies;
 
 use App\Models\Usuario;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Database\Eloquent\Model;
 
+/**
+ * RolPermisoPolicy - Solo Super Administrador puede alterar la matriz global roles_permisos.
+ */
 class RolPermisoPolicy extends BasePolicy
 {
     use HandlesAuthorization;
 
-    protected string $module = 'roles';
+    protected string $permission = 'roles';
 
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(Usuario $user): bool
     {
         return $user->hasPermission('ver-roles');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function view(Usuario $user, Model $model): bool
     {
         return $user->hasPermission('ver-roles');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(Usuario $user): bool
     {
-        return $user->hasPermission('editar-roles');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function update(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('editar-roles');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function delete(Usuario $user, Model $model): bool
     {
-        $rolPermiso = $model;
-        if (!$user->hasPermission('editar-roles')) {
-            return false;
-        }
-
-        // No se pueden eliminar permisos del rol Administrador
-        if ($rolPermiso->rol->nombre === 'Administrador') {
-            return $user->hasRole('Administrador');
-        }
-
-        return true;
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function restore(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('editar-roles');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function forceDelete(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('editar-roles') && $user->hasRole('Administrador');
+        return $user->hasRole('Super Administrador');
     }
 
-    /**
-     * Determine whether the user can assign permissions to a role.
-     */
     public function assignPermissions(Usuario $user): bool
     {
-        return $user->hasPermission('editar-roles');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 
-    /**
-     * Determine whether the user can sync permissions for a role.
-     */
     public function syncPermissions(Usuario $user): bool
     {
-        return $user->hasPermission('editar-roles');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-roles');
     }
 }

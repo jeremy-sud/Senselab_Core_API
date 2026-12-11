@@ -33,7 +33,6 @@ class AsientoContable extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'numero_asiento',
         'fecha_asiento',
         'tipo_asiento',

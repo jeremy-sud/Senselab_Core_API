@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Request de validación para crear almacenes
@@ -24,9 +25,11 @@ class StoreAlmacenRequest extends FormRequest
      */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
-            'sucursal_id' => ['required', 'exists:sucursales,id'],
+            'sucursal_id' => ['required', Rule::exists('sucursales', 'id')->where('empresa_id', $empresaId)],
             'nombre' => ['required', 'string', 'max:255'],
             'codigo' => ['nullable', 'string', 'max:20'],
             'descripcion' => ['nullable', 'string', 'max:1000'],
@@ -43,7 +46,6 @@ class StoreAlmacenRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'sucursal_id.required' => 'La sucursal es obligatoria',
             'nombre.required' => 'El nombre del almacén es obligatorio',
         ];

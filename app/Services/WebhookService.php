@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Webhook;
 use App\Models\WebhookLog;
+use App\Services\Http\SafeWebhookHttpClient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -77,49 +78,40 @@ class WebhookService extends BaseService
     }
 
     /**
-     * Prueba la conectividad de un webhook enviando un evento de test.
+     * Prueba la conectividad de un webhook enviando un evento de test mediante cliente SSRF-safe.
      *
      * @return array{exitoso: bool, codigo_respuesta: int|null, latencia_ms: int|null, error: string|null}
      */
-    public function probar(Webhook $webhook): array
+    public function probar(Webhook $webhook, ?SafeWebhookHttpClient $httpClient = null): array
     {
+        $client = $httpClient ?? app(SafeWebhookHttpClient::class);
+
         $payload = json_encode([
             'evento' => 'webhook.test',
             'timestamp' => now()->toIso8601String(),
             'datos' => ['mensaje' => 'Prueba de conectividad'],
         ], JSON_THROW_ON_ERROR);
 
-        $signature = 'sha256=' . hash_hmac('sha256', $payload, $webhook->secret);
-        $startTime = microtime(true);
+        $signature = 'sha256=' . hash_hmac('sha256', $payload, (string) $webhook->secret);
 
-        try {
-            $response = \Illuminate\Support\Facades\Http::timeout($webhook->timeout_segundos)
-                ->withHeaders([
-                    'Content-Type' => 'application/json',
-                    'X-Webhook-Signature' => $signature,
-                    'X-Webhook-Event' => 'webhook.test',
-                    'X-Webhook-Id' => (string) $webhook->id,
-                    'User-Agent' => 'Senselab_Core_API/4.2.0',
-                ])
-                ->withBody($payload, 'application/json')
-                ->post($webhook->url);
+        $result = $client->postJson(
+            (string) $webhook->url,
+            $payload,
+            [
+                'Content-Type' => 'application/json',
+                'X-Webhook-Signature' => $signature,
+                'X-Webhook-Event' => 'webhook.test',
+                'X-Webhook-Id' => (string) $webhook->id,
+                'User-Agent' => 'Senselab_Core_API/5.7.0',
+            ],
+            (int) ($webhook->timeout_segundos ?: 10)
+        );
 
-            $latencia = (int) ((microtime(true) - $startTime) * 1000);
-
-            return [
-                'exitoso' => $response->successful(),
-                'codigo_respuesta' => $response->status(),
-                'latencia_ms' => $latencia,
-                'error' => $response->successful() ? null : 'HTTP ' . $response->status(),
-            ];
-        } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            $latencia = (int) ((microtime(true) - $startTime) * 1000);
-            return [
-                'exitoso' => false,
-                'codigo_respuesta' => null,
-                'latencia_ms' => $latencia,
-                'error' => 'Error de conexión',
-            ];
-        }
+        return [
+            'exitoso' => $result['exitoso'],
+            'codigo_respuesta' => $result['codigo_respuesta'],
+            'latencia_ms' => $result['latencia_ms'],
+            'error' => $result['error'],
+        ];
     }
 }

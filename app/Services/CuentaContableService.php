@@ -70,9 +70,7 @@ class CuentaContableService
      */
     public function crear(int $empresaId, array $data): CuentaContable
     {
-        $data['empresa_id'] = $empresaId;
-
-        $cuenta = CuentaContable::create($data);
+        $cuenta = CuentaContable::createForTenant($empresaId, $data);
 
         return $cuenta->load(['cuentaPadre', 'tipoCuenta', 'subcuentas']);
     }

@@ -30,7 +30,7 @@ class VentaTest extends TestCase
         $sucursal = $this->createSucursal($empresa);
 
         // Crear cliente
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',
@@ -43,7 +43,7 @@ class VentaTest extends TestCase
         ]);
 
         // Crear producto con stock
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-001',
@@ -51,7 +51,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $empresa->id,
             'codigo' => 'PROD-001',
             'nombre' => 'Producto Test',
@@ -119,7 +119,7 @@ class VentaTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '2-2222-3333',
@@ -129,7 +129,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Almacén Test',
             'codigo' => 'ALM-TEST',
@@ -137,7 +137,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $empresa->id,
             'codigo' => 'CALC-001',
             'nombre' => 'Producto Cálculo',
@@ -199,7 +199,7 @@ class VentaTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '3-3333-4444',
@@ -211,7 +211,7 @@ class VentaTest extends TestCase
 
         $formaPago = $this->getFormaPago();
 
-        $venta = Venta::create([
+        $venta = Venta::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $cliente->id,
@@ -246,7 +246,7 @@ class VentaTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '4-4444-5555',
@@ -256,7 +256,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Almacén Inventario',
             'codigo' => 'ALM-INV',
@@ -264,7 +264,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $empresa->id,
             'codigo' => 'INV-001',
             'nombre' => 'Producto Inventario',
@@ -321,7 +321,7 @@ class VentaTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '5-5555-6666',
@@ -331,7 +331,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Almacén Sin Stock',
             'codigo' => 'ALM-NOSTOCK',
@@ -339,7 +339,7 @@ class VentaTest extends TestCase
             'eliminado' => false
         ]);
 
-        $producto = Producto::create([
+        $producto = Producto::createWithTenant([
             'empresa_id' => $empresa->id,
             'codigo' => 'NOSTOCK-001',
             'nombre' => 'Producto Sin Stock',
@@ -399,7 +399,7 @@ class VentaTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '6-6666-7777',
@@ -411,7 +411,7 @@ class VentaTest extends TestCase
 
         $formaPago = $this->getFormaPago();
 
-        Venta::create([
+        Venta::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'cliente_id' => $cliente->id,

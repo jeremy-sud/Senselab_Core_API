@@ -170,7 +170,7 @@ class HasCustomSoftDeletesTest extends TestCase
     public function trait_funciona_en_diferentes_modelos()
     {
         // Crear cliente
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',

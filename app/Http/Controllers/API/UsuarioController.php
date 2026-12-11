@@ -114,7 +114,9 @@ class UsuarioController extends Controller
             'roles' => $dto->getRoles(),
         ]);
 
-        $usuario = $this->service->crear($data);
+        /** @var Usuario $actor */
+        $actor = $request->user();
+        $usuario = $this->service->crear($data, $actor);
 
         $this->flushCache();
 
@@ -181,7 +183,9 @@ class UsuarioController extends Controller
             $data['roles'] = $roles;
         }
 
-        $usuario = $this->service->actualizar($usuario, $data);
+        /** @var Usuario $actor */
+        $actor = $request->user();
+        $usuario = $this->service->actualizar($usuario, $data, $actor);
 
         $this->flushCache();
 
@@ -252,10 +256,15 @@ class UsuarioController extends Controller
     )]
     public function asignarRoles(AsignarRolesRequest $request, int $id): JsonResponse
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
-        $usuario = Usuario::where('empresa_id', $empresaId)->findOrFail($id);
+        /** @var Usuario $actor */
+        $actor = $request->user();
+        $usuario = $actor->hasRole('Super Administrador')
+            ? Usuario::findOrFail($id)
+            : Usuario::where('empresa_id', $actor->empresa_id)->findOrFail($id);
 
-        $usuario = $this->service->asignarRoles($usuario, $request->roles);
+        $this->authorize('update', $usuario);
+
+        $usuario = $this->service->asignarRoles($usuario, $request->roles, $actor);
 
         $this->flushCache();
 

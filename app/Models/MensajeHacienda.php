@@ -30,7 +30,6 @@ class MensajeHacienda extends Model
     const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
-        'empresa_id',
         'comprobante_id',
         'clave_numerica',
         'tipo_mensaje',

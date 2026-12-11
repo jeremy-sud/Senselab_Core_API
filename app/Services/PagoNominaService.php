@@ -15,8 +15,7 @@ class PagoNominaService
     public function crear(array $data, int $empresaId): PagoNomina
     {
         return DB::transaction(static function () use ($data, $empresaId): PagoNomina {
-            $pago = PagoNomina::create([
-                'empresa_id' => $empresaId,
+            $pago = PagoNomina::createForTenant($empresaId, [
                 ...$data,
                 'estado' => $data['estado'] ?? 'pendiente',
                 'activo' => 1,

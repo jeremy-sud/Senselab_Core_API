@@ -46,7 +46,7 @@ class DashboardServiceTest extends TestCase
         $usuario = $this->createUsuario(['empresa_id' => $this->empresa->id]);
         $formaPago = $this->getFormaPago();
 
-        Venta::create([
+        Venta::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'sucursal_id' => $sucursal->id,
             'usuario_id' => $usuario->id,

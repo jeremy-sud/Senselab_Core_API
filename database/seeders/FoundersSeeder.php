@@ -209,11 +209,11 @@ class FoundersSeeder extends Seeder
         $this->command->info('');
         $this->command->info('  👤 Admin Senselab');
         $this->command->info('     ✉️  admin@scisenselab.com');
-        $this->command->info('     🔑 ' . $adminPassword);
+        $this->command->info('     🔑 [oculto por seguridad — configure FOUNDER_ADMIN_PASSWORD o use senselab:admin-reset-password]');
         $this->command->info('');
         $this->command->info('  👤 Jeremy Arias Solano (Co-Fundador)');
         $this->command->info('     ✉️  deadmooncr@gmail.com');
-        $this->command->info('     🔑 ' . $jeremyPassword);
+        $this->command->info('     🔑 [oculto por seguridad — configure FOUNDER_JEREMY_PASSWORD o use senselab:admin-reset-password]');
         $this->command->info('');
         $this->command->info('  🛡️  Ambos usuarios tienen rol: Super Administrador');
         $this->command->info('  ⚠️  Cambiar contraseñas antes de pasar a producción!');

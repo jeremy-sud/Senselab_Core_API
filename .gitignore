@@ -3,14 +3,22 @@
 # Archivos sensibles — NUNCA versionar
 .env
 .env.backup
+.env.docker
 .env.production
+.env.testing
 .env*.local
+!.env.example
+!.env.docker.example
+!.env.testing.example
 production_deployment_blueprint.md
 senselab_frontend_ideas.md
 ecosystem_integration_blueprint.md
 production_credentials_to_change.txt
 aws-pem/
 *.pem
+*.key
+*.p12
+*.pfx
 credenciales_sandbox_hacienda.txt
 api_db.sql
 *.sql

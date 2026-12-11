@@ -24,7 +24,7 @@ class RutaServiceTest extends TestCase
 
     private function crearRuta(array $override = []): Ruta
     {
-        return Ruta::create(array_merge([
+        return Ruta::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Ruta ' . uniqid(),
             'origen' => 'San José',

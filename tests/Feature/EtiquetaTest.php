@@ -24,7 +24,7 @@ class EtiquetaTest extends TestCase
 
     private function crearEtiqueta(array $overrides = []): Etiqueta
     {
-        return Etiqueta::create(array_merge([
+        return Etiqueta::createWithTenant(array_merge([
             'empresa_id' => $this->usuario->empresa_id,
             'nombre' => 'Importante',
             'color_hex' => '#FF0000',

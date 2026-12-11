@@ -72,12 +72,18 @@ fi
 echo -e "\n${GREEN}[3/8] Pulling latest changes...${NC}"
 git pull origin "$CURRENT_BRANCH"
 
-# Step 4: Run tests
+# Step 4: Run tests (FASE 46: abortar despliegue inmediatamente si fallan las pruebas)
 echo -e "\n${GREEN}[4/8] Running test suite...${NC}"
 if [[ "$ENVIRONMENT" == "production" ]]; then
-    docker-compose exec -T php vendor/bin/phpunit --stop-on-failure || echo -e "${YELLOW}Warning: Tests failed in Docker container, but continuing deploy since local tests passed.${NC}"
+    if ! docker-compose exec -T php vendor/bin/phpunit --stop-on-failure; then
+        echo -e "${RED}Error: Test suite failed. Aborting production deployment.${NC}"
+        exit 1
+    fi
 else
-    docker-compose -f docker-compose.staging.yml exec -T php vendor/bin/phpunit --stop-on-failure || echo -e "${YELLOW}Warning: Tests failed in Docker container, but continuing deploy since local tests passed.${NC}"
+    if ! docker-compose -f docker-compose.staging.yml exec -T php vendor/bin/phpunit --stop-on-failure; then
+        echo -e "${RED}Error: Test suite failed. Aborting staging deployment.${NC}"
+        exit 1
+    fi
 fi
 
 # Step 5: Backup (only production)
@@ -111,9 +117,10 @@ fi
 # Step 7: Deploy
 echo -e "\n${GREEN}[7/8] Deploying application...${NC}"
 
-# Poner en mantenimiento (solo producción)
+# Poner en mantenimiento (solo producción, con secreto efímero generado por CSPRNG)
 if [[ "$ENVIRONMENT" == "production" ]]; then
-    docker-compose exec -T php php artisan down --retry=60 --secret="deploy-secret-key"
+    MAINT_SECRET="${MAINTENANCE_SECRET:-$(openssl rand -hex 24)}"
+    docker-compose exec -T php php artisan down --retry=60 --secret="$MAINT_SECRET"
 fi
 
 # Stop containers
@@ -169,7 +176,7 @@ fi
 echo -e "\n${GREEN}[8/8] Running smoke tests...${NC}"
 
 # Health check
-HEALTH_URL="http://localhost/health"
+HEALTH_URL="http://localhost/api/health/live"
 
 for i in $(seq 1 10); do
     HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL" 2>/dev/null || echo "000")
@@ -198,12 +205,12 @@ echo -e "${GREEN}========================================${NC}"
 # Next steps
 echo -e "\n${YELLOW}Next steps:${NC}"
 if [[ "$ENVIRONMENT" == "staging" ]]; then
-    echo "  1. Test at: http://staging.senselab-core.com"
+    echo "  1. Test at: https://staging.scisenselab.com/api/health/live"
     echo "  2. Run E2E tests"
     echo "  3. Get QA approval"
 else
-    echo "  1. Monitor logs: docker-compose logs -f"
-    echo "  2. Check monitoring dashboard"
+    echo "  1. Verify production health: https://api.scisenselab.com/api/health/ready"
+    echo "  2. Monitor logs: docker-compose logs -f"
     echo "  3. Notify team of deployment"
 fi
 

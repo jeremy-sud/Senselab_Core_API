@@ -78,21 +78,48 @@ class HeaderSubdomainTenantFinder extends TenantFinder
 
     protected function locateTenant(string $identifier): ?Empresa
     {
-        try {
-            if (str_starts_with($identifier, 'sl_tenant_')) {
-                $id = (int) substr($identifier, 10);
-                return Empresa::query()->find($id);
-            }
+        $normalized = strtolower(trim($identifier));
+        if ($normalized === '') {
+            return null;
+        }
 
-            if (is_numeric($identifier)) {
-                return Empresa::query()->find((int) $identifier);
+        $cacheKey = 'tenant_finder:' . hash('sha256', $normalized);
+
+        try {
+            $tenantId = \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, static function () use ($normalized): ?int {
+                if (str_starts_with($normalized, 'sl_tenant_')) {
+                    $id = (int) substr($normalized, 10);
+
+                    return Empresa::query()
+                        ->where('id', $id)
+                        ->where('activo', true)
+                        ->value('id');
+                }
+
+                if (is_numeric($normalized)) {
+                    return Empresa::query()
+                        ->where('id', (int) $normalized)
+                        ->where('activo', true)
+                        ->value('id');
+                }
+
+                return Empresa::query()
+                    ->where('subdominio', $normalized)
+                    ->where('activo', true)
+                    ->value('id');
+            });
+
+            if (! is_numeric($tenantId)) {
+                return null;
             }
 
             return Empresa::query()
-                ->where('subdominio', $identifier)
+                ->where('id', (int) $tenantId)
+                ->where('activo', true)
                 ->first();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('[Multitenancy] Fallo de conexión de base de datos en locateTenant: ' . $e->getMessage());
+
             return null;
         }
     }

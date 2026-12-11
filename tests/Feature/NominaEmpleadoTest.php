@@ -28,7 +28,7 @@ class NominaEmpleadoTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->empleado = Empleado::create([
+        $this->empleado = Empleado::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'María',
             'primer_apellido' => 'González',
@@ -39,7 +39,7 @@ class NominaEmpleadoTest extends TestCase
             'activo' => true,
         ]);
 
-        $this->periodo = PeriodoNomina::create([
+        $this->periodo = PeriodoNomina::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre_periodo' => 'Enero 2026',
             'fecha_inicio' => '2026-01-01',

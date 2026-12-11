@@ -267,7 +267,8 @@ class UrlShortenerController extends Controller
     public function redirect(string $slug): \Illuminate\Http\RedirectResponse|JsonResponse
     {
         try {
-            $url = UrlShortener::where('slug', $slug)
+            $url = UrlShortener::withoutGlobalScopes()
+                ->where('slug', $slug)
                 ->activos()
                 ->noEliminados()
                 ->noExpirados()

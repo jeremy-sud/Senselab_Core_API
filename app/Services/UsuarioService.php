@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
+use App\Models\Rol;
 use App\Models\Usuario;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -46,21 +48,25 @@ class UsuarioService extends BaseService
     /**
      * @param array<string, mixed> $data
      * @return Usuario
+     * @throws AuthorizationException
      */
-    public function crear(array $data): Model
+    public function crear(array $data, ?Usuario $actor = null): Model
     {
-        return DB::transaction(function () use ($data) {
-            $data['password_hash'] = Hash::make($data['password']);
-            unset($data['password']);
+        $roles = isset($data['roles']) && is_array($data['roles']) ? array_map('intval', $data['roles']) : null;
+        if ($roles !== null && $roles !== []) {
+            $this->assertNoRoleEscalation($actor, $roles);
+        }
 
-            $roles = $data['roles'] ?? null;
-            unset($data['roles']);
+        return DB::transaction(function () use ($data, $roles): Usuario {
+            $data['password_hash'] = Hash::make($data['password']);
+            unset($data['password'], $data['roles']);
 
             /** @var Usuario $usuario */
             $usuario = Usuario::create($data);
 
-            if ($roles) {
-                $usuario->roles()->attach($roles);
+            if ($roles !== null && $roles !== []) {
+                $usuario->roles()->attach($roles, ['activo' => true, 'eliminado' => false]);
+                $usuario->clearPermissionCache();
             }
 
             return $usuario->load($this->getRelationsForDetail());
@@ -71,22 +77,33 @@ class UsuarioService extends BaseService
      * @param Usuario $model
      * @param array<string, mixed> $data
      * @return Usuario
+     * @throws AuthorizationException
      */
-    public function actualizar(Model $model, array $data): Model
+    public function actualizar(Model $model, array $data, ?Usuario $actor = null): Model
     {
-        return DB::transaction(function () use ($model, $data) {
+        /** @var Usuario $model */
+        $roles = array_key_exists('roles', $data) && is_array($data['roles'])
+            ? array_map('intval', $data['roles'])
+            : null;
+
+        if ($roles !== null) {
+            $this->assertCanManageTargetRoles($actor, $model, $roles);
+        }
+
+        return DB::transaction(function () use ($model, $data, $roles): Usuario {
             if (isset($data['password'])) {
                 $data['password_hash'] = Hash::make($data['password']);
                 unset($data['password']);
             }
 
-            $roles = $data['roles'] ?? null;
             unset($data['roles']);
 
             $model->update($data);
 
             if ($roles !== null) {
-                $model->roles()->sync($roles);
+                $model->assignRoles($roles);
+            } else {
+                $model->clearPermissionCache();
             }
 
             return $model->load($this->getRelationsForDetail());
@@ -101,15 +118,22 @@ class UsuarioService extends BaseService
             $model->activo = 0;
             $model->save();
             $model->tokens()->delete();
+            $model->clearPermissionCache();
 
             return true;
         });
     }
 
-    /** @param array<int, int> $roleIds */
-    public function asignarRoles(Usuario $usuario, array $roleIds): Usuario
+    /**
+     * @param array<int, int> $roleIds
+     * @throws AuthorizationException
+     */
+    public function asignarRoles(Usuario $usuario, array $roleIds, ?Usuario $actor = null): Usuario
     {
-        $usuario->roles()->sync($roleIds);
+        $normalizedIds = array_map('intval', $roleIds);
+        $this->assertCanManageTargetRoles($actor, $usuario, $normalizedIds);
+
+        $usuario->assignRoles($normalizedIds);
 
         /** @var Usuario */
         return $usuario->load('roles');
@@ -129,8 +153,49 @@ class UsuarioService extends BaseService
     {
         $usuario->activo = !$usuario->activo;
         $usuario->save();
+        $usuario->clearPermissionCache();
 
         /** @var Usuario */
         return $usuario->fresh(['roles']) ?? $usuario;
+    }
+
+    /**
+     * @param array<int, int> $roleIds
+     * @throws AuthorizationException
+     */
+    private function assertCanManageTargetRoles(?Usuario $actor, Usuario $target, array $roleIds): void
+    {
+        if ($actor === null || $actor->hasRole('Super Administrador')) {
+            return;
+        }
+
+        if ($target->empresa_id !== $actor->empresa_id) {
+            throw new AuthorizationException('No tiene permisos para gestionar roles de usuarios de otra empresa.');
+        }
+
+        if ($target->hasRole('Super Administrador')) {
+            throw new AuthorizationException('No tiene permisos para modificar los roles de un Super Administrador.');
+        }
+
+        $this->assertNoRoleEscalation($actor, $roleIds);
+    }
+
+    /**
+     * @param array<int, int> $roleIds
+     * @throws AuthorizationException
+     */
+    private function assertNoRoleEscalation(?Usuario $actor, array $roleIds): void
+    {
+        if ($actor === null || $actor->hasRole('Super Administrador') || $roleIds === []) {
+            return;
+        }
+
+        $hasSuperAdmin = Rol::whereIn('id', $roleIds)
+            ->where('nombre', 'Super Administrador')
+            ->exists();
+
+        if ($hasSuperAdmin) {
+            throw new AuthorizationException('Solo un Super Administrador puede asignar el rol Super Administrador.');
+        }
     }
 }

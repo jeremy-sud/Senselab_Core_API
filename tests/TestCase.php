@@ -77,7 +77,7 @@ abstract class TestCase extends BaseTestCase
             'canton' => '01',
             'distrito' => '01',
             'telefono' => '+506 2222-3333',
-            'email' => 'test@empresa.com',
+            'email' => 'test-' . uniqid('', true) . '@empresa.com',
             'moneda_defecto' => 'CRC',
             'regimen_tributario_id' => $regimen->id,
             'activo' => true,
@@ -94,7 +94,7 @@ abstract class TestCase extends BaseTestCase
             $empresa = Empresa::first() ?? $this->createEmpresa();
         }
 
-        return Sucursal::create(array_merge([
+        $merged = array_merge([
             'empresa_id' => $empresa->id,
             'nombre' => 'Sucursal Principal',
             'direccion' => 'San José, Costa Rica',
@@ -102,7 +102,9 @@ abstract class TestCase extends BaseTestCase
             'email' => 'sucursal@empresa.com',
             'activo' => true,
             'eliminado' => false,
-        ], $attributes));
+        ], $attributes);
+
+        return Sucursal::createForTenant((int) $merged['empresa_id'], $merged);
     }
 
     /**
@@ -164,6 +166,14 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Crea un usuario Super Administrador con permisos globales de plataforma.
+     */
+    protected function createSuperAdminUsuario(array $attributes = []): Usuario
+    {
+        return $this->createUsuario($attributes, ['Super Administrador']);
+    }
+
+    /**
      * Autentica un usuario y retorna el token
      */
     protected function actingAsUsuario(Usuario $usuario = null): string
@@ -182,12 +192,21 @@ abstract class TestCase extends BaseTestCase
      */
     protected function authenticatedJson(string $method, string $uri, array $data = [], Usuario $usuario = null)
     {
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        \App\Models\Empresa::forgetCurrent();
         $token = $this->actingAsUsuario($usuario);
-        
-        return $this->withHeaders([
+
+        $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $token,
             'Accept' => 'application/json',
         ])->json($method, $uri, $data);
+
+        // Evitar que el header Authorization de la petición previa contamine fixtures Eloquent creados posteriormente
+        $this->app->make('request')->headers->remove('Authorization');
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        \App\Models\Empresa::forgetCurrent();
+
+        return $response;
     }
 
     /**
@@ -196,14 +215,15 @@ abstract class TestCase extends BaseTestCase
     protected function seedRoles(): void
     {
         $roles = [
-            ['nombre' => 'Administrador', 'descripcion' => 'Acceso total al sistema'],
+            ['nombre' => 'Super Administrador', 'descripcion' => 'Acceso total absoluto al sistema'],
+            ['nombre' => 'Administrador', 'descripcion' => 'Acceso operativo dentro de su empresa'],
             ['nombre' => 'Gerente', 'descripcion' => 'Acceso a gestión y reportes'],
             ['nombre' => 'Vendedor', 'descripcion' => 'Acceso a ventas y clientes'],
             ['nombre' => 'Bodeguero', 'descripcion' => 'Acceso a inventario'],
         ];
 
         foreach ($roles as $rol) {
-            Rol::create($rol);
+            Rol::firstOrCreate(['nombre' => $rol['nombre']], $rol);
         }
     }
 
@@ -609,10 +629,12 @@ abstract class TestCase extends BaseTestCase
             );
         }
         
-        // Asignar todos los permisos al rol Administrador si existe
-        $adminRol = Rol::where('nombre', 'Administrador')->first();
-        if ($adminRol) {
-            $this->assignAllPermissionsToRole($adminRol);
+        // Asignar todos los permisos al rol Super Administrador y Administrador en tests base
+        foreach (['Super Administrador', 'Administrador'] as $roleName) {
+            $rol = Rol::where('nombre', $roleName)->first();
+            if ($rol) {
+                $this->assignAllPermissionsToRole($rol);
+            }
         }
     }
 
@@ -671,7 +693,7 @@ abstract class TestCase extends BaseTestCase
         $uniqueId = uniqid('', true);
         $shortId = substr(md5($uniqueId), 0, 8);
 
-        return \App\Models\Producto::create(array_merge([
+        $merged = array_merge([
             'empresa_id' => $empresa->id,
             'categoria_id' => $categoria->id,
             'unidad_medida_id' => $unidad->id,
@@ -681,6 +703,8 @@ abstract class TestCase extends BaseTestCase
             'precio_venta' => 1000.00,
             'activo' => true,
             'eliminado' => false,
-        ], $attributes));
+        ], $attributes);
+
+        return \App\Models\Producto::createForTenant((int) $merged['empresa_id'], $merged);
     }
 }

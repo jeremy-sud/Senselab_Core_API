@@ -118,7 +118,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuenta = CuentaContable::create([
+        $cuenta = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Bancos',
             'codigo' => '1.01.02',
@@ -141,7 +141,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuenta = CuentaContable::create([
+        $cuenta = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta Original',
             'codigo' => '1.01.03',
@@ -171,7 +171,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuenta = CuentaContable::create([
+        $cuenta = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta a Eliminar',
             'codigo' => '1.01.99',
@@ -207,7 +207,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        CuentaContable::create([
+        CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta Existente',
             'codigo' => '1.01.DUP',
@@ -249,7 +249,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuentaDebe = CuentaContable::create([
+        $cuentaDebe = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Caja',
             'codigo' => '1.01.01.ASI',
@@ -265,7 +265,7 @@ class ContabilidadTest extends TestCase
             'naturaleza' => 'Acreedora',
         ]);
 
-        $cuentaHaber = CuentaContable::create([
+        $cuentaHaber = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Proveedores',
             'codigo' => '2.01.01.ASI',
@@ -308,7 +308,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuenta1 = CuentaContable::create([
+        $cuenta1 = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta Desbal 1',
             'codigo' => '1.DES.01',
@@ -319,7 +319,7 @@ class ContabilidadTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $cuenta2 = CuentaContable::create([
+        $cuenta2 = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta Desbal 2',
             'codigo' => '2.DES.02',
@@ -359,7 +359,7 @@ class ContabilidadTest extends TestCase
         $empresa = $usuario->empresa;
         $tipoCuenta = $this->createTipoCuenta();
 
-        $cuenta = CuentaContable::create([
+        $cuenta = CuentaContable::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre' => 'Cuenta Sola',
             'codigo' => '1.SOL.01',

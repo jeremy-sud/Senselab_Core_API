@@ -37,7 +37,7 @@ class PagoServiceTest extends TestCase
         unset($override['_empresa']);
         $formaPago = $this->getFormaPago();
 
-        return Pago::create(array_merge([
+        return Pago::createWithTenant(array_merge([
             'empresa_id' => $empresa->id,
             'forma_pago_id' => $formaPago->id,
             'fecha_pago' => now(),
@@ -51,7 +51,7 @@ class PagoServiceTest extends TestCase
     {
         $empresa = $override['_empresa'] ?? $this->empresa;
         unset($override['_empresa']);
-        $proveedor = Proveedor::create([
+        $proveedor = Proveedor::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => 'CED',
             'numero_identificacion' => uniqid(),
@@ -79,7 +79,7 @@ class PagoServiceTest extends TestCase
     {
         $empresa = $override['_empresa'] ?? $this->empresa;
         unset($override['_empresa']);
-        $cliente = Cliente::create([
+        $cliente = Cliente::createWithTenant([
             'empresa_id' => $empresa->id,
             'tipo_identificacion' => 'CED',
             'numero_identificacion' => uniqid(),
@@ -298,7 +298,7 @@ class PagoServiceTest extends TestCase
         $cuenta = $this->crearCuentaPorPagar(['monto_original' => 100000, 'monto_pagado' => 20000]);
         $formaPago = $this->getFormaPago();
 
-        $pago = Pago::create([
+        $pago = Pago::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'forma_pago_id' => $formaPago->id,
             'fecha_pago' => now(),
@@ -349,7 +349,7 @@ class PagoServiceTest extends TestCase
         $cuenta = $this->crearCuentaPorPagar(['monto_original' => 50000, 'monto_pagado' => 15000]);
         $formaPago = $this->getFormaPago();
 
-        $pago = Pago::create([
+        $pago = Pago::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'forma_pago_id' => $formaPago->id,
             'fecha_pago' => now(),
@@ -372,7 +372,7 @@ class PagoServiceTest extends TestCase
     {
         $formaPago = $this->getFormaPago();
 
-        Pago::create([
+        Pago::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'forma_pago_id' => $formaPago->id,
             'fecha_pago' => now(),
@@ -380,7 +380,7 @@ class PagoServiceTest extends TestCase
             'estado' => 'pagado',
             'moneda' => 'CRC',
         ]);
-        Pago::create([
+        Pago::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'forma_pago_id' => $formaPago->id,
             'fecha_pago' => now(),

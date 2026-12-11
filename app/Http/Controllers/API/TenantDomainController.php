@@ -134,12 +134,18 @@ class TenantDomainController extends Controller
         ],
         responses: [
             new OA\Response(response: 200, description: 'Dominio autorizado para emisión de certificado TLS'),
-            new OA\Response(response: 403, description: 'Dominio no autorizado o origen no confiable'),
+            new OA\Response(response: 403, description: 'Dominio no autorizado, token inválido u origen no confiable'),
+            new OA\Response(response: 503, description: 'CADDY_ASK_TOKEN no configurado (fail-closed)'),
         ]
     )]
     public function caddyAsk(Request $request): Response
     {
-        if (! $this->isAuthorizedCaddyRequest($request)) {
+        $configuredToken = config('trustedproxy.caddy_ask_token');
+        if (! is_string($configuredToken) || trim($configuredToken) === '') {
+            return response('On-Demand TLS ask token is not configured', 503);
+        }
+
+        if (! $this->isAuthorizedCaddyRequest($request, trim($configuredToken))) {
             return response('Forbidden', 403);
         }
 
@@ -151,28 +157,30 @@ class TenantDomainController extends Controller
         return response('OK', 200);
     }
 
-    private function isAuthorizedCaddyRequest(Request $request): bool
+    private function isAuthorizedCaddyRequest(Request $request, string $configuredToken): bool
     {
-        $token = config('trustedproxy.caddy_ask_token');
-        if (is_string($token) && $token !== '') {
-            $provided = (string) ($request->header('X-Caddy-Ask-Token') ?? $request->bearerToken() ?? '');
-            if ($provided !== '' && hash_equals($token, $provided)) {
-                return true;
-            }
-
+        // Bloquear tráfico proveniente de proxies externos/Cloudflare
+        if ($request->headers->has('CF-Connecting-IP') || $request->headers->has('CF-Ray')) {
             return false;
         }
 
+        // 1. Verificar peer TCP inmediato (ORIG_REMOTE_ADDR preservado por TrustCloudflareProxy)
         $allowedIps = config('trustedproxy.caddy_allowed_ips', ['127.0.0.1', '::1', '172.16.0.0/12', '10.0.0.0/8', '192.168.0.0/16']);
-        $clientIp = (string) ($request->ip() ?? '');
+        $originalPeerIp = (string) $request->server->get('ORIG_REMOTE_ADDR', (string) $request->server->get('REMOTE_ADDR', ''));
 
-        if (! is_array($allowedIps) || $clientIp === '' || filter_var($clientIp, FILTER_VALIDATE_IP) === false) {
+        if (! is_array($allowedIps) || $originalPeerIp === '' || filter_var($originalPeerIp, FILTER_VALIDATE_IP) === false) {
             return false;
         }
 
         /** @var list<string> $ipList */
         $ipList = array_values(array_filter($allowedIps, static fn (mixed $ip): bool => is_string($ip) && $ip !== ''));
+        if ($ipList === [] || ! IpUtils::checkIp($originalPeerIp, $ipList)) {
+            return false;
+        }
 
-        return $ipList !== [] && IpUtils::checkIp($clientIp, $ipList);
+        // 2. Exigir token criptográfico CADDY_ASK_TOKEN obligatorio (cabecera, Bearer o query token de Caddy)
+        $provided = (string) ($request->header('X-Caddy-Ask-Token') ?? $request->bearerToken() ?? $request->query('token', ''));
+
+        return $provided !== '' && hash_equals($configuredToken, $provided);
     }
 }

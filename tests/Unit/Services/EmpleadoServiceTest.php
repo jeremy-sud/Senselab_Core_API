@@ -46,7 +46,7 @@ class EmpleadoServiceTest extends TestCase
 
     private function crearEmpleado(array $override = []): Empleado
     {
-        return Empleado::create(array_merge([
+        return Empleado::createWithTenant(array_merge([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Carlos',
             'primer_apellido' => 'Rodríguez',

@@ -121,7 +121,7 @@ class ProcessImportJob implements ShouldQueue
                 $row = array_combine($headers, $data);
 
                 try {
-                    Producto::create([
+                    Producto::withoutGlobalScopes()->forceCreate([
                         'empresa_id' => $empresa->id,
                         'codigo' => $row['codigo'] ?? null,
                         'nombre' => $row['nombre'],
@@ -173,7 +173,7 @@ class ProcessImportJob implements ShouldQueue
                 $row = array_combine($headers, $data);
 
                 try {
-                    Cliente::create([
+                    Cliente::withoutGlobalScopes()->forceCreate([
                         'empresa_id' => $empresa->id,
                         'tipo_identificacion' => $row['tipo_identificacion'] ?? '01',
                         'identificacion' => $row['identificacion'],
@@ -225,7 +225,7 @@ class ProcessImportJob implements ShouldQueue
                 $row = array_combine($headers, $data);
 
                 try {
-                    Proveedor::create([
+                    Proveedor::withoutGlobalScopes()->forceCreate([
                         'empresa_id' => $empresa->id,
                         'tipo_identificacion' => $row['tipo_identificacion'] ?? '01',
                         'identificacion' => $row['identificacion'],

@@ -33,7 +33,7 @@ class InventarioTest extends TestCase
         $usuario = $this->createAdminUsuario();
         $empresa = $usuario->empresa;
 
-        Almacen::create([
+        Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $this->createSucursal($empresa)->id,
             'nombre' => 'Almacén Central',
@@ -82,7 +82,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén Show',
@@ -103,7 +103,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén Original',
@@ -132,7 +132,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén a Eliminar',
@@ -194,7 +194,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén Entradas',
@@ -237,7 +237,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén Show Ent',
@@ -246,7 +246,7 @@ class InventarioTest extends TestCase
             'eliminado' => false,
         ]);
 
-        $entrada = EntradaInventario::create([
+        $entrada = EntradaInventario::createWithTenant([
             'empresa_id' => $empresa->id,
             'almacen_id' => $almacen->id,
             'fecha_entrada' => now(),
@@ -283,7 +283,7 @@ class InventarioTest extends TestCase
         $empresa = $usuario->empresa;
         $sucursal = $this->createSucursal($empresa);
 
-        $almacen = Almacen::create([
+        $almacen = Almacen::createWithTenant([
             'empresa_id' => $empresa->id,
             'sucursal_id' => $sucursal->id,
             'nombre' => 'Almacén Salidas',

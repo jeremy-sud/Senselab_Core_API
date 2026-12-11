@@ -37,7 +37,7 @@ class InventarioProcesarStockTest extends TestCase
         $this->usuario = $this->createUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->almacen = Almacen::create([
+        $this->almacen = Almacen::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Almacén Principal',
             'codigo' => 'ALM-MAIN',
@@ -58,7 +58,7 @@ class InventarioProcesarStockTest extends TestCase
     {
         $service = new EntradaInventarioService();
 
-        $entrada1 = EntradaInventario::create([
+        $entrada1 = EntradaInventario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_entrada' => now(),
@@ -85,7 +85,7 @@ class InventarioProcesarStockTest extends TestCase
         $procesada1 = $service->procesar($entrada1);
         $this->assertEquals('Procesada', $procesada1->estado);
 
-        $entrada2 = EntradaInventario::create([
+        $entrada2 = EntradaInventario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_entrada' => now(),
@@ -139,7 +139,7 @@ class InventarioProcesarStockTest extends TestCase
 
         $service = new SalidaInventarioService();
 
-        $salida = SalidaInventario::create([
+        $salida = SalidaInventario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_salida' => now(),
@@ -170,7 +170,7 @@ class InventarioProcesarStockTest extends TestCase
         Event::assertDispatched(InventarioBajoEvent::class);
 
         // Intentar descontar 10 unidades cuando quedan 4 debe lanzar InventarioException
-        $salidaExceso = SalidaInventario::create([
+        $salidaExceso = SalidaInventario::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'almacen_id' => $this->almacen->id,
             'fecha_salida' => now(),

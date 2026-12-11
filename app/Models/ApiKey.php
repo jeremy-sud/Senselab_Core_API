@@ -22,7 +22,6 @@ class ApiKey extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'empresa_id',
         'name',
         'prefix',
         'token_hash',

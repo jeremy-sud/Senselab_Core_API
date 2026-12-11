@@ -24,9 +24,10 @@ class TenantSubscriptionController extends Controller
     protected function getStripeClient(): ?\Stripe\StripeClient
     {
         $secret = config('services.stripe.secret');
-        if (empty($secret) || str_starts_with($secret, 'sk_test_51Px')) {
-            return null; // Modo simulado
+        if (!is_string($secret) || trim($secret) === '') {
+            return null;
         }
+
         return new \Stripe\StripeClient($secret);
     }
 
@@ -115,14 +116,16 @@ class TenantSubscriptionController extends Controller
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
         
-        // Resolver tenant_id a partir de la cabecera o de la empresa del usuario
-        $tenantHeader = $request->header('X-Senselab-Tenant-Id');
-        $tenantId = $tenantHeader ?: 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
+        // Derivar siempre el tenant_id exclusivamente desde la empresa del usuario autenticado
+        // (nunca aceptar X-Senselab-Tenant-Id para evitar IDOR cross-tenant en facturación)
+        $tenantId = 'sl_tenant_' . str_pad((string) $user->empresa_id, 6, '0', STR_PAD_LEFT);
 
         // Cargar o inicializar la suscripción de este inquilino
-        $subscription = Subscription::where('tenant_id', $tenantId)->first();
+        $subscription = Subscription::where('empresa_id', $user->empresa_id)
+            ->where('tenant_id', $tenantId)
+            ->first();
         if (!$subscription) {
-            $isGlobalAdmin = ($user->email === 'admin@scisenselab.com' || $user->empresa_id == 1);
+            $isGlobalAdmin = $user->hasRole('Super Administrador');
             $plan = $isGlobalAdmin ? 'business' : 'starter';
 
             $subscription = Subscription::create([
@@ -405,14 +408,16 @@ class TenantSubscriptionController extends Controller
         ),
         responses: [
             new OA\Response(response: 200, description: 'Suscripción actualizada'),
-            new OA\Response(response: 422, description: 'Plan inválido'),
+            new OA\Response(response: 402, description: 'Método de pago requerido'),
+            new OA\Response(response: 422, description: 'Plan inválido o error de pasarela'),
+            new OA\Response(response: 503, description: 'Pasarela Stripe no configurada en este entorno'),
         ]
     )]
     public function upgradeSubscription(UpgradeTenantSubscriptionRequest $request): JsonResponse
     {
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
-        $tenantId = 'sl_tenant_' . str_pad((string)$user->empresa_id, 6, '0', STR_PAD_LEFT);
+        $tenantId = 'sl_tenant_' . str_pad((string) $user->empresa_id, 6, '0', STR_PAD_LEFT);
         $plan = (string) $request->validated('plan');
 
         // Configurar los límites correspondientes al plan seleccionado
@@ -440,8 +445,21 @@ class TenantSubscriptionController extends Controller
         };
 
         $stripe = $this->getStripeClient();
-        if (!$stripe || app()->environment('testing')) {
-            // ── Modo Simulado (Bypass para tests y local sandbox) ──
+        if (!$stripe) {
+            if (!app()->environment(['local', 'testing'])) {
+                Log::error('[Stripe Upgrade] Intento de upgrade sin Stripe configurado fuera de local/testing.', [
+                    'env' => app()->environment(),
+                    'empresa_id' => $user->empresa_id,
+                    'plan' => $plan,
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pasarela de pagos Stripe no configurada en este entorno.',
+                ], 503);
+            }
+
+            // Modo sandbox estrictamente restringido a local/testing cuando Stripe no está configurado
             $subscription = Subscription::updateOrCreate(
                 ['tenant_id' => $tenantId],
                 [
@@ -452,14 +470,14 @@ class TenantSubscriptionController extends Controller
                     'max_users' => $maxUsers,
                     'max_invoices_month' => $maxInvoices,
                     'max_ai_queries_month' => $maxAi,
-                    'current_period_end' => now()->addYear()
+                    'current_period_end' => now()->addYear(),
                 ]
             );
 
             return response()->json([
                 'success' => true,
-                'message' => "Suscripción simulada actualizada exitosamente al plan {$plan}.",
-                'subscription' => $subscription
+                'message' => "Suscripción actualizada exitosamente al plan {$plan}.",
+                'subscription' => $subscription,
             ]);
         }
 
@@ -526,22 +544,25 @@ class TenantSubscriptionController extends Controller
                 ]);
             }
 
-            // 4. Actualizar estado local si el pago se procesó inmediatamente
+            // 4. Actualizar estado local estrictamente acorde al estado real devuelto por Stripe
+            $isActiveStripeSub = in_array($stripeSub->status, ['active', 'trialing'], true);
             $subscription->update([
                 'stripe_subscription_id' => $stripeSub->id,
                 'stripe_price_id' => $priceId,
-                'plan' => $plan,
-                'status' => 'active',
-                'max_users' => $maxUsers,
-                'max_invoices_month' => $maxInvoices,
-                'max_ai_queries_month' => $maxAi,
-                'current_period_end' => \Carbon\Carbon::createFromTimestamp($stripeSub->current_period_end)
+                'plan' => $isActiveStripeSub ? $plan : $subscription->plan,
+                'status' => $isActiveStripeSub ? 'active' : 'inactive',
+                'max_users' => $isActiveStripeSub ? $maxUsers : $subscription->max_users,
+                'max_invoices_month' => $isActiveStripeSub ? $maxInvoices : $subscription->max_invoices_month,
+                'max_ai_queries_month' => $isActiveStripeSub ? $maxAi : $subscription->max_ai_queries_month,
+                'current_period_end' => \Carbon\Carbon::createFromTimestamp($stripeSub->current_period_end),
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => "Suscripción actualizada exitosamente al plan {$plan}.",
-                'subscription' => $subscription
+                'message' => $isActiveStripeSub
+                    ? "Suscripción actualizada exitosamente al plan {$plan}."
+                    : 'Suscripción registrada y pendiente de confirmación de pago en Stripe.',
+                'subscription' => $subscription,
             ]);
         } catch (\Exception $e) {
             Log::error('[Stripe Upgrade] Subscription update failed: ' . $e->getMessage());
@@ -572,11 +593,11 @@ class TenantSubscriptionController extends Controller
         try {
             if (!empty($endpointSecret)) {
                 $event = \Stripe\Webhook::constructEvent($payload, (string) $sigHeader, (string) $endpointSecret);
-            } elseif (app()->environment('production')) {
-                Log::error('[Stripe Webhook] STRIPE_WEBHOOK_SECRET no configurado en producción.');
+            } elseif (!app()->environment(['local', 'testing'])) {
+                Log::error('[Stripe Webhook] STRIPE_WEBHOOK_SECRET no configurado fuera de local/testing.');
                 return response()->json([
                     'success' => false,
-                    'message' => 'Firma de webhook obligatoria en producción.',
+                    'message' => 'Firma criptográfica de webhook obligatoria en este entorno.',
                 ], 500);
             } else {
                 $data = json_decode($payload, true);
@@ -592,30 +613,34 @@ class TenantSubscriptionController extends Controller
             case 'invoice.payment_succeeded':
                 $invoice = $event->data->object;
                 if (!empty($invoice->subscription)) {
-                    $subscription = Subscription::where('stripe_subscription_id', $invoice->subscription)->first();
+                    $subscription = Subscription::withoutGlobalScopes()
+                        ->where('stripe_subscription_id', $invoice->subscription)
+                        ->first();
                     if ($subscription) {
                         $stripeSub = $stripe->subscriptions->retrieve($invoice->subscription);
                         $subscription->update([
                             'status' => 'active',
                             'current_period_end' => \Carbon\Carbon::createFromTimestamp($stripeSub->current_period_end)
                         ]);
-                        Log::info("[Stripe Webhook] Suscripción renovada exitosamente para tenant: " . $subscription->tenant_id);
+                        Log::info('[Stripe Webhook] Suscripción renovada exitosamente para tenant: ' . $subscription->tenant_id);
                     }
                 }
                 break;
 
             case 'customer.subscription.deleted':
                 $stripeSub = $event->data->object;
-                $subscription = Subscription::where('stripe_subscription_id', $stripeSub->id)->first();
+                $subscription = Subscription::withoutGlobalScopes()
+                    ->where('stripe_subscription_id', $stripeSub->id)
+                    ->first();
                 if ($subscription) {
                     $subscription->update([
                         'status' => 'inactive',
-                        'plan' => 'starter', // Resetear al plan básico gratuito
+                        'plan' => 'starter', // Resetear al plan básico
                         'max_users' => 1,
                         'max_invoices_month' => 50,
                         'max_ai_queries_month' => 10
                     ]);
-                    Log::warning("[Stripe Webhook] Suscripción cancelada de Stripe para tenant: " . $subscription->tenant_id);
+                    Log::warning('[Stripe Webhook] Suscripción cancelada de Stripe para tenant: ' . $subscription->tenant_id);
                 }
                 break;
         }

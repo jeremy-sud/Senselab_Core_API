@@ -105,7 +105,7 @@ class CargoTest extends TestCase
     {
         $cargo = $this->crearCargo(['nombre' => 'Cargo con empleados']);
 
-        Empleado::create([
+        Empleado::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Empleado Asignado',
             'primer_apellido' => 'Test',

@@ -29,7 +29,7 @@ class CajaTest extends TestCase
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
 
-        $this->sucursal = Sucursal::create([
+        $this->sucursal = Sucursal::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Sucursal Principal',
             'activo' => true,
@@ -50,7 +50,7 @@ class CajaTest extends TestCase
 
         // Caja de otra empresa no debe filtrarse al tenant actual
         $otraEmpresa = Empresa::factory()->create();
-        $otraSucursal = Sucursal::create([
+        $otraSucursal = Sucursal::createWithTenant([
             'empresa_id' => $otraEmpresa->id,
             'nombre' => 'Sucursal Externa',
             'activo' => true,

@@ -60,7 +60,7 @@ class NominaTest extends TestCase
         $cargo = $this->createCargo();
         $departamento = $this->createDepartamento();
 
-        return Empleado::create(array_merge([
+        return Empleado::createWithTenant(array_merge([
             'empresa_id' => $empresaId,
             'nombre' => 'Juan',
             'primer_apellido' => 'Pérez',
@@ -253,7 +253,7 @@ class NominaTest extends TestCase
         $usuario = $this->createAdminUsuario();
         $empresa = $usuario->empresa;
 
-        $periodo = PeriodoNomina::create([
+        $periodo = PeriodoNomina::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre_periodo' => 'Periodo Show Test',
             'fecha_inicio' => '2025-02-01',
@@ -306,7 +306,7 @@ class NominaTest extends TestCase
 
         $empleado = $this->createEmpleado($empresa->id);
 
-        $periodo = PeriodoNomina::create([
+        $periodo = PeriodoNomina::createWithTenant([
             'empresa_id' => $empresa->id,
             'nombre_periodo' => 'Periodo Pago Test',
             'fecha_inicio' => '2025-03-01',

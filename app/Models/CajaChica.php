@@ -32,7 +32,6 @@ class CajaChica extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'nombre',
         'monto_inicial',
         'saldo_actual',

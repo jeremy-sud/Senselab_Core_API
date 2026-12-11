@@ -36,7 +36,6 @@ class EntradaInventario extends Model
      * Los atributos que son asignables masivamente.
      */
     protected $fillable = [
-        'empresa_id',
         'almacen_id',
         'fecha_entrada',
         'tipo_entrada',

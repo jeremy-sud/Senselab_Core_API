@@ -235,7 +235,7 @@ class HasActiveScopeTest extends TestCase
     public function trait_funciona_en_diferentes_modelos()
     {
         // Probar con Cliente
-        $clienteActivo = Cliente::create([
+        $clienteActivo = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-1234-5678',
@@ -246,7 +246,7 @@ class HasActiveScopeTest extends TestCase
             'eliminado' => false,
         ]);
         
-        $clienteInactivo = Cliente::create([
+        $clienteInactivo = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
             'numero_identificacion' => '1-8765-4321',

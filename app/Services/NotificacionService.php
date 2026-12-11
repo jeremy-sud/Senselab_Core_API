@@ -55,7 +55,7 @@ class NotificacionService extends BaseService
             $data['leida'] = false;
 
             /** @var Notificacion */
-            return Notificacion::create($data);
+            return Notificacion::createWithTenant($data);
         });
     }
 

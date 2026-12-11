@@ -97,7 +97,7 @@ class SyncHaciendaJob implements ShouldQueue
             ]);
 
             if ($response->successful()) {
-                MensajeHacienda::create([
+                MensajeHacienda::withoutGlobalScopes()->forceCreate([
                     'empresa_id' => $empresa->id,
                     'clave' => $data['clave'],
                     'mensaje' => 'Factura enviada exitosamente',
@@ -111,7 +111,7 @@ class SyncHaciendaJob implements ShouldQueue
             throw new \Exception('Error HTTP: ' . $response->status());
 
         } catch (\Exception $e) {
-            MensajeHacienda::create([
+            MensajeHacienda::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresa->id,
                 'clave' => $data['clave'] ?? null,
                 'mensaje' => 'Error enviando factura: ' . $e->getMessage(),
@@ -142,7 +142,7 @@ class SyncHaciendaJob implements ShouldQueue
      */
     protected function recibirComprobante(Empresa $empresa, array $data): array
     {
-        ComprobanteRecibidoElectronico::create([
+        ComprobanteRecibidoElectronico::withoutGlobalScopes()->forceCreate([
             'empresa_id' => $empresa->id,
             'clave' => $data['clave'],
             'tipo_comprobante' => $data['tipo_comprobante'],
@@ -189,7 +189,7 @@ class SyncHaciendaJob implements ShouldQueue
         ]);
 
         // Registrar fallo en mensajes Hacienda
-        MensajeHacienda::create([
+        MensajeHacienda::withoutGlobalScopes()->forceCreate([
             'empresa_id' => $this->empresaId,
             'mensaje' => 'Error permanente: ' . $exception->getMessage(),
             'estado' => 'error',

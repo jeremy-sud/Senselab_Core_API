@@ -27,7 +27,6 @@ class StoreDeclaracionTributariaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_id' => ['required', 'exists:empresas,id'],
             'tipo_declaracion' => ['required', 'in:D104,D101,D103,D150,D151'],
             'periodo_fiscal' => ['required', 'string', 'max:7', 'regex:/^\d{4}-\d{2}$|^\d{4}$/'],
             'fecha_inicio_periodo' => ['required', 'date'],
@@ -55,7 +54,6 @@ class StoreDeclaracionTributariaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'empresa_id.required' => 'La empresa es obligatoria',
             'tipo_declaracion.required' => 'El tipo de declaración es obligatorio',
             'tipo_declaracion.in' => 'Tipo válido: D104 (IVA), D101 (Renta), D103, D150, D151',
             'periodo_fiscal.required' => 'El período fiscal es obligatorio',

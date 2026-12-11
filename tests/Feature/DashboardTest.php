@@ -120,7 +120,7 @@ class DashboardTest extends TestCase
     public function test_ver_reporte_programado(): void
     {
         $usuario = $this->createAdminUsuario();
-        $reporte = ReporteProgramado::create([
+        $reporte = ReporteProgramado::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'usuario_id' => $usuario->id,
             'nombre' => 'Test Reporte',
@@ -142,7 +142,7 @@ class DashboardTest extends TestCase
     public function test_actualizar_reporte_programado(): void
     {
         $usuario = $this->createAdminUsuario();
-        $reporte = ReporteProgramado::create([
+        $reporte = ReporteProgramado::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'usuario_id' => $usuario->id,
             'nombre' => 'Test Original',
@@ -168,7 +168,7 @@ class DashboardTest extends TestCase
     public function test_eliminar_reporte_programado(): void
     {
         $usuario = $this->createAdminUsuario();
-        $reporte = ReporteProgramado::create([
+        $reporte = ReporteProgramado::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'usuario_id' => $usuario->id,
             'nombre' => 'Para eliminar',

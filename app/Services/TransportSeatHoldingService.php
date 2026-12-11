@@ -7,6 +7,7 @@ use App\Models\AsientoBloqueoTemporal;
 use App\Models\BusAsiento;
 use App\Models\HorarioRuta;
 use App\Models\TiqueteDetalle;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -18,6 +19,11 @@ class TransportSeatHoldingService
     public const HOLD_DURATION_MINUTES = 10;
 
     /**
+     * Máximo de asientos retenidos simultáneamente por cliente/sesión en un mismo viaje.
+     */
+    public const MAX_ACTIVE_HOLDS_PER_CLIENT = 6;
+
+    /**
      * Obtiene el mapa físico de asientos y disponibilidad en tiempo real para un viaje.
      *
      * @param int $tripId
@@ -26,7 +32,16 @@ class TransportSeatHoldingService
      */
     public function getSeatMap(int $tripId, ?string $currentSessionId = null): array
     {
-        $trip = HorarioRuta::with(['bus.plantilla.asientos', 'bus.asientos', 'ruta'])
+        $trip = HorarioRuta::withoutGlobalScopes()
+            ->with([
+                'bus' => static fn ($q) => $q->withoutGlobalScopes()->with([
+                    'plantilla' => static fn ($pq) => $pq->withoutGlobalScopes()->with([
+                        'asientos' => static fn ($aq) => $aq->withoutGlobalScopes(),
+                    ]),
+                    'asientos' => static fn ($aq) => $aq->withoutGlobalScopes(),
+                ]),
+                'ruta' => static fn ($q) => $q->withoutGlobalScopes(),
+            ])
             ->findOrFail($tripId);
 
         $bus = $trip->bus;
@@ -35,7 +50,9 @@ class TransportSeatHoldingService
 
         // 1. Tiquetes confirmados/vendidos (No cancelados)
         /** @var array<int|string, int|string> $bookedSeats */
-        $bookedSeats = TiqueteDetalle::where('horario_ruta_id', $tripId)
+        $bookedSeats = TiqueteDetalle::withoutGlobalScopes()
+            ->where('empresa_id', (int) $trip->empresa_id)
+            ->where('horario_ruta_id', $tripId)
             ->where('eliminado', 0)
             ->where('estado', '!=', 'Cancelado')
             ->pluck('asiento_numero')
@@ -44,7 +61,9 @@ class TransportSeatHoldingService
             ->all();
 
         // 2. Bloqueos temporales activos (holding time vigente)
-        $activeHolds = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+        $activeHolds = AsientoBloqueoTemporal::withoutGlobalScopes()
+            ->where('empresa_id', (int) $trip->empresa_id)
+            ->where('horario_ruta_id', $tripId)
             ->where('estado', 'bloqueado')
             ->where('expira_en', '>', now())
             ->get()
@@ -205,10 +224,12 @@ class TransportSeatHoldingService
     ): array {
         return DB::transaction(function () use ($tripId, $seatNumber, $sessionId, $userId, $ip) {
             // 1. Bloqueo pesimista del horario de ruta
-            $trip = HorarioRuta::where('id', $tripId)->lockForUpdate()->firstOrFail();
+            $trip = HorarioRuta::withoutGlobalScopes()->where('id', $tripId)->lockForUpdate()->firstOrFail();
 
             // 2. Verificar si el asiento ya está comprado definitivamente
-            $isBooked = TiqueteDetalle::where('horario_ruta_id', $tripId)
+            $isBooked = TiqueteDetalle::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->where('eliminado', 0)
                 ->where('estado', '!=', 'Cancelado')
@@ -219,8 +240,33 @@ class TransportSeatHoldingService
                 throw new SeatHoldConflictException("El asiento {$seatNumber} ya ha sido comprado.");
             }
 
+            // 2.5 Limitar retenciones simultáneas por sesión/usuario/IP para prevenir acaparamiento de bus
+            $activeHoldsQuery = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
+                ->where('estado', 'bloqueado')
+                ->where('expira_en', '>', now())
+                ->where('asiento_numero', '!=', $seatNumber);
+
+            if ($sessionId !== null && $sessionId !== '') {
+                $activeHoldsQuery->where('session_id', $sessionId);
+            } elseif ($userId !== null) {
+                $activeHoldsQuery->where('usuario_id', $userId);
+            } elseif ($ip !== null && $ip !== '') {
+                $activeHoldsQuery->where('ip_address', $ip);
+            }
+
+            if ($activeHoldsQuery->count() >= self::MAX_ACTIVE_HOLDS_PER_CLIENT) {
+                throw new SeatHoldConflictException(
+                    'Has alcanzado el límite máximo de ' . self::MAX_ACTIVE_HOLDS_PER_CLIENT . ' asientos retenidos simultáneamente para este viaje.',
+                    429
+                );
+            }
+
             // 3. Consultar bloqueo previo con bloqueo pesimista
-            $existingHold = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+            $existingHold = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('empresa_id', (int) $trip->empresa_id)
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->lockForUpdate()
                 ->first();
@@ -259,7 +305,6 @@ class TransportSeatHoldingService
 
                 // El bloqueo previo expiró o fue liberado: sobreescribir atómicamente
                 $existingHold->update([
-                    'empresa_id' => $trip->empresa_id ?? 1,
                     'token_bloqueo' => $token,
                     'session_id' => $sessionId,
                     'usuario_id' => $userId,
@@ -281,8 +326,8 @@ class TransportSeatHoldingService
             }
 
             // 4. Crear nuevo bloqueo temporal
-            $newHold = AsientoBloqueoTemporal::create([
-                'empresa_id' => $trip->empresa_id ?? 1,
+            $newHold = AsientoBloqueoTemporal::withoutGlobalScopes()->forceCreate([
+                'empresa_id' => (int) $trip->empresa_id,
                 'horario_ruta_id' => $tripId,
                 'asiento_numero' => $seatNumber,
                 'token_bloqueo' => $token,
@@ -307,55 +352,72 @@ class TransportSeatHoldingService
     }
 
     /**
-     * Libera voluntariamente el asiento seleccionado.
+     * Libera voluntariamente el asiento seleccionado exigiendo prueba criptográfica (token_bloqueo) o titular autenticado.
      *
      * @param int $tripId
      * @param string $seatNumber
      * @param string|null $sessionId
      * @param int|null $userId
+     * @param string|null $holdToken
      * @return array<string, mixed>
+     * @throws AuthorizationException
      */
     public function releaseSeat(
         int $tripId,
         string $seatNumber,
         ?string $sessionId = null,
-        ?int $userId = null
+        ?int $userId = null,
+        ?string $holdToken = null
     ): array {
-        return DB::transaction(function () use ($tripId, $seatNumber, $sessionId, $userId) {
-            $query = AsientoBloqueoTemporal::where('horario_ruta_id', $tripId)
+        $hasToken = is_string($holdToken) && trim($holdToken) !== '';
+        if (!$hasToken && $userId === null) {
+            throw new AuthorizationException(
+                'Se requiere token_bloqueo válido o autenticación del titular para liberar un asiento retenido.'
+            );
+        }
+
+        return DB::transaction(function () use ($tripId, $seatNumber, $userId, $holdToken, $hasToken): array {
+            $hold = AsientoBloqueoTemporal::withoutGlobalScopes()
+                ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->where('estado', 'bloqueado')
-                ->lockForUpdate();
+                ->lockForUpdate()
+                ->first();
 
-            if ($sessionId) {
-                $query->where('session_id', $sessionId);
-            } elseif ($userId) {
-                $query->where('usuario_id', $userId);
-            }
-
-            $hold = $query->first();
-
-            if ($hold) {
-                $hold->update([
-                    'estado' => 'liberado',
-                    'expira_en' => now(),
-                ]);
-
+            if (!$hold) {
                 return [
                     'seat_number' => $seatNumber,
                     'trip_id' => $tripId,
                     'status' => 'available',
-                    'released' => true,
-                    'message' => "Asiento {$seatNumber} liberado exitosamente.",
+                    'released' => false,
+                    'message' => 'No se encontró un bloqueo activo para liberar en este asiento.',
                 ];
             }
+
+            $tokenMatches = $hasToken
+                && !empty($hold->token_bloqueo)
+                && hash_equals((string) $hold->token_bloqueo, trim((string) $holdToken));
+            $userMatches = $userId !== null
+                && $hold->usuario_id !== null
+                && (int) $hold->usuario_id === $userId;
+
+            if (!$tokenMatches && !$userMatches) {
+                throw new AuthorizationException(
+                    'No tiene autorización para liberar el bloqueo temporal de este asiento.'
+                );
+            }
+
+            $hold->update([
+                'estado' => 'liberado',
+                'expira_en' => now(),
+            ]);
 
             return [
                 'seat_number' => $seatNumber,
                 'trip_id' => $tripId,
                 'status' => 'available',
-                'released' => false,
-                'message' => "No se encontró un bloqueo activo para liberar en este asiento.",
+                'released' => true,
+                'message' => "Asiento {$seatNumber} liberado exitosamente.",
             ];
         });
     }

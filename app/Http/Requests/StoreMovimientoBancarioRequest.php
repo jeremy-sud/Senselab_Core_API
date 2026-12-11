@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMovimientoBancarioRequest extends FormRequest
 {
@@ -19,16 +20,13 @@ class StoreMovimientoBancarioRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $authUser = $this->user();
+        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+
         return [
-            'cuenta_bancaria_id' => ['required', 'exists:cuentas_bancarias,id'],
-            'empresa_id' => ['required', 'exists:empresas,id'],
+            'cuenta_bancaria_id' => ['required', Rule::exists('cuentas_bancarias', 'id')->where('empresa_id', $empresaId)],
             'fecha_movimiento' => ['required', 'date'],
             'fecha_valor' => ['nullable', 'date'],
             'tipo_movimiento' => ['required', 'in:deposito,retiro,transferencia_entrada,transferencia_salida,comision,interes,ajuste'],
@@ -39,7 +37,7 @@ class StoreMovimientoBancarioRequest extends FormRequest
             'beneficiario' => ['nullable', 'string', 'max:200'],
             'conciliado' => ['boolean'],
             'fecha_conciliacion' => ['nullable', 'date', 'required_if:conciliado,true'],
-            'asiento_contable_id' => ['nullable', 'exists:asientos_contables,id'],
+            'asiento_contable_id' => ['nullable', Rule::exists('asientos_contables', 'id')->where('empresa_id', $empresaId)],
             'notas' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -53,7 +51,6 @@ class StoreMovimientoBancarioRequest extends FormRequest
     {
         return [
             'cuenta_bancaria_id.required' => 'La cuenta bancaria es obligatoria',
-            'empresa_id.required' => 'La empresa es obligatoria',
             'fecha_movimiento.required' => 'La fecha del movimiento es obligatoria',
             'tipo_movimiento.required' => 'El tipo de movimiento es obligatorio',
             'descripcion.required' => 'La descripción es obligatoria',

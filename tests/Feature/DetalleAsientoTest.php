@@ -35,7 +35,7 @@ class DetalleAsientoTest extends TestCase
             'activo' => true,
         ]);
 
-        $this->cuentaContable = CuentaContable::create([
+        $this->cuentaContable = CuentaContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_cuenta_id' => $tipoCuenta->id,
             'codigo' => '1-01-001',
@@ -46,7 +46,7 @@ class DetalleAsientoTest extends TestCase
             'activo' => true,
         ]);
 
-        $this->asiento = AsientoContable::create([
+        $this->asiento = AsientoContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'numero_asiento' => 1,
             'fecha_asiento' => now()->format('Y-m-d'),

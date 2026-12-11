@@ -25,7 +25,7 @@ class PagoCuentaPagarServiceTest extends TestCase
 
     private function crearCuentaPorPagar(array $override = []): CuentaPorPagar
     {
-        $proveedor = Proveedor::create([
+        $proveedor = Proveedor::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => 'CED',
             'numero_identificacion' => uniqid(),

@@ -16,7 +16,6 @@ class Subscription extends Model
 
     protected $fillable = [
         'tenant_id',
-        'empresa_id',
         'usuario_id',
         'plan',
         'status',

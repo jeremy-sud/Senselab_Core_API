@@ -108,7 +108,7 @@ class ZonaGeograficaTest extends TestCase
         Sanctum::actingAs($this->usuario);
 
         // Crear provincia
-        $provincia = ZonaGeografica::create([
+        $provincia = ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Heredia',
             'tipo' => 'provincia',
@@ -118,7 +118,7 @@ class ZonaGeograficaTest extends TestCase
         ]);
 
         // Crear cantón
-        $canton = ZonaGeografica::create([
+        $canton = ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Heredia',
             'tipo' => 'canton',
@@ -129,7 +129,7 @@ class ZonaGeograficaTest extends TestCase
         ]);
 
         // Crear distrito
-        $distrito = ZonaGeografica::create([
+        $distrito = ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Ulloa',
             'tipo' => 'distrito',
@@ -148,8 +148,8 @@ class ZonaGeograficaTest extends TestCase
     {
         Sanctum::actingAs($this->usuario);
 
-        ZonaGeografica::create(['empresa_id' => $this->empresa->id, 'codigo' => '02', 'nombre' => 'Alajuela', 'tipo' => 'provincia', 'activo' => true, 'eliminado' => false]);
-        ZonaGeografica::create(['empresa_id' => $this->empresa->id, 'codigo' => 'R01', 'nombre' => 'Ruta 1', 'tipo' => 'ruta', 'activo' => true, 'eliminado' => false]);
+        ZonaGeografica::createWithTenant(['empresa_id' => $this->empresa->id, 'codigo' => '02', 'nombre' => 'Alajuela', 'tipo' => 'provincia', 'activo' => true, 'eliminado' => false]);
+        ZonaGeografica::createWithTenant(['empresa_id' => $this->empresa->id, 'codigo' => 'R01', 'nombre' => 'Ruta 1', 'tipo' => 'ruta', 'activo' => true, 'eliminado' => false]);
 
         $response = $this->getJson('/api/zonas-geograficas?tipo=provincia');
 
@@ -164,7 +164,7 @@ class ZonaGeograficaTest extends TestCase
     {
         Sanctum::actingAs($this->usuario);
 
-        $padre = ZonaGeografica::create([
+        $padre = ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '03',
             'nombre' => 'Cartago',
@@ -173,7 +173,7 @@ class ZonaGeograficaTest extends TestCase
             'eliminado' => false,
         ]);
 
-        ZonaGeografica::create([
+        ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '0301',
             'nombre' => 'Cartago Centro',
@@ -196,7 +196,7 @@ class ZonaGeograficaTest extends TestCase
     {
         Sanctum::actingAs($this->usuario);
 
-        $padre = ZonaGeografica::create([
+        $padre = ZonaGeografica::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'codigo' => '05',
             'nombre' => 'Guanacaste',

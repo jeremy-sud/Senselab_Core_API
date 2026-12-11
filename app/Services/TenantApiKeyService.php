@@ -49,7 +49,7 @@ class TenantApiKeyService
         $rawToken = bin2hex(random_bytes(16));
         $fullToken = $prefix . $rawToken;
 
-        $key = ApiKey::withoutGlobalScopes()->create([
+        $key = ApiKey::withoutGlobalScopes()->forceCreate([
             'empresa_id' => $empresaId,
             'name' => trim($name),
             'prefix' => $prefix,

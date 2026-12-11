@@ -252,5 +252,7 @@ class Usuario extends Authenticatable
                     ['activo' => true, 'eliminado' => false]
                 );
         }
+
+        $this->clearPermissionCache();
     }
 }

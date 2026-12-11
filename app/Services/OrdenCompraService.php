@@ -91,7 +91,7 @@ class OrdenCompraService
             $data['impuesto_total'] = $data['impuesto_total'] ?? 0;
             $data['total_orden'] = $data['total_orden'] ?? 0;
 
-            $orden = OrdenCompra::create($data);
+            $orden = OrdenCompra::createWithTenant($data);
 
             $montoSubtotal = 0.0;
             $montoImpuestos = 0.0;
@@ -319,7 +319,7 @@ class OrdenCompraService
             }
 
             // 1. Crear cabecera de EntradaInventario
-            $entrada = EntradaInventario::create([
+            $entrada = EntradaInventario::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresaId,
                 'almacen_id' => $almacenId,
                 'fecha_entrada' => $fechaRecepcion,

@@ -30,7 +30,6 @@ class DeclaracionTributaria extends Model
     const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
-        'empresa_id',
         'tipo_declaracion',
         'periodo_fiscal',
         'fecha_inicio_periodo',

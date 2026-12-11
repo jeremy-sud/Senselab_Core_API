@@ -37,6 +37,10 @@ Route::get('/google/callback', [GoogleAuthController::class, 'handleCallback']);
 Route::get('/apple/redirect', [AppleAuthController::class, 'redirectToApple']);
 Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback']);
 
+// Intercambio seguro de código opaco OAuth (TTL 60s, uso único) por sesión o desafío MFA
+Route::post('/oauth/exchange', [AuthController::class, 'exchangeOAuthCode'])
+    ->middleware('throttle:login');
+
 /*
 |--------------------------------------------------------------------------
 | Rutas Autenticadas de Perfil

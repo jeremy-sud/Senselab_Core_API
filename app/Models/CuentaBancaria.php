@@ -30,7 +30,6 @@ class CuentaBancaria extends Model
     const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
-        'empresa_id',
         'banco',
         'numero_cuenta',
         'iban',
