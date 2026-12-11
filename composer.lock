@@ -10725,16 +10725,16 @@
         },
         {
             "name": "pact-foundation/pact-php",
-            "version": "10.2.1",
+            "version": "10.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pact-foundation/pact-php.git",
-                "reference": "1f34cb6d9dcb20a5cb5fbbdd3361c1f441132f7f"
+                "reference": "31d0c6b57331a6bcc043830a0acda1916f69fe95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pact-foundation/pact-php/zipball/1f34cb6d9dcb20a5cb5fbbdd3361c1f441132f7f",
-                "reference": "1f34cb6d9dcb20a5cb5fbbdd3361c1f441132f7f",
+                "url": "https://api.github.com/repos/pact-foundation/pact-php/zipball/31d0c6b57331a6bcc043830a0acda1916f69fe95",
+                "reference": "31d0c6b57331a6bcc043830a0acda1916f69fe95",
                 "shasum": ""
             },
             "require": {
@@ -10742,7 +10742,7 @@
                 "ext-ffi": "*",
                 "ext-json": "*",
                 "ext-openssl": "*",
-                "guzzlehttp/psr7": "^2.4.5",
+                "guzzlehttp/psr7": "^2.4.5 || ^3.0",
                 "pact-foundation/composer-downloads-plugin": "^2.1",
                 "php": "^8.1",
                 "symfony/process": "^5.4|^6.0|^7.0|^8.0"
@@ -10755,7 +10755,7 @@
                 "galbar/jsonpath": "^3.0",
                 "google/protobuf": "^4.31",
                 "grpc/grpc": "^1.57",
-                "guzzlehttp/guzzle": "^7.8",
+                "guzzlehttp/guzzle": "^7.8 || ^8.0",
                 "phpstan/phpstan": "^2.0.4",
                 "phpunit/phpunit": "^10.1.0|^11.0",
                 "ramsey/uuid": "^4.7",
@@ -10826,9 +10826,9 @@
             ],
             "support": {
                 "issues": "https://github.com/pact-foundation/pact-php/issues",
-                "source": "https://github.com/pact-foundation/pact-php/tree/10.2.1"
+                "source": "https://github.com/pact-foundation/pact-php/tree/10.3.0"
             },
-            "time": "2026-01-17T15:39:41+00:00"
+            "time": "2026-11-24T04:10:53+00:00"
         },
         {
             "name": "phar-io/manifest",
@@ -13641,5 +13641,5 @@
         "ext-simplexml": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
