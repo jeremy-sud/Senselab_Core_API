@@ -5124,31 +5124,34 @@
         },
         {
             "name": "spatie/laravel-multitenancy",
-            "version": "4.2.0",
+            "version": "4.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-multitenancy.git",
-                "reference": "6c1e6579e160fc7216419268b4b8686da826d751"
+                "reference": "4e8c91a0788f5c86145ee36b94b911047de1ce90"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-multitenancy/zipball/6c1e6579e160fc7216419268b4b8686da826d751",
-                "reference": "6c1e6579e160fc7216419268b4b8686da826d751",
+                "url": "https://api.github.com/repos/spatie/laravel-multitenancy/zipball/4e8c91a0788f5c86145ee36b94b911047de1ce90",
+                "reference": "4e8c91a0788f5c86145ee36b94b911047de1ce90",
                 "shasum": ""
             },
             "require": {
-                "illuminate/support": "^11.0|^12.0|^13.0",
-                "php": "^8.2",
+                "illuminate/support": "^12.0|^13.0",
+                "php": "^8.3",
                 "spatie/laravel-package-tools": "^1.9"
             },
             "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.0",
                 "laravel/legacy-factories": "^1.0.4",
-                "laravel/octane": "^2.5|dev-develop|dev-laravel13",
+                "laravel/octane": "^2.22",
                 "laravel/serializable-closure": "^1.1|^2.0",
                 "mockery/mockery": "^1.4",
-                "orchestra/testbench": "^9.1.4|^10.0|^11.0",
-                "pestphp/pest": "^2.34|^3.7|^4.0",
-                "spatie/valuestore": "^1.2"
+                "orchestra/testbench": "^10.0|^11.0",
+                "pestphp/pest": "^4.0|^5.0",
+                "spatie/valuestore": "^1.2",
+                "spiral/roadrunner-cli": "^2.7",
+                "spiral/roadrunner-http": "^4.1"
             },
             "type": "library",
             "extra": {
@@ -5187,7 +5190,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-multitenancy/issues",
-                "source": "https://github.com/spatie/laravel-multitenancy/tree/4.2.0"
+                "source": "https://github.com/spatie/laravel-multitenancy/tree/4.3.2"
             },
             "funding": [
                 {
@@ -5199,20 +5202,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-07T12:45:16+00:00"
+            "time": "2026-11-26T09:59:23+00:00"
         },
         {
             "name": "spatie/laravel-package-tools",
-            "version": "1.93.1",
+            "version": "1.93.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-package-tools.git",
-                "reference": "d5552849801f2642aea710557463234b59ef65eb"
+                "reference": "7aeef26bd8d4909bec744dbf47aee7d1395588c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-package-tools/zipball/d5552849801f2642aea710557463234b59ef65eb",
-                "reference": "d5552849801f2642aea710557463234b59ef65eb",
+                "url": "https://api.github.com/repos/spatie/laravel-package-tools/zipball/7aeef26bd8d4909bec744dbf47aee7d1395588c1",
+                "reference": "7aeef26bd8d4909bec744dbf47aee7d1395588c1",
                 "shasum": ""
             },
             "require": {
@@ -5252,7 +5255,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-package-tools/issues",
-                "source": "https://github.com/spatie/laravel-package-tools/tree/1.93.1"
+                "source": "https://github.com/spatie/laravel-package-tools/tree/1.93.3"
             },
             "funding": [
                 {
@@ -5260,7 +5263,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-05-19T14:06:37+00:00"
+            "time": "2026-09-28T07:16:50+00:00"
         },
         {
             "name": "stripe/stripe-php",
@@ -13641,5 +13644,5 @@
         "ext-simplexml": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
