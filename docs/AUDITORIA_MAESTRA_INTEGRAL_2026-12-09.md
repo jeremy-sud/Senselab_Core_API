@@ -561,7 +561,7 @@ ALTER TABLE tiquetes_detalle
 5. **Fragmentación de soft-delete en 4 patrones:** `eliminado` booleano (75 tablas — pierde la *fecha* de borrado, necesaria para calcular vencimientos de retención legal), `deleted_at` (2), `eliminado_en` (1, `reservas`) y sin soft-delete (34).
 6. **Pivote duplicado:** `RolUsuario` y `UsuarioRol` apuntan ambos a `rol_usuario`; `UsuarioRol` tiene 0 referencias. **Doble tabla de auditoría:** `auditoria_actividades` (con `empresa_id`, `registro_id` 32-bit) vs `audit_logs` (sin `empresa_id`, `old/new_values` como `text`).
 
-### 5.9 Reversibilidad de Migraciones y Paridad de Entornos
+### 5.9 `DB-02` 🟠 — Reversibilidad de Migraciones, Incompatibilidad PostgreSQL y Paridad de Entornos
 
 | Migración | Defecto | Severidad |
 |---|---|---|
@@ -764,3 +764,554 @@ final class StatutoryRetentionRegistry
 }
 ```
   Al recibir una solicitud de borrado con `invoices`/`all`, dividirla en: **(a)** borrado/anonimización irreversible inmediata de PII no estatutaria (marketing, sesiones, historial de chat IA) y **(b)** notificación formal de retención legal sobre documentos fiscales hasta `fecha_emision + plazo legal`, con purga programada posterior.
+
+---
+
+## Capítulo 8 — Auditoría de Performance, Concurrencia, Colas, Caché, Observabilidad y FrankenPHP/Octane
+
+### 8.1 Diagrama de Modos de Falla en Concurrencia, Colas, Caché y Runtime
+
+```mermaid
+flowchart TD
+    subgraph Runtime["Runtime & FrankenPHP (PERF-01)"]
+        FP["Dockerfile.frankenphp:65\nFRANKENPHP_CONFIG=worker ./public/index.php"] -->|"Sin laravel/octane ni loop"| Crash["Crash-Loop / Respawn Continuo"]
+        FP -.->|"Si se agrega loop manual sin Octane"| Leaks["9 Vectores de Fuga Cross-Tenant\ncurrentTenant · Sanctum · Log::shareContext · Sentry Hub"]
+    end
+
+    subgraph CacheRate["Cache & Rate Limiting (PERF-04 / PERF-05)"]
+        Req["Request HTTP"] --> Throt["ThrottleRequestsWithRetryAfter\n(Antes de auth -> guest 30/min + regex '/' roto)"]
+        Throt -->|"Cache::get + increment no atomico"| PermBan["TTL = -1 Lockout Permanente en Redis"]
+        ApiKey["auth.apikey / X-Empresa-Id"] --> HCQ["HasCacheableQueries::getTenantId() -> 0"]
+        HCQ --> Poison["Envenenamiento Cross-Tenant: tenant_0:*"]
+        WebEnv["Web: CACHE_DRIVER=redis (ignorado -> DB)"] --- Split["Split-Brain Cache\nWeb=MySQL vs Workers=Redis"]
+    end
+
+    subgraph QueuesRedis["Colas & Redis Compartido (PERF-02 / PERF-03 / PERF-06)"]
+        Spatie["queues_are_tenant_aware_by_default = true\n(0/10 Jobs implementan NotTenantAware)"] -->|"Jobs CLI/Cron sin tenant"| Drop["Delete + Exception Inmediata"]
+        Retry["retry_after = 90s < timeout = 120..600s\nafter_commit = false"] -->|"Job largo > 90s"| Dup["Doble Ejecucion Concurrente\n(Import/Reportes/FE duplicados)"]
+        Redis[("Redis Unico 256MB\nallkeys-lru · Sin Auth")] -->|"40k keys CABYS + Raw-Path Metrics"| Evict["Eviccion LRU de Jobs Activos y Locks (DB 0)"]
+    end
+```
+
+### 8.2 `PERF-01` 🔴 — FrankenPHP Worker Mode Sin `laravel/octane` y 9 Vectores de Fuga de Estado
+
+* **Evidencia:** `Dockerfile.frankenphp:65` define `ENV FRANKENPHP_CONFIG="worker ./public/index.php"`, pero `composer.json:39-53` **no instala `laravel/octane`** (`config/octane.php` no existe) y `public/index.php:1-20` es el front controller one-shot estándar sin bucle `frankenphp_handle_request()`.
+* **Modo de falla:** Al arrancar el contenedor FrankenPHP en modo worker, `public/index.php` ejecuta una sola petición de arranque y termina sin invocar `frankenphp_handle_request()`, provocando un ciclo continuo de fallo/reinicio de workers. Además, `docker/caddy/Caddyfile.production:64` apunta a `php_fastcgi 127.0.0.1:9000` (PHP-FPM) mientras `Caddyfile.tunnel:55` proxya a `127.0.0.1:8000` y ambos proxyan `/app/*` y `/ws/*` hacia `127.0.0.1:8081` para **Reverb/Horizon** (paquetes no instalados).
+* **Auditoría de bindings y propiedades estáticas:** Se confirmó que `app/Providers/*` no registra `singleton()`/`scoped()` propios y que no existen propiedades `static $` mutables peligrosas en servicios de `app/` (las 23 propiedades `static` detectadas en `app/Models/` son arrays constantes `$rules` y `$entidadMap`). **No obstante, existen 9 vectores críticos que impiden activar el modo worker seguro sin `laravel/octane`:**
+  1. **`app('currentTenant')` en Spatie (`MultitenancyServiceProvider.php:38-45`):** Solo se limpia automáticamente si `isset($_SERVER['LARAVEL_OCTANE'])`; sin Octane ni `ForgetCurrentTenantAction`, el tenant del Request A contamina el Request B.
+  2. **Estado en `AuthManager` / Sanctum (`BelongsToTenant.php:42-44`, `HasEmpresaContext.php:28-31`):** Requiere `FlushAuthenticationState` entre peticiones.
+  3. **`Log::shareContext()` / `withContext()` sin flush (`TracingMiddleware.php:69-74`, `LogRequest.php:45-49`, `AuthenticateApiKey.php:58-62`):** Nunca llaman `Log::flushSharedContext()`; `trace_id`, `empresa_id` y `user_id` se fugan al siguiente request.
+  4. **Hub global de Sentry (`SentryService.php:89-95,129-131,150-158`):** Muta `SentrySdk::getCurrentHub()->configureScope()` globalmente, fugando PII y breadcrumbs entre tenants. *(Bug adicional en `L69`: pasa `string $level` a `$hub->captureMessage($message, $level)` cuando Sentry SDK v4 exige `?\Sentry\Severity`, lanzando `TypeError`; además `config/sentry.php` omite `'enabled'`, por lo que `config('sentry.enabled', true)` siempre evalúa `true`.)*
+  5. **Monolog `UidProcessor` (`config/logging.php:161,181`):** Genera un único `uid` al arrancar el proceso; en worker mode todos los requests/jobs comparten el mismo `extra.uid`.
+  6. **Propiedad mutable `$empresaId` en servicios IA (`AnomalyDetectionService.php:28`, `ChatbotService.php:29`):** Peligrosa si se promueve a singleton o se reutiliza en memoria.
+  7. **`AuditObserver` (`app/Observers/AuditObserver.php:149-150,165-166,182-183,260-265`):** Llama `Auth::user()` (guard `web`, siempre `null` en API Sanctum → graba `system@senselab-core.local`), llama `request()` global dentro del observer, lee `$model->tenant_id` en lugar de `empresa_id`, genera `request_id` con `md5(time())`, y ejecuta `DataRetentionPolicy::firstWhere(...)` **sin caché en cada escritura** de los 11 modelos observados.
+  8. **Mutación global de conexión DB (`UseReadReplica.php:58-66,127-140`):** Invoca `DB::setDefaultConnection('mysql_read')` globalmente.
+  9. **`AuthenticateApiKey.php:52`:** Ejecuta `$apiKey->empresa->makeCurrent()` sin `finally { Empresa::forgetCurrent(); }`.
+* **Remediación:** Instalar `laravel/octane` (`php artisan octane:frankenphp`) configurando listeners `RequestTerminated` (`ForgetCurrentTenantAction`, `Log::flushSharedContext()`, Sentry scope pop) **o** eliminar `ENV FRANKENPHP_CONFIG="worker ./public/index.php"` de `Dockerfile.frankenphp` para operar en modo FrankenPHP clásico seguro hasta completar la migración a Octane.
+
+### 8.3 `PERF-02` & `PERF-03` 🔴 — Colas Rotas por Spatie Multitenancy, Doble Ejecución (`retry_after < timeout`) y Auditoría de los 10 Jobs
+
+* **`PERF-02` (Fallo masivo de jobs bajo Spatie):** `config/multitenancy.php:68` *(verificado)* establece `'queues_are_tenant_aware_by_default' => true`, haciendo que **todos los jobs** requieran un `currentTenant` activo al encolarse y ejecutarse. **0 de 10 jobs en `app/Jobs/` implementan `NotTenantAware` o `TenantAware`**. Todo job disparado desde el scheduler (`routes/console.php`), CLI o peticiones Sanctum sin header `X-Empresa-Id`/subdominio (ya que `HeaderSubdomainTenantFinder` ignora Sanctum) es eliminado inmediatamente por Spatie con `CurrentTenantCouldNotBeDeterminedInTenantAwareJob`.
+* **`PERF-03` (Doble ejecución concurrente y transacciones no confirmadas):** `config/queue.php:43,71` *(verificado)* fija `retry_after = 90` tanto en `database` como en `redis`, mientras `docker-compose.yml:167` usa `--timeout=120` y 6 de 10 jobs declaran `$timeout` entre `120` y `600` segundos. Cualquier job que supere 90 s es **entregado a un segundo worker en paralelo**, duplicando importaciones CSV, reportes por correo y envíos fiscales. Adicionalmente `'after_commit' => false` (`L44, L73`) permite que jobs despachados dentro de `DB::transaction()` (p. ej. `PagoService.php:85` → `DeliverWebhookJob`) corran antes del `COMMIT` o incluso si ocurre `ROLLBACK`.
+
+#### Matriz Exhaustiva de los 10 Jobs en `app/Jobs/`
+
+| Job | Cola Real | `$tries` | `$backoff` | `$timeout` | `failed()` | Contexto Tenant | Hallazgos Críticos Verificados |
+|---|---|---|---|---:|---|---|---|
+| `CleanCacheJob` | `maintenance` | 2 | ❌ Ninguno | **300s** (>90) | ✅ (`L199`) | 🔴 Sin `NotTenantAware` | `L73`: `Cache::flush()` mensual borra todos los tenants/rate limits. `L92`: `Cache::tags()` falla en `database`. `L116-136`: escanea Redis `default` (DB 0, incorrecto; caché es DB 1) buscando prefijo erróneo y borra claves con `ttl === -2` (ya inexistentes). `L179-185`: `DELETE` masivo sin chunks >90d en `auditoria_actividad`/`log_acceso_sistema` (**viola retención CNPT 5 años** y bloquea tablas). |
+| `DeliverWebhookJob` | `webhooks` | 1 (re-dispatch manual) | `30*4^(n-1)` | 60s | ❌ Falta | 🟠 `$empresaId` explícito pero sin `NotTenantAware` | `L98`: `timeout_segundos` del webhook puede superar `$timeout=60` → SIGKILL deja `WebhookLog` en `PENDIENTE`. `L129`: solo atrapa `ConnectionException`. `L224-254`: SSRF IPv4-only + sigue 307 redirects (`SEC-06`). |
+| `DispatchScheduledReportsJob` | `reports` | 3 | `[60,120,300]` | **600s** (>90) | ✅ (`L107`) | 🔴 Sin `NotTenantAware`; no llama `makeCurrent()` | Procesa todos los tenants en 1 job monolítico (>90s → correos duplicados). `L71-78`: `Mail::send()` síncrono en bucle; fallo en destinatario #3 filtra archivo temporal y omite actualizar `proxima_ejecucion`. Debe hacer fan-out 1 job por reporte. |
+| `GeneratePdfReportJob` | `reports` | 3 | `[60,120,300]` | **300s** (>90) | ✅ (`L189`) | 🟠 Sin `NotTenantAware` | `L111-184`: `->get()` sin límite enviado a DomPDF → OOM. `L67`: escribe en `Storage::disk('local')` (roto en multi-pod). No idempotente. |
+| `ProcessImportJob` | `imports` | 3 | `[120,300,600]` | **600s** (>90) | ✅ (`L259`) | 🟠 Sin `NotTenantAware` | `L58,109`: carga CSV completo en RAM + `explode("\n")` (rompe saltos en comillas). `L115-143`: 1 transacción gigante (>90s → doble import). `L121`: `array_combine()` sin guardia de columnas (`ValueError`). `L124`: `Producto::create()` dispara `ProductoObserver` N veces (N flushes de caché). Usa `disk('local')`. |
+| `SendEmailJob` | `emails` | 5 | `[30..600]` | 60s | ✅ (`L85`) | 🟠 Sin `NotTenantAware` | No idempotente (timeout tras SMTP DATA envía hasta 5 correos duplicados). Adjuntos asumen disco local compartido. |
+| `SyncHaciendaJob` | `hacienda` | 5 | `[60..1200]` | **120s** (>90) | ✅ (`L183`) | 🔴 `OAuthTokenManager` global | `L85,132`: `Http::post/get` sin timeout. `L93`: `$empresa->cedula_juridica` inexistente (`num_identificacion_dgt`). `L176`: `OAuthTokenManager` ignora `$empresa`. Crea `MensajeHacienda` duplicados en reintentos. |
+| `Hacienda/EnviarComprobanteJob` | 🔴 **`default`** (falta `onQueue('hacienda')`) | 3 | 60s | **120s** (>90) | 🟠 Hint `Exception` (no `\Throwable`) | 🔴 Sin tenant explícito | `L89-102`: TOCTOU sin `lockForUpdate()`/`Cache::lock()` → doble envío. `L126`: `catch (Exception)` ignora `\Error` (queda pegado en `'enviando'`). `L157,227`: lee `numero_identificacion` inexistente (`num_identificacion_dgt`). |
+| `Hacienda/ConsultarEstadoComprobanteJob` | 🔴 **`default`** | 10 | 30s | 60s | 🟠 Hint `Exception` | 🔴 Sin tenant explícito | `L91,120`: lee `estado`/`xml_respuesta` en vez de `ind-estado`/`respuesta-xml`. `L137`: `self::dispatch()->delay(60)` → **bucle infinito** que evade `$tries=10`. `L125` vs `L128`: despacha `ProcesarRespuesta` **antes** de `$comprobante->update()`. |
+| `Hacienda/ProcesarRespuestaHaciendaJob` | 🔴 **`default`** | 3 | ❌ Ninguno | 60s | 🟠 Hint `Exception` | 🔴 Sin tenant explícito | `L154`: `simplexml_load_string()` sin `LIBXML_NONET` ni `base64_decode()`. `L201-206`: pasa ruta absoluta a `Storage::put()`. `L217-260`: stubs comentados (`Regla 4`). |
+
+### 8.4 `PERF-04` 🔴 — Envenenamiento de Caché Cross-Tenant, Split-Brain y `Cache::flush()` Destructivos
+
+* **Envenenamiento Cross-Tenant (`app/Traits/HasCacheableQueries.php:38-47`, verificado):** usado por **50 controladores**, `getTenantId()` solo consulta `auth('sanctum')->check()` y retorna `0` en cualquier ruta autenticada con `AuthenticateApiKey` (`auth.apikey`) o resuelta por subdominio/`X-Empresa-Id` → **todos los tenants comparten el namespace `tenant_0:*`**, sirviendo respuestas de Tenant A a Tenant B. Además `getCacheKey()` (`L55-67`) no incluye rol/sucursal ni sanitiza `$request->all()` (permitiendo *cache-key bombing* `?_=1..100000` que infla los sets de tags en Redis).
+* **Split-Brain `CACHE_DRIVER` vs `CACHE_STORE`:** `docker-compose.yml:50` y `docker-compose.staging.yml:24` definen la variable obsoleta `CACHE_DRIVER=redis` (Laravel 12 lee `CACHE_STORE`, `config/cache.php:18`), mientras `queue` (`L163`) y `scheduler` (`L197`) sí definen `CACHE_STORE=redis`. Resultado: el contenedor web cae en caché `database` (MySQL) donde `HasCacheableQueries::flushCache()` (`L140-145`) es un **no-op silencioso** (datos obsoletos 1 hora), mientras los workers invalidan Redis.
+* **3 llamadas destructivas a `Cache::flush()` (`REDIS FLUSHDB`):**
+  1. `app/Services/PermissionService.php:120-136` — cuando `cache.default !== 'database'` (¡Redis en producción!), ejecuta `Cache::flush()`, borrando cachés, retos MFA, bloqueos de rate-limit y locks de **todos los tenants**.
+  2. `app/Observers/ProductoObserver.php:96` — en stores sin tags, cada alta/edición/borrado de un producto ejecuta `Cache::flush()` global; incluso en Redis usa `auth('sanctum')` en vez de `$producto->empresa_id`, limpiando `tenant_0:productos` en jobs de importación.
+  3. `app/Jobs/CleanCacheJob.php:73` — ejecuta `Cache::flush()` mensual.
+* **Invalidaciones rotas y escritura muerta:** `ReportingService.php:333-344` llama `Cache::forget("reporte:{$empresaId}:{$tipo}")` pero `cacheKey()` (`L189-195`) agrega 4 segmentos más (`fechaInicio:fechaFin:sucursalId:moneda`) → **nunca invalida ningún reporte**; `DashboardService.php:40-43` solo limpia `:all` ignorando sucursales; `PermisoObserver.php:70-77` limpia caché de `Rol` pero jamás el de los `Usuario` (permisos obsoletos 1h); `CacheWarmupCommand.php:219-238` corre diario a las 05:00 escribiendo **40,000+ claves `catalog:*`** en Redis que **0 líneas de `app/` leen jamás** (bomba de memoria de solo escritura).
+* **`ETagMiddleware.php:63-76,122-142`:** ejecuta controlador/BD completo antes de hashear (solo ahorra ancho de banda), su respuesta `304` elimina todas las cabeceras de `SecurityHeaders` y `SunsetMonitorMiddleware` (registrados después en `bootstrap/app.php:126-133`), y omite `Vary: Authorization, X-Empresa-Id, Origin`.
+
+### 8.5 `PERF-05` & `PERF-06` 🔴 — Fallo Global de Rate Limiting y Evicción de Colas en Redis
+
+* **`PERF-05` (`bootstrap/app.php:110,137` + `ThrottleRequestsWithRetryAfter.php:28-37,73-94` + `RateLimitingService.php:85-141`):**
+  1. Al ejecutarse como middleware global **antes** de `auth:sanctum`, `$request->user()` es siempre `null`: **todos los usuarios autenticados caen en el bucket `guest` de 30 req/min por IP compartida** y tras 10 violaciones sufren un **bloqueo de IP de 1 hora** (`config/rate-limiting.php:110-115`), dejando fuera a oficinas enteras detrás de NAT corporativo.
+  2. `$routeMap` define claves con barra inicial `'/api/*/auth/login'`, pero `$request->path()` no lleva barra inicial → `pathMatches()` siempre retorna `false` y los limitadores de `login`, `pagos`, `hacienda`, `reportes` e `importar` jamás se activan.
+  3. Ejecuta 6–7 round-trips a Redis por petición y sufre condición de carrera en `Cache::get()` → `Cache::increment()` (`L98-107`): si la clave expira entre ambas llamadas, Redis `INCR` la recrea con **`TTL = -1` (bloqueo permanente hasta flush)**! Misma carrera + `usleep(100000)` bloqueando workers hasta 60 s en `app/Services/Hacienda/RateLimiter.php:59-67,163-167`.
+* **`PERF-06` (Redis único 256MB `allkeys-lru` + MySQL `trx_commit=2`):** `docker/redis/redis.conf:4-6,33-34` *(verificado)* expone Redis sin contraseña (`protected-mode no`, `bind 0.0.0.0`) con `maxmemory 256mb` y **`maxmemory-policy allkeys-lru`** compartiendo cachés (DB 1) con colas/sesiones/locks (DB 0). La presión de memoria de `CacheWarmupCommand` + `RequestMetricsMiddleware` expulsa silenciosamente jobs de Hacienda y locks distribuidos. En paralelo, `docker/mysql/my.cnf:16` usa `innodb_flush_log_at_trx_commit = 2` (riesgo de pérdida de hasta 1 s de transacciones financieras confirmadas en fallo de OS; debe ser `1`).
+
+### 8.6 `PERF-07` a `PERF-12` — Read Replicas, N+1, Queries Sin Límite, Flotantes, Colisión de Exports y Observabilidad
+
+* **`PERF-07` 🟡 — Read Replicas muertos y sin `sticky`:** `app/Traits/UseReadReplica.php` tiene **0 usos en `app/`**. Si se usara, `DB::setDefaultConnection('mysql_read')` anularía `'sticky' => true` (`config/database.php:94`), causando lecturas obsoletas tras escritura y fallos cuando `AuditObserver` intenta escribir en la réplica; además `mysql.read` lee `DB_READ_HOSTS` y `mysql_read` lee `DB_READ_HOST` (ninguna existe en `.env.example`).
+* **`PERF-08` 🟠 — 10 API Resources con Trampas N+1 Verificadas (de 81 Resources):**
+  1. `NotificacionResource.php:41-44,76,80-91` (`$this->entidad` polimórfico sin `whenLoaded`, instancia resources anidados).
+  2. `HorarioRutaResource.php:46,55-56` (`$this->bus` fuera de `whenLoaded` + `$this->bus->modelo`).
+  3. `TipoCuentaResource.php:30-31` (`?include_cuentas=1` dispara lazy-loading).
+  4. `TiqueteDetalleResource.php:39-47` (`horarioRuta->ruta` y `horarioRuta->bus` anidados sin guardia).
+  5. `SalidaInventarioResource.php:22-25,63-68` y 6. `EntradaInventarioResource.php:22-25,54-59` (`almacen->sucursal` y `detalles[*]->producto` → N×M queries).
+  7. `DetalleSalidaInventarioResource.php:32-33` y 8. `DetalleEntradaInventarioResource.php:32-33` (`producto->unidadMedida` y `categoriaProducto`).
+  9. `PagoNominaResource.php:38` (`empleado->cargo`).
+  10. `DetallePresupuestoResource.php:32` (`cuentaContable->tipoCuenta`).
+  *(Adicional: `HeaderSubdomainTenantFinder.php:82-93` consulta `empresas` sin caché en cada request con header/subdominio.)*
+* **`PERF-09` 🟠 — Queries Sin Límite, OOM y 487 Casts `(float)`:** `TaxReportingService::resumenAnualTributario()` (`L508-526`) ejecuta **39 escaneos sin paginación** cargando todo el año fiscal dos veces en RAM PHP; `AnomalyDetectionService::runFullAnalysis()` hace 4 escaneos completos de `ventas` + `detalle_ventas` + `movimientos_caja_chica`; `ComplianceDashboardService` dispara 18+ `COUNT(*)`/`GROUP BY` sin caché por request; `ReportingService::estadoResultados()` duplica JOINs de 4 tablas con `LIKE 'Ingreso%'`. Se detectaron **487 casts `(float)`/`floatval()`** pese a exigir `ext-bcmath` en `bootstrap/app.php:3-11` (peores: `TaxReportingService` 54, `OrdenCompraService` 43, `XmlComprobanteBuilder` 17, `ConciliacionBancariaService` 14, `PagoService` 7, `VentaService` 6, `AsientoContableService` 6, `NominaEmpleadoService` 6, `MovimientoBancarioService` 4 — este último además actualiza `cuentas_bancarias.saldo_actual` **sin `lockForUpdate()`**, provocando *lost updates* concurrentes).
+* **`PERF-10` 🔴 — Colisión Multi-Tenant en Exportación de Reportes:** `ReportExportService.php:99-103` + `ReporteController.php:53-56` generan el archivo `"reporte_{$tipo}_{$timestamp}.{$extension}"` **sin `empresa_id` ni UUID**, combinado con `->deleteFileAfterSend(true)`: dos empresas exportando el Balance General en el mismo segundo se sobrescriben/eliminan entre sí y **Tenant A puede descargar el estado financiero de Tenant B**.
+* **`PERF-11` 🟠 — Observabilidad Rota y Stack Fantasma:**
+  * `RequestMetricsMiddleware.php:37,64-87,136`: usa `$request->path()` crudo (cardinalidad ilimitada + 2 round-trips Redis/request) mientras `getMetricsSnapshot()` lee `metric_keys` que **nunca se escribe** (100% sobrecarga, 0% utilidad).
+  * `MetricsController.php:153-165,252` + `routes/api/observabilidad.php:47-49`: `DB::getQueryLog()` es siempre `0`; `getCacheHitRate()` consulta Redis DB 0 (colas) en vez de DB 1; y la ruta `/api/metrics` tiene **`throttle:reports` (5 req/min para guests)**, provocando `429` ante scraping de Prometheus cada 15 s!
+  * `HealthCheckController.php:85,98-101,146,179-185`: **`L146` crashea con HTTP 500** (`auth()->user()->can()` usa guard `web` = `null` en sesiones Sanctum); `readiness()` no ejecuta `SELECT 1` y devuelve `200 ready` aunque Redis esté caído; `details()` filtra `database.host` y `redis_host`.
+  * `LogRequest.php:38-85`: corre pre-auth (`user_id = null`), escribe 2 JSON síncronos a disco por request, loguea `$request->getQueryString()` sin redactar y sobreescribe el `X-Trace-Id` de `TracingMiddleware`.
+  * **Stack fantasma:** `laravel/horizon`, `laravel/octane`, `laravel/reverb` y `open-telemetry/sdk` **no están instalados** en `composer.json`, pese a `config/horizon.php`, `config/tracing.php` (claves nunca leídas) y `README.md:2413`.
+* **`PERF-12` 🟠 — Comandos, Scheduler y Listeners:** `DispatchWebhookListener` es síncrono (consulta `webhooks` dentro del request/TX); 6 de 8 tareas en `routes/console.php:18-87` carecen de `->onOneServer()`; **`TenantMigrateAllCommand.php:160-213 --parallel`** ejecuta `artisan migrate` en paralelo **contra la misma BD compartida** porque `SwitchTenantDatabaseTask` está comentado en `config/multitenancy.php:51` (con `--fresh` corrompe la BD); `PermissionCacheCommand` / `PermissionService::warmupPermissionCache()` hacen eager-load pero luego `getAllPermissions()` vuelve a disparar N queries `whereHas`; y comandos dev (`FixModelTimestamps`, `InstallSecurityFeatures`) siguen registrados en producción.
+
+---
+
+## Capítulo 9 — Auditoría de Testing, Quality Gates, Análisis Estático y Paridad SQLite vs. MySQL/PostgreSQL
+
+### 9.1 `QA-01` 🔴 — Desmontaje Forense de "PHPStan Level 8 — 0 Errores"
+
+Al ejecutar `./vendor/bin/phpstan analyse --memory-limit=2G` en vivo el 2026-12-09 el resultado fue efectivamente `[OK] No errors` en 24 segundos. Sin embargo, la inspección directa de `phpstan.neon:19-128` y `phpstan-no-baseline.neon:18-113` *(verificados)* demuestra que **el análisis estático está neutralizado por 42 reglas `ignoreErrors` comodín** (39 en `no-baseline`) con `reportUnmatchedIgnoredErrors: false` y un `phpstan-baseline.neon` artificialmente vacío:
+
+| Línea (`phpstan.neon`) | Regla `ignoreErrors` Verificada | Nivel PHPStan Anulado | Bugs Reales Ocultados en Producción |
+|---|---|---|---|
+| `L108` | `'#Call to an undefined method .*::.*\(\)#'` | **Nivel 0** | `StoreFeCertificadoDigitalRequest.php:15` (`hasPermissionTo()` inexistente), llamadas rotas sobre modelos/servicios. |
+| `L114` | `'#Access to an undefined property .*::\$[a-zA-Z_]+#'` | **Nivel 1** | `$venta->cliente->identificacion`, `$empresa->numero_identificacion`, `$empresa->cedula_juridica`, `$venta->total_venta`, `$producto->categoria`, `$producto->codigo_cabys`, `$user->name`, `$model->tenant_id`. |
+| `L111` | `'#Parameter .* expects .*, .* given#'` | **Nivel 5** | `SentryService.php:69` (`string` enviado en lugar de `?\Sentry\Severity` → `TypeError` en producción). |
+| `L68, L71, L82` | `'#(Call to\|Access to) .* on .*\|null#'` | **Nivel 8** | `HealthCheckController.php:146` (`auth()->user()->can()` → `Call to a member function on null` HTTP 500). |
+| `L89-90` | `'#Cannot (access property\|call method) .* on (int\|string\|bool\|float\|array\|null\|mixed)#'` | **Nivel 5–8** | Acceso a claves/métodos sobre resultados `null` o tipos erróneos en servicios IA y Hacienda. |
+| `L102` | `'#is always (true\|false)#'` | **Nivel 4** | Ramas muertas, condiciones rotas y validaciones redundantes. |
+
+> **Consecuencia directa:** `.github/workflows/phpstan.yml:204-219` reporta **"Type Coverage: 100%"** pese a que bugs elementales de Nivel 0 y Nivel 1 existen en rutas críticas de facturación y seguridad. **Remediación:** eliminar inmediatamente estas 6 familias comodín, activar `reportUnmatchedIgnoredErrors: true` y generar un `phpstan-baseline.neon` honesto para quemar los errores reales por módulo.
+
+### 9.2 `QA-02` 🟠 — SonarQube, Codecov, Infection, PHPMD y Conflicto de Formateadores
+
+* **`sonar-project.properties:3,7,14,20`:** versión obsoleta `2.8.0` (vs `v5.6.1`); `L20` establece `sonar.test.exclusions=tests/**` anulando `sonar.tests=tests`; `.github/workflows/code-analysis.yml:39` ejecuta `sed -i 's@'$GITHUB_WORKSPACE'@/github/workspace/@g' coverage.xml` antes de `sonarqube-scan-action@v6` (v4+ corre directo en el host, no en `/github/workspace/` → **rompe la importación de cobertura en SonarQube**).
+* **`codecov.yml` + `tests.yml:59-80`:** `fail_ci_if_error: false`; el umbral 70% se calcula solo sobre SQLite.
+* **`infection.json5:4-11` + `mutation-testing.yml:69,82-84`:** excluye `Services/AI`, ignora controladores/modelos/policies/jobs/multitenancy, corre únicamente `--testsuite=Unit` (omitiendo 108 suites Feature) y en PRs fija `--min-msi=0`.
+* **Herramientas en conflicto o abandonadas:** `tests.yml:121` y `ci-cd.yml:134` corren `php-cs-fixer` (`@PSR12`, `not_operator_with_successor_space: true`) mientras `code-analysis.yml:105` corre `vendor/bin/pint --test` (preset Laravel sin `pint.json`); `code-analysis.yml:85` ejecuta `phpcpd` (paquete archivado/abandonado) con `--min-lines=3`.
+
+### 9.3 `QA-03` & `QA-04` 🟠 — Mapa de Cobertura Real (190 Archivos / 1,958 Casos) y Aserciones Tautológicas
+
+El proyecto cuenta con un volumen notable de pruebas (`73` Unit · `108` Feature · `8` Contract · `1` base = `40,222` LOC; `.phpunit.result.cache` registra `1,958` casos en `53.94 s`, aunque **1,779 con código de estado `8`** por deprecaciones de PHPUnit 11 como docblocks `@test` frente a `#[Test]`). Sin embargo, existen **puntos ciegos graves y pruebas permisivas**:
+
+| Área Crítica | Cobertura Verificada | Riesgo Oculto |
+|---|---|---|
+| **Módulo IA (7 controllers, 9 services)** | **0 unit tests** de servicios IA; **0 feature tests** para `Prediction`, `Anomaly`, `Content`, `Credit`, `Cabys` ni flujos reales de `OCR::scan`/`Chatbot::chat` | Ocultó `DB::table('facturas')`, `dv.subtotal`, `num_identificacion`, SSRF/LFI y fuga cross-tenant. |
+| **Transporte Self-Service y Reservas** | **0 unit tests y 0 feature tests** (`TransportSeatHoldingService`, `TransportSelfServiceTicketService`, `ReservaService` y sus controladores) | Ocultó emisión gratuita de boletos, liberación sin auth y bloqueo permanente `unique_horario_asiento`. |
+| **Facturación SaaS / Stripe Webhook** | **0 tests** en `POST /api/v5/billing/stripe-webhook` y `savePaymentMethod` | Ocultó webhooks sin firma en staging y bypass gratuito a Enterprise. |
+| **Aislamiento Multi-Tenant (`MultiTenantIsolationTest.php`)** | Docblock afirma 5 modelos, **solo prueba 2** (`Producto` y `Sucursal`) de los **57** con `BelongsToTenant`; `L131-137` acepta `[201, 200, 422, 403]`; `L250-260` asigna `empresaA` y afirma `assertGreaterThanOrEqual(0, $count)` (**tautología**) | Ocultó `SEC-02`, `SEC-07`, `SEC-09`, `SEC-10`, `DB-08`. |
+| **Módulo Financiero (`FinancialModuleTest.php`)** | `L99` (`test_asiento_debe_balancear_debe_haber`) afirma `assertContains($status, [200, 201, 422])` (**pasa aunque se acepten asientos desbalanceados**); `L133..206` aceptan `403`/`404` | Ocultó `DOM-05` y `DOM-06`. |
+| **Métricas (`MetricsControllerTest.php`)** | `L59` acepta `500`/`503`; `L69` (`test_metrics_requiere_autenticacion`) acepta **`200`** sin autenticar | Validó falsamente la protección del endpoint. |
+| **42 Servicios sin Unit Tests** | Incluye `VentaService`, `AsientoContableService`, `TaxReportingService`, `ConciliacionBancariaService`, `PlanillaCcssService`, `ComprobanteElectronicoService`, `PermissionService`, `MfaChallengeService`, `TenantApiKeyService`, `AresepTransportService`, `BccrIndicadoresService`, `CostaRicaPublicApiService` | Toda la lógica crítica depende de tests HTTP superficiales en SQLite. |
+| **Contract (Pact) & Load (k6)** | `PactTestCase.php:29-31` salta los 6 consumer tests sin `ext-ffi`; `SenselabCoreApiVerificationTest.php:43` invoca `/pact/provider-states` (**ruta inexistente**); `k6-config.js:12` usa contraseña equivocada y no corre en CI | Pruebas de contrato y carga inoperativas. |
+| **`TestCase.php` y Factories** | `TestCase.php:213-590` mantiene su propia lista manual de permisos desincronizada de `PermisosSeeder` (378) + `rand(1000,9999)` flaky; ~7 factories (`CajaChica`, `Presupuesto`, `Configuracion`, `EntradaInventario`, `Cargo`, `Almacen`, `Producto`) desalineadas y `UserFactory` roto | Mantenimiento frágil y falsos positivos/negativos. |
+
+### 9.4 `QA-05` 🟠 — Brecha de Paridad SQLite `:memory:` vs. MySQL 8 / PostgreSQL
+
+* **Ilusión en CI:** `phpunit.xml:37` fuerza `<env name="DB_CONNECTION" value="testing"/>` (SQLite `:memory:`). Aunque `.github/workflows/ci-cd.yml:22-35` levanta un contenedor `mysql:8.0` y corre `migrate --force`, el paso `Run Tests` (`L74-83`) no pasa `DB_CONNECTION=mysql` con override — **0 de los 9 workflows de CI ejecutan un solo test contra MySQL o PostgreSQL**.
+* **4 clases de bugs en producción que SQLite es estructuralmente incapaz de detectar:**
+  1. **Bloqueos pesimistas (`lockForUpdate()`) son no-op en SQLite:** los 11 sitios críticos (`ConsecutivoFeService`, `VentaService`, `Entrada/SalidaInventarioService`, `TransportSeatHoldingService`, `TransportSelfServiceTicketService`, `MfaService`) jamás han sido probados bajo contención real.
+  2. **37 FKs e índices de `empresa_id` ausentes en tests:** `2025_11_24_120000:39,92` retorna temprano en `sqlite` (y además usa `DATABASE()` y backticks, crasheando en PostgreSQL).
+  3. **Bug vivo de `ONLY_FULL_GROUP_BY`:** `AuditoriaActividadController.php:217-231` muta `$query` en sitio a través de 4 agregaciones sin `(clone $query)`, corrompiendo el SQL y fallando bajo MySQL 8 `strict => true`.
+  4. **Tipos estrictos y colaciones:** SQLite ignora desbordamientos `decimal(10,2)`/`decimal(4,2)`, truncamientos `VARCHAR`, límites `UNSIGNED`, `whereJsonContains()` (`WebhookService.php:43`) y las diferencias de sensibilidad a mayúsculas entre `LIKE`/`UNIQUE` de SQLite y `utf8mb4_unicode_ci` de MySQL.
+
+---
+
+## Capítulo 10 — Auditoría de Infraestructura, Docker, Caddy, Kubernetes, CI/CD y Cadena de Suministro (56 CVEs)
+
+### 10.1 `OPS-01` 🔴 — Docker & `.dockerignore`: Fuga de Llaves Privadas AWS/Hacienda al Build y Runtime como `root`
+
+* **Fuga crítica de secretos en imágenes Docker (`.dockerignore:1-61`):** Solo excluye `.env`, `.env.local` y `.env.*.local`. **NO excluye `aws-pem/`, `*.pem`, `.env.testing`, `.env.docker`, `storage/app/certificates/`, `production_credentials_to_change.txt`, `*.sql`, `*.pdf` ni `scripts/purge_secrets.sh`.** El workspace contiene en disco la llave privada **`aws-pem/Senselab-key-holder.pem`** (`0600`, 1,678 bytes). Tanto `Dockerfile:35,113` como `Dockerfile.frankenphp:46` ejecutan `COPY . .`, horneando llaves SSH y certificados digitales `.p12` directamente dentro de las capas de la imagen!
+* **`Dockerfile.frankenphp:11-70` (CRÍTICO):**
+  1. **Se ejecuta como `root`** (sin directiva `USER`).
+  2. **Imágenes base sin digest/versión fija:** `dunglas/frankenphp:1-php8.4-alpine` (`L11`), `composer/composer:2-bin` (`L32`).
+  3. **Worker mode sin Octane (`L65`):** ver `PERF-01`.
+* **`Dockerfile:5,41,49-63,113-127` (ALTO):** Usa tags flotantes (`php:8.4-alpine`, `php:8.4-fpm-alpine`), mantiene `git`, `mysql-client`, `linux-headers` y paquetes `*-dev` en la imagen final, otorga `chown -R laravel:laravel /var/www/html` (`L123`, permitiendo al proceso PHP-FPM modificar su propio código fuente y `vendor/`), y conserva `LABEL version="1.0.0"` obsoleto.
+* **Remediación inmediata para `.dockerignore`:**
+```gitignore
+# Seguridad — NUNCA incluir llaves, certificados ni entornos en el contexto Docker
+aws-pem/
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+production_credentials_to_change.txt
+storage/app/certificates/
+storage/logs/*
+*.sql
+*.pdf
+scripts/purge_secrets.sh
+.git/
+tests/
+docs/
+```
+
+### 10.2 `OPS-02` 🔴 — CI/CD Pipelines (`.github/workflows/*` — 9 Workflows Auditados)
+
+| Workflow | Líneas | Sev. | Defecto Verificado |
+|---|---|---|---|
+| **Todos (9/9)** | global | 🟠 | **0 bloques `permissions:`** (token `GITHUB_TOKEN` con permisos por defecto excesivos) y **0 acciones fijadas a commit SHA de 40 caracteres** (todas usan tags mutables `@v2`–`@v6`). |
+| `tests.yml` | `:145` | 🔴 | `uses: aquasecurity/trivy-action@master` — **rama flotante `@master`** en un escáner de seguridad! |
+| `deploy-production.yml` | `:36-37,72-77` | 🔴 | Crea `.env` desde `.env.example` + nuevo `APP_KEY` y luego ejecuta **`rsync -avz --delete` sin excluir `.env` ni `storage/app/certificates`** → sobrescribe el `.env` productivo, invalida sesiones/datos cifrados (`APP_KEY`) y **borra los certificados Hacienda `.p12`** en cada deploy! |
+| `deploy-staging.yml` | `:36-37,61-66` | 🔴 | Exactamente el mismo bug destructivo de `rsync --delete` sobre staging. |
+| `deploy-production.yml` | `:42-45,56,61,105-123` | 🟠 | Construye imagen Docker en el runner y la descarta (reconstruye en prod); `$MYSQL_ROOT_PASSWORD` se expande en el host remoto en vez del contenedor (`L61`); smoke tests apuntan al dominio incorrecto `api.senselab-core.com` (`L105-106`); rollback falso (`L108-123`) no restaura código ni respaldo; `ssh-keyscan` vulnerable a TOFU MITM (`L56`). |
+| `ci-cd.yml` | `:14,22-35,74-83,168-188` | 🟠 | **Segundo workflow de deploy a producción competidor** en cada push a `main` (sin backup, sin modo mantenimiento, sin smoke tests ni rollback; corre `docker-compose pull` sobre servicios `build:`); usa `NODE_VERSION: '18'` (EOL; `package.json:10` exige `>=20`); levanta MySQL 8.0 pero ejecuta tests en SQLite (`QA-05`). |
+| `code-analysis.yml` | `:39,42,85,105` | 🟠 | `sed` rompe rutas de `coverage.xml` para `sonarqube-scan-action@v6`; `pint --test` choca con `php-cs-fixer`; ejecuta `phpcpd` abandonado. |
+| `phpstan.yml` / `contract-tests.yml` | `:75-80` / `:56` | 🟠 | `phpstan-no-baseline.neon` mantiene 39 supresiones comodín; `contract-tests.yml` jamás corre `Contract-Provider`. |
+| **Controles faltantes** | `.github/` | 🟠 | Sin `.github/dependabot.yml`, sin gate `pnpm audit`, sin secret-scanning (`gitleaks`/`trufflehog`), sin escaneo Trivy de imágenes antes de Docker Hub push (`ci-cd.yml:157-165`), y directorios duplicados `.github/ISSUE_TEMPLATE` vs `.github/issue_template`. |
+
+### 10.3 `OPS-03` 🔴 — Manifiestos de Kubernetes (`kubernetes/`) Rotos de Fábrica
+
+1. **`CrashLoopBackOff` garantizado (`kubernetes/base/jobs.yaml:67,83-92`):** La sonda `livenessProbe` (`L88`) ejecuta `php artisan queue:health`, **comando que NO existe en todo el código**. Además `L67` solo escucha `hacienda,reports,emails,imports,maintenance` (**omite las colas `webhooks` y `default`**), carece de `volumeMounts` para el PVC `senselab-core-storage-pvc` (no puede leer certificados `.p12` ni importaciones), y `terminationGracePeriodSeconds: 60` (`L92`) mata jobs cuyo `$timeout` es 120–600 s.
+2. **Ruptura de DNS en ambos overlays (`kubernetes/overlays/{development,production}/kustomization.yaml:9` vs `base/configmap.yaml:16,24`):** Los overlays aplican `namePrefix: dev-` / `prod-` renombrando los Services a `prod-mysql-service`/`prod-redis-service`, pero `configmap.yaml` hardcodea `DB_HOST: "mysql-service"` y `REDIS_HOST: "redis-service"`, que Kustomize no reescribe → fallo inmediato de resolución DNS.
+3. **Desalineación total de variables (`base/configmap.yaml:21,32-34` & `base/secret.yaml:9-25`):** Usa `CACHE_DRIVER` (ignorado por Laravel 12), `HACIENDA_ENV`, `HACIENDA_API_URL`, `HACIENDA_IDP_URL`, `HACIENDA_CLIENT_ID/SECRET` cuando `config/hacienda.php` exige `HACIENDA_ENVIRONMENT`, `HACIENDA_API_URL_PROD`, `HACIENDA_OAUTH_URL_PROD`, `HACIENDA_OAUTH_CLIENT_ID`, `HACIENDA_OAUTH_USERNAME/PASSWORD` y `HACIENDA_CERT_PASSWORD`. `secret.yaml` en texto plano está versionado en Git.
+4. **Sidecar Nginx sin archivos estáticos (`base/deployment.yaml:25,62-70`):** Nginx (`nginx:1.25-alpine`, EOL) no comparte `/var/www/html/public` con `php-fpm` → todos los activos estáticos devuelven 404. Todas las imágenes usan `:latest`.
+5. **Almacenamiento, alta disponibilidad y endurecimiento faltante:** `base/pvc.yaml:10,14` solicita `ReadWriteMany` sobre `storageClassName: standard` (incompatible con discos de bloque estándar EBS/PD); `base/statefulset.yaml` usa PVCs estáticos, 1 réplica, reutiliza `DB_PASSWORD` como `MYSQL_ROOT_PASSWORD`, Redis sin auth + `allkeys-lru`, sin CronJob de backups; `base/ingress.yaml:9` usa la anotación obsoleta `kubernetes.io/ingress.class` y no bloquea `/api/metrics*`/`/api/internal/*`; **0 `securityContext`**, **0 `PodDisruptionBudget`**, **0 `NetworkPolicy`** y **0 `ServiceAccount` restringida**.
+
+### 10.4 `OPS-04` 🟠 — Docker Compose, Caddy, Scripts Operativos e Higiene de Git
+
+* **`docker-compose.yml`:** Expone MySQL en **dos puertos en `0.0.0.0`** (`3306:3306` y `33061:3306`, `L72-73`) y Redis en `6379:6379` (`L98`) sin contraseña; defaults de producción inseguros (`APP_ENV=local`, `APP_DEBUG=true`, bind mount `./:/var/www/html`, `CACHE_DRIVER=redis`, `nginx:1.25-alpine`, `phpmyadmin:latest`, `mailhog:latest`, 0 límites de CPU/RAM, 0 healthchecks en `queue`/`scheduler`); `docker-compose.staging.yml` omite completamente los servicios `queue` y `scheduler`.
+* **`docker/caddy/Caddyfile.production:26-28,93-115`:** El vhost `:443` de dominios personalizados omite `@internal_only` (bypass de `/api/metrics*` y `/api/internal/*`, ver `SEC-12`), proxya sitios de tenants en producción a **`127.0.0.1:5173`** (¡servidor dev de Vite! `L109`), y `on_demand_tls.ask` (`L27`) apunta a `:8000` sin `CADDY_ASK_TOKEN` mientras el archivo opera con PHP-FPM en `:9000`.
+* **`docker/nginx/default.conf:39-43,53-66` & `docker/php/php.ini:19,31,41,43`:** Nginx expone `/phpmyadmin/` en el vhost principal y su bloque estático `add_header Cache-Control` sobrescribe y **suprime** las cabeceras de seguridad heredadas de `nginx.conf:36-39`; `php.ini` tiene `session.cookie_secure = 0`, `opcache.fast_shutdown = 1` (eliminado) y `E_STRICT` (deprecado en PHP 8.4).
+* **Scripts y `Makefile`:**
+  * `scripts/deploy.sh:78,80,116,172`: **Ignora fallos de PHPUnit y despliega código roto** (`|| echo "Warning: Tests failed... continuing deploy"`), hardcodea `--secret="deploy-secret-key"`, hace smoke-check en puerto 80 (Compose usa 8000) disparando `rollback.sh` que se cuelga en prompts interactivos `read`, y omite `--single-transaction` y `tenant:migrate-all`.
+  * `scripts/deploy_gemini_key.sh` & `scripts/deploy_oauth.sh`: Referencian `aws-pem/Senselab-key-holder.pem`, deshabilitan `StrictHostKeyChecking=no`, ejecutan `sudo php artisan config:cache` corrompiendo permisos y `deploy_oauth.sh:87` corre `composer install --ignore-platform-reqs` vía `scp` manual fuera de CI.
+  * `Makefile:32-33,170-172`: `ci-quality` llama a `@make phpstan` y `@make cs-check`, **targets inexistentes**.
+* **Inflación Masiva del Repositorio Git (`git ls-files`):**
+  * `.gitignore:44` tiene **`# /vendor` comentado** → **`15,368` archivos dentro de `vendor/` (`242 MB`) están rastreados en Git** (`.git` = `149 MB`). Esto contamina cada PR, congela paquetes con CVEs en el historial y rompe builds reproducibles.
+  * **7 archivos PDF gubernamentales (`8.3 MB`)** están rastreados en la raíz del proyecto, junto con `.env.testing`, `.env.docker`, `kubernetes/base/secret.yaml` y `scripts/fill_tables*.sql`.
+
+### 10.5 `OPS-05` 🔴 — Cadena de Suministro: Catálogo Completo de los 56 CVEs Activos (Ejecución en Vivo)
+
+> Ejecutado directamente contra `composer.lock` y `pnpm-lock.yaml` el **2026-12-09**.
+
+#### A. Composer Audit — **33 Avisos de Seguridad Activos en 7 Paquetes PHP** (+ 1 Paquete Abandonado)
+
+| Paquete (Versión Bloqueada) | # CVEs | Severidad / CVEs Críticos y Relevantes para `Senselab_Core_API` | Versión Parcheada |
+|---|---:|---|---|
+| **`laravel/framework` (`v12.70.2`)** | **19** | **[2 HIGH]** `CVE-2026-142610` (DoS agotamiento de recursos en validación `numeric` con exponentes extremos), `CVE-2026-142612` (DoS por cuerpo JSON manipulado).<br>**[15 MEDIUM]** `CVE-2026-142636` (**Sanctum puede resolver al usuario de ID más bajo en relaciones eager-loaded**), `CVE-2026-142634` (**bypass de mass-assignment en Eloquent**), `CVE-2026-142635` (IP spoofing en TrustProxies), `CVE-2026-142643` (bypass de regla `exists` con int/bool en MySQL), `CVE-2026-142637` (`Rule::exists/unique where()`), `CVE-2026-142641` (bypass validación de archivos), `CVE-2026-142644` (ReDoS en regla `decimal`), `CVE-2026-142624`, `CVE-2026-142623`, `CVE-2026-142642`, `CVE-2026-142638`, `CVE-2026-142625`, `CVE-2026-142645`, `CVE-2026-142647`, `CVE-2026-142611`.<br>**[2 LOW]** `CVE-2026-142626`, `CVE-2026-128083`. | **`>= 12.74.0`** |
+| **`symfony/http-foundation` (`v7.4.22`)** | **5** | `CVE-2026-121619` (`private_ranges` Trusted Proxies bypass IPv4-mapped/6to4/NAT64), `CVE-2026-133748` (`NoPrivateNetworkHttpClient` bypass), `CVE-2026-135802` (URLs apuntando a Host atacante), `CVE-2026-135801` (bypass de reglas de path), `CVE-2026-118514` (`HEAD` bypass). | **`>= 7.4.23`** |
+| **`symfony/routing` (`v7.4.22`)** | **3** | `CVE-2026-118516` (bypass de control de acceso por path), `CVE-2026-133746`, `CVE-2026-133754`. | **`>= 7.4.24`** |
+| **`symfony/http-kernel` (`v7.4.22`)** | **2** | `CVE-2026-133743`, `CVE-2026-123339` (inyección de Host/Scheme vía forwarded headers en fragmentos inline). | **`>= 7.4.24`** |
+| **`symfony/mailer` (`v7.4.22`)** | **2** | `CVE-2026-133751` (bypass MITM de `require_tls`), `CVE-2026-133755` (inyección post-STARTTLS). | **`>= 7.4.24`** |
+| **`symfony/filesystem` (`v7.4.22`)** | **1** | `CVE-2026-135803` (escape de directorio base vía prefijo `://`). | **`>= 7.4.23`** |
+| **`symfony/yaml` (`v7.4.22`)** | **1** | `CVE-2026-123792` (DoS exponencial/cuadrático en parser YAML). | **`>= 7.4.23`** |
+| **`doctrine/annotations`** | — | **Paquete abandonado** (sin mantenimiento de seguridad). | Retirar/reemplazar |
+
+* **Defecto adicional de empaquetado (`composer.json:39-53`):** Extensiones PHP **obligatorias en tiempo de ejecución** (`ext-bcmath`, `ext-openssl`, `ext-dom`, `ext-simplexml`, `ext-libxml`, `ext-pdo`, `ext-mbstring`, `ext-json`) **no están declaradas en `composer.json` `require`**. Si se despliega en un servidor sin `ext-bcmath` (como el propio entorno host local auditado), `composer install` triunfa en silencio y la aplicación falla en producción al arrancar (`bootstrap/app.php:4-11`).
+
+#### B. pnpm Audit — **23 Vulnerabilidades Activas (22 HIGH, 1 MODERATE)**
+
+* **Causa raíz única:** Todas las 23 vulnerabilidades residen en **`tar@7.5.22`** (p. ej. `GHSA-343g-5v7x-x325` OOM DoS, `GHSA-p96f-8xj2-g85p` file smuggling, corregidas en `>=8.0.0`), arrastrado por la dependencia dev **sin uso `surge@0.27.3`** (`package.json:55`) y anclado por el override obsoleto `"tar": "^7.5.21"` (`package.json:62`).
+* **Remediación en 2 minutos:** Eliminar `surge` de `devDependencies`, actualizar o retirar el override `"tar"`, ejecutar `composer update laravel/framework symfony/* --with-all-dependencies && pnpm install`, y añadir `ext-bcmath`, `ext-openssl`, `ext-dom`, `ext-simplexml`, `ext-pdo`, `ext-mbstring` a `composer.json`.
+
+---
+
+## Capítulo 11 — Auditoría de Integridad Documental: Documentación Declarada vs. Realidad del Código
+
+Una plataforma enterprise pierde credibilidad en auditorías externas (Due Diligence / VDR / clientes corporativos) cuando su documentación oficial contradice el código verificable. Se catalogaron **15 discrepancias mayores**:
+
+| # | Área | Afirmación en Documentación (`file:line`) | Realidad Forense Verificada en Código |
+|---|---|---|---|
+| 1 | **Conteo de Controladores** | `ESTADO_ACTUAL_PROYECTO.md:42` declara `110`, pero `L68-71` suma `77 + 5 + 6 = 88` (autocontradicción). | `112` archivos PHP (`109` controladores concretos + `Controller`, `ApiController`, `ApiConstants`). |
+| 2 | **Controladores IA** | `ESTADO_ACTUAL_PROYECTO.md:85` declara `4`. | Existen **7** (`4` en `Api/V1/AI/` + `3` en `API/AI/`, además con capitalización inconsistente `API/` vs `Api/`). |
+| 3 | **Conteos de Capas** | `ESTADO:46-55` y `README:86-88` declaran `100` Services, `230` Requests, `79` Resources, `73` DTOs, `184` tests. | Reales: `103` archivos Services (`101` concretos), `232` Requests, `81` Resources, `76` DTOs (`61` muertos), `190` archivos PHP de test. |
+| 4 | **Permisos RBAC** | `ESTADO:43` dice `378`, pero `ESTADO:87-91`, `README:117`, `SECURITY:450` y `scripts/install.sh:205` dicen **`68`**. | `PermisosSeeder.php:13` define **`378` permisos**, pero faltan 8 slugs ingleses usados en `compliance.php`/`HealthCheckController`. |
+| 5 | **Validación Inline (Regla 2)** | `ESTADO:19,42` y `README:81` certifican **`0 $request->validate()`** / 100% Regla 2. | **15 `Validator::make()` inline** en los 4 controladores `Api/V1/AI/`, **24 controladores de negocio sin Service** y **26 híbridos**. |
+| 6 | **Swagger / OpenAPI & TS** | `ESTADO:64` y `README:90` declaran `100%` OpenAPI / `457` endpoints sincronizados con TS. | **176/684 ops (25.7%) son rutas FANTASMA** exportadas a `senselab-api.types.d.ts`, `244/752` ops vivas sin documentar y `public/docs/api-docs.json` congelado en `v1.0.0`. |
+| 7 | **Migraciones Reversibles Multi-DB** | `ESTADO:45` y `README:85` declaran `119` migraciones reversibles MySQL/PG/SQLite. | 2 migraciones tienen `down()` vacío + credenciales en texto plano; `2025_11_24_120000` rompe rollback en MySQL y crashea en PostgreSQL (`DATABASE()` + backticks); `2026_04_07` encoge `clave` a 29. |
+| 8 | **Paquetes Fantasma** | `ESTADO:35`, `SECURITY:104`, `INDICE_AUDITORIAS:37`, `production_deployment_blueprint.md:23,35,91`, `README:259-264,2413` y `Dockerfile.frankenphp:4,65` reclaman **Laravel Horizon**, **Octane**, **Reverb**, **OpenTelemetry SDK**, **Pennant**, **Spatie Image** y **OpenAI SDK**. | **NINGUNO de esos 7 paquetes existe en `composer.json`**. El propio `config/horizon.php:10-15` admite `DEPENDENCIA NO INSTALADA`. |
+| 9 | **Estado de CVEs** | `SECURITY.md:285,654` afirma `0 vulnerabilidades activas (32 resueltas)`. | **`56` CVEs activos hoy** (`33` Composer + `23` pnpm). |
+| 10 | **`.env.example`** | Documentación de variables operativas. | `config/*.php` lee `311` variables `env()`; faltan **`186–190` variables** en `.env.example` (incl. `STRIPE_WEBHOOK_SECRET`, `CORS_*`, `APPLE_*`, `DB_READ_*`, `SENTRY_ENABLE_TRACING`). Contiene `<REDACTED_PASSWORD>` y referencia a certificado personal `010647095827.p12` (`L184`). |
+| 11 | **Versión Laravel y MFA** | `ESTADO:74` dice Laravel `12.39.0`; `blueprint.md:18` dice `Laravel 11`; `README:341` dice versión activa `5.0.1`; `SECURITY:298` dice MFA *"preparado para implementar"*. | Real: Laravel `v12.70.2`, MFA TOTP ya implementado (`MfaService`/`MfaController`). `KNOWN_WARNINGS.md` congelado en `v5.4.2`. |
+| 12 | **Conflicto de Licencias** | `composer.json:18` declara **`AGPL-3.0-or-later`**. | `package.json:44` declara **`MIT`** (incompatibilidad legal para clientes comerciales). |
+| 13 | **3 Dominios Productivos** | `.env.example` y `Caddyfile` usan `api.scisenselab.com`. | `kubernetes/` usa `api.senselab.com` y `deploy-production.yml` usa `api.senselab-core.com`. |
+| 14 | **Referencias a Archivos Muertos** | `ESTADO:148` (`docs/release_checklist.md`), `INDICE_AUDITORIAS:88` (`docs/ARQUITECTURA.md`), `SECURITY:133-134` (`EmpresaScope.php`, `EmpresaMiddleware.php`), `ESTADO:274-284` (`34` archivos `app/CQRS/`). | **Los 5 destinos no existen en disco** (`app/CQRS/` fue eliminado en v3.0.0). |
+| 15 | **PHPStan Level 8** | Todos los índices destacan *"PHPStan Level 8 — 0 errores en 909/909 archivos"*. | `phpstan.neon` suprime Niveles 0–8 mediante 42 reglas comodín (`QA-01`). |
+
+---
+
+## Capítulo 12 — Plan Maestro de Remediación Ejecutable (Roadmap de 6 Semanas / 4 Fases)
+
+### 12.1 Flujo de Ejecución y Proyección Realista de Calificación
+
+```mermaid
+flowchart LR
+    Base["Estado Actual\n2026-12-09\n5.4 / 10\n(NO APTO PROD)"] --> F0["FASE 0 (Dias 1-3 · ~36h)\nEmergencia Seguridad, Secretos\ny Bloqueantes CI/Docker\nProyeccion: 7.2 / 10"]
+    F0 --> F1["FASE 1 (Semanas 1-2 · ~85h)\nHacienda v4.4 Real, BD CRC 18,2,\nContabilidad/CxC/Inventario/Transporte\nProyeccion: 8.3 / 10"]
+    F1 --> F2["FASE 2 (Semanas 3-4 · ~75h)\nColas Spatie, Redis Dual, Cache,\nRate Limit, OpenAPI 0-Ghost & Regla 2\nProyeccion: 9.0 / 10"]
+    F2 --> F3["FASE 3 (Semanas 5-6 · ~65h)\nPHPStan Honesto, CI MySQL/PG,\nFrankenPHP/Octane, K8s & Planilla CR\nProyeccion: 9.5 / 10 (ENTERPRISE)"]
+```
+
+### 12.2 Backlog Detallado por Fase, Esfuerzo y *Definition of Done*
+
+#### 🚨 FASE 0 — Contención de Emergencia y Bloqueantes de Seguridad (Días 1–3 · ~36 horas)
+
+| Orden | Tarea Crítica | IDs Cerrados | Esfuerzo | *Definition of Done* (Criterio Verificable) |
+|---|---|---|---:|---|
+| 0.1 | Verificar firma RS256 JWKS + `iss`/`aud`/`exp` + MFA en `AppleAuthController` (`AppleOAuthService`); validar `redirect_origin` contra lista blanca + token opaco de intercambio en Google/Apple OAuth | `SEC-01`, `SEC-05` | 6 h | Test Feature que rechaza JWT sin firma/forjado con 401 y rechaza `redirect_origin=https://evil.example` con 422; MFA obligatorio en SSO. |
+| 0.2 | Endurecer `BelongsToTenant.php` (overwrite `creating`, bloquear cambio `empresa_id` en `updating`, `qualifyColumn`, fail-closed HTTP) y remover `empresa_id` de los 25 FormRequests | `SEC-02`, `DB-07` | 5 h | Test de intento de inyección `empresa_id` en `POST`/`PUT` confirma aislamiento total y rechazo de transferencia cross-tenant. |
+| 0.3 | Separar permisos de `Administrador` vs `Super Administrador` en `RolesSeeder`; bloquear escritura de tenant en `RolPolicy`/`PermisoPolicy`; validar tenant y no-escalada en `RolUsuarioService`/`UsuarioService`; limpiar caché de permisos al revocar roles | `SEC-03`, `SEC-13` | 5 h | Test demuestra que un usuario auto-registrado por Google SSO recibe 403 al intentar crear permisos, editar `Rol #1` o asignar `Super Administrador`. |
+| 0.4 | Cerrar emisión gratuita/reembolso público en `TransportSelfServiceTicketService::verifyFailedBooking()`; exigir `token_bloqueo` y `auth('sanctum')->id()` en `TransportTripSeatController`; cerrar bypass simulado Enterprise y header `X-Senselab-Tenant-Id` en `TenantSubscriptionController` | `SEC-04`, `SEC-11`, `SEC-14` | 5 h | Tests Feature confirman 401/403 en `verify-failed-booking`, 503 sin Stripe en prod y aislamiento de `getProfile()`. |
+| 0.5 | Aplicar `ValidateWebhookUrlRule` endurecida (IPv4+IPv6, puertos `[443]`) a `Store/UpdateTenantWebhookRequest` y crear `SafeWebhookHttpClient` con `withoutRedirecting()` + `CURLOPT_RESOLVE`; remover `file_get_contents`/`http` arbitrario de `GeminiService`/`OpenAIService` | `SEC-06`, `DOM-15` | 5 h | Test SSRF confirma bloqueo de `169.254.169.254`, `::ffff:127.0.0.1`, `127.0.0.1` vía redirect 307 y rutas locales `.env`. |
+| 0.6 | Corregir `.dockerignore` (excluir `aws-pem/`, `*.pem`, `.env*`, `certificates/`); corregir `rsync --delete` en `deploy-production.yml`/`deploy-staging.yml`; rotar llaves AWS/admin/DB; limpiar contraseñas en `2026_06_15`/`2026_06_16`/`FoundersSeeder`; fijar `Caddyfile.production:443` (`@internal_only`, quitar `:5173`, strip `CF-Connecting-IP`); desactivar worker mode en `Dockerfile.frankenphp` y agregar `USER` no-root | `SEC-08`, `SEC-12`, `OPS-01`, `OPS-02`, `PERF-01` | 6 h | `docker build` verificado sin `.pem`/`.env` en capas (`docker history` + `trivy image`); `CADDY_ASK_TOKEN` obligatorio; `trivy-action` fijado a SHA. |
+| 0.7 | Remediación de 56 CVEs: `composer update laravel/framework symfony/* --with-all-dependencies`, eliminar `surge` de `package.json`, declarar `ext-bcmath`/`ext-openssl`/`ext-dom`/`ext-simplexml` en `composer.json` | `OPS-05` | 4 h | `composer audit` = **0 advisories**; `pnpm audit` = **0 vulnerabilities**. |
+
+#### 🔥 FASE 1 — Integridad Fiscal Hacienda v4.4, Base de Datos y Motor Financiero (Semanas 1–2 · ~85 horas)
+
+| Orden | Tarea Crítica | IDs Cerrados | Esfuerzo | *Definition of Done* |
+|---|---|---|---:|---|
+| 1.1 | **Rescate Hacienda FE v4.4:** corregir `ClaveNumericaGenerator` (`506` + `dmy`), reescribir `XadesEpesSigner` (timestamp único, C14N in-tree, política v4.4 real + hash 32 bytes, `gmp_strval` serial, `strtr` RDN, `LIBXML_NONET`), arreglar `FirmaDigitalService` (`openssl pkcs12 -legacy`, `$certs['pkey']`, `validateReference()`), corregir orden/tags de `XmlComprobanteBuilder` + `$doc->schemaValidate()` contra XSD oficial v4.4, agregar `empresa_id`+`BelongsToTenant`+`'encrypted'` a `FeOAuthToken` (margen 45s + `Cache::lock`), corregir `EnviarComprobanteJob`/`ConsultarEstadoComprobanteJob` (`num_identificacion_dgt`, `ind-estado`/`respuesta-xml`, tope de sondeo, `onQueue('hacienda')`), enrutar todos los consecutivos a `ConsecutivoFeService::obtenerSiguiente()` y retirar `hacienda_comprobantes` | `DOM-01`, `DOM-02`, `DOM-03`, `DOM-04`, `DB-01`, `DB-08` | 28 h | XML generado y firmado pasa `$doc->schemaValidate()` oficial v4.4 y validación XAdES completa con `validateReference() === true`; golden test contra sandbox Hacienda. |
+| 1.2 | **Migración de Integridad de Esquema:** ampliar `decimal(10,2)`/`(12,2)` → `decimal(18,2)` y `decimal(4,2)` → `decimal(5,2)`; convertir 35+ FKs fiscales de `CASCADE` → `RESTRICT`; reemplazar `unique_horario_asiento` en `tiquetes_detalle` por índice único parcial con columna generada; agregar FKs/índices en `pagos`/`pagos_nomina`; corregir `cuentas_contables` (FK única + `UNIQUE(empresa_id, codigo)`); corregir `config/database.php` (eliminar `'read' => []` + `'engine' => 'InnoDB'`) y `my.cnf` (`trx_commit = 1`); corregir `Configuracion`, 4 pivots `withTimestamps`, 8 modelos `HasActiveScope`, 11 modelos `HasCustomSoftDeletes`, `HasAuditFields` y `HasCustomSoftDeletes` bulk delete | `DB-03`, `DB-04`, `DB-05`, `DB-06`, `DB-09`, `DB-10` | 20 h | Migración pasa `migrate` + `migrate:rollback` en **MySQL 8 y PostgreSQL 16**; test inserta venta ₡250,000,000.00 y exoneración `100.00%` sin error; test revende asiento cancelado/cambiado. |
+| 1.3 | **Integridad Contable, CxC/CxP, D-104/D-151 y Conciliación:** actualizar `monto_pendiente` + `lockForUpdate()` + anti-sobrepago + `bcmath` en `PagoService`/`PagoCuenta*Service`; inmutabilidad de `Mayorizado` + `reversar()` + secuencia bloqueada en `AsientoContableService`; sacar Órdenes de Compra de crédito IVA D-104 + conversión cambiaria `bcmul` + anti-CSV-injection en `TaxReportingService`; separar tabla `extractos_bancarios_lineas` + arreglar parser `1250,50` y fechas CR en `ConciliacionBancariaService` | `DOM-05`, `DOM-06`, `DOM-07`, `DOM-08` | 22 h | Suite financiera con aserciones estrictas (0 `[200,201,422]`) valida partida doble exacta en `bcmath`, `monto_pendiente == 0` al pagar, D-104 multicurrency y conciliación sin auto-match. |
+| 1.4 | **Inventario, Compras y Ventas Atómicas:** `lockForUpdate()` sobre headers e inventario ordenado por `producto_id` en `Entrada/SalidaInventarioService`, `OrdenCompraService` (agregar duplicados) y `VentaService` (verificar stock bajo lock, fix `numero_identificacion`/`estado_venta`/`monto_total_venta`, generar `SalidaInventario`+`CxC`+`Asiento`+`FE` y `anular()` completo); agregar `lockForUpdate()` a `MovimientoBancarioService` | `DOM-09`, `DOM-10`, `DOM-11`, `SEC-10` | 15 h | Tests de concurrencia/idempotencia en MySQL verifican 0 stock negativo, 0 doble recepción y 0 corrupción de saldos bancarios. |
+
+#### ⚙️ FASE 2 — Arquitectura API, Contratos OpenAPI/TS, Colas, Caché, RBAC y Compliance (Semanas 3–4 · ~75 horas)
+
+| Orden | Tarea Crítica | IDs Cerrados | Esfuerzo | *Definition of Done* |
+|---|---|---|---:|---|
+| 2.1 | **Colas, Redis Dual y Caché Seguro:** implementar `NotTenantAware`/`TenantAware` en los 10 jobs; subir `retry_after = 660` y `after_commit = true`; separar `redis-cache` (`allkeys-lru`) y `redis-queue` (`noeviction`, AOF, `requirepass`); fijar `CACHE_STORE=redis` en Compose; corregir `HasCacheableQueries::getTenantId()` (Spatie `currentTenant` + bypass si 0); eliminar los 3 `Cache::flush()`; corregir `ReportExportService` (`empresa_id` + UUID + disco compartido); corregir `ThrottleRequestsWithRetryAfter` (post-auth, sin `'/'`, Lua atómico), `ETagMiddleware` (preservar `SecurityHeaders` + `Vary`) y `routes/console.php` (`onOneServer()`) | `PERF-02`, `PERF-03`, `PERF-04`, `PERF-05`, `PERF-06`, `PERF-10`, `PERF-12`, `SEC-17`, `SEC-19` | 20 h | Pruebas de integración en Redis verifican 0 fallos Spatie en jobs, 0 envenenamiento `tenant_0:*`, rate limit diferenciado por usuario y 0 pérdida de cabeceras en `304`. |
+| 2.2 | **Rutas Rotas, OpenAPI 0-Ghost y Contratos TS:** arreglar los 11 implicit model bindings, las 2 rutas sombreadas y `por-vencer/list`; eliminar `public/docs/api-docs.json` (v1.0.0); alinear todos los `#[OA\*]` singulares con las rutas reales (0 ghost ops, 0 colisiones §4.7.9); agregar `security` faltante; actualizar `SenselabPaginatedResponse<T>` y regenerar `senselab-api.types.d.ts`; agregar **test PHPUnit CI de paridad Router ↔ OpenAPI** | `API-01`, `API-02`, `API-03`, `API-04` | 16 h | Test automatizado `OpenApiRouterParityTest` pasa con `ghost_ops === 0` y `collisions === 0`. |
+| 2.3 | **Cierre Real de Regla 2, RBAC 100%, SQLi y Cifrado:** extraer Services + 15 FormRequests para `Api/V1/AI/*` (arreglar `ContentController` `facturas` → `Venta`/`CxC` + tenant filter, `dv.subtotal_linea`, `numero_identificacion`, contrato `AIServiceInterface`, PII/consentimiento IA y cuotas por tenant); extraer Services para Tier C1 prioritarios (`TenantSubscription`, `Gdpr`, `OAuthProvisioning`, `HaciendaWorkflow`, `CuentaBancaria`, `EntidadEtiqueta`); proteger las ~70 rutas autenticadas sin RBAC y dividir los 11 `apiResource` `OR`; whitelist `sort_by` en `BaseService` + `CabyController`; casts `'encrypted'` en `Webhook`/`CuentaBancaria`/`FeOAuthToken` + fix mutador `ConfiguracionApi`; centralizar renderizado JSON de excepciones en `bootstrap/app.php` | `SEC-09`, `SEC-13`, `SEC-15`, `SEC-16`, `DOM-15` | 25 h | 0 `Validator::make()` y 0 `DB::table()` en controladores; 0 rutas sensibles sin RBAC; 0 `sort_by` sin whitelist. |
+| 2.4 | **GDPR + Legal Hold CNPT + Observabilidad Limpia:** agregar `empresa_id` + `BelongsToTenant` a `AuditLog`, `GdprDeletionRequest`, `DataRetentionPolicy`; implementar `StatutoryRetentionRegistry` (piso 5 años, prohibir `hard_delete` fiscal), whitelist estricto en `DataRetentionPolicy` y `ExecuteApprovedGdprRequestsJob`; corregir `AuditObserver` (`auth('sanctum')`, `empresa_id`, `Str::uuid()`, caché de políticas), `HealthCheckController:146`, `MetricsController` (quitar `throttle:reports`), `RequestMetricsMiddleware` (route templates) y `SentryService:69` | `SEC-07`, `SEC-18`, `SEC-20`, `DOM-16`, `PERF-11` | 14 h | Test confirma bloqueo de borrado fiscal <5 años, aislamiento total de `AuditLog`/`GDPR` y `GET /api/health/details` retornando 200 autenticado con Sanctum. |
+
+#### 🚀 FASE 3 — QA Real (PHPStan/MySQL), Planilla CR, FrankenPHP/Octane, Kubernetes y Saneamiento Repo (Semanas 5–6 · ~65 horas)
+
+| Orden | Tarea Crítica | IDs Cerrados | Esfuerzo | *Definition of Done* |
+|---|---|---|---:|---|
+| 3.1 | **PHPStan Honesto + CI MySQL 8 / PostgreSQL + Cobertura Real:** eliminar las 6 familias comodín de `phpstan.neon` y generar baseline real; activar matriz CI en **MySQL 8.0** (corrigiendo `AuditoriaActividadController.php:217-231` y `2025_11_24_120000` para PG); fijar todas las GitHub Actions a commit SHA + `permissions:` + `dependabot.yml` + `gitleaks` + `pnpm audit` + arreglar Sonar `coverage.xml`; unificar formateador (Pint o PHP-CS-Fixer); escribir tests para IA, Transporte, Stripe Webhook y ampliar `MultiTenantIsolationTest` a los **57 modelos `BelongsToTenant`** | `QA-01`, `QA-02`, `QA-03`, `QA-04`, `QA-05`, `OPS-02` | 24 h | CI verde ejecutando PHPUnit en MySQL 8.0, `phpstan.neon` sin comodines de Nivel 0–8, 57/57 modelos validados en `MultiTenantIsolationTest` y 0 aserciones permisivas. |
+| 3.2 | **Motor Regulatorio de Planilla/CCSS & Endurecimiento Transporte/APIs CR:** implementar `CostaRicaPayrollCalculatorService` en `bcmath` con tablas paramétricas versionadas por vigencia (CCSS obrero/patronal, Renta Art. 33, Aguinaldo, Vacaciones) y cablear `PeriodoNominaService::procesar()`; incluir `'Cambiado'` en filtros de asientos ocupados y corregir `TiqueteDetalleService`; pasar BCCR a `POST`, corregir `AresepTransportService::parseFloat()`, fail-closed en exoneraciones y circuit breaker Redis | `DOM-12`, `DOM-13`, `DOM-14` | 20 h | Suite unitaria paramétrica verifica cálculos exactos de planilla al céntimo en `bcmath` y generación atómica de `PagoNomina`/`PlanillaCcss`/`AsientoContable`. |
+| 3.3 | **Kubernetes Endurecido + FrankenPHP/Octane + N+1:** implementar `queue:health` (o probe nativa), añadir colas `webhooks,default` + PVC al worker K8s, corregir `namePrefix` DNS, alinear ConfigMap/Secret a ExternalSecrets, añadir `securityContext`/`PDB`/`NetworkPolicy`/Backup CronJob; instalar `laravel/octane` (con limpieza de `currentTenant`/Log/Sentry) o mantener FrankenPHP clásico; corregir los 10 API Resources con N+1 y retirar los 61 DTOs/3 Exceptions/paquetes fantasma | `OPS-03`, `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09` | 15 h | `kubectl kustomize kubernetes/overlays/production` válido sin errores; test `preventLazyLoading()` verde en todos los Resources. |
+| 3.4 | **Saneamiento Git, Scripts y Documentación Única:** des-rastrear `vendor/` (15,368 archivos) y los 7 PDFs en raíz; actualizar `.env.example` (+186 variables); resolver conflicto legal `AGPL-3.0-or-later` vs `MIT`; unificar dominio productivo; sincronizar `README.md`, `ESTADO_ACTUAL_PROYECTO.md`, `SECURITY.md`, `KNOWN_WARNINGS.md`, `Makefile` y `scripts/deploy.sh` | `OPS-04`, `DOC-01` | 6 h | `git ls-files vendor/ | wc -l` = `0`; `make ci-quality` funcional; 0 discrepancias entre documentación y métricas reales. |
+
+---
+
+## Apéndices Técnicos de Referencia Completa
+
+### Apéndice A — Índice Maestro Consolidado de Hallazgos por Dominio e ID
+
+| ID | Pilar | Sev. | Resumen Técnico | Fase |
+|---|---|---|---|---|
+| **`SEC-01`** | Seguridad / Auth | 🔴 P0 | Bypass total de auth y MFA en `AppleAuthController` (JWT `base64_decode` sin firma JWKS ni `iss`/`aud`/`exp`) | Fase 0 |
+| **`SEC-02`** | Multi-Tenancy | 🔴 P0 | Inyección/transferencia cross-tenant vía `empresa_id` en `$fillable` (55 modelos) + 25 FormRequests + `BelongsToTenant` sin overwrite ni `updating` hook | Fase 0 |
+| **`SEC-03`** | RBAC / AuthZ | 🔴 P0 | Auto-registro SSO otorga `Administrador` (378 permisos sobre `roles`/`permisos` globales) + auto-asignación de `Super Administrador` en `RolUsuarioController` | Fase 0 |
+| **`SEC-04`** | Negocio / Fraude | 🔴 P0 | Emisión gratuita de boletos `'Vendido'/'pagado'`, disparo no autenticado de reembolsos y cambio cross-tenant en `TransportSelfServiceTicketService` | Fase 0 |
+| **`SEC-05`** | Seguridad / OAuth | 🔴 P0 | Open Redirect en Google/Apple OAuth filtrando Sanctum Bearer token en query string + bypass de MFA | Fase 0 |
+| **`SEC-06`** | Seguridad / SSRF | 🔴 P0 | SSRF sin validación en webhooks del portal + seguimiento de redirects 307 guardando 2,000 bytes internos en `webhook_logs` + bypass IPv6/DNS rebinding | Fase 0 |
+| **`SEC-07`** | Compliance / SQLi | 🔴 P0 | SQLi sin whitelist de tablas/columnas/operadores en `DataRetentionPolicy` + exposición cross-tenant de `AuditLog` y `GdprDeletionRequest` | Fase 2 |
+| **`SEC-08`** | Secretos / Git | 🔴 P0 | Contraseñas administrativas en texto plano en `2026_06_15`/`2026_06_16`, `echo` de contraseñas en `FoundersSeeder`, `.env.testing` y `init.sql` en Git | Fase 0 |
+| **`SEC-09`** | IA / Multi-Tenancy | 🟠 P1 | Exfiltración cross-tenant `DB::table('clientes')` + crash 500 por tabla inexistente `facturas` en `ContentController` | Fase 2 |
+| **`SEC-10`** | Multi-Tenancy | 🟠 P1 | `EmpresaController::index()` enumera todos los tenants; `Producto::withoutGlobalScopes()->update()` sin `empresa_id` en EntradaInventario/OrdenCompra | Fase 1 |
+| **`SEC-11`** | Billing / SaaS | 🟠 P1 | Header `X-Senselab-Tenant-Id` sin validar en `getProfile()` + bypass simulado a plan `enterprise` + `EnforceTenantPlanLimits` ignora `status` | Fase 0 |
+| **`SEC-12`** | Perímetro / Proxy | 🟠 P1 | `TrustCloudflareProxy` confía en `CF-Connecting-IP` desde RFC1918; Caddy `:443` sin `@internal_only` permite evadir métricas, `caddyAsk` y rate limit | Fase 0 |
+| **`SEC-13`** | RBAC / AuthZ | 🟠 P1 | 84 rutas autenticadas con 0 RBAC + 11 `apiResource` con middleware `OR` + caché de permisos obsoleto 1h tras revocación | Fase 2 |
+| **`SEC-14`** | Transporte / BOLA | 🟠 P1 | `releaseSeat()` sin ownership cuando omiten parámetros + spoofing de `user_id` desde body + sin límite de bloqueos por sesión/IP | Fase 0 |
+| **`SEC-15`** | Seguridad / SQLi | 🟠 P1 | `BaseService::applyOrdering()` y `CabyController:165` pasan `sort_by`/`sort_order` sin whitelist a `orderBy()` | Fase 2 |
+| **`SEC-16`** | Criptografía | 🟠 P1 | `FeOAuthToken`, `Webhook.secret`, `CuentaBancaria.iban` en texto plano; bug orden mutador `ConfiguracionApi`; `hasPermissionTo()` inexistente | Fase 2 |
+| **`SEC-17`** | Rate Limit / DoS | 🟡 P2 | Regex `'/'` en `ThrottleRequestsWithRetryAfter`, OOM DoS en `RequestMetricsMiddleware`, `Cache::flush()` en `PermissionService` | Fase 2 |
+| **`SEC-18`** | RBAC / GDPR | 🟡 P2 | 8 slugs ingleses ausentes de `PermisosSeeder`, `hasRole('admin')` vs `Administrador`, OTP sin `hash_equals()` ni tope de intentos | Fase 2 |
+| **`SEC-19`** | Auth / Tenancy | 🟡 P2 | Login permitido en empresas suspendidas, `TenantFinder` resuelve inactivas, `AuthenticateApiKey` sin `forgetCurrent()` en `finally` | Fase 2 |
+| **`SEC-20`** | Auditoría / Logs | 🟡 P2 | `md5(time())` en `AuditObserver`, `$user->name`/`$model->tenant_id` nulos, `LogRequest` pre-auth logueando query strings sensibles | Fase 2 |
+| **`SEC-21`** | Hardening | 🔵 P3 | CORS fallback `localhost`, API keys 128-bit, `BasePolicy::ownsResource` nullable, `eliminado = now()` | Fase 2 |
+| **`DB-01`** | Base de Datos | 🔴 P0 | Split-brain fiscal de 3 vías (`hacienda_comprobantes` vs `comprobantes_electronicos_fe` vs `ventas`), códigos DGT erróneos y `venta_id` inexistente | Fase 1 |
+| **`DB-02`** | Migraciones | 🟠 P1 | `2025_11_24_120000` `down()` roto (`dropForeign([$name])`), omitido en SQLite y crash en PostgreSQL (`DATABASE()`/backticks); `2026_04_07` encoge `clave` 50→29 | Fase 1 |
+| **`DB-03`** | Precisión CRC | 🔴 P0 | Desbordamiento `decimal(10,2)` (techo ₡99.99M) en `ventas`, `detalle_asientos`, `pagos`, `pagos_nomina` y `decimal(4,2)` impidiendo exoneración `100.00%` | Fase 1 |
+| **`DB-04`** | Integridad / Legal | 🔴 P0 | 97 `ON DELETE CASCADE` (35+ tablas fiscales/contables/auditoría/GDPR) violando retención legal DGT de 5 años (CNPT Art. 109) | Fase 1 |
+| **`DB-05`** | Esquema / Unicidad | 🔴 P0 | `tiquetes_detalle` `UNIQUE(horario_ruta_id, asiento_numero)` bloquea permanentemente asientos cancelados/cambiados/multitramo | Fase 1 |
+| **`DB-06`** | Eloquent / Crash | 🔴 P0 | `Configuracion` consulta columnas inexistentes `activo`/`eliminado` (`SQLSTATE[42S22]`) y chequeo unicidad muerto en `create()` | Fase 1 |
+| **`DB-07`** | Eloquent / Schema | 🟠 P1 | `eliminado` en `$fillable` de 6 modelos; `BusUnidad` sin columnas plantilla; 8 modelos con `HasActiveScope` roto; 11 sin `HasCustomSoftDeletes`; 4 pivots `withTimestamps` rotos | Fase 1 |
+| **`DB-08`** | Multi-Tenancy DB | 🔴 P0 | `fe_oauth_tokens` sin `empresa_id` ni `BelongsToTenant` + `scopeUltimoValido(): Builder` lanzando `TypeError` | Fase 1 |
+| **`DB-09`** | Traits / SoftDelete | 🔴 P0 | `HasCustomSoftDeletes` ejecuta HARD DELETE en bulk `where()->delete()`, no persiste `deleted_by` y deja `restore()` con `exists=false`/`activo=false` | Fase 1 |
+| **`DB-10`** | Config DB | 🔴 P0 | `config/database.php:75-80` define `'read' => []` abriendo 2× conexiones PDO por worker + `'engine' => null` | Fase 1 |
+| **`API-01`** | Routing / Binding | 🔴 P0 | 11 rutas vivas devuelven 200 silencioso con `new Model()` vacío por desajuste de implicit route-model binding (incl. `DELETE /usuarios/{u}/roles/{r}`) | Fase 2 |
+| **`API-02`** | Routing / OpenAPI | 🔴 P0 | 2 rutas 100% sombreadas (`por-entidad`, `actualizar-multiples`) + 176/684 ops fantasma (25.7%) en OpenAPI/TS + `public/docs/api-docs.json` congelado en v1.0.0 | Fase 2 |
+| **`API-03`** | Routing / Regla 2 | 🟠 P1 | `por-vencer/list` apunta a `vencidas()`; solo 56/109 (51.4%) controladores thin; 24 de negocio sin Service; 15 `Validator::make()` inline; 61/76 DTOs muertos | Fase 2 |
+| **`API-04`** | REST / Contratos | 🟡 P2 | 4 esquemas de versionado, 21 grupos de rutas duplicadas, `GET` con 4 escrituras (`getProfile`/`mfa-setup`), 5 formatos de paginación, 36 controllers tragando excepciones | Fase 2 |
+| **`DOM-01`** | Hacienda v4.4 | 🔴 P0 | `ClaveNumericaGenerator` genera `5` + `dmY` en vez de `506` + `dmy` (100% rechazo en Hacienda) | Fase 1 |
+| **`DOM-02`** | Hacienda XAdES | 🔴 P0 | `XadesEpesSigner`: doble `Carbon::now()`, política placeholder `DGT-R-000-2024.pdf`, hash hex-en-base64 88 chars, `hexdec()` corrompiendo serial, doble escape RDN | Fase 1 |
+| **`DOM-03`** | Hacienda XML/Firma | 🔴 P0 | `FirmaDigitalService` (`convertirP12Legacy` roto + `$certs['key']` + `verificarFirma` sin `validateReference()`); `XmlComprobanteBuilder` orden/tags v4.4 inválidos y sin tipo 10 REP | Fase 1 |
+| **`DOM-04`** | Hacienda Jobs/OAuth | 🔴 P0 | `OAuthTokenManager` storm `diffInMinutes <= 5`; `EnviarComprobanteJob`/`SyncHaciendaJob` columnas inexistentes; `ConsultarEstado` lee `estado` → bucle infinito; `generarConsecutivo()` sin lock | Fase 1 |
+| **`DOM-05`** | CxC / CxP / Pagos | 🔴 P0 | `PagoService`/`PagoCuenta*Service` nunca actualizan `monto_pendiente`, sin `lockForUpdate()`, sin anti-sobrepago y estado atascado al reversar | Fase 1 |
+| **`DOM-06`** | Contabilidad | 🔴 P0 | `AsientoContableService` permite editar/borrar `Mayorizado`, acepta bypass de estado, usa tolerancia `float < 0.01` y secuencia sin lock | Fase 1 |
+| **`DOM-07`** | Tributación CR | 🔴 P0 | `TaxReportingService`: crédito IVA ilegal desde Órdenes de Compra (Ley 9635 Art. 21), suma USD+CRC sin FX, clamping negativo y CSV formula injection | Fase 1 |
+| **`DOM-08`** | Bancos SINPE/ACH | 🔴 P0 | `ConciliacionBancariaService`: importa extracto en tabla de libros (auto-conciliación), inflación 100× en `"1250,50"`, flip de fecha US y sin locks | Fase 1 |
+| **`DOM-09`** | Inventario | 🔴 P0 | `Entrada/SalidaInventarioService`: doble procesamiento sin lock de header, documentos cancelados procesables, cross-tenant `Producto` update | Fase 1 |
+| **`DOM-10`** | Compras B2B | 🔴 P0 | `OrdenCompraService`: `recibir()` sin locks, `producto_id` duplicado recibe 200%, divergencia GL vs Kardex y aritmética 100% `float` | Fase 1 |
+| **`DOM-11`** | Ventas / POS | 🔴 P0 | `VentaService`: FE sin `<Receptor>` (`identificacion`), sin líneas, cédula ficticia, crash `generarReportePdf`, TOCTOU stock negativo, `anular()` incompleto | Fase 1 |
+| **`DOM-12`** | Planilla / CCSS | 🔴 P0 | Sin motor regulatorio CCSS/Renta/Aguinaldo/Vacaciones; `PeriodoNominaService::procesar()` es stub; `NominaEmpleado` sin `BelongsToTenant` | Fase 3 |
+| **`DOM-13`** | Transporte | 🔴 P0 | Consultas de ocupación olvidan estado `'Cambiado'`, `changeTrip` sin ajustar `asientos_disponibles`, `TiqueteDetalleService` ignora bloqueos y sin lock | Fase 3 |
+| **`DOM-14`** | APIs Públicas CR | 🟠 P1 | BCCR token en GET; `AresepTransportService::parseFloat()` 100×; `forzarRefresco` destruye caché antes del fetch; exoneración fail-open; sin circuit breaker | Fase 3 |
+| **`DOM-15`** | Inteligencia Artificial | 🔴 P0 | SSRF/LFI en `prepareImageData()`, crashes SQL (`dv.subtotal`, `num_identificacion`), contrato roto OpenAI/Gemini, PII a Gemini Free Tier, prompt injection, placeholder `L294` | Fase 0 / 2 |
+| **`DOM-16`** | Legal GDPR/CNPT | 🔴 P0 | Borrado GDPR sin legal-hold de 5 años sobre tablas fiscales CNPT Art. 51/109; sin job ejecutor; `executeArchive()` stub | Fase 2 |
+| **`PERF-01`** | FrankenPHP | 🔴 P0 | `FRANKENPHP_CONFIG="worker ./public/index.php"` sin `laravel/octane` (crash-loop + 9 vectores de fuga cross-tenant) | Fase 0 / 3 |
+| **`PERF-02`** | Colas / Tenancy | 🔴 P0 | `queues_are_tenant_aware_by_default => true` con 0/10 jobs implementando `NotTenantAware`/`TenantAware` | Fase 2 |
+| **`PERF-03`** | Colas / Concurrencia | 🔴 P0 | `retry_after = 90s` < `--timeout=120` y job `$timeout=600s`; `after_commit = false`; 3 jobs de Hacienda en cola `default` | Fase 2 |
+| **`PERF-04`** | Caché | 🔴 P0 | `HasCacheableQueries` envenena `tenant_0:*`; split-brain `CACHE_DRIVER` vs `CACHE_STORE`; 3 `Cache::flush()` destructivos; 40k escrituras muertas; `ETagMiddleware` borra `SecurityHeaders` | Fase 2 |
+| **`PERF-05`** | Rate Limiting | 🔴 P0 | Global pre-auth degrada todos los usuarios a guest 30 req/min + ban IP 1h; condición de carrera `TTL = -1` en Redis; `usleep()` en Hacienda | Fase 2 |
+| **`PERF-06`** | Redis / MySQL | 🔴 P0 | Redis único 256MB `allkeys-lru` sin auth expulsa colas/locks; MySQL `innodb_flush_log_at_trx_commit = 2` | Fase 2 |
+| **`PERF-07`** | Read Replicas | 🟡 P2 | `UseReadReplica` 0 usos y rompe `'sticky' => true` vía `DB::setDefaultConnection()`; mismatch `DB_READ_HOSTS` vs `DB_READ_HOST` | Fase 3 |
+| **`PERF-08`** | Performance / N+1 | 🟠 P1 | 10 API Resources con trampas N+1 verificadas + `HeaderSubdomainTenantFinder` sin caché + `AuditObserver` query por escritura | Fase 3 |
+| **`PERF-09`** | Memoria / Precisión | 🟠 P1 | Queries sin límite (39 scans en `TaxReportingService`, `AnomalyDetectionService`, `ProcessImportJob` RAM), 487 casts `(float)`, `MovimientoBancarioService` sin lock | Fase 1 / 3 |
+| **`PERF-10`** | Multi-Tenancy I/O | 🔴 P0 | `ReportExportService` colisiona nombres de archivo sin `empresa_id`/UUID con `deleteFileAfterSend(true)` (fuga de reportes entre tenants) | Fase 2 |
+| **`PERF-11`** | Observabilidad | 🟠 P1 | Cardinalidad ilimitada en `RequestMetricsMiddleware`, `/api/metrics` con `throttle:reports` (5/min), `HealthCheckController:146` crash 500, `SentryService:69` `TypeError`, stack fantasma | Fase 2 |
+| **`PERF-12`** | Scheduler / CLI | 🟠 P1 | `DispatchWebhookListener` síncrono; 6 cron jobs sin `onOneServer()`; `TenantMigrateAllCommand --parallel` corrompe BD compartida | Fase 2 |
+| **`QA-01`** | Static Analysis | 🔴 P0 | `phpstan.neon` (42 `ignoreErrors`) neutraliza Niveles 0–8 (undefined methods/properties, type mismatches, nulls) enmascarando bugs en producción | Fase 3 |
+| **`QA-02`** | Quality Gates | 🟠 P1 | Sonar `coverage.xml` roto por `sed` + `sonar.test.exclusions=tests/**`; Infection solo Unit; conflicto Pint vs PHP-CS-Fixer; `phpcpd` abandonado | Fase 3 |
+| **`QA-03`** | Cobertura Tests | 🟠 P1 | 0 tests en IA services / 5 IA controllers, Transporte Self-Service, Reservas, Stripe Webhook; 42 servicios sin unit tests; `MultiTenantIsolationTest` solo 2/57 modelos | Fase 3 |
+| **`QA-04`** | Calidad Tests | 🟠 P1 | Aserciones tautológicas (`FinancialModuleTest:99`, `MetricsControllerTest:69`, `MultiTenantIsolationTest:260`); Pact `/pact/provider-states` inexistente; 7 factories rotas | Fase 3 |
+| **`QA-05`** | Paridad DB CI | 🟠 P1 | 0 tests contra MySQL/PG en CI (`phpunit.xml:37` fuerza SQLite); 11 `lockForUpdate()` no-op; 37 FKs omitidas; bug `ONLY_FULL_GROUP_BY` en `AuditoriaActividadController:217-231` | Fase 3 |
+| **`OPS-01`** | Docker / Secretos | 🔴 P0 | `.dockerignore` hornea `aws-pem/Senselab-key-holder.pem` y `.p12` en imágenes; `Dockerfile.frankenphp` como `root`; tags flotantes | Fase 0 |
+| **`OPS-02`** | CI/CD Pipelines | 🔴 P0 | `deploy-production/staging.yml` borran `.env`/certs con `rsync --delete`; `trivy-action@master`; 0 actions fijadas a SHA; 0 `permissions:`; deploy duplicado en `ci-cd.yml` | Fase 0 / 3 |
+| **`OPS-03`** | Kubernetes | 🔴 P0 | `CrashLoopBackOff` por `php artisan queue:health` inexistente; omite colas `webhooks`/`default`; sin PVC en worker; `namePrefix` rompe DNS; sin `SecurityContext`/`PDB`/`NetworkPolicy` | Fase 3 |
+| **`OPS-04`** | Infra / Git | 🟠 P1 | 15,368 archivos `vendor/` (242 MB) + 7 PDFs (8.3 MB) en Git; Compose expone MySQL/Redis en `0.0.0.0`; Caddy `:443` apunta a Vite `:5173`; `deploy.sh` ignora fallos PHPUnit | Fase 0 / 3 |
+| **`OPS-05`** | Supply Chain | 🔴 P0 | **56 CVEs activos**: 33 Composer (`laravel/framework v12.70.2`, `symfony/* v7.4.22`, `doctrine/annotations` abandonado) + 23 pnpm (`tar@7.5.22` vía `surge`) + extensiones PHP faltantes en `composer.json` | Fase 0 |
+| **`DOC-01`** | Documentación | 🟡 P2 | 15 discrepancias mayores entre docs y código (paquetes fantasma Horizon/Octane/Reverb/Pennant/OTel, 186 env vars faltantes, conflicto `AGPL-3.0` vs `MIT`, 3 dominios, 5 enlaces rotos) | Fase 3 |
+
+---
+
+### Apéndice B — Inventario Verificado de los 109 Modelos Eloquent (`app/Models/`)
+
+> Generado directamente por análisis estático sobre el 100% de `app/Models/*.php`, `database/migrations/*.php` y `database/factories/*.php` el **2026-12-09**.  
+> **Leyenda:** `Tenant` = trait `BelongsToTenant` · `emp_id Fill.` = `'empresa_id'` en `$fillable` (riesgo `SEC-02`) · `SoftDelete` = estrategia implementada · `ActiveScope` = estado de `HasActiveScope` · `Fac.` = Factory existente.
+
+| # | Modelo | Tabla | Tenant | `emp_id` Fill. | SoftDelete | ActiveScope | Fac. | Alertas Verificadas |
+|---:|---|---|---|---:|---|---|---|---|
+| 1 | `Almacen` | `almacenes` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 2 | `ApiKey` | `api_keys` | ✅ | 🔴 Sí | — | — | ❌ | — |
+| 3 | `Archivo` | `archivos` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | — |
+| 4 | `AsientoBloqueoTemporal` | `asientos_bloqueos_temporales` | ✅ | 🔴 Sí | — | — | ❌ | 🟠 `HasFactory` sin factory |
+| 5 | `AsientoContable` | `asientos_contables` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 6 | `AuditLog` | `audit_logs` | 🔴 Falta | ✅ No | — | — | ❌ | 🔴 Sin `empresa_id` + doble tabla auditoría |
+| 7 | `AuditoriaActividad` | `auditoria_actividades` | ✅ | 🔴 Sí | — | — | ✅ | — |
+| 8 | `BusAsiento` | `bus_asientos` | ✅ | 🔴 Sí | 🔴 Falta | — | ❌ | 🟠 `HasFactory` sin factory; `eliminado` en `$fillable` |
+| 9 | `BusPlantillaAsiento` | `bus_plantillas_asientos` | ✅ | 🔴 Sí | 🔴 Falta | — | ❌ | 🟠 `HasFactory` sin factory; `eliminado` en `$fillable` |
+| 10 | `BusUnidad` | `buses_unidades` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | 🟠 Faltan columnas plantilla en `$fillable` |
+| 11 | `Cabys` | `cabys` | 🌐 Catálogo | ✅ No | 🔴 Falta | — | ❌ | — |
+| 12 | `Caja` | `cajas` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 13 | `CajaChica` | `caja_chica` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 14 | `Cargo` | `cargos` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 15 | `CategoriaProducto` | `categorias_productos` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 16 | `Cliente` | `clientes` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 17 | `CodigoActividadEconomica` | `codigos_actividad_economica` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 18 | `ComprobanteElectronicoFe` | `comprobantes_electronicos_fe` | ✅ | 🔴 Sí | Laravel (`deleted_at`) | — | ✅ | — |
+| 19 | `ComprobanteRecibidoElectronico` | `comprobantes_recibidos_electronicos` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | — |
+| 20 | `ConciliacionBancaria` | `conciliaciones_bancarias` | ✅ | 🔴 Sí | — | — | ❌ | — |
+| 21 | `Configuracion` | `configuraciones` | ✅ | 🔴 Sí | — | — | ✅ | 🔴 Crash `activo`/`eliminado` inexistentes |
+| 22 | `ConfiguracionApi` | `configuraciones_api` | ✅ | 🔴 Sí | — | — | ✅ | 🟠 Bug orden mutador cifrado |
+| 23 | `ConsecutivoFe` | `consecutivos_fe` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | — |
+| 24 | `CuentaBancaria` | `cuentas_bancarias` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | 🟠 `iban`/`numero_cuenta` texto plano |
+| 25 | `CuentaContable` | `cuentas_contables` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🟠 Sin `UNIQUE(empresa_id,codigo)` + 2 FKs |
+| 26 | `CuentaPorCobrar` | `cuentas_por_cobrar` | ✅ | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 27 | `CuentaPorPagar` | `cuentas_por_pagar` | ✅ | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 28 | `DataRetentionPolicy` | `data_retention_policies` | 🔴 Falta | ✅ No | — | — | ✅ | 🔴 SQLi + sin `empresa_id` + stub archive |
+| 29 | `DeclaracionTributaria` | `declaraciones_tributarias` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 30 | `DeduccionLegal` | `deducciones_legales` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 31 | `Departamento` | `departamentos` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ❌ | — |
+| 32 | `DetalleAsiento` | `detalle_asientos` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | 🔴 `debe`/`haber` `decimal(10,2)` |
+| 33 | `DetalleEntradaInventario` | `detalle_entradas_inventario` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 34 | `DetalleOrdenCompra` | `detalle_ordenes_compra` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 35 | `DetallePresupuesto` | `detalle_presupuestos` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 36 | `DetalleSalidaInventario` | `detalle_salidas_inventario` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 37 | `DetalleVenta` | `detalle_ventas` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 38 | `Empleado` | `empleados` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 39 | `Empresa` | `empresas` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 40 | `EntidadEtiqueta` | `entidad_etiquetas` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 41 | `EntradaInventario` | `entradas_inventario` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 42 | `Etiqueta` | `etiquetas` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 43 | `FeCertificadoDigital` | `fe_certificados_digitales` | ✅ | 🔴 Sí | Laravel (`deleted_at`) | — | ✅ | — |
+| 44 | `FeCodigoComercial` | `fe_codigo_comercial` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 45 | `FeDetalleSurtido` | `fe_detalle_surtido` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 46 | `FeInformacionReferencia` | `fe_informacion_referencia` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 47 | `FeLineaDescuento` | `fe_linea_descuentos` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 48 | `FeLineaDetalle` | `fe_lineas_detalle` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 49 | `FeLineaImpuesto` | `fe_linea_impuestos` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | 🟠 `exoneracion_porcentaje` `decimal(4,2)` |
+| 50 | `FeMedioPago` | `fe_medios_pago` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 51 | `FeOAuthToken` | `fe_oauth_tokens` | 🔴 Falta | ✅ No | — | — | ✅ | 🔴 Sin `empresa_id` + `scopeUltimoValido` TypeError |
+| 52 | `FeOtroCargo` | `fe_otros_cargos` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 53 | `FeSurtidoImpuesto` | `fe_surtido_impuesto` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 54 | `FormaPago` | `formas_pago` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 55 | `GdprDeletionRequest` | `gdpr_deletion_requests` | 🔴 Falta | ✅ No | — | — | ✅ | 🔴 Sin `empresa_id` + sin motor ejecución |
+| 56 | `HaciendaComprobante` | `hacienda_comprobantes` | ✅ | 🔴 Sí | — | — | ❌ | 🔴 Split-brain FE + códigos DGT erróneos |
+| 57 | `HorarioRuta` | `horarios_ruta` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | — |
+| 58 | `InventarioProducto` | `inventario_productos` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 59 | `LogAccesoSistema` | `logs_acceso_sistema` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 60 | `Marca` | `marcas` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 61 | `MensajeHacienda` | `mensajes_hacienda` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 62 | `ModeloBus` | `modelos_buses` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 63 | `MovimientoBancario` | `movimientos_bancarios` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 64 | `MovimientoCajaChica` | `movimientos_caja_chica` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 65 | `MovimientoPresupuesto` | `movimiento_presupuestos` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ❌ | — |
+| 66 | `NominaEmpleado` | `nomina_empleados` | 🔴 Falta | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 67 | `Notificacion` | `notificaciones` | ✅ | 🔴 Sí | — | — | ✅ | — |
+| 68 | `OrdenCompra` | `ordenes_compra` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 69 | `Pago` | `pagos` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🔴 `monto` `decimal(10,2)` + 0 FKs base |
+| 70 | `PagoCuentaCobrar` | `pagos_cuentas_cobrar` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 71 | `PagoCuentaPagar` | `pagos_cuentas_pagar` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 72 | `PagoNomina` | `pagos_nomina` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🔴 `monto_*` `decimal(10,2)` + 0 FKs base |
+| 73 | `PeriodoNomina` | `periodos_nomina` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 74 | `Permiso` | `permisos` | 🔴 Falta | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 75 | `PlanillaCcss` | `planillas_ccss` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 76 | `Presupuesto` | `presupuestos` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 77 | `Producto` | `productos` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 78 | `Proveedor` | `proveedores` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 79 | `RegimenTributario` | `regimenes_tributarios` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 80 | `ReporteProgramado` | `reportes_programados` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🟠 `eliminado` en `$fillable` |
+| 81 | `Reserva` | *(implícito: `reservas`)* | ✅ | 🔴 Sí | Laravel (`eliminado_en`) | — | ✅ | 🔵 Sin `$table` explícito + `eliminado_en` |
+| 82 | `RetencionImpuesto` | `retenciones_impuestos` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+| 83 | `Rol` | `roles` | 🔴 Falta | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 84 | `RolPermiso` | `roles_permisos` | 🔴 Falta | ✅ No | — | ✅ | ✅ | — |
+| 85 | `RolUsuario` | `rol_usuario` | 🔴 Falta | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 86 | `Ruta` | `rutas` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 87 | `RutaParada` | `ruta_paradas` | ✅ | 🔴 Sí | 🔴 Falta | — | ❌ | 🟠 `HasFactory` sin factory; `eliminado` en `$fillable` |
+| 88 | `RutaTarifaTramo` | `ruta_tarifas_tramos` | ✅ | 🔴 Sí | 🔴 Falta | — | ❌ | 🟠 `HasFactory` sin factory; `eliminado` en `$fillable` |
+| 89 | `SalidaInventario` | `salidas_inventario` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 90 | `SesionUsuario` | `sesiones_usuarios` | ⚠️ Hijo/Padre | ✅ No | — | — | ✅ | — |
+| 91 | `Subscription` | `subscriptions` | ✅ | 🔴 Sí | — | — | ❌ | — |
+| 92 | `Sucursal` | `sucursales` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 93 | `TasaImpuesto` | `tasas_impuesto` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 94 | `TenantDomain` | `tenant_domains` | ✅ | 🔴 Sí | — | — | ❌ | — |
+| 95 | `TenantUsage` | `tenant_usages` | 🔴 Falta | ✅ No | — | — | ❌ | — |
+| 96 | `TipoCambioHistorial` | `tipos_cambio_historial` | 🌐 Catálogo | ✅ No | — | — | ✅ | — |
+| 97 | `TipoCliente` | `tipos_clientes` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 98 | `TipoComprobanteFe` | `tipos_comprobantes_fe` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 99 | `TipoCuenta` | `tipos_cuentas` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 100 | `TipoImpuesto` | `tipos_impuesto` | 🌐 Catálogo | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 101 | `TiqueteDetalle` | `tiquetes_detalle` | ✅ | 🔴 Sí | 🔴 Falta | — | ✅ | 🔴 `UNIQUE` bloquea asientos liberados |
+| 102 | `UnidadMedida` | `unidades_medida` | ⚠️ Hijo/Padre | ✅ No | Custom (`eliminado`) | ✅ | ✅ | — |
+| 103 | `UrlShortener` | `url_shorter_db` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | — |
+| 104 | `Usuario` | `usuarios` | 🔴 Falta | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | Único con cast `encrypted` (MFA); falta `BelongsToTenant` |
+| 105 | `UsuarioRol` | `rol_usuario` | 🔴 Falta | ✅ No | Custom (`eliminado`) | ✅ | ❌ | 🟡 Duplicado huérfano de `RolUsuario` |
+| 106 | `Venta` | `ventas` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🔴 `monto_total_venta` `decimal(10,2)` |
+| 107 | `Webhook` | `webhooks` | ✅ | 🔴 Sí | Custom (`eliminado`) | ✅ | ✅ | 🟠 `eliminado` en `$fillable`; `secret` texto plano |
+| 108 | `WebhookLog` | `webhook_logs` | ✅ | 🔴 Sí | — | — | ✅ | — |
+| 109 | `ZonaGeografica` | `zonas_geograficas` | ✅ | 🔴 Sí | Custom (`eliminado`) | 🔴 Roto | ✅ | — |
+
+---
+
+### Apéndice C — Checklist Go/No-Go para Certificación Productiva en Costa Rica
+
+> **Política de Liberación:** Ningún despliegue a producción con clientes o facturación real ante el Ministerio de Hacienda debe aprobarse mientras alguno de los siguientes controles permanezca sin marcar (`[ ]`):
+
+- [ ] **Seguridad de Identidad:** `AppleAuthController` verifica RS256 JWKS + `iss`/`aud`/`exp` + MFA; `GoogleAuthController`/`AppleAuthController` validan `redirect_origin` y usan intercambio opaco (0 tokens en URL).
+- [ ] **Aislamiento Multi-Tenant:** `BelongsToTenant` sobrescribe `empresa_id` en `creating`, bloquea cambios en `updating`, califica columnas y falla cerrado en HTTP; 0 FormRequests aceptan `empresa_id`; `MultiTenantIsolationTest` cubre 57/57 modelos.
+- [ ] **Segregación RBAC:** `Administrador` de tenant NO puede mutar `roles`/`permisos` globales ni asignar `Super Administrador`; 0 rutas financieras/IA/portal sin RBAC; revocación de roles invalida caché inmediatamente.
+- [ ] **Perímetro y SSRF:** Webhooks del portal y del core usan `SafeWebhookHttpClient` (`withoutRedirecting()` + `CURLOPT_RESOLVE` + IPv4/IPv6); `GeminiService`/`OpenAIService` no leen URLs/archivos locales arbitrarios; Caddy `:443` bloquea `/api/metrics*` y `/api/internal/*` y limpia `CF-Connecting-IP` no confiable.
+- [ ] **Cero CVEs & Secretos:** `composer audit` = 0, `pnpm audit` = 0; `.dockerignore` excluye `.pem`/`.p12`/`.env*`; `deploy-*.yml` preserva `.env` y certificados; contraseñas de migraciones rotadas y removidas; `git ls-files vendor/` = 0.
+- [ ] **Hacienda FE v4.4 Validado:** `ClaveNumericaGenerator` genera `506` + `dmy`; XML validado contra XSD oficial v4.4 vía `$doc->schemaValidate()`; firma XAdES-EPES pasa `validateReference() === true` y pruebas en sandbox de Hacienda; `FeOAuthToken` aislado por `empresa_id` y cifrado; `ConsultarEstadoComprobanteJob` parsea `ind-estado`/`respuesta-xml` con límite de intentos.
+- [ ] **Integridad Financiera y Fiscal:** Todas las columnas monetarias ≥ `decimal(18,2)` y porcentajes ≥ `decimal(5,2)`; FKs fiscales en `ON DELETE RESTRICT`; `PagoService` sincroniza `monto_pendiente` bajo `lockForUpdate()`; `AsientoContable` `Mayorizado` inmutable; D-104 excluye Órdenes de Compra y convierte divisas; `DataRetentionPolicy` respeta piso legal de 5 años (CNPT Art. 109).
+- [ ] **Colas, Caché y Runtime:** 10/10 jobs con `NotTenantAware`/`TenantAware`; `retry_after > max($timeout)` y `after_commit = true`; Redis separado (`cache` LRU vs `queue` `noeviction` con `requirepass`); `CACHE_STORE=redis` unificado; `HasCacheableQueries` seguro ante `auth.apikey`; `Dockerfile.frankenphp` no-root sin worker mode roto (o con `laravel/octane` completo); `ReportExportService` aislado por `empresa_id` + UUID.
+- [ ] **Contratos y QA Honesto:** `OpenApiRouterParityTest` con `0` ops fantasma; `public/docs/api-docs.json` eliminado/sincronizado; `phpstan.neon` sin comodines Nivel 0–8; CI ejecutando PHPUnit real contra **MySQL 8.0** con 0 aserciones permisivas.
+
+---
+
+*Fin de la Auditoría Maestra Integral — `Senselab_Core_API` (`ba664d1b`, 2026-12-09). Generado mediante análisis forense estático, auditoría de caja blanca multi-dominio y verificación directa sobre el código fuente.*
