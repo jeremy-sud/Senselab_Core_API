@@ -59,7 +59,7 @@ class ProveedorService
      */
     public function crear(array $data): Proveedor
     {
-        $proveedor = Proveedor::create($data);
+        $proveedor = Proveedor::createWithTenant($data);
 
         return $proveedor->load('empresa');
     }

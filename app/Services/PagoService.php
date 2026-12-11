@@ -71,7 +71,7 @@ class PagoService extends BaseService
     {
         return DB::transaction(function () use ($data) {
             /** @var Pago $pago */
-            $pago = Pago::create($data);
+            $pago = Pago::createWithTenant($data);
 
             if ($pago->cuenta_por_pagar_id) {
                 $this->actualizarCuentaPorPagar($pago->cuenta_por_pagar_id, (float) $pago->monto);

@@ -1,8 +1,10 @@
-# GitHub Actions — Tests + Code Quality + Security
-# FASE 19.4: Pipeline CI consolidado y optimizado
-# Workflow autoritativo para validación de código
+# GitHub Actions — Tests + Code Quality + Security (Hardened FASE 46)
+# Workflow autoritativo para validación de código, supply chain y secretos
 
 name: Tests
+
+permissions:
+  contents: read
 
 on:
   push:
@@ -12,6 +14,7 @@ on:
 
 env:
   PHP_VERSION: '8.4'
+  NODE_VERSION: '20'
 
 jobs:
   tests:
@@ -21,13 +24,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup PHP with pcov
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, json, bcmath, pdo, pdo_sqlite, dom, libxml
+          extensions: mbstring, xml, ctype, json, bcmath, pdo, pdo_sqlite, dom, simplexml, libxml, openssl, gd
           coverage: pcov
 
       - name: Get Composer Cache Directory
@@ -35,7 +38,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -44,9 +47,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Prepare environment
+      - name: Prepare ephemeral environment
         run: |
-          cp .env.example .env || echo 'APP_KEY=' > .env
+          cp .env.testing.example .env
           php artisan key:generate --ansi
 
       - name: Run tests with coverage
@@ -58,7 +61,7 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: always()
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4
         with:
           files: ./coverage.xml
           flags: unittests
@@ -86,13 +89,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, json, bcmath, dom
+          extensions: mbstring, xml, ctype, json, bcmath, dom, simplexml, libxml, openssl, gd
           coverage: none
 
       - name: Get Composer Cache Directory
@@ -100,7 +103,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -109,9 +112,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Prepare environment
+      - name: Prepare ephemeral environment
         run: |
-          cp .env.example .env || echo 'APP_KEY=' > .env
+          cp .env.testing.example .env
           php artisan key:generate --ansi
 
       - name: PHPStan Level 8
@@ -121,28 +124,47 @@ jobs:
         run: vendor/bin/php-cs-fixer fix --dry-run --diff --verbose --show-progress=none
 
   security:
-    name: Security Audit
+    name: Security & Supply Chain Audit
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, xml, ctype, json, bcmath, dom, simplexml, libxml, openssl, gd
           coverage: none
 
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10
 
-      - name: Composer security audit
-        run: composer audit --format=plain
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
 
-      - name: Run Trivy vulnerability scanner (SAST)
-        uses: aquasecurity/trivy-action@master
+      - name: Composer security audit (locked)
+        run: composer audit --locked --format=plain
+
+      - name: pnpm security audit (high+)
+        run: pnpm audit --audit-level=high
+
+      - name: Gitleaks secret scanning
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trivy filesystem SAST scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
           ignore-unfixed: true
@@ -150,3 +172,14 @@ jobs:
           exit-code: '1'
           severity: 'HIGH,CRITICAL'
 
+      - name: Build FrankenPHP image and scan with Trivy
+        run: docker build -f Dockerfile.frankenphp -t senselab-security-scan:ci .
+
+      - name: Trivy container image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: 'senselab-security-scan:ci'
+          format: 'table'
+          ignore-unfixed: true
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'

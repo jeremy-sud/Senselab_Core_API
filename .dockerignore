@@ -1,21 +1,51 @@
-# .dockerignore - Archivos excluidos del contexto Docker
+# .dockerignore - Archivos excluidos del contexto de build Docker (FASE 46 Hardening)
 
-# Dependencias
+# Dependencias (se instalan limpiamente en el stage de build)
 /vendor
 /node_modules
 
-# Archivos de configuración local
+# Secretos, llaves criptográficas, certificados y credenciales (NUNCA entrar en imagen)
+aws-pem/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+production_credentials_to_change.txt
+credenciales_sandbox_hacienda.txt
+auth.json
+storage/app/certificates/
+storage/app/private/
+storage/*.key
+scripts/purge_secrets.sh
 
-# Testing
+# Dumps de base de datos y documentos binarios
+*.sql
+*.sqlite
+*.db
+*.pdf
+
+# Testing y cobertura
+/tests
 /coverage
+phpunit.xml
 .phpunit.result.cache
+.phpunit.cache
 
-# IDE
+# Documentación y notas internas
+/docs
+*.md
+!README.md
+
+# IDE y editor
 /.vscode
 /.idea
+/.fleet
+/.nova
+/.zed
 *.swp
 *.swo
 *~
@@ -24,38 +54,30 @@
 .DS_Store
 Thumbs.db
 
-# Git
+# Control de versiones
 .git
+.github
 .gitignore
 .gitattributes
 
-# Docker
+# Archivos Docker (no necesarios dentro de la imagen)
 Dockerfile
-docker-compose.yml
-docker-compose.dev.yml
-docker-compose.staging.yml
+Dockerfile.*
+docker-compose*.yml
 .dockerignore
 
-# Logs
-/storage/logs/*.log
-npm-debug.log
-yarn-error.log
-
-# Cache y archivos temporales
+# Logs y cachés temporales
+/storage/logs/*
+!/storage/logs/.gitignore
 /storage/framework/cache/*
 /storage/framework/sessions/*
 /storage/framework/views/*
 /bootstrap/cache/*
+npm-debug.log
+yarn-error.log
 
-# Archivos de prueba
-/tests
-phpunit.xml
-
-# Documentación
-*.md
-!README.md
-
-# Archivos varios
+# Herramientas de estilo
 .editorconfig
 .php_cs
 .php_cs.cache
+.php-cs-fixer.cache

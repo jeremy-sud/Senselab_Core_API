@@ -62,7 +62,7 @@ class AlmacenService
                 $this->desmarcarPrincipales((int) $data['sucursal_id']);
             }
 
-            $almacen = Almacen::create($data);
+            $almacen = Almacen::createWithTenant($data);
 
             return $almacen->load(['empresa', 'sucursal']);
         });

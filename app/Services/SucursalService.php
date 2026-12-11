@@ -51,7 +51,7 @@ class SucursalService extends BaseService
             }
 
             /** @var Sucursal $sucursal */
-            $sucursal = Sucursal::create($data);
+            $sucursal = Sucursal::createWithTenant($data);
 
             return $sucursal->load($this->getRelationsForDetail());
         });

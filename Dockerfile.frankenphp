@@ -8,7 +8,7 @@
 #   docker build -f Dockerfile.frankenphp -t senselab-core-api:frankenphp .
 # ==============================================================================
 
-FROM dunglas/frankenphp:1-php8.4-alpine
+FROM dunglas/frankenphp:1-php8.4-alpine@sha256:ea2f9583764127c80e7d1889cacc8ac88a7b112fd237d71cb1270ede51b285c4
 
 LABEL maintainer="Senselab <deadmooncr@gmail.com>"
 LABEL description="Senselab Core API — FrankenPHP (Caddy + PHP 8.4 Production Runtime)"
@@ -31,7 +31,7 @@ RUN install-php-extensions \
     && adduser -D -u 1000 -S -G laravel laravel
 
 # Copiar Composer
-COPY --from=composer/composer:2-bin /composer /usr/bin/composer
+COPY --from=composer/composer:2-bin@sha256:d3e0428ae2845c9a97ffc106720a3eacd8316729f976b760b29c226a84fce6af /composer /usr/bin/composer
 
 WORKDIR /app
 

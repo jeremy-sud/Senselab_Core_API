@@ -1,5 +1,8 @@
 name: Deploy to Staging
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [ develop ]
@@ -9,19 +12,20 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: staging
-    
+    timeout-minutes: 25
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, dom, filter, gd, json, zip
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, pdo_sqlite, dom, simplexml, libxml, openssl, filter, gd, json, zip, bcmath
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: vendor
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -31,9 +35,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction --optimize-autoloader
 
-      - name: Prepare environment for tests
+      - name: Prepare ephemeral environment for tests
         run: |
-          cp .env.example .env
+          cp .env.testing.example .env
           php artisan key:generate --ansi
 
       - name: Run tests
@@ -44,47 +48,56 @@ jobs:
           docker build -t senselab-core-api:staging-${{ github.sha }} .
           docker tag senselab-core-api:staging-${{ github.sha }} senselab-core-api:staging-latest
 
-      - name: Deploy to staging server
+      - name: Deploy to staging server (preserving .env, certificates, and public uploads)
         env:
           STAGING_SERVER: ${{ secrets.STAGING_SERVER }}
           STAGING_USER: ${{ secrets.STAGING_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          STAGING_SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
         run: |
           echo "Deploying to staging server..."
-          # Configurar SSH
           mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan -H $STAGING_SERVER >> ~/.ssh/known_hosts
-          
-          # Copiar archivos al servidor
+          if [ -n "$STAGING_SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$STAGING_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$STAGING_SERVER" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+          rm -f .env
           rsync -avz --delete \
             --exclude='.git' \
+            --exclude='.env' \
+            --exclude='.env.*' \
             --exclude='node_modules' \
-            --exclude='storage/logs/*' \
-            --exclude='storage/framework/cache/*' \
-            ./ $STAGING_USER@$STAGING_SERVER:/var/www/senselab-core-api-staging/
-          
-          # Ejecutar comandos en el servidor
-          ssh $STAGING_USER@$STAGING_SERVER << 'EOF'
+            --exclude='storage/app/certificates/**' \
+            --exclude='storage/app/private/**' \
+            --exclude='storage/app/public/**' \
+            --exclude='storage/logs/**' \
+            --exclude='storage/framework/cache/**' \
+            --exclude='storage/framework/sessions/**' \
+            --exclude='storage/framework/views/**' \
+            ./ "$STAGING_USER@$STAGING_SERVER:/var/www/senselab-core-api-staging/"
+
+          ssh -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_SERVER" << 'EOF'
+            set -euo pipefail
             cd /var/www/senselab-core-api-staging
-            docker-compose -f docker-compose.staging.yml down
-            docker-compose -f docker-compose.staging.yml up -d --build
+            docker-compose -f docker-compose.staging.yml up -d --build --remove-orphans
             docker-compose -f docker-compose.staging.yml exec -T php php artisan migrate --force
-            docker-compose -f docker-compose.staging.yml exec -T php php artisan cache:clear
-            docker-compose -f docker-compose.staging.yml exec -T php php artisan config:clear
-            docker-compose -f docker-compose.staging.yml exec -T php php artisan route:cache
-            docker-compose -f docker-compose.staging.yml exec -T php php artisan view:cache
+            docker-compose -f docker-compose.staging.yml exec -T php php artisan optimize
           EOF
 
       - name: Run smoke tests
         run: |
-          echo "Running smoke tests on staging..."
-          curl -f https://staging.senselab-core.com/api/health/live || exit 1
+          echo "Running smoke tests on staging (staging.scisenselab.com)..."
+          curl -fsS https://staging.scisenselab.com/api/health/live
 
       - name: Notify deployment
         if: always()
-        uses: 8398a7/action-slack@v3
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3.19.0
         with:
           status: ${{ job.status }}
           fields: repo,message,commit,author,action,eventName,ref,workflow

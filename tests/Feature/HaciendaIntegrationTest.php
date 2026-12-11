@@ -139,7 +139,7 @@ class HaciendaIntegrationTest extends TestCase
         $fillable = $hacienda->getFillable();
 
         $this->assertContains('comprobante_id', $fillable);
-        $this->assertContains('empresa_id', $fillable);
+        $this->assertNotContains('empresa_id', $fillable);
         $this->assertContains('clave', $fillable);
         $this->assertContains('tipo_comprobante', $fillable);
         $this->assertContains('estado', $fillable);
