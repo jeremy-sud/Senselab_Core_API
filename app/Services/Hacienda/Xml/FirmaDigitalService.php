@@ -517,14 +517,16 @@ class FirmaDigitalService
 
         $objKey->loadKey($this->certData['cert'], false, true);
 
-        // Verificar firma
-        $valido = $objDSig->verify($objKey);
+        // Verificar firma (xmlseclibs 4.x retorna 1=válida, 0=inválida, -1=error; comparar estrictamente === 1)
+        $resultado = $objDSig->verify($objKey);
+        $valido = ($resultado === 1);
 
         Log::info('Verificación de firma XML', [
             'valido' => $valido,
+            'codigo_verificacion' => $resultado,
         ]);
 
-        return (bool) $valido;
+        return $valido;
     }
 
     /**

@@ -6,7 +6,7 @@
 
 namespace OpenApi\Annotations;
 
-use OpenApi\Generator;
+use OpenApi\Undefined;
 
 /**
  * An object representing a server variable for server URL template substitution.
@@ -14,6 +14,7 @@ use OpenApi\Generator;
  * @see [Server Variable Object](https://spec.openapis.org/oas/v3.1.1.html#server-variable-object)
  *
  * @Annotation
+ * @phpstan-import-type EnumValue from \OpenApi\Spec\Schema
  */
 class ServerVariable extends AbstractAnnotation
 {
@@ -22,14 +23,16 @@ class ServerVariable extends AbstractAnnotation
      *
      * @var string
      */
-    public $serverVariable = Generator::UNDEFINED;
+    public $serverVariable = Undefined::UNDEFINED;
 
     /**
      * An enumeration of values to be used if the substitution options are from a limited set.
      *
-     * @var array<string|int|float|bool|\UnitEnum>|class-string
+     * All allowed types are cast to string in the specification; a bool is dropped with a warning.
+     *
+     * @var list<EnumValue>|string
      */
-    public $enum = Generator::UNDEFINED;
+    public $enum = Undefined::UNDEFINED;
 
     /**
      * The default value to use for substitution, and to send, if an alternate value is not supplied.
@@ -38,7 +41,7 @@ class ServerVariable extends AbstractAnnotation
      *
      * @var string
      */
-    public $default = Generator::UNDEFINED;
+    public $default = Undefined::UNDEFINED;
 
     /**
      * A map between a variable name and its value.
@@ -47,7 +50,7 @@ class ServerVariable extends AbstractAnnotation
      *
      * @var array
      */
-    public $variables = Generator::UNDEFINED;
+    public $variables = Undefined::UNDEFINED;
 
     /**
      * An optional description for the server variable.
@@ -56,7 +59,7 @@ class ServerVariable extends AbstractAnnotation
      *
      * @var string
      */
-    public $description = Generator::UNDEFINED;
+    public $description = Undefined::UNDEFINED;
 
     /**
      * @inheritdoc

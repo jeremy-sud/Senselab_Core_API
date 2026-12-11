@@ -6,8 +6,7 @@
 
 namespace OpenApi\Annotations;
 
-use OpenApi\Generator;
-use OpenApi\Util;
+use OpenApi\Undefined;
 
 /**
  * Holds a set of reusable objects for different aspects of the OA.
@@ -35,63 +34,63 @@ class Components extends AbstractAnnotation
      *
      * @var array<Schema|\OpenApi\Attributes\Schema>
      */
-    public $schemas = Generator::UNDEFINED;
+    public $schemas = Undefined::UNDEFINED;
 
     /**
      * Reusable Responses.
      *
-     * @var Response[]
+     * @var list<Response>
      */
-    public $responses = Generator::UNDEFINED;
+    public $responses = Undefined::UNDEFINED;
 
     /**
      * Reusable Parameters.
      *
-     * @var Parameter[]
+     * @var list<Parameter>
      */
-    public $parameters = Generator::UNDEFINED;
+    public $parameters = Undefined::UNDEFINED;
 
     /**
      * Reusable Examples.
      *
      * @var array<Examples>
      */
-    public $examples = Generator::UNDEFINED;
+    public $examples = Undefined::UNDEFINED;
 
     /**
      * Reusable Request Bodies.
      *
-     * @var RequestBody[]
+     * @var list<RequestBody>
      */
-    public $requestBodies = Generator::UNDEFINED;
+    public $requestBodies = Undefined::UNDEFINED;
 
     /**
      * Reusable Headers.
      *
-     * @var Header[]
+     * @var list<Header>
      */
-    public $headers = Generator::UNDEFINED;
+    public $headers = Undefined::UNDEFINED;
 
     /**
      * Reusable Security Schemes.
      *
-     * @var SecurityScheme[]
+     * @var list<SecurityScheme>
      */
-    public $securitySchemes = Generator::UNDEFINED;
+    public $securitySchemes = Undefined::UNDEFINED;
 
     /**
      * Reusable Links.
      *
-     * @var Link[]
+     * @var list<Link>
      */
-    public $links = Generator::UNDEFINED;
+    public $links = Undefined::UNDEFINED;
 
     /**
      * Reusable Callbacks.
      *
      * @var array
      */
-    public $callbacks = Generator::UNDEFINED;
+    public $callbacks = Undefined::UNDEFINED;
 
     /**
      * @inheritdoc
@@ -116,14 +115,36 @@ class Components extends AbstractAnnotation
         Attachable::class => ['attachables'],
     ];
 
+    #[\Override]
+    public function jsonSerialize(): \stdClass
+    {
+        $data = parent::jsonSerialize();
+
+        // mutualTLS security schemes exist as of 3.1
+        if (isset($data->securitySchemes) && $this->_context->isVersion('3.0.x')) {
+            foreach ((array) $data->securitySchemes as $key => $scheme) {
+                if (($scheme->type ?? null) === 'mutualTLS') {
+                    unset($data->securitySchemes->{$key});
+                }
+            }
+            if ((array) $data->securitySchemes === []) {
+                unset($data->securitySchemes);
+            }
+        }
+
+        return $data;
+    }
+
     /**
      * Returns a list of component annotation types.
      *
      * Each may be used as a root to resolve component refs
+     *
+     * @return list<class-string<AbstractAnnotation>>
      */
     public static function componentTypes(): array
     {
-        return array_filter(array_keys(self::$_nested), fn (string $value): bool => $value !== Attachable::class);
+        return array_values(array_filter(array_keys(self::$_nested), static fn (string $value): bool => $value !== Attachable::class));
     }
 
     /**
@@ -137,8 +158,8 @@ class Components extends AbstractAnnotation
     {
         if ($component instanceof AbstractAnnotation) {
             foreach (Components::$_nested as $type => $nested) {
-                // exclude attachables
-                if (2 == count($nested)) {
+                // exclude attachables; the [property, key] form, a bare string is a single slot
+                if (is_array($nested) && 2 === count($nested)) {
                     if ($component instanceof $type) {
                         $type = $nested[0];
                         $name = $component->{$nested[1]};
@@ -151,6 +172,28 @@ class Components extends AbstractAnnotation
             $name = $component;
         }
 
-        return self::COMPONENTS_PREFIX . $type . '/' . ($encode ? Util::refEncode((string) $name) : $name);
+        return self::COMPONENTS_PREFIX . $type . '/' . ($encode ? static::refEncode((string) $name) : $name);
+    }
+
+    /**
+     * Escapes the special characters "/" and "~".
+     *
+     * https://swagger.io/docs/specification/using-ref/
+     * https://tools.ietf.org/html/rfc6901#page-3
+     */
+    public static function refEncode(string $raw): string
+    {
+        return str_replace('/', '~1', str_replace('~', '~0', $raw));
+    }
+
+    /**
+     * Converted the escaped characters "~1" and "~" back to "/" and "~".
+     *
+     * https://swagger.io/docs/specification/using-ref/
+     * https://tools.ietf.org/html/rfc6901#page-3
+     */
+    public static function refDecode(string $encoded): string
+    {
+        return str_replace('~1', '/', str_replace('~0', '~', $encoded));
     }
 }

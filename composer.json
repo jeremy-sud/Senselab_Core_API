@@ -39,17 +39,17 @@
     "require": {
         "php": "^8.4",
         "barryvdh/laravel-dompdf": "^3.1",
-        "darkaonline/l5-swagger": "^9.0",
-        "laravel/framework": "^12.0",
+        "darkaonline/l5-swagger": "^10.1",
+        "laravel/framework": "^12.77",
         "laravel/sanctum": "^4.2",
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^2.10.1",
         "phpoffice/phpspreadsheet": "^5.5",
-        "robrichards/xmlseclibs": "^3.1",
+        "robrichards/xmlseclibs": "^4.0",
         "sentry/sentry-laravel": "^4.20",
         "spatie/laravel-multitenancy": "^4.0",
         "stripe/stripe-php": "^20.2",
-        "symfony/mime": "^7.4.12"
+        "symfony/mime": "^7.4.26"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

@@ -7,7 +7,7 @@
 namespace OpenApi\Annotations;
 
 use OpenApi\Annotations as OA;
-use OpenApi\Generator;
+use OpenApi\Undefined;
 
 /**
  * Shorthand for a json response.
@@ -35,9 +35,19 @@ class JsonContent extends Schema
     /**
      * A map between a property name and its encoding information.
      *
-     * @var Encoding[]
+     * @var list<Encoding>
      */
-    public $encoding = Generator::UNDEFINED;
+    public $encoding = Undefined::UNDEFINED;
+
+    /**
+     * Examples of the media type.
+     *
+     * These belong to the generated media type rather than to the schema, so unlike the JSON
+     * Schema keyword inherited from <code>Schema</code> they are Example Objects and keep every field.
+     *
+     * @var array<Examples>
+     */
+    public $examples = Undefined::UNDEFINED;
 
     /**
      * @inheritdoc

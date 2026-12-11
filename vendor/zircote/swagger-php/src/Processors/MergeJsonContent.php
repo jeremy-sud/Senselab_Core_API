@@ -9,7 +9,7 @@ namespace OpenApi\Processors;
 use OpenApi\Analysis;
 use OpenApi\Annotations as OA;
 use OpenApi\Context;
-use OpenApi\Generator;
+use OpenApi\Undefined;
 
 /**
  * Split JsonContent into Schema and MediaType.
@@ -18,12 +18,11 @@ class MergeJsonContent
 {
     public function __invoke(Analysis $analysis): void
     {
-        /** @var OA\JsonContent[] $annotations */
         $annotations = $analysis->getAnnotationsOfType(OA\JsonContent::class);
 
         foreach ($annotations as $jsonContent) {
             $parent = $jsonContent->_context->nested;
-            if (!($parent instanceof OA\Response) && !($parent instanceof OA\RequestBody) && !($parent instanceof OA\Parameter)) {
+            if (!($parent instanceof OA\Response) && !($parent instanceof OA\RequestBody) && !($parent instanceof OA\Parameter) && !($parent instanceof OA\Header)) {
                 if ($parent) {
                     $jsonContent->_context->logger->warning('Unexpected ' . $jsonContent->identity() . ' in ' . $parent->identity() . ' in ' . $parent->_context);
                 } else {
@@ -31,7 +30,9 @@ class MergeJsonContent
                 }
                 continue;
             }
-            if (Generator::isDefault($parent->content)) {
+            if (Undefined::isDefault($parent->content) || !is_array($parent->content)) {
+                // a nested JsonContent/XmlContent arrives in _unmerged, never on content
+                // itself, so this only ever replaces the UNDEFINED sentinel
                 $parent->content = [];
             }
             $parent->content['application/json'] = $mediaType = new OA\MediaType([
@@ -42,17 +43,18 @@ class MergeJsonContent
                 '_context' => new Context(['generated' => true], $jsonContent->_context),
             ]);
             $analysis->addAnnotation($mediaType, $mediaType->_context);
-            if (!$parent instanceof OA\Parameter) {
-                $parent->content['application/json']->mediaType = 'application/json';
-            }
-            $jsonContent->example = Generator::UNDEFINED;
-            $jsonContent->examples = Generator::UNDEFINED;
-            $jsonContent->encoding = Generator::UNDEFINED;
+            $parent->content['application/json']->mediaType = 'application/json';
+            $jsonContent->example = Undefined::UNDEFINED;
+            $jsonContent->examples = Undefined::UNDEFINED;
+            /* @phpstan-ignore assign.propertyType */
+            $jsonContent->encoding = Undefined::UNDEFINED;
+            $jsonContent->_context = new Context(['nested' => $mediaType, 'generated' => true], $mediaType->_context);
 
             $index = array_search($jsonContent, $parent->_unmerged, true);
             if ($index !== false) {
                 array_splice($parent->_unmerged, $index, 1);
             }
+            $analysis->removeAnnotation($jsonContent);
         }
     }
 }

@@ -8,7 +8,7 @@ namespace OpenApi\Processors;
 
 use OpenApi\Analysis;
 use OpenApi\Annotations as OA;
-use OpenApi\Generator;
+use OpenApi\Undefined;
 
 /**
  * Checks if the annotation has a summary and/or description property
@@ -47,7 +47,9 @@ class DocBlockDescriptions
             }
 
             if ($hasSummary && $hasDescription) {
-                $this->summaryAndDescription($annotation);
+                /** @var OA\Examples|OA\Info|OA\Operation|OA\PathItem|OA\Tag $summarised the property_exists() pair above is the guarantee */
+                $summarised = $annotation;
+                $this->summaryAndDescription($summarised);
             } elseif ($hasDescription) {
                 $this->description($annotation);
             }
@@ -59,10 +61,8 @@ class DocBlockDescriptions
      */
     protected function description(OA\AbstractAnnotation $annotation): void
     {
-        if (!Generator::isDefault($annotation->description)) {
-            if ($annotation->description === null) {
-                $annotation->description = Generator::UNDEFINED;
-            }
+        if (!Undefined::isDefault($annotation->description)) {
+            $annotation->description ??= Undefined::UNDEFINED;
 
             return;
         }
@@ -71,20 +71,23 @@ class DocBlockDescriptions
     }
 
     /**
-     * @param OA\Operation|OA\Property|OA\Parameter|OA\Schema $annotation
+     * The annotations carrying both `summary` and `description`; the caller reaches this only
+     * after `property_exists()` confirms both, and skips `Parameter`/`Property` outright.
+     *
+     * @param OA\Examples|OA\Info|OA\Operation|OA\PathItem|OA\Tag $annotation
      */
     protected function summaryAndDescription(OA\AbstractAnnotation $annotation): void
     {
-        $ignoreSummary = !Generator::isDefault($annotation->summary);
-        $ignoreDescription = !Generator::isDefault($annotation->description);
+        $ignoreSummary = !Undefined::isDefault($annotation->summary);
+        $ignoreDescription = !Undefined::isDefault($annotation->description);
 
         if ($annotation->summary === null) {
             $ignoreSummary = true;
-            $annotation->summary = Generator::UNDEFINED;
+            $annotation->summary = Undefined::UNDEFINED;
         }
 
         if ($annotation->description === null) {
-            $annotation->description = Generator::UNDEFINED;
+            $annotation->description = Undefined::UNDEFINED;
             $ignoreDescription = true;
         }
 

@@ -6,7 +6,7 @@
 
 namespace OpenApi\Annotations;
 
-use OpenApi\Generator;
+use OpenApi\Undefined;
 
 /**
  * The object provides metadata about the API.
@@ -24,7 +24,16 @@ class Info extends AbstractAnnotation
      *
      * @var string
      */
-    public $title = Generator::UNDEFINED;
+    public $title = Undefined::UNDEFINED;
+
+    /**
+     * A short summary of the API.
+     *
+     * Exists as of 3.1; a 3.0 document omits it.
+     *
+     * @var string
+     */
+    public $summary = Undefined::UNDEFINED;
 
     /**
      * A short description of the application.
@@ -33,7 +42,7 @@ class Info extends AbstractAnnotation
      *
      * @var string
      */
-    public $description = Generator::UNDEFINED;
+    public $description = Undefined::UNDEFINED;
 
     /**
      * An URL to the Terms of Service for the API.
@@ -42,28 +51,28 @@ class Info extends AbstractAnnotation
      *
      * @var string
      */
-    public $termsOfService = Generator::UNDEFINED;
+    public $termsOfService = Undefined::UNDEFINED;
 
     /**
      * The contact information for the exposed API.
      *
      * @var Contact
      */
-    public $contact = Generator::UNDEFINED;
+    public $contact = Undefined::UNDEFINED;
 
     /**
      * The license information for the exposed API.
      *
      * @var License
      */
-    public $license = Generator::UNDEFINED;
+    public $license = Undefined::UNDEFINED;
 
     /**
      * The version of the OpenAPI document (which is distinct from the OpenAPI Specification version or the API implementation version).
      *
      * @var string
      */
-    public $version = Generator::UNDEFINED;
+    public $version = Undefined::UNDEFINED;
 
     /**
      * @inheritdoc
@@ -75,6 +84,7 @@ class Info extends AbstractAnnotation
      */
     public static $_types = [
         'title' => 'string',
+        'summary' => 'string',
         'version' => 'string',
         'description' => 'string',
         'termsOfService' => 'string',
@@ -95,4 +105,15 @@ class Info extends AbstractAnnotation
     public static $_parents = [
         OpenApi::class,
     ];
+
+    public function jsonSerialize(): \stdClass
+    {
+        $data = parent::jsonSerialize();
+
+        if ($this->_context->isVersion('3.0.x')) {
+            unset($data->summary);
+        }
+
+        return $data;
+    }
 }

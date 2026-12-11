@@ -8,8 +8,8 @@ namespace OpenApi\Processors;
 
 use OpenApi\Analysis;
 use OpenApi\Annotations as OA;
-use OpenApi\Generator;
 use OpenApi\OpenApiException;
+use OpenApi\Undefined;
 
 /**
  * Augment media type encodings.
@@ -23,16 +23,18 @@ class AugmentMediaType
         foreach ($mediaTypes as $mediaType) {
             $schema = $mediaType->schema;
             if ($schema instanceof OA\Schema) {
-                if (!Generator::isDefault($schema->properties)) {
+                if (!Undefined::isDefault($schema->properties)) {
                     $this->mergePropertyEncodings($mediaType, $schema->properties);
-                } elseif (!Generator::isDefault($schema->ref)) {
+                } elseif (!Undefined::isDefault($schema->ref) && is_string($schema->ref)) {
+                    // classic's $ref may hold a class-string or an object; only a '#/' pointer
+                    // resolves here, and ref() rejects anything else anyway
                     try {
                         $refSchema = $analysis->openapi->ref($schema->ref);
-                    } catch (OpenApiException $openApiException) {
+                    } catch (OpenApiException) {
                         // ignore
                         $refSchema = null;
                     }
-                    if ($refSchema instanceof OA\Schema && !Generator::isDefault($refSchema->properties)) {
+                    if ($refSchema instanceof OA\Schema && !Undefined::isDefault($refSchema->properties)) {
                         $this->mergePropertyEncodings($mediaType, $refSchema->properties);
                     }
                 }

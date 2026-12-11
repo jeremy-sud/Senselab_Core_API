@@ -11,30 +11,83 @@ use OpenApi\Annotations as OA;
 /**
  * Result of the analyser.
  *
- * Pretends to be an array of annotations, but also contains detected classes
- * and helper functions for the processors.
+ * Pretends to be an array of annotations but also contains detected classes and helper functions for the processors.
+ *
+ * The four definition shapes differ only in which name key they carry, and in `extends` — a
+ * single parent for a class, a list of parents for an interface — which is why they are spelled
+ * out separately rather than as one shape with optional keys.
+ *
+ * @phpstan-type ClassDefinition array{
+ *     class: string,
+ *     extends: string|null,
+ *     implements: list<string>,
+ *     traits: list<string>,
+ *     properties: array<string, Context>,
+ *     methods: array<string, Context>,
+ *     constants?: array<string, Context>,
+ *     context: Context,
+ * }
+ * @phpstan-type InterfaceDefinition array{
+ *     interface: string,
+ *     extends: list<string>,
+ *     implements: list<string>,
+ *     traits: list<string>,
+ *     properties: array<string, Context>,
+ *     methods: array<string, Context>,
+ *     constants?: array<string, Context>,
+ *     context: Context,
+ * }
+ * @phpstan-type TraitDefinition array{
+ *     trait: string,
+ *     extends: string|null,
+ *     implements: list<string>,
+ *     traits: list<string>,
+ *     properties: array<string, Context>,
+ *     methods: array<string, Context>,
+ *     constants?: array<string, Context>,
+ *     context: Context,
+ * }
+ * @phpstan-type EnumDefinition array{
+ *     enum: string,
+ *     extends: string|null,
+ *     implements: list<string>,
+ *     traits: list<string>,
+ *     properties: array<string, Context>,
+ *     methods: array<string, Context>,
+ *     constants?: array<string, Context>,
+ *     context: Context,
+ * }
  */
 class Analysis
 {
+    /** @var \SplObjectStorage<OA\AbstractAnnotation, Context> */
     public \SplObjectStorage $annotations;
 
     /**
      * Class definitions.
+     *
+     * @var array<class-string, ClassDefinition>
      */
     public array $classes = [];
 
     /**
      * Interface definitions.
+     *
+     * @var array<class-string, InterfaceDefinition>
      */
     public array $interfaces = [];
 
     /**
      * Trait definitions.
+     *
+     * @var array<class-string, TraitDefinition>
      */
     public array $traits = [];
 
     /**
      * Enum definitions.
+     *
+     * @var array<class-string, EnumDefinition>
      */
     public array $enums = [];
 
@@ -45,6 +98,9 @@ class Analysis
 
     public ?Context $context = null;
 
+    /**
+     * @param list<OA\AbstractAnnotation> $annotations
+     */
     public function __construct(array $annotations = [], ?Context $context = null)
     {
         $this->annotations = new \SplObjectStorage();
@@ -53,7 +109,7 @@ class Analysis
         $this->addAnnotations($annotations, $context);
     }
 
-    public function addAnnotation(object $annotation, Context $context): void
+    public function addAnnotation(OA\AbstractAnnotation $annotation, Context $context): void
     {
         if ($this->annotations->offsetExists($annotation)) {
             return;
@@ -68,14 +124,15 @@ class Analysis
                 $context->annotations = [];
             }
 
-            if (in_array($annotation, $context->annotations, true) === false) {
+            if (in_array($annotation, $context->annotations, strict: true) === false) {
                 $context->annotations[] = $annotation;
             }
         }
+
         $this->annotations->offsetSet($annotation, $context);
-        $blacklist = property_exists($annotation, '_blacklist') ? $annotation::$_blacklist : [];
-        foreach ($annotation as $property => $value) {
-            if (in_array($property, $blacklist)) {
+
+        foreach (get_object_vars($annotation) as $property => $value) {
+            if (in_array($property, $annotation::$_blacklist)) {
                 if ($property === '_unmerged') {
                     foreach ($value as $item) {
                         $this->addAnnotation($item, $context);
@@ -93,6 +150,24 @@ class Analysis
         }
     }
 
+    public function removeAnnotation(OA\AbstractAnnotation $annotation): void
+    {
+        if ($this->annotations->offsetExists($annotation)) {
+            $context = $this->annotations->offsetGet($annotation);
+            $this->annotations->offsetUnset($annotation);
+
+            if ($context->is('annotations') !== false) {
+                $index = array_search($annotation, $context->annotations, true);
+                if ($index !== false) {
+                    array_splice($context->annotations, $index, 1);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param list<OA\AbstractAnnotation> $annotations
+     */
     public function addAnnotations(array $annotations, Context $context): void
     {
         foreach ($annotations as $annotation) {
@@ -100,27 +175,76 @@ class Analysis
         }
     }
 
+    /**
+     * Merge annotations into a parent and register any new ones in the analysis.
+     *
+     * Combines the tree-structural operation (AbstractAnnotation::merge) with
+     * registry registration (addAnnotation) so callers don't need to handle
+     * both separately.
+     *
+     * @param list<OA\AbstractAnnotation> $annotations
+     * @param bool                        $ignore      Ignore unmerged annotations
+     *
+     * @return list<OA\AbstractAnnotation> The unmerged annotations
+     */
+    public function mergeAnnotations(OA\AbstractAnnotation $parent, array $annotations, bool $ignore = false): array
+    {
+        $unmerged = $parent->merge($annotations, $ignore);
+
+        foreach ($annotations as $annotation) {
+            if ($annotation instanceof OA\AbstractAnnotation) {
+                $this->addAnnotation($annotation, $annotation->_context);
+            }
+        }
+
+        return $unmerged;
+    }
+
+    /**
+     * @param ClassDefinition $definition
+     */
     public function addClassDefinition(array $definition): void
     {
         $class = $definition['context']->fullyQualifiedName($definition['class']);
+        if (null === $class) {
+            throw new OpenApiException('Class definition has no class name');
+        }
         $this->classes[$class] = $definition;
     }
 
+    /**
+     * @param InterfaceDefinition $definition
+     */
     public function addInterfaceDefinition(array $definition): void
     {
         $interface = $definition['context']->fullyQualifiedName($definition['interface']);
+        if (null === $interface) {
+            throw new OpenApiException('Interface definition has no interface name');
+        }
         $this->interfaces[$interface] = $definition;
     }
 
+    /**
+     * @param TraitDefinition $definition
+     */
     public function addTraitDefinition(array $definition): void
     {
         $trait = $definition['context']->fullyQualifiedName($definition['trait']);
+        if (null === $trait) {
+            throw new OpenApiException('Trait definition has no trait name');
+        }
         $this->traits[$trait] = $definition;
     }
 
+    /**
+     * @param EnumDefinition $definition
+     */
     public function addEnumDefinition(array $definition): void
     {
         $enum = $definition['context']->fullyQualifiedName($definition['enum']);
+        if (null === $enum) {
+            throw new OpenApiException('Enum definition has no enum name');
+        }
         $this->enums[$enum] = $definition;
     }
 
@@ -141,9 +265,9 @@ class Analysis
     /**
      * Get all subclasses of the given parent class.
      *
-     * @param string $parent the parent class
+     * @param class-string $parent the parent class
      *
-     * @return array map of class => definition pairs of sub-classes
+     * @return array<class-string, ClassDefinition> map of class => definition pairs of sub-classes
      */
     public function getSubClasses(string $parent): array
     {
@@ -161,19 +285,25 @@ class Analysis
     /**
      * Get a list of all super classes for the given class.
      *
-     * @param string $class  the class name
-     * @param bool   $direct flag to find only the actual class parents
+     * @param string|null $class  the class name; also called with a trait/interface name by
+     *                            getTraitsOfClass()/getInterfacesOfClass(), so not class-string
+     * @param bool        $direct flag to find only the actual class parents
      *
-     * @return array map of class => definition pairs of parent classes
+     * @return array<class-string, ClassDefinition> map of class => definition pairs of parent classes
      */
-    public function getSuperClasses(string $class, bool $direct = false): array
+    public function getSuperClasses(?string $class, bool $direct = false): array
     {
-        $classDefinition = $this->classes[$class] ?? null;
+        $classDefinition = $this->classes[$class ?? ''] ?? null;
         if (!$classDefinition || empty($classDefinition['extends'])) {
             // unknown class, or no inheritance
             return [];
         }
 
+        if (!is_string($classDefinition['extends'])) {
+            // a class extends at most one class; a list here means this definition is an interface's
+            return [];
+        }
+        /** @var class-string $extends */
         $extends = $classDefinition['extends'];
         $extendsDefinition = $this->classes[$extends] ?? null;
         if (!$extendsDefinition) {
@@ -192,12 +322,12 @@ class Analysis
     /**
      * Get the list of interfaces used by the given class or by classes which it extends.
      *
-     * @param string $class  the class name
-     * @param bool   $direct flag to find only the actual class interfaces
+     * @param class-string|null $class  the class name
+     * @param bool              $direct flag to find only the actual class interfaces
      *
-     * @return array map of class => definition pairs of interfaces
+     * @return array<string, InterfaceDefinition> map of class => definition pairs of interfaces
      */
-    public function getInterfacesOfClass(string $class, bool $direct = false): array
+    public function getInterfacesOfClass(?string $class, bool $direct = false): array
     {
         $classes = $direct ? [] : array_keys($this->getSuperClasses($class));
         // add self
@@ -219,11 +349,15 @@ class Analysis
 
         if (!$direct) {
             // expand recursively for interfaces extending other interfaces
-            $collect = function ($interfaces, $cb) use (&$definitions): void {
+            /**
+             * @param list<string> $interfaces
+             */
+            $collect = function (array $interfaces, callable $cb) use (&$definitions): void {
                 foreach ($interfaces as $interface) {
-                    if (isset($this->interfaces[$interface]['extends'])) {
-                        $cb($this->interfaces[$interface]['extends'], $cb);
-                        foreach ($this->interfaces[$interface]['extends'] as $fqdn) {
+                    $parentInterfaces = $this->interfaces[$interface]['extends'] ?? null;
+                    if (is_array($parentInterfaces)) {
+                        $cb($parentInterfaces, $cb);
+                        foreach ($parentInterfaces as $fqdn) {
                             $definitions[$fqdn] = $this->interfaces[$fqdn];
                         }
                     }
@@ -238,12 +372,12 @@ class Analysis
     /**
      * Get the list of traits used by the given class/trait or by classes which it extends.
      *
-     * @param string $source the source name
-     * @param bool   $direct flag to find only the actual class traits
+     * @param string|null $source the source name
+     * @param bool        $direct flag to find only the actual class traits
      *
-     * @return array map of class => definition pairs of traits
+     * @return array<string, TraitDefinition> map of class => definition pairs of traits
      */
-    public function getTraitsOfClass(string $source, bool $direct = false): array
+    public function getTraitsOfClass(?string $source, bool $direct = false): array
     {
         $sources = $direct ? [] : array_keys($this->getSuperClasses($source));
         // add self
@@ -251,6 +385,9 @@ class Analysis
 
         $definitions = [];
         foreach ($sources as $sourze) {
+            if (null === $sourze) {
+                continue;
+            }
             if (isset($this->classes[$sourze]) || isset($this->traits[$sourze])) {
                 $definition = $this->classes[$sourze] ?? $this->traits[$sourze];
                 if (isset($definition['traits'])) {
@@ -284,10 +421,10 @@ class Analysis
     /**
      * @template T extends OA\AbstractAnnotation
      *
-     * @param class-string<T>|array<class-string<T>> $classes one or more class names
-     * @param bool                                   $strict  in non-strict mode child classes are also detected
+     * @param class-string<T>|list<class-string<T>> $classes one or more class names
+     * @param bool                                  $strict  in non-strict mode child classes are also detected
      *
-     * @return array<T>
+     * @return list<T>
      */
     public function getAnnotationsOfType($classes, bool $strict = false): array
     {
@@ -305,15 +442,6 @@ class Analysis
         }
 
         return $annotations;
-    }
-
-    /**
-     * @param string $fqdn the source class/interface/trait
-     * @deprecated use getAnnotationForSource() instead
-     */
-    public function getSchemaForSource(string $fqdn): ?OA\Schema
-    {
-        return $this->getAnnotationForSource($fqdn, OA\Schema::class);
     }
 
     /**
@@ -342,22 +470,6 @@ class Analysis
         }
 
         return null;
-    }
-
-    public function getContext(object $annotation): ?Context
-    {
-        if ($annotation instanceof OA\AbstractAnnotation) {
-            return $annotation->_context;
-        }
-        if ($this->annotations->offsetExists($annotation) === false) {
-            throw new OpenApiException('Annotation not found');
-        }
-        $context = $this->annotations[$annotation];
-        if ($context instanceof Context) {
-            return $context;
-        }
-
-        throw new OpenApiException('Annotation has no context - did you use addAnnotation()/addAnnotations()');
     }
 
     /**
@@ -404,31 +516,49 @@ class Analysis
         return $result;
     }
 
-    /**
-     * Apply the processor(s).
-     *
-     * @param callable|array<callable> $processors One or more processors
-     * @deprecated use Generator::withProcessorPipeline() instead
-     */
-    public function process($processors = null): void
-    {
-        if (false === is_array($processors) && is_callable($processors)) {
-            $processors = [$processors];
-        }
-
-        foreach ($processors as $processor) {
-            $processor($this);
-        }
-    }
-
     public function validate(): bool
     {
-        if ($this->openapi instanceof OA\OpenApi) {
-            return $this->openapi->validate();
+        if (!$this->openapi instanceof OA\OpenApi) {
+            $this->context->logger->warning('No openapi target set. Run the MergeIntoOpenApi processor before validate()');
+
+            return false;
         }
 
-        $this->context->logger->warning('No openapi target set. Run the MergeIntoOpenApi processor before validate()');
+        $isValid = true;
+        $version = $this->openapi->openapi;
+        $context = new \stdClass();
 
-        return false;
+        foreach ($this->collectAnnotations($this->openapi) as $annotation) {
+            $isValid = $annotation->validate($this, $version, $context) && $isValid;
+        }
+
+        return $isValid;
+
+    }
+
+    /**
+     * @return array<OA\AbstractAnnotation>
+     */
+    protected function collectAnnotations(OA\AbstractAnnotation $root): array
+    {
+        $annotations = [$root];
+
+        foreach (get_object_vars($root) as $field => $value) {
+            if (null === $value || Undefined::isDefault($value) || is_scalar($value) || in_array($field, $root::$_blacklist)) {
+                continue;
+            }
+
+            if ($value instanceof OA\AbstractAnnotation) {
+                $annotations = array_merge($annotations, $this->collectAnnotations($value));
+            } elseif (is_array($value)) {
+                foreach ($value as $item) {
+                    if ($item instanceof OA\AbstractAnnotation) {
+                        $annotations = array_merge($annotations, $this->collectAnnotations($item));
+                    }
+                }
+            }
+        }
+
+        return $annotations;
     }
 }

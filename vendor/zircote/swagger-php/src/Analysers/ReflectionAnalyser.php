@@ -12,24 +12,30 @@ use OpenApi\Context;
 use OpenApi\Generator;
 use OpenApi\GeneratorAwareTrait;
 use OpenApi\OpenApiException;
+use OpenApi\Utils\ClassReflector;
+use OpenApi\Utils\TokenScanner;
 
 /**
  * OpenApi analyser using reflection.
  *
  * Can read either PHP <code>DocBlock</code>s or <code>Attribute</code>s.
  *
- * Due to the nature of reflection this requires all related classes
- * to be auto-loadable.
+ * Due to the nature of reflection, this requires all related classes to be auto-loadable.
+ *
+ * @phpstan-import-type ClassDefinition from Analysis
+ * @phpstan-import-type InterfaceDefinition from Analysis
+ * @phpstan-import-type TraitDefinition from Analysis
+ * @phpstan-import-type EnumDefinition from Analysis
  */
 class ReflectionAnalyser implements AnalyserInterface
 {
     use GeneratorAwareTrait;
 
-    /** @var AnnotationFactoryInterface[] */
+    /** @var list<AnnotationFactoryInterface> */
     protected array $annotationFactories = [];
 
     /**
-     * @param array<AnnotationFactoryInterface> $annotationFactories
+     * @param list<AnnotationFactoryInterface> $annotationFactories
      */
     public function __construct(array $annotationFactories = [])
     {
@@ -44,13 +50,15 @@ class ReflectionAnalyser implements AnalyserInterface
         }
     }
 
-    public function setGenerator(Generator $generator): void
+    public function setGenerator(Generator $generator): static
     {
         $this->generator = $generator;
 
         foreach ($this->annotationFactories as $annotationFactory) {
             $annotationFactory->setGenerator($generator);
         }
+
+        return $this;
     }
 
     public function fromFile(string $filename, Context $context): Analysis
@@ -66,8 +74,12 @@ class ReflectionAnalyser implements AnalyserInterface
         return $analysis;
     }
 
+    /**
+     * @param class-string $fqdn
+     */
     public function fromFqdn(string $fqdn, Analysis $analysis): Analysis
     {
+        /** @var class-string $fqdn ltrim() does not change that */
         $fqdn = ltrim($fqdn, '\\');
 
         $rc = new \ReflectionClass($fqdn);
@@ -75,24 +87,58 @@ class ReflectionAnalyser implements AnalyserInterface
             return $analysis;
         }
 
-        $scanner = new TokenScanner();
-        $fileDetails = $scanner->scanFile($filename);
-
-        $this->analyzeFqdn($fqdn, $analysis, $fileDetails[$fqdn]);
-
-        return $analysis;
-    }
-
-    protected function analyzeFqdn(string $fqdn, Analysis $analysis, array $details): Analysis
-    {
-        if (!class_exists($fqdn) && !interface_exists($fqdn) && !trait_exists($fqdn) && (!function_exists('enum_exists') || !enum_exists($fqdn))) {
-            $analysis->context->logger->warning('Skipping unknown ' . $fqdn);
+        if (!is_file($filename)) {
+            $analysis->context?->logger?->warning("Skipping {$fqdn}: its source file {$filename} cannot be read");
 
             return $analysis;
         }
 
-        $rc = new \ReflectionClass($fqdn);
-        $contextType = $rc->isInterface() ? 'interface' : ($rc->isTrait() ? 'trait' : ((method_exists($rc, 'isEnum') && $rc->isEnum()) ? 'enum' : 'class'));
+        $scanner = new TokenScanner();
+        $fileDetails = $scanner->scanFile($filename);
+
+        // the scanner keys a class in the global namespace with its leading backslash
+        $details = $fileDetails[$fqdn] ?? $fileDetails['\\' . $fqdn] ?? null;
+        if ($details === null) {
+            return $analysis;
+        }
+
+        $this->analyzeFqdn($fqdn, $analysis, $details);
+
+        return $analysis;
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
+    protected function analyzeFqdn(string $fqdn, Analysis $analysis, array $details): Analysis
+    {
+        [$rc, $reason] = ClassReflector::tryReflect($fqdn);
+        if (!$rc instanceof \ReflectionClass) {
+            $analysis->context->logger->warning($reason === null
+                ? 'Skipping unknown ' . $fqdn
+                : "Skipping unloadable {$fqdn}: {$reason}");
+
+            return $analysis;
+        }
+
+        try {
+            return $this->buildDefinition($rc, $analysis, $details);
+        } catch (\Throwable $throwable) {
+            $analysis->context->logger->warning("Skipping unloadable {$fqdn}: {$throwable->getMessage()}");
+
+            return $analysis;
+        }
+    }
+
+    /**
+     * @param \ReflectionClass<object> $rc
+     * @param array<string, mixed>     $details
+     */
+    protected function buildDefinition(\ReflectionClass $rc, Analysis $analysis, array $details): Analysis
+    {
+        $contextType = $rc->isInterface()
+            ? 'interface'
+            : ($rc->isTrait() ? 'trait' : ($rc->isEnum() ? 'enum' : 'class'));
         $context = new Context([
             $contextType => $rc->getShortName(),
             'namespace' => $rc->getNamespaceName() ?: null,
@@ -114,7 +160,7 @@ class ReflectionAnalyser implements AnalyserInterface
             'methods' => [],
             'context' => $context,
         ];
-        $normaliseClass = fn (string $name): string => '\\' . ltrim($name, '\\');
+        $normaliseClass = static fn (string $name): string => '\\' . ltrim($name, '\\');
         if ($parentClass = $rc->getParentClass()) {
             $definition['extends'] = $normaliseClass($parentClass->getName());
         }
@@ -175,8 +221,28 @@ class ReflectionAnalyser implements AnalyserInterface
             }
         }
 
-        $addDefinition = 'add' . ucfirst($contextType) . 'Definition';
-        $analysis->{$addDefinition}($definition);
+        switch ($contextType) {
+            case 'interface':
+                /** @var InterfaceDefinition $interfaceDefinition */
+                $interfaceDefinition = $definition;
+                $analysis->addInterfaceDefinition($interfaceDefinition);
+                break;
+            case 'trait':
+                /** @var TraitDefinition $traitDefinition */
+                $traitDefinition = $definition;
+                $analysis->addTraitDefinition($traitDefinition);
+                break;
+            case 'enum':
+                /** @var EnumDefinition $enumDefinition */
+                $enumDefinition = $definition;
+                $analysis->addEnumDefinition($enumDefinition);
+                break;
+            default:
+                /** @var ClassDefinition $classDefinition */
+                $classDefinition = $definition;
+                $analysis->addClassDefinition($classDefinition);
+                break;
+        }
 
         return $analysis;
     }

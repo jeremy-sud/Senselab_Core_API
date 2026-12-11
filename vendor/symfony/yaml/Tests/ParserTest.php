@@ -33,8 +33,6 @@ class ParserTest extends TestCase
     protected function tearDown(): void
     {
         $this->parser = null;
-
-        chmod(__DIR__.'/Fixtures/not_readable.yml', 0o644);
     }
 
     public function testTopLevelNumber()
@@ -255,6 +253,23 @@ class ParserTest extends TestCase
                 "A YAML file cannot contain tabs as indentation at line 2 (near \"\t bar\").",
             ],
         ];
+    }
+
+    public function testParseStripsByteOrderMarkAtStartOfStream()
+    {
+        $this->assertSame(['foo' => 'bar'], $this->parser->parse("\u{FEFF}foo: bar"));
+        $this->assertSame(['foo' => 'bar'], $this->parser->parse("\u{FEFF}---\nfoo: bar"));
+        $this->assertSame([1, 2], $this->parser->parse("\u{FEFF}[1, 2]"));
+        $this->assertSame('foo', $this->parser->parse("\u{FEFF}foo"));
+        $this->assertSame(['foo' => 'bar'], $this->parser->parse("\u{FEFF}# a comment\nfoo: bar"));
+        $this->assertNull($this->parser->parse("\u{FEFF}"));
+    }
+
+    public function testParseKeepsByteOrderMarkInsideTheDocument()
+    {
+        $this->assertSame(['foo' => ["\u{FEFF}bar" => 'baz']], $this->parser->parse("foo:\n  \u{FEFF}bar: baz"));
+        $this->assertSame([["\u{FEFF}bar" => 'baz']], $this->parser->parse("- \u{FEFF}bar: baz"));
+        $this->assertSame(['foo' => 1, "\u{FEFF}bar" => 2], $this->parser->parse("foo: 1\n\u{FEFF}bar: 2"));
     }
 
     public function testParserIsStateless()
@@ -1067,10 +1082,8 @@ class ParserTest extends TestCase
                 child: duplicate
                 child: duplicate
             EOD;
-
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Duplicate key "child" detected');
-
         Yaml::parse($input);
     }
 
@@ -1080,10 +1093,8 @@ class ParserTest extends TestCase
             parent: { child: first, child: duplicate }
             parent: { child: duplicate, child: duplicate }
             EOD;
-
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Duplicate key "child" detected');
-
         Yaml::parse($input);
     }
 
@@ -1647,6 +1658,27 @@ class ParserTest extends TestCase
         ];
     }
 
+    #[DataProvider('getBinaryDataThatLooksLikeOtherScalars')]
+    public function testParseBinaryDataThatLooksLikeOtherScalars(string $yaml, array $expected)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function getBinaryDataThatLooksLikeOtherScalars(): iterable
+    {
+        yield 'mapping value' => ['data: !!binary true', ['data' => base64_decode('true')]];
+        yield 'mapping value with a comment' => ['data: !!binary null # comment', ['data' => base64_decode('null')]];
+        yield 'sequence items' => ["- !!binary null\n- !!binary 0x10", [base64_decode('null'), base64_decode('0x10')]];
+        yield 'mapping key' => ['!!binary true: data', [base64_decode('true') => 'data']];
+        yield 'flow sequence' => ['data: [!!binary true]', ['data' => [base64_decode('true')]]];
+        yield 'flow mapping' => ['data: { a: !!binary 0x10 }', ['data' => ['a' => base64_decode('0x10')]]];
+        yield 'multi-line plain scalar' => ["data: !!binary tr\n  ue", ['data' => base64_decode('true')]];
+        yield 'double-quoted' => ['data: !!binary "true"', ['data' => base64_decode('true')]];
+        yield 'multi-line single-quoted' => ["data: !!binary 'nu\n  ll'", ['data' => base64_decode('null')]];
+        yield 'literal block scalar' => ["data: !!binary |\n  true", ['data' => base64_decode('true')]];
+        yield 'folded block scalar' => ["data: !!binary >\n  nu\n  ll", ['data' => base64_decode('null')]];
+    }
+
     #[DataProvider('getInvalidBinaryData')]
     public function testParseInvalidBinaryData($data, $expectedMessage)
     {
@@ -1663,6 +1695,7 @@ class ParserTest extends TestCase
             'invalid characters' => ['!!binary "SGVsbG8#d29ybGQ="', '/The base64 encoded data \(.*\) contains invalid characters/'],
             'too many equals characters' => ['data: !!binary "SGVsbG8gd29yb==="', '/The base64 encoded data \(.*\) contains invalid characters/'],
             'misplaced equals character' => ['data: !!binary "SGVsbG8gd29ybG=Q"', '/The base64 encoded data \(.*\) contains invalid characters/'],
+            'not a number' => ['data: !!binary .nan', '/The base64 encoded data \(\.nan\) contains invalid characters/'],
             'length not a multiple of four in block scalar' => [
                 <<<'EOT'
                     data: !!binary |
@@ -2289,6 +2322,26 @@ class ParserTest extends TestCase
     public function testParseMultiLineString()
     {
         $this->assertSame("foo bar\nbaz", $this->parser->parse("foo\nbar\n\nbaz"));
+    }
+
+    #[DataProvider('multiLineStringWithFlagsProvider')]
+    public function testParseMultiLineStringWithFlags($expected, string $yaml, int $flags)
+    {
+        $this->assertSameData($expected, $this->parser->parse($yaml, $flags));
+    }
+
+    public static function multiLineStringWithFlagsProvider(): iterable
+    {
+        yield 'PARSE_DATETIME' => [new \DateTimeImmutable('2002-12-14 01:23:45', new \DateTimeZone('UTC')), "2002-12-14\n01:23:45", Yaml::PARSE_DATETIME];
+        yield 'PARSE_CUSTOM_TAGS' => [new TaggedValue('foo', 'bar baz'), "!foo bar\nbaz", Yaml::PARSE_CUSTOM_TAGS];
+        yield 'PARSE_OBJECT' => [(object) ['a' => 'foo bar'], "!php/object 'O:8:\"stdClass\":1:{s:1:\"a\";s:7:\"foo\nbar\";}'", Yaml::PARSE_OBJECT];
+    }
+
+    public function testParseMultiLineStringWithInvalidType()
+    {
+        $this->expectException(ParseException::class);
+
+        $this->parser->parse("!php/object 'O:8:\"stdClass\":1:{s:1:\"a\";s:7:\"foo\nbar\";}'", Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
     }
 
     #[DataProvider('multiLineDataProvider')]
@@ -3177,13 +3230,18 @@ class ParserTest extends TestCase
             $this->markTestSkipped('This test will fail if run under superuser');
         }
 
-        $file = __DIR__.'/Fixtures/not_readable.yml';
+        $file = sys_get_temp_dir().'/sf_yaml_'.hash('xxh32', __FILE__).'.yml';
+        touch($file);
         chmod($file, 0o200);
 
         $this->expectException(ParseException::class);
-        $this->expectExceptionMessageMatches('#^File ".+/Fixtures/not_readable.yml" cannot be read\.$#');
+        $this->expectExceptionMessage(\sprintf('File "%s" cannot be read.', $file));
 
-        $this->parser->parseFile($file);
+        try {
+            $this->parser->parseFile($file);
+        } finally {
+            unlink($file);
+        }
     }
 
     public function testParseReferencesOnMergeKeys()
@@ -3212,6 +3270,23 @@ class ParserTest extends TestCase
         ];
 
         $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    #[DataProvider('provideMergeKeyWithAnchoredScalarBlock')]
+    public function testMergeKeyWithAnchoredScalarBlockThrowsParseException(string $yaml)
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('YAML merge keys used with a scalar value instead of an array');
+
+        $this->parser->parse($yaml);
+    }
+
+    public static function provideMergeKeyWithAnchoredScalarBlock(): iterable
+    {
+        yield 'string' => ["<<: &a\n  foo\n"];
+        yield 'integer' => ["<<: &a\n  5\n"];
+        yield 'null' => ["<<: &a\n  ~\n"];
+        yield 'nested' => ["a:\n  <<: &r\n    just text\n"];
     }
 
     public function testParseQuotedMergeKeyAsRegularKey()
@@ -3326,7 +3401,7 @@ class ParserTest extends TestCase
     public function testEvalRefException()
     {
         $yaml = <<<EOE
-            foo: { &foo { a: Steve, <<: *foo} }
+            foo: { bar: &foo { a: Steve, <<: *foo } }
             EOE;
 
         $this->expectException(ParseException::class);
@@ -3423,6 +3498,20 @@ class ParserTest extends TestCase
             YAML;
 
         $this->assertSame([['foo' => ['bar' => "text\n"]], 'second'], $this->parser->parse($yaml));
+    }
+
+    public function testBlockScalarKeepsTrailingNewlineAfterLeadingComments()
+    {
+        $yaml = <<<'YAML'
+            # comment 1
+            # comment 2
+            foo:
+              bar: |
+                text
+            z: 2
+            YAML;
+
+        $this->assertSame(['foo' => ['bar' => "text\n"], 'z' => 2], $this->parser->parse($yaml));
     }
 
     public function testBlockScalarsInCompactNestedCollections()
@@ -3805,6 +3894,59 @@ class ParserTest extends TestCase
         $this->parser->parse($yaml, Yaml::PARSE_EXCEPTION_ON_ALIAS);
     }
 
+    #[DataProvider('provideChainedCollectionAliases')]
+    public function testParseRejectsCollectionAliasesThatExpandToTooManyNodes(string $yaml, int $flags = 0)
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Maximum number of nodes expanded by collection aliases');
+
+        $this->parser->parse($yaml, $flags);
+    }
+
+    public static function provideChainedCollectionAliases(): iterable
+    {
+        $flowSequences = "a0: &a0 [x]\n";
+        $blockSequences = "a0: &a0\n    - x\n";
+        $flowMappings = "a0: &a0 {x: 1}\n";
+        $mergeKeys = "a0: &a0 {x: 1}\n";
+        $taggedSequences = "a0: &a0 !t [x]\n";
+        $inlineMapping = 'root: {a0: &a0 [x]';
+        $inlineSequence = 'root: [&a0 [x]';
+
+        for ($i = 1; $i <= 40; ++$i) {
+            $flowSequences .= "a$i: &a$i [*a".($i - 1).', *a'.($i - 1)."]\n";
+            $blockSequences .= "a$i: &a$i\n    - *a".($i - 1)."\n    - *a".($i - 1)."\n";
+            $flowMappings .= "a$i: &a$i {x: *a".($i - 1).', y: *a'.($i - 1)."}\n";
+            $mergeKeys .= "a$i: &a$i\n    <<: *a".($i - 1)."\n    k$i: *a".($i - 1)."\n";
+            $taggedSequences .= "a$i: &a$i !t [*a".($i - 1).', *a'.($i - 1)."]\n";
+            $inlineMapping .= ", a$i: &a$i [*a".($i - 1).', *a'.($i - 1).']';
+            $inlineSequence .= ", &a$i [*a".($i - 1).', *a'.($i - 1).']';
+        }
+
+        yield 'flow sequences' => [$flowSequences.'items: *a40'];
+        yield 'block sequences' => [$blockSequences.'items: *a40'];
+        yield 'flow mappings' => [$flowMappings.'items: *a40'];
+        yield 'flow mappings as objects' => [$flowMappings.'items: *a40', Yaml::PARSE_OBJECT_FOR_MAP];
+        yield 'merge keys' => [$mergeKeys.'items: *a40'];
+        yield 'tagged sequences' => [$taggedSequences.'items: *a40', Yaml::PARSE_CUSTOM_TAGS];
+        yield 'anchors inside a flow mapping' => [$inlineMapping.', items: *a40}'];
+        yield 'anchors inside a flow sequence' => [$inlineSequence.', *a40]'];
+    }
+
+    public function testParseAcceptsLargeCollectionAliasedManyTimes()
+    {
+        $items = implode(', ', array_map(static fn ($i) => "item$i", range(1, 500)));
+        $yaml = "defaults: &defaults [$items]\n";
+
+        for ($i = 0; $i < Parser::DEFAULT_MAX_ALIASES_FOR_COLLECTIONS; ++$i) {
+            $yaml .= "a$i: *defaults\n";
+        }
+
+        $result = $this->parser->parse($yaml);
+
+        $this->assertCount(500, $result['a'.(Parser::DEFAULT_MAX_ALIASES_FOR_COLLECTIONS - 1)]);
+    }
+
     public function testParseHandlesLargeYamlHeaders()
     {
         $yaml = '%YAML:'.str_repeat('1', 100000)."\nfoo: bar\n";
@@ -3824,6 +3966,189 @@ class ParserTest extends TestCase
         $yaml = '--- # '.str_repeat('header', 20000)."\nfoo: bar\n...   ";
 
         $this->assertSame(['foo' => 'bar'], $this->parser->parse($yaml));
+    }
+
+    #[DataProvider('provideLinesWithLongRunsOfSpaces')]
+    public function testParseLinesWithLongRunsOfSpaces($expected, string $yaml)
+    {
+        // patterns that scan a run of spaces once per character of the run exceed a low limit
+        $backtrackLimit = ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertSame($expected, $this->parser->parse($yaml));
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
+
+    #[DataProvider('provideBlockScalarsWithManyBlankLines')]
+    public function testParseBlockScalarsWithManyBlankLines(string $expected, string $yaml)
+    {
+        // a pattern that scans the run of newlines once per newline exceeds a low limit
+        $backtrackLimit = ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertSame(['k' => $expected], $this->parser->parse($yaml));
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
+
+    public static function provideBlockScalarsWithManyBlankLines(): iterable
+    {
+        $newlines = str_repeat("\n", 20000);
+
+        yield 'literal' => ["a\n".$newlines."b\n", "k: |\n  a\n".$newlines."  b\n"];
+        yield 'literal at the end of the document' => ["a\n".$newlines.'b', "k: |\n  a\n".$newlines.'  b'];
+        yield 'literal with strip chomping' => ["a\n".$newlines.'b', "k: |-\n  a\n".$newlines."  b\n"];
+        yield 'folded' => ['a'.$newlines."b\n", "k: >\n  a\n".$newlines."  b\n"];
+        yield 'folded with strip chomping' => ['a'.$newlines.'b', "k: >-\n  a\n".$newlines."  b\n"];
+    }
+
+    #[DataProvider('provideEmptySequenceItemsFollowedByBlankOrCommentLines')]
+    public function testParseEmptySequenceItemsFollowedByBlankOrCommentLines(array $expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideEmptySequenceItemsFollowedByBlankOrCommentLines(): iterable
+    {
+        yield 'blank line' => [[null, 'x'], "-\n\n- x"];
+        yield 'comment line' => [[null, 'x'], "-\n# comment\n- x"];
+        yield 'line of spaces' => [[null, 'x'], "- \n  \n- x"];
+        yield 'anchor' => [[null, 'x'], "- &a\n\n- x"];
+        yield 'nested sequence' => [[[null, 'x']], "-\n  -\n\n  - x"];
+        yield 'indented sequence is nested' => [[['x']], "-\n\n  - x"];
+        yield 'many items' => [array_merge(array_fill(0, 300, null), ['x']), str_repeat("-\n\n", 300).'- x'];
+    }
+
+    public static function provideLinesWithLongRunsOfSpaces(): iterable
+    {
+        $spaces = str_repeat(' ', 20000);
+
+        yield 'mapping key' => [['a'.$spaces.'b' => 'c'], 'a'.$spaces.'b: c'];
+        yield 'mapping key followed by a tab' => [['a' => 'c'], 'a'.$spaces."\t: c"];
+        yield 'mapping key in a sequence' => [[['a'.$spaces.'b' => 'c']], '- a'.$spaces.'b: c'];
+        yield 'mapping value in a sequence' => [[['a' => 'b'.$spaces.'c']], '- a: b'.$spaces.'c'];
+        yield 'tagged scalar' => [substr($spaces, 1).'x', '!!str'.$spaces.'x'];
+        yield 'tagged mapping value' => [['a' => substr($spaces, 1).'x'], 'a: !!str'.$spaces.'x'];
+    }
+
+    public function testParseAnchorsNamedZero()
+    {
+        $this->assertSame(['a', 'a'], $this->parser->parse("- &0 a\n- *0"));
+        $this->assertSame(['k' => 'a', 'l' => 'a'], $this->parser->parse("k: &0 a\nl: *0"));
+    }
+
+    public function testParseNestedBlocksWithManyEmptyLines()
+    {
+        $yaml = '';
+        for ($i = 0; $i < 100; ++$i) {
+            $yaml .= str_repeat(' ', $i)."k:\n";
+        }
+        $yaml .= str_repeat(' ', 100)."a: 1\n".str_repeat("\n#", 10000)."\n";
+        $yaml .= str_repeat(' ', 100).'b: !php/object '.serialize(new MemoryUsageRecorder());
+
+        $memoryUsage = memory_get_usage();
+        $data = $this->parser->parse($yaml, Yaml::PARSE_OBJECT);
+
+        for ($i = 0; $i < 100; ++$i) {
+            $data = $data['k'];
+        }
+
+        $this->assertSame(1, $data['a']);
+        $this->assertInstanceOf(MemoryUsageRecorder::class, $data['b']);
+
+        // the empty and comment lines used to be copied by each nesting level
+        $this->assertLessThan(10 * 1024 * 1024, MemoryUsageRecorder::$memoryUsage - $memoryUsage);
+    }
+
+    public function testParseNestedSequencesOnOneLineWithManyCommentLines()
+    {
+        $yaml = str_repeat('- ', 100).'!php/object '.serialize(new MemoryUsageRecorder()).str_repeat("\n#", 10000);
+
+        $memoryUsage = memory_get_usage();
+        $data = $this->parser->parse($yaml, Yaml::PARSE_OBJECT);
+
+        for ($i = 0; $i < 100; ++$i) {
+            $data = $data[0];
+        }
+
+        $this->assertInstanceOf(MemoryUsageRecorder::class, $data);
+
+        // the comment lines that start a nested block used to be copied by each nesting level
+        $this->assertLessThan(10 * 1024 * 1024, MemoryUsageRecorder::$memoryUsage - $memoryUsage);
+    }
+
+    public function testParseNestedBlocksWithHigherMaxNestingLevel()
+    {
+        $yaml = str_repeat('- ', 255).'!php/object '.serialize(new MemoryUsageRecorder()).str_repeat("\n#".str_repeat('-', 200), 1000);
+
+        $memoryUsage = memory_get_usage();
+        $data = (new Parser(256))->parse($yaml, Yaml::PARSE_OBJECT);
+
+        for ($i = 0; $i < 255; ++$i) {
+            $data = $data[0];
+        }
+
+        $this->assertInstanceOf(MemoryUsageRecorder::class, $data);
+
+        // with a higher limit, the lines of smaller documents used to be copied by each nesting level
+        $this->assertLessThan(20 * 1024 * 1024, MemoryUsageRecorder::$memoryUsage - $memoryUsage);
+    }
+
+    #[DataProvider('provideNestedBlocksWithManyBytes')]
+    public function testParseNestedBlocksWithManyBytes(int $lines, int $length)
+    {
+        $yaml = '';
+        for ($i = 0; $i < 100; ++$i) {
+            $yaml .= str_repeat(' ', $i)."k:\n";
+        }
+        for ($i = 0; $i < $lines; ++$i) {
+            $yaml .= str_repeat(' ', 100)."a$i: ".str_repeat('x', $length)."\n";
+        }
+        $yaml .= str_repeat(' ', 100).'b: !php/object '.serialize(new MemoryUsageRecorder());
+
+        $memoryUsage = memory_get_usage();
+        $data = $this->parser->parse($yaml, Yaml::PARSE_OBJECT);
+
+        for ($i = 0; $i < 100; ++$i) {
+            $data = $data['k'];
+        }
+
+        $this->assertSame(str_repeat('x', $length), $data['a'.($lines - 1)]);
+        $this->assertInstanceOf(MemoryUsageRecorder::class, $data['b']);
+
+        // the lines used to be copied by each nesting level
+        $this->assertLessThan(10 * 1024 * 1024, MemoryUsageRecorder::$memoryUsage - $memoryUsage);
+    }
+
+    public static function provideNestedBlocksWithManyBytes(): iterable
+    {
+        yield 'many lines' => [10000, 1];
+        yield 'long lines' => [2, 500000];
+    }
+
+    public function testParseNestedSequencesOnOneLineWithManyLines()
+    {
+        $yaml = str_repeat('- ', 100)."a0: 0\n";
+        for ($i = 1; $i < 10000; ++$i) {
+            $yaml .= str_repeat(' ', 200)."a$i: $i\n";
+        }
+        $yaml .= str_repeat(' ', 200).'b: !php/object '.serialize(new MemoryUsageRecorder());
+
+        $memoryUsage = memory_get_usage();
+        $data = $this->parser->parse($yaml, Yaml::PARSE_OBJECT);
+
+        for ($i = 0; $i < 100; ++$i) {
+            $data = $data[0];
+        }
+
+        $this->assertSame(9999, $data['a9999']);
+        $this->assertInstanceOf(MemoryUsageRecorder::class, $data['b']);
+
+        // the lines used to be copied by each nesting level
+        $this->assertLessThan(10 * 1024 * 1024, MemoryUsageRecorder::$memoryUsage - $memoryUsage);
     }
 
     public function testParseHandlesTrailingNewlinesAfterDocumentEndMarker()
@@ -3919,6 +4244,138 @@ class ParserTest extends TestCase
         );
     }
 
+    public function testParseInlineMappingWithAnchoredKey()
+    {
+        $this->assertSame(['map' => ['foo' => 'bar'], 'alias' => 'foo'], $this->parser->parse("map: { &a foo: bar }\nalias: *a\n"));
+    }
+
+    public function testParseAliasAsMappingKey()
+    {
+        $yaml = <<<YAML
+            foo: &a bar
+            *a : baz
+            map: { *a : qux }
+            YAML;
+
+        $this->assertSame(['foo' => 'bar', 'bar' => 'baz', 'map' => ['bar' => 'qux']], $this->parser->parse($yaml));
+    }
+
+    #[DataProvider('provideUnindentedSequencesAfterBlankLines')]
+    public function testParseUnindentedSequenceAfterBlankLines(array $expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideUnindentedSequencesAfterBlankLines(): iterable
+    {
+        $expected = ['collections' => ['pages'], 'title' => 'Main'];
+
+        yield 'blank line' => [$expected, "collections:\n\n- pages\ntitle: Main"];
+        yield 'comment and blank line' => [$expected, "collections:\n# comment\n\n- pages\ntitle: Main"];
+        yield 'blank line and comment' => [$expected, "collections:\n\n# comment\n- pages\ntitle: Main"];
+        yield 'many blank lines' => [$expected, "collections:\n".str_repeat("\n", 2000)."- pages\ntitle: Main"];
+        yield 'nested' => [['a' => ['b' => ['x'], 'c' => 1]], "a:\n  b:\n\n  - x\n  c: 1"];
+        yield 'empty item' => [['d' => [null], 'k' => null], "d:\n\n-\n\nk:"];
+    }
+
+    #[DataProvider('provideLessIndentedCommentsAfterBlockScalars')]
+    public function testParseLessIndentedCommentAfterBlockScalar(array $expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideLessIndentedCommentsAfterBlockScalars(): iterable
+    {
+        yield 'empty literal' => [['a' => ['text' => '', 'b' => 'c']], "a:\n  text: |\n # comment\n  b: c"];
+        yield 'empty literal in a sequence' => [[['k' => '']], "- k: |\n #"];
+        yield 'empty literal item' => [['a' => ['', 'd']], "a:\n  - |\n # comment\n  - d"];
+        yield 'indentation indicator' => [['a' => ['b' => " x\n"]], "a:\n    b: |1\n      x\n   # comment"];
+        yield 'folded with indentation indicator' => [['a' => ['k' => " a\n b"]], "a:\n  k: >1-\n    a\n    b\n #c"];
+        yield 'long block' => [['a' => ['text' => '', 'b' => str_repeat('x', 10000)]], "a:\n  text: |\n # comment\n  b: ".str_repeat('x', 10000)];
+        yield 'many blank lines' => [['a' => ['text' => '', 'b' => 'c']], "a:\n  text: |\n # comment\n".str_repeat("\n", 2000).'  b: c'];
+    }
+
+    #[DataProvider('provideLinesOfSpacesAndTabsAfterSequenceItems')]
+    public function testParseLineOfSpacesAndTabsAfterSequenceItem(array $expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideLinesOfSpacesAndTabsAfterSequenceItems(): iterable
+    {
+        yield 'mapping item' => [[['x' => 'y']], "- x: y\n \t"];
+        yield 'quoted item' => [['on'], "- 'on'\n \t "];
+        yield 'before another item' => [[['x' => 'y'], 'z'], "- x: y\n \t\n- z"];
+    }
+
+    #[DataProvider('provideErrorsAfterTheFirstLine')]
+    public function testParseErrorReportsItsLine(string $yaml, string $message)
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->parser->parse($yaml);
+    }
+
+    public static function provideErrorsAfterTheFirstLine(): iterable
+    {
+        yield 'mapping item after a sequence and a document start' => ["---\n- x\na:", 'You cannot define a mapping item when in a sequence at line 3 (near "a:").'];
+        yield 'mapping item after a nested sequence' => ["-\n - c\n k:", 'You cannot define a mapping item when in a sequence at line 3 (near "k:").'];
+        yield 'missing reference in a nested mapping' => ["x: 1\ns:\n d: *foo", 'Reference "foo" does not exist at line 3 (near "d: *foo").'];
+        yield 'missing reference in a nested sequence' => ["x: 1\ns:\n - *foo", 'Reference "foo" does not exist at line 3 (near "- *foo").'];
+        yield 'circular reference' => ["x: 1\na: &a\n  b: *a", 'Circular reference [a, a] detected for reference "a" at line 3 (near "b: *a").'];
+        yield 'circular reference in a merge key' => ["x: 1\na: &a\n  <<: *a", 'Circular reference [a, a] detected for reference "a" at line 3 (near "<<: *a").'];
+    }
+
+    #[DataProvider('provideMergeKeysWithMultiLineFlowCollections')]
+    public function testParseMergeKeyWithMultiLineFlowCollection(array $expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideMergeKeysWithMultiLineFlowCollections(): iterable
+    {
+        yield 'mapping' => [['x' => ['a' => 1, 'z' => 2]], "x:\n  <<: {a: 1,\n    z: 2}"];
+        yield 'mapping followed by a comment and a key' => [['a' => 1, 'z' => 2, 'b' => 3], "<<: {a: 1,\n  z: 2} # comment\nb: 3"];
+        yield 'sequence' => [['a' => ['p' => 1], 'b' => ['q' => 2], 'c' => ['p' => 1, 'q' => 2, 'r' => 3]], "a: &a {p: 1}\nb: &b {q: 2}\nc:\n  <<: [*a,\n    *b]\n  r: 3"];
+    }
+
+    #[DataProvider('provideUnindentedValuesAfterBlankLines')]
+    public function testParseUnindentedValueAfterBlankLineThrows(string $yaml, string $message)
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->parser->parse($yaml);
+    }
+
+    public static function provideUnindentedValuesAfterBlankLines(): iterable
+    {
+        yield 'sequence item' => ["-\n\nfoo", 'Indentation problem at line 3 (near "foo").'];
+        yield 'sequence item and comment' => ["-\n# comment\nfoo", 'Indentation problem at line 3 (near "foo").'];
+        yield 'sequence item with a comment' => ["- # comment\n\nfoo", 'Indentation problem at line 3 (near "foo").'];
+        yield 'nested sequence item' => ["a:\n  -\n\n  foo", 'Indentation problem at line 4 (near "foo").'];
+        yield 'many blank lines' => ["a:\n  -\n".str_repeat("\n", 2000).'  foo', 'Indentation problem at line 2003 (near "foo").'];
+        yield 'merge key' => ["<<:\n\nd: 1", 'Indentation problem at line 3 (near "d: 1").'];
+        yield 'nested merge key' => ["x:\n  <<:\n  # comment\n  d: 1", 'Indentation problem at line 4 (near "d: 1").'];
+    }
+
+    #[DataProvider('provideIndentedValuesAfterBlankLines')]
+    public function testParseIndentedValueAfterBlankLine($expected, string $yaml)
+    {
+        $this->assertSame($expected, $this->parser->parse($yaml));
+    }
+
+    public static function provideIndentedValuesAfterBlankLines(): iterable
+    {
+        yield 'sequence item' => [['foo'], "-\n\n  foo"];
+        yield 'sequence item and comment' => [['foo'], "- \n# comment\n  foo"];
+        yield 'next sequence item' => [[null, 'foo'], "-\n\n- foo"];
+        yield 'nested sequence item' => [['a' => ['foo']], "a:\n  -\n\n    foo"];
+        yield 'mapping' => [['a' => ['b' => 1]], "a:\n\n  b: 1"];
+        yield 'merge key' => [['d' => 1], "<<:\n\n  d: 1"];
+    }
+
     private function assertSameData($expected, $actual)
     {
         $this->assertEquals($expected, $actual);
@@ -3926,6 +4383,16 @@ class ParserTest extends TestCase
             var_export($expected, true),
             var_export($actual, true)
         );
+    }
+}
+
+class MemoryUsageRecorder
+{
+    public static int $memoryUsage;
+
+    public function __wakeup(): void
+    {
+        self::$memoryUsage = memory_get_usage();
     }
 }
 

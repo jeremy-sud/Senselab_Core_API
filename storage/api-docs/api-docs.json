@@ -2062,11 +2062,11 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
+                            "example": 1,
                             "enum": [
                                 0,
                                 1
-                            ],
-                            "example": 1
+                            ]
                         }
                     },
                     {
@@ -2130,8 +2130,8 @@
                                 "properties": {
                                     "placa": {
                                         "type": "string",
-                                        "maxLength": 20,
-                                        "example": "ABC-1234"
+                                        "example": "ABC-1234",
+                                        "maxLength": 20
                                     },
                                     "modelo_id": {
                                         "type": "integer",
@@ -2143,17 +2143,17 @@
                                     },
                                     "identificador_interno": {
                                         "type": "string",
-                                        "maxLength": 50,
-                                        "example": "BUS-001"
+                                        "example": "BUS-001",
+                                        "maxLength": 50
                                     },
                                     "activo": {
                                         "description": "Opcional, por defecto 1",
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -2243,8 +2243,8 @@
                                 "properties": {
                                     "placa": {
                                         "type": "string",
-                                        "maxLength": 20,
-                                        "example": "ABC-1234"
+                                        "example": "ABC-1234",
+                                        "maxLength": 20
                                     },
                                     "modelo_id": {
                                         "type": "integer",
@@ -2256,16 +2256,16 @@
                                     },
                                     "identificador_interno": {
                                         "type": "string",
-                                        "maxLength": 50,
-                                        "example": "BUS-001"
+                                        "example": "BUS-001",
+                                        "maxLength": 50
                                     },
                                     "activo": {
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -2667,8 +2667,8 @@
                                 "properties": {
                                     "codigo": {
                                         "type": "string",
-                                        "maxLength": 20,
-                                        "example": "8529901000000"
+                                        "example": "8529901000000",
+                                        "maxLength": 20
                                     },
                                     "descripcion": {
                                         "type": "string",
@@ -2809,8 +2809,8 @@
                                 "properties": {
                                     "codigo": {
                                         "type": "string",
-                                        "maxLength": 20,
-                                        "example": "8529901000000"
+                                        "example": "8529901000000",
+                                        "maxLength": 20
                                     },
                                     "descripcion": {
                                         "type": "string",
@@ -2944,8 +2944,8 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "minLength": 3,
-                            "example": "852"
+                            "example": "852",
+                            "minLength": 3
                         }
                     }
                 ],
@@ -4317,8 +4317,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 15,
-                            "example": 15
+                            "example": 15,
+                            "default": 15
                         }
                     },
                     {
@@ -4328,8 +4328,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 1,
-                            "example": 1
+                            "example": 1,
+                            "default": 1
                         }
                     },
                     {
@@ -4359,6 +4359,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "01",
                             "enum": [
                                 "01",
                                 "02",
@@ -4367,8 +4368,7 @@
                                 "05",
                                 "06",
                                 "07"
-                            ],
-                            "example": "01"
+                            ]
                         }
                     },
                     {
@@ -4474,6 +4474,7 @@
                                     },
                                     "tipo_identificacion": {
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
@@ -4482,8 +4483,7 @@
                                             "05",
                                             "06",
                                             "07"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "numero_identificacion": {
                                         "type": "string",
@@ -4731,6 +4731,7 @@
                                 "properties": {
                                     "tipo_identificacion": {
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
@@ -4739,8 +4740,7 @@
                                             "05",
                                             "06",
                                             "07"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "numero_identificacion": {
                                         "type": "string",
@@ -5649,14 +5649,14 @@
                                     },
                                     "banco": {
                                         "type": "string",
+                                        "example": "BAC",
                                         "enum": [
                                             "BNCR",
                                             "BCR",
                                             "BAC",
                                             "SINPE",
                                             "OTRO"
-                                        ],
-                                        "example": "BAC"
+                                        ]
                                     },
                                     "csv_content": {
                                         "type": "string",
@@ -5709,14 +5709,14 @@
                                     },
                                     "banco": {
                                         "type": "string",
+                                        "example": "BNCR",
                                         "enum": [
                                             "BNCR",
                                             "BCR",
                                             "BAC",
                                             "SINPE",
                                             "OTRO"
-                                        ],
-                                        "example": "BNCR"
+                                        ]
                                     },
                                     "saldo_banco": {
                                         "type": "number",
@@ -5856,6 +5856,7 @@
                                     },
                                     "tipo_dato": {
                                         "type": "string",
+                                        "example": "string",
                                         "enum": [
                                             "string",
                                             "integer",
@@ -5863,8 +5864,7 @@
                                             "boolean",
                                             "json",
                                             "array"
-                                        ],
-                                        "example": "string"
+                                        ]
                                     },
                                     "descripcion": {
                                         "type": "string",
@@ -8503,11 +8503,11 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
+                            "example": 1,
                             "enum": [
                                 0,
                                 1
-                            ],
-                            "example": 1
+                            ]
                         }
                     },
                     {
@@ -8517,11 +8517,11 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
+                            "example": 1,
                             "enum": [
                                 0,
                                 1
-                            ],
-                            "example": 1
+                            ]
                         }
                     },
                     {
@@ -10963,8 +10963,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 15,
-                            "example": 15
+                            "example": 15,
+                            "default": 15
                         }
                     },
                     {
@@ -12018,11 +12018,11 @@
                                     },
                                     "ambiente": {
                                         "type": "string",
+                                        "example": "produccion",
                                         "enum": [
                                             "produccion",
                                             "stg"
-                                        ],
-                                        "example": "produccion"
+                                        ]
                                     },
                                     "fecha_vencimiento": {
                                         "type": "string",
@@ -12402,13 +12402,13 @@
                                 "properties": {
                                     "codigo_dgt": {
                                         "type": "string",
-                                        "maxLength": 10,
-                                        "example": "01"
+                                        "example": "01",
+                                        "maxLength": 10
                                     },
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 255,
-                                        "example": "Efectivo"
+                                        "example": "Efectivo",
+                                        "maxLength": 255
                                     },
                                     "descripcion": {
                                         "type": "string",
@@ -12861,12 +12861,12 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Pendiente",
                             "enum": [
                                 "Pendiente",
                                 "Procesada",
                                 "Cancelada"
-                            ],
-                            "example": "Pendiente"
+                            ]
                         }
                     },
                     {
@@ -12876,6 +12876,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Compra",
                             "enum": [
                                 "Compra",
                                 "Traslado",
@@ -12883,8 +12884,7 @@
                                 "Devolución",
                                 "Producción",
                                 "Otro"
-                            ],
-                            "example": "Compra"
+                            ]
                         }
                     },
                     {
@@ -12964,6 +12964,7 @@
                                     },
                                     "tipo_entrada": {
                                         "type": "string",
+                                        "example": "Compra",
                                         "enum": [
                                             "Compra",
                                             "Traslado",
@@ -12971,8 +12972,7 @@
                                             "Devolución",
                                             "Producción",
                                             "Otro"
-                                        ],
-                                        "example": "Compra"
+                                        ]
                                     },
                                     "orden_compra_id": {
                                         "type": "integer",
@@ -12988,12 +12988,12 @@
                                     },
                                     "estado": {
                                         "type": "string",
+                                        "example": "Pendiente",
                                         "enum": [
                                             "Pendiente",
                                             "Procesada",
                                             "Cancelada"
-                                        ],
-                                        "example": "Pendiente"
+                                        ]
                                     },
                                     "monto_total": {
                                         "type": "number",
@@ -13110,12 +13110,12 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Procesada",
                             "enum": [
                                 "Pendiente",
                                 "Procesada",
                                 "Cancelada"
-                            ],
-                            "example": "Procesada"
+                            ]
                         }
                     },
                     {
@@ -13125,6 +13125,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Venta",
                             "enum": [
                                 "Venta",
                                 "Traslado",
@@ -13133,8 +13134,7 @@
                                 "Producción",
                                 "Merma",
                                 "Otro"
-                            ],
-                            "example": "Venta"
+                            ]
                         }
                     },
                     {
@@ -13214,6 +13214,7 @@
                                     },
                                     "tipo_salida": {
                                         "type": "string",
+                                        "example": "Venta",
                                         "enum": [
                                             "Venta",
                                             "Traslado",
@@ -13222,8 +13223,7 @@
                                             "Producción",
                                             "Merma",
                                             "Otro"
-                                        ],
-                                        "example": "Venta"
+                                        ]
                                     },
                                     "venta_id": {
                                         "type": "integer",
@@ -13243,12 +13243,12 @@
                                     },
                                     "estado": {
                                         "type": "string",
+                                        "example": "Procesada",
                                         "enum": [
                                             "Pendiente",
                                             "Procesada",
                                             "Cancelada"
-                                        ],
-                                        "example": "Procesada"
+                                        ]
                                     },
                                     "monto_total": {
                                         "type": "number",
@@ -14300,8 +14300,8 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Marcopolo Paradiso 1800 DD"
+                                        "example": "Marcopolo Paradiso 1800 DD",
+                                        "maxLength": 100
                                     }
                                 },
                                 "type": "object"
@@ -14394,8 +14394,8 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Marcopolo Paradiso 1800 DD"
+                                        "example": "Marcopolo Paradiso 1800 DD",
+                                        "maxLength": 100
                                     }
                                 },
                                 "type": "object"
@@ -14782,13 +14782,13 @@
                                     },
                                     "tipo_movimiento": {
                                         "type": "string",
+                                        "example": "Egreso",
                                         "enum": [
                                             "Ingreso",
                                             "Egreso",
                                             "Reembolso",
                                             "Ajuste"
-                                        ],
-                                        "example": "Egreso"
+                                        ]
                                     },
                                     "monto": {
                                         "type": "number",
@@ -15517,13 +15517,13 @@
                                     },
                                     "tipo": {
                                         "type": "string",
+                                        "example": "info",
                                         "enum": [
                                             "info",
                                             "warning",
                                             "error",
                                             "success"
-                                        ],
-                                        "example": "info"
+                                        ]
                                     },
                                     "titulo": {
                                         "type": "string",
@@ -15545,12 +15545,12 @@
                                     },
                                     "prioridad": {
                                         "type": "integer",
+                                        "example": 0,
                                         "enum": [
                                             0,
                                             1,
                                             2
-                                        ],
-                                        "example": 0
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -15825,11 +15825,11 @@
                                     },
                                     "moneda": {
                                         "type": "string",
+                                        "example": "CRC",
                                         "enum": [
                                             "CRC",
                                             "USD"
-                                        ],
-                                        "example": "CRC"
+                                        ]
                                     },
                                     "observaciones": {
                                         "type": "string",
@@ -16055,8 +16055,8 @@
                                     },
                                     "documento_referencia": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "maxLength": 100
                                     },
                                     "dias_credito": {
                                         "type": "integer",
@@ -17392,8 +17392,8 @@
                                 "properties": {
                                     "nombre_periodo": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Enero 2024 - Primera Quincena"
+                                        "example": "Enero 2024 - Primera Quincena",
+                                        "maxLength": 100
                                     },
                                     "fecha_inicio": {
                                         "type": "string",
@@ -18188,8 +18188,8 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 255,
-                                        "example": "Presupuesto 2024"
+                                        "example": "Presupuesto 2024",
+                                        "maxLength": 255
                                     },
                                     "periodo_inicio": {
                                         "type": "string",
@@ -18325,8 +18325,8 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 255,
-                                        "example": "Presupuesto 2024 Actualizado"
+                                        "example": "Presupuesto 2024 Actualizado",
+                                        "maxLength": 255
                                     },
                                     "periodo_inicio": {
                                         "type": "string",
@@ -18722,12 +18722,12 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "PRODUCTO",
                             "enum": [
                                 "PRODUCTO",
                                 "SERVICIO",
                                 "COMBO"
-                            ],
-                            "example": "PRODUCTO"
+                            ]
                         }
                     },
                     {
@@ -18747,8 +18747,8 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
-                            "default": 15,
-                            "example": 15
+                            "example": 15,
+                            "default": 15
                         }
                     }
                 ],
@@ -18865,12 +18865,12 @@
                                     },
                                     "tipo": {
                                         "type": "string",
+                                        "example": "PRODUCTO",
                                         "enum": [
                                             "PRODUCTO",
                                             "SERVICIO",
                                             "COMBO"
-                                        ],
-                                        "example": "PRODUCTO"
+                                        ]
                                     },
                                     "precio_compra": {
                                         "type": "number",
@@ -19294,14 +19294,14 @@
                                     },
                                     "tipo_identificacion": {
                                         "type": "string",
+                                        "example": "02",
                                         "enum": [
                                             "01",
                                             "02",
                                             "03",
                                             "04",
                                             "05"
-                                        ],
-                                        "example": "02"
+                                        ]
                                     },
                                     "numero_identificacion": {
                                         "type": "string",
@@ -20991,11 +20991,11 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
+                            "example": 1,
                             "enum": [
                                 0,
                                 1
-                            ],
-                            "example": 1
+                            ]
                         }
                     }
                 ],
@@ -21051,18 +21051,18 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 150,
-                                        "example": "San José - Limón"
+                                        "example": "San José - Limón",
+                                        "maxLength": 150
                                     },
                                     "origen": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "San José"
+                                        "example": "San José",
+                                        "maxLength": 100
                                     },
                                     "destino": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Limón"
+                                        "example": "Limón",
+                                        "maxLength": 100
                                     },
                                     "distancia_km": {
                                         "type": "number",
@@ -21087,11 +21087,11 @@
                                     "activo": {
                                         "description": "Opcional, por defecto 1",
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -21181,18 +21181,18 @@
                                 "properties": {
                                     "nombre": {
                                         "type": "string",
-                                        "maxLength": 150,
-                                        "example": "San José - Limón"
+                                        "example": "San José - Limón",
+                                        "maxLength": 150
                                     },
                                     "origen": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "San José"
+                                        "example": "San José",
+                                        "maxLength": 100
                                     },
                                     "destino": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Limón"
+                                        "example": "Limón",
+                                        "maxLength": 100
                                     },
                                     "distancia_km": {
                                         "type": "number",
@@ -21215,11 +21215,11 @@
                                     },
                                     "activo": {
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -21599,8 +21599,8 @@
                         "schema": {
                             "type": "number",
                             "format": "float",
-                            "default": 3.5,
-                            "example": 3.5
+                            "example": 3.5,
+                            "default": 3.5
                         }
                     },
                     {
@@ -22542,9 +22542,9 @@
                         "required": false,
                         "schema": {
                             "type": "integer",
+                            "example": 11,
                             "maximum": 12,
-                            "minimum": 1,
-                            "example": 11
+                            "minimum": 1
                         }
                     },
                     {
@@ -22721,16 +22721,16 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Facturador Web Principal"
+                                        "example": "Facturador Web Principal",
+                                        "maxLength": 100
                                     },
                                     "environment": {
                                         "type": "string",
+                                        "example": "live",
                                         "enum": [
                                             "live",
                                             "sandbox"
-                                        ],
-                                        "example": "live"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -23021,8 +23021,8 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "maxLength": 100
                                     },
                                     "url": {
                                         "type": "string",
@@ -23300,13 +23300,13 @@
                                     },
                                     "primary_color": {
                                         "type": "string",
-                                        "maxLength": 20,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "maxLength": 20
                                     },
                                     "logo_url": {
                                         "type": "string",
-                                        "maxLength": 2048,
-                                        "nullable": true
+                                        "nullable": true,
+                                        "maxLength": 2048
                                     }
                                 },
                                 "type": "object"
@@ -23573,14 +23573,14 @@
                                 "properties": {
                                     "plan": {
                                         "type": "string",
+                                        "example": "business",
                                         "enum": [
                                             "free",
                                             "starter",
                                             "pro",
                                             "business",
                                             "enterprise"
-                                        ],
-                                        "example": "business"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -24019,11 +24019,11 @@
                                     },
                                     "tipo_tasa": {
                                         "type": "string",
+                                        "example": "venta",
                                         "enum": [
                                             "compra",
                                             "venta"
-                                        ],
-                                        "example": "venta"
+                                        ]
                                     },
                                     "fecha": {
                                         "type": "string",
@@ -24440,11 +24440,11 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Deudora",
                             "enum": [
                                 "Deudora",
                                 "Acreedora"
-                            ],
-                            "example": "Deudora"
+                            ]
                         }
                     },
                     {
@@ -24570,11 +24570,11 @@
                                     },
                                     "naturaleza": {
                                         "type": "string",
+                                        "example": "Deudora",
                                         "enum": [
                                             "Deudora",
                                             "Acreedora"
-                                        ],
-                                        "example": "Deudora"
+                                        ]
                                     },
                                     "activo": {
                                         "type": "boolean",
@@ -24712,11 +24712,11 @@
                                     },
                                     "naturaleza": {
                                         "type": "string",
+                                        "example": "Deudora",
                                         "enum": [
                                             "Deudora",
                                             "Acreedora"
-                                        ],
-                                        "example": "Deudora"
+                                        ]
                                     },
                                     "activo": {
                                         "type": "boolean",
@@ -24841,11 +24841,11 @@
                         "required": true,
                         "schema": {
                             "type": "string",
+                            "example": "Deudora",
                             "enum": [
                                 "Deudora",
                                 "Acreedora"
-                            ],
-                            "example": "Deudora"
+                            ]
                         }
                     }
                 ],
@@ -25052,8 +25052,8 @@
                                 "properties": {
                                     "codigo_hacienda": {
                                         "type": "string",
-                                        "maxLength": 2,
-                                        "example": "01"
+                                        "example": "01",
+                                        "maxLength": 2
                                     },
                                     "nombre": {
                                         "type": "string",
@@ -25195,8 +25195,8 @@
                                 "properties": {
                                     "codigo_hacienda": {
                                         "type": "string",
-                                        "maxLength": 2,
-                                        "example": "01"
+                                        "example": "01",
+                                        "maxLength": 2
                                     },
                                     "nombre": {
                                         "type": "string",
@@ -25385,12 +25385,12 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "example": "Vendido",
                             "enum": [
                                 "Vendido",
                                 "Usado",
                                 "Cancelado"
-                            ],
-                            "example": "Vendido"
+                            ]
                         }
                     },
                     {
@@ -25507,20 +25507,20 @@
                                     },
                                     "estado": {
                                         "type": "string",
+                                        "example": "Vendido",
                                         "enum": [
                                             "Vendido",
                                             "Usado",
                                             "Cancelado"
-                                        ],
-                                        "example": "Vendido"
+                                        ]
                                     },
                                     "activo": {
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -25621,20 +25621,20 @@
                                     },
                                     "estado": {
                                         "type": "string",
+                                        "example": "Vendido",
                                         "enum": [
                                             "Vendido",
                                             "Usado",
                                             "Cancelado"
-                                        ],
-                                        "example": "Vendido"
+                                        ]
                                     },
                                     "activo": {
                                         "type": "integer",
+                                        "example": 1,
                                         "enum": [
                                             0,
                                             1
-                                        ],
-                                        "example": 1
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -25978,12 +25978,12 @@
                                     },
                                     "action": {
                                         "type": "string",
+                                        "example": "audit",
                                         "enum": [
                                             "audit",
                                             "reissue",
                                             "refund"
-                                        ],
-                                        "example": "audit"
+                                        ]
                                     },
                                     "session_id": {
                                         "type": "string",
@@ -27655,12 +27655,12 @@
                                     },
                                     "sensitivity": {
                                         "type": "string",
+                                        "example": "medium",
                                         "enum": [
                                             "low",
                                             "medium",
                                             "high"
-                                        ],
-                                        "example": "medium"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -27877,20 +27877,20 @@
                                 "properties": {
                                     "description": {
                                         "type": "string",
+                                        "example": "Arroz blanco grano largo",
                                         "maxLength": 500,
-                                        "minLength": 3,
-                                        "example": "Arroz blanco grano largo"
+                                        "minLength": 3
                                     },
                                     "category_hint": {
                                         "type": "string",
-                                        "maxLength": 100,
-                                        "example": "Alimentos"
+                                        "example": "Alimentos",
+                                        "maxLength": 100
                                     },
                                     "max_suggestions": {
                                         "type": "integer",
+                                        "example": 5,
                                         "maximum": 10,
-                                        "minimum": 1,
-                                        "example": 5
+                                        "minimum": 1
                                     }
                                 },
                                 "type": "object"
@@ -28191,12 +28191,12 @@
                                     },
                                     "tone": {
                                         "type": "string",
+                                        "example": "friendly",
                                         "enum": [
                                             "friendly",
                                             "formal",
                                             "urgent"
-                                        ],
-                                        "example": "friendly"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -28251,13 +28251,13 @@
                                     },
                                     "context": {
                                         "type": "string",
+                                        "example": "purchase",
                                         "enum": [
                                             "payment",
                                             "purchase",
                                             "loyalty",
                                             "referral"
-                                        ],
-                                        "example": "purchase"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -28371,13 +28371,13 @@
                                     },
                                     "report_type": {
                                         "type": "string",
+                                        "example": "general",
                                         "enum": [
                                             "sales",
                                             "financial",
                                             "inventory",
                                             "general"
-                                        ],
-                                        "example": "general"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -28425,8 +28425,8 @@
                                 "properties": {
                                     "prompt": {
                                         "type": "string",
-                                        "maxLength": 1000,
-                                        "example": "Genera descripción de producto"
+                                        "example": "Genera descripción de producto",
+                                        "maxLength": 1000
                                     },
                                     "producto_id": {
                                         "type": "integer",
@@ -28434,14 +28434,14 @@
                                     },
                                     "type": {
                                         "type": "string",
+                                        "example": "product",
                                         "enum": [
                                             "email",
                                             "sms",
                                             "social",
                                             "notification",
                                             "product"
-                                        ],
-                                        "example": "product"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -28735,14 +28735,14 @@
                                     "amount": {
                                         "type": "number",
                                         "format": "float",
-                                        "minimum": 0,
-                                        "example": 150000
+                                        "example": 150000,
+                                        "minimum": 0
                                     },
                                     "payment_terms": {
                                         "type": "integer",
+                                        "example": 30,
                                         "maximum": 365,
-                                        "minimum": 0,
-                                        "example": 30
+                                        "minimum": 0
                                     }
                                 },
                                 "type": "object"
@@ -28794,14 +28794,14 @@
                                     },
                                     "tipo": {
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "03",
                                             "04",
                                             "05",
                                             "07"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -29748,13 +29748,13 @@
                                     "tipo_documento": {
                                         "description": "01=Factura, 02=Nota Débito, 03=Nota Crédito, 04=Tiquete",
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
                                             "03",
                                             "04"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "consecutivo": {
                                         "description": "Consecutivo de 20 dígitos",
@@ -29770,13 +29770,13 @@
                                     "condicion_venta": {
                                         "description": "01=Contado, 02=Crédito, 03=Consignación, 04=Apartado",
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
                                             "03",
                                             "04"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "plazo_credito": {
                                         "description": "Días de crédito (requerido si condicion_venta=02)",
@@ -29786,24 +29786,24 @@
                                     "medio_pago": {
                                         "description": "01=Efectivo, 02=Tarjeta, 03=Cheque, 04=Transferencia, 05=Otros",
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
                                             "03",
                                             "04",
                                             "05"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "situacion": {
                                         "description": "1=Normal, 2=Contingencia, 3=Sin Internet",
                                         "type": "string",
+                                        "example": "1",
                                         "enum": [
                                             "1",
                                             "2",
                                             "3"
-                                        ],
-                                        "example": "1"
+                                        ]
                                     },
                                     "receptor_nombre": {
                                         "type": "string",
@@ -29812,13 +29812,13 @@
                                     "receptor_tipo_identificacion": {
                                         "description": "01=Física, 02=Jurídica, 03=DIMEX, 04=NITE",
                                         "type": "string",
+                                        "example": "01",
                                         "enum": [
                                             "01",
                                             "02",
                                             "03",
                                             "04"
-                                        ],
-                                        "example": "01"
+                                        ]
                                     },
                                     "receptor_numero_identificacion": {
                                         "type": "string",
@@ -30282,8 +30282,8 @@
                                     "razon_anulacion": {
                                         "description": "Razón de la anulación (máx 180 caracteres)",
                                         "type": "string",
-                                        "maxLength": 180,
-                                        "example": "Anulación por solicitud del cliente"
+                                        "example": "Anulación por solicitud del cliente",
+                                        "maxLength": 180
                                     },
                                     "certificado_id": {
                                         "description": "ID del certificado digital",
@@ -30931,17 +30931,17 @@
                                 "properties": {
                                     "request_type": {
                                         "type": "string",
+                                        "example": "data",
                                         "enum": [
                                             "account",
                                             "data",
                                             "all"
-                                        ],
-                                        "example": "data"
+                                        ]
                                     },
                                     "reason": {
                                         "type": "string",
-                                        "maxLength": 1000,
-                                        "example": "Deseo eliminar mis datos personales"
+                                        "example": "Deseo eliminar mis datos personales",
+                                        "maxLength": 1000
                                     },
                                     "scope": {
                                         "type": "array",
@@ -31055,12 +31055,12 @@
                                     },
                                     "method": {
                                         "type": "string",
+                                        "example": "email",
                                         "enum": [
                                             "email",
                                             "2fa",
                                             "security_questions"
-                                        ],
-                                        "example": "email"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -31168,8 +31168,8 @@
                                 "properties": {
                                     "reason": {
                                         "type": "string",
-                                        "maxLength": 500,
-                                        "example": "Datos requeridos por regulación tributaria"
+                                        "example": "Datos requeridos por regulación tributaria",
+                                        "maxLength": 500
                                     }
                                 },
                                 "type": "object"
@@ -32040,15 +32040,15 @@
                     "nombre": {
                         "description": "Nombre del almacén",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Almacén Central"
+                        "example": "Almacén Central",
+                        "maxLength": 255
                     },
                     "codigo": {
                         "description": "Código único del almacén",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "ALM-001",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "descripcion": {
                         "description": "Descripción del almacén",
@@ -32118,8 +32118,8 @@
                     "numero_asiento": {
                         "description": "Número correlativo del asiento",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "ASI-2025-001"
+                        "example": "ASI-2025-001",
+                        "maxLength": 50
                     },
                     "fecha_asiento": {
                         "description": "Fecha del asiento contable",
@@ -32130,18 +32130,18 @@
                     "tipo_asiento": {
                         "description": "Tipo de asiento contable",
                         "type": "string",
+                        "example": "Manual",
                         "enum": [
                             "Manual",
                             "Automático"
-                        ],
-                        "example": "Manual"
+                        ]
                     },
                     "origen": {
                         "description": "Origen del asiento: Venta, Compra, Pago, Cobro, Ajuste, etc.",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Venta",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "documento_origen_id": {
                         "description": "ID del documento que genera el asiento",
@@ -32169,13 +32169,13 @@
                     "estado": {
                         "description": "Estado del asiento",
                         "type": "string",
+                        "example": "Borrador",
                         "maxLength": 50,
                         "enum": [
                             "Borrador",
                             "Confirmado",
                             "Anulado"
-                        ],
-                        "example": "Borrador"
+                        ]
                     },
                     "usuario_id": {
                         "description": "ID del usuario que crea el asiento",
@@ -32225,8 +32225,8 @@
                     "codigo": {
                         "description": "Código CABYS",
                         "type": "string",
-                        "maxLength": 20,
-                        "example": "8523300201000"
+                        "example": "8523300201000",
+                        "maxLength": 20
                     },
                     "descripcion": {
                         "description": "Descripción del código CABYS",
@@ -32274,8 +32274,8 @@
                     "nombre": {
                         "description": "Nombre del cargo",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Gerente General"
+                        "example": "Gerente General",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción del cargo",
@@ -32318,8 +32318,8 @@
                     "nombre": {
                         "description": "Nombre de la categoría",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Electrónicos"
+                        "example": "Electrónicos",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción de la categoría",
@@ -32371,48 +32371,48 @@
                     "tipo_identificacion": {
                         "description": "Tipo de identificación",
                         "type": "string",
-                        "maxLength": 10,
-                        "example": "01"
+                        "example": "01",
+                        "maxLength": 10
                     },
                     "numero_identificacion": {
                         "description": "Número de identificación",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "1-0234-0567"
+                        "example": "1-0234-0567",
+                        "maxLength": 50
                     },
                     "nombre": {
                         "description": "Nombre del cliente",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Juan"
+                        "example": "Juan",
+                        "maxLength": 255
                     },
                     "apellidos": {
                         "description": "Apellidos del cliente",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Pérez García"
+                        "example": "Pérez García",
+                        "maxLength": 255
                     },
                     "nombre_comercial": {
                         "description": "Nombre comercial",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "Comercial JPG",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "email": {
                         "description": "Correo electrónico",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
                         "example": "juan.perez@email.com",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "telefono": {
                         "description": "Número de teléfono",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "2222-3333",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "direccion": {
                         "description": "Dirección física",
@@ -32423,23 +32423,23 @@
                     "provincia": {
                         "description": "Provincia",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "San José",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "canton": {
                         "description": "Cantón",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Central",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "distrito": {
                         "description": "Distrito",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Carmen",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "limite_credito": {
                         "description": "Límite de crédito",
@@ -32494,8 +32494,8 @@
                     "clave": {
                         "description": "Clave de configuración",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "iva_default"
+                        "example": "iva_default",
+                        "maxLength": 100
                     },
                     "valor": {
                         "description": "Valor de la configuración",
@@ -32512,8 +32512,8 @@
                     "tipo_dato": {
                         "description": "Tipo de dato",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "string"
+                        "example": "string",
+                        "maxLength": 50
                     },
                     "creado_en": {
                         "type": "string",
@@ -32547,8 +32547,8 @@
                     "nombre": {
                         "description": "Nombre de la cuenta contable",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Caja General"
+                        "example": "Caja General",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción de la cuenta",
@@ -32559,8 +32559,8 @@
                     "codigo": {
                         "description": "Código de la cuenta",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "1.1.01"
+                        "example": "1.1.01",
+                        "maxLength": 50
                     },
                     "tipo_cuenta_id": {
                         "description": "ID del tipo de cuenta",
@@ -32609,18 +32609,30 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/TipoCuenta"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el tipo de cuenta"
                     },
                     "cuentaPadre": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/CuentaContable"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Cuenta padre en la jerarquía"
                     },
                     "subCuentas": {
@@ -32667,8 +32679,8 @@
                     "numero_documento": {
                         "description": "Número de documento",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "CXC-2025-001"
+                        "example": "CXC-2025-001",
+                        "maxLength": 100
                     },
                     "fecha_emision": {
                         "description": "Fecha de emisión",
@@ -32703,6 +32715,7 @@
                     "estado": {
                         "description": "Estado de la cuenta",
                         "type": "string",
+                        "example": "Pagada Parcial",
                         "maxLength": 50,
                         "enum": [
                             "Pendiente",
@@ -32710,14 +32723,13 @@
                             "Pagada",
                             "Vencida",
                             "Anulada"
-                        ],
-                        "example": "Pagada Parcial"
+                        ]
                     },
                     "moneda": {
                         "description": "Código de moneda",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "observaciones": {
                         "description": "Observaciones",
@@ -32748,9 +32760,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Cliente"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Cliente de la cuenta"
                     }
                 },
@@ -32790,8 +32808,8 @@
                     "numero_documento": {
                         "description": "Número de documento",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "CXP-2025-001"
+                        "example": "CXP-2025-001",
+                        "maxLength": 100
                     },
                     "fecha_emision": {
                         "description": "Fecha de emisión",
@@ -32826,6 +32844,7 @@
                     "estado": {
                         "description": "Estado de la cuenta",
                         "type": "string",
+                        "example": "Pagada Parcial",
                         "maxLength": 50,
                         "enum": [
                             "Pendiente",
@@ -32833,14 +32852,13 @@
                             "Pagada",
                             "Vencida",
                             "Anulada"
-                        ],
-                        "example": "Pagada Parcial"
+                        ]
                     },
                     "moneda": {
                         "description": "Código de moneda",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "observaciones": {
                         "description": "Observaciones",
@@ -32871,9 +32889,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Proveedor"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Proveedor de la cuenta"
                     }
                 },
@@ -32904,12 +32928,12 @@
                     "tipo_movimiento": {
                         "description": "Tipo de movimiento",
                         "type": "string",
+                        "example": "Debe",
                         "maxLength": 10,
                         "enum": [
                             "Debe",
                             "Haber"
-                        ],
-                        "example": "Debe"
+                        ]
                     },
                     "monto": {
                         "description": "Monto del movimiento",
@@ -32947,9 +32971,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/CuentaContable"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Cuenta contable del detalle"
                     }
                 },
@@ -33024,9 +33054,9 @@
                     "lote": {
                         "description": "Número de lote del producto",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "LOTE-2025-A123",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "fecha_vencimiento": {
                         "description": "Fecha de vencimiento del producto",
@@ -33065,9 +33095,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Producto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el producto"
                     }
                 },
@@ -33123,9 +33159,9 @@
                     "lote": {
                         "description": "Número de lote del producto",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "LOTE-2025-A123",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "observaciones": {
                         "description": "Observaciones de la línea",
@@ -33157,9 +33193,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Producto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el producto"
                     }
                 },
@@ -33282,9 +33324,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Producto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Producto de la línea"
                     }
                 },
@@ -33311,48 +33359,48 @@
                     "nombre": {
                         "description": "Nombre del empleado",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Carlos"
+                        "example": "Carlos",
+                        "maxLength": 255
                     },
                     "primer_apellido": {
                         "description": "Primer apellido",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Rodríguez"
+                        "example": "Rodríguez",
+                        "maxLength": 255
                     },
                     "segundo_apellido": {
                         "description": "Segundo apellido",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "Mora",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "tipo_documento": {
                         "description": "Tipo de documento",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "Cédula"
+                        "example": "Cédula",
+                        "maxLength": 50
                     },
                     "numero_documento": {
                         "description": "Número de documento",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "1-0234-0567"
+                        "example": "1-0234-0567",
+                        "maxLength": 100
                     },
                     "email": {
                         "description": "Email del empleado",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
                         "example": "carlos@example.com",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "telefono": {
                         "description": "Teléfono",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "+506 7777-8888",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "direccion": {
                         "description": "Dirección",
@@ -33409,9 +33457,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Cargo"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Cargo del empleado"
                     }
                 },
@@ -33430,40 +33484,40 @@
                     "nombre": {
                         "description": "Nombre de la empresa",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Senselab"
+                        "example": "Senselab",
+                        "maxLength": 255
                     },
                     "nombre_comercial": {
                         "description": "Nombre comercial",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "Senselab",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "razon_social": {
                         "description": "Razón social",
                         "type": "string",
-                        "maxLength": 255,
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "num_identificacion_dgt": {
                         "description": "Cédula jurídica",
                         "type": "string",
-                        "maxLength": 20,
-                        "example": "3-101-123456"
+                        "example": "3-101-123456",
+                        "maxLength": 20
                     },
                     "tipo_identificacion": {
                         "description": "Tipo de identificación DGT",
                         "type": "string",
-                        "maxLength": 2,
                         "example": "02",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 2
                     },
                     "actividad_economica_principal": {
                         "description": "Código actividad económica",
                         "type": "string",
-                        "maxLength": 6,
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 6
                     },
                     "direccion": {
                         "description": "Dirección física",
@@ -33473,51 +33527,51 @@
                     "provincia": {
                         "description": "Código de provincia",
                         "type": "string",
-                        "maxLength": 2,
                         "example": "1",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 2
                     },
                     "canton": {
                         "description": "Código de cantón",
                         "type": "string",
-                        "maxLength": 2,
                         "example": "01",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 2
                     },
                     "distrito": {
                         "description": "Código de distrito",
                         "type": "string",
-                        "maxLength": 2,
                         "example": "01",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 2
                     },
                     "telefono": {
                         "description": "Teléfono principal",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "+(506)0000-0000",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "email": {
                         "description": "Email de contacto",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
                         "example": "deadmooncr@gmail.com",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "prefijo_orden_compra": {
                         "description": "Prefijo para órdenes de compra",
                         "type": "string",
-                        "maxLength": 20,
                         "example": "OC-",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 20
                     },
                     "moneda_defecto": {
                         "description": "Moneda por defecto",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "regimen_tributario_id": {
                         "description": "ID del régimen tributario",
@@ -33580,6 +33634,8 @@
                     "tipo_entrada": {
                         "description": "Tipo de movimiento de entrada",
                         "type": "string",
+                        "example": "Compra",
+                        "nullable": true,
                         "maxLength": 50,
                         "enum": [
                             "Compra",
@@ -33587,9 +33643,7 @@
                             "Transferencia",
                             "Devolución Cliente",
                             "Producción"
-                        ],
-                        "example": "Compra",
-                        "nullable": true
+                        ]
                     },
                     "orden_compra_id": {
                         "description": "ID de la orden de compra asociada",
@@ -33606,20 +33660,20 @@
                     "documento_referencia": {
                         "description": "Número de factura o documento de referencia",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "FACT-2025-001",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "estado": {
                         "description": "Estado del movimiento: Pendiente (creado pero no procesado), Procesada (inventario actualizado), Cancelada",
                         "type": "string",
+                        "example": "Pendiente",
                         "maxLength": 50,
                         "enum": [
                             "Pendiente",
                             "Procesada",
                             "Cancelada"
-                        ],
-                        "example": "Pendiente"
+                        ]
                     },
                     "monto_total": {
                         "description": "Monto total de la entrada (suma de detalles)",
@@ -33663,27 +33717,45 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Almacen"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el almacén"
                     },
                     "proveedor": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Proveedor"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el proveedor"
                     },
                     "ordenCompra": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/OrdenCompra"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con la orden de compra"
                     },
                     "detalles": {
@@ -33709,14 +33781,14 @@
                     "codigo_dgt": {
                         "description": "Código DGT para Hacienda",
                         "type": "string",
-                        "maxLength": 10,
-                        "example": "01"
+                        "example": "01",
+                        "maxLength": 10
                     },
                     "nombre": {
                         "description": "Nombre de la forma de pago",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Efectivo"
+                        "example": "Efectivo",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción",
@@ -33796,9 +33868,9 @@
                     "ubicacion": {
                         "description": "Ubicación en el almacén",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "E-3-B",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "activo": {
                         "description": "Indica si está activo",
@@ -33824,9 +33896,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Producto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Producto del inventario"
                     }
                 },
@@ -33844,8 +33922,8 @@
                     "nombre": {
                         "description": "Nombre de la marca",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Samsung"
+                        "example": "Samsung",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción de la marca",
@@ -33908,8 +33986,8 @@
                     "numero_orden": {
                         "description": "Número de la orden",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "OC-2025-001"
+                        "example": "OC-2025-001",
+                        "maxLength": 50
                     },
                     "fecha_orden": {
                         "description": "Fecha de la orden",
@@ -33927,8 +34005,8 @@
                     "moneda": {
                         "description": "Código de moneda",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "subtotal": {
                         "description": "Subtotal de la orden",
@@ -33951,8 +34029,8 @@
                     "estado": {
                         "description": "Estado de la orden",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "Pendiente"
+                        "example": "Pendiente",
+                        "maxLength": 50
                     },
                     "observaciones": {
                         "description": "Observaciones",
@@ -33983,9 +34061,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Proveedor"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Proveedor de la orden"
                     }
                 },
@@ -34028,15 +34112,15 @@
                     "numero_referencia": {
                         "description": "Número de referencia",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "TRANS-12345",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "moneda": {
                         "description": "Código de moneda",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "observaciones": {
                         "description": "Observaciones",
@@ -34079,14 +34163,14 @@
                     "nombre": {
                         "description": "Nombre del permiso",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "Ver Empresas"
+                        "example": "Ver Empresas",
+                        "maxLength": 100
                     },
                     "slug": {
                         "description": "Slug del permiso",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "ver-empresas"
+                        "example": "ver-empresas",
+                        "maxLength": 100
                     },
                     "descripcion": {
                         "description": "Descripción del permiso",
@@ -34097,9 +34181,9 @@
                     "modulo": {
                         "description": "Módulo al que pertenece",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Empresas",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "activo": {
                         "description": "Indica si está activo",
@@ -34151,8 +34235,8 @@
                     "codigo": {
                         "description": "Código interno del producto",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "PROD-001"
+                        "example": "PROD-001",
+                        "maxLength": 100
                     },
                     "codigo_barras": {
                         "description": "Código de barras",
@@ -34162,8 +34246,8 @@
                     "nombre": {
                         "description": "Nombre del producto",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Laptop HP 15-dw3000"
+                        "example": "Laptop HP 15-dw3000",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción detallada",
@@ -34228,11 +34312,11 @@
                     "tipo_producto": {
                         "description": "Tipo de producto",
                         "type": "string",
+                        "example": "Producto",
                         "enum": [
                             "Producto",
                             "Servicio"
-                        ],
-                        "example": "Producto"
+                        ]
                     },
                     "vende": {
                         "description": "Indica si se vende",
@@ -34273,27 +34357,45 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/CategoriaProducto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Categoría del producto"
                     },
                     "unidadMedida": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/UnidadMedida"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Unidad de medida"
                     },
                     "marca": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Marca"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Marca del producto"
                     }
                 },
@@ -34319,42 +34421,42 @@
                     "tipo_identificacion": {
                         "description": "Tipo de identificación",
                         "type": "string",
-                        "maxLength": 10,
-                        "example": "02"
+                        "example": "02",
+                        "maxLength": 10
                     },
                     "numero_identificacion": {
                         "description": "Número de identificación",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "3-101-234567"
+                        "example": "3-101-234567",
+                        "maxLength": 50
                     },
                     "nombre": {
                         "description": "Nombre o razón social",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Distribuidora XYZ S.A."
+                        "example": "Distribuidora XYZ S.A.",
+                        "maxLength": 255
                     },
                     "nombre_comercial": {
                         "description": "Nombre comercial",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "Distri XYZ",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "email": {
                         "description": "Correo electrónico",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
                         "example": "ventas@distrixyz.com",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "telefono": {
                         "description": "Número de teléfono",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "2222-4444",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "direccion": {
                         "description": "Dirección física",
@@ -34365,23 +34467,23 @@
                     "provincia": {
                         "description": "Provincia",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Heredia",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "canton": {
                         "description": "Cantón",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Heredia",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "distrito": {
                         "description": "Distrito",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Mercedes",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "limite_credito": {
                         "description": "Límite de crédito",
@@ -34429,8 +34531,8 @@
                     "nombre": {
                         "description": "Nombre del rol",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "Administrador"
+                        "example": "Administrador",
+                        "maxLength": 100
                     },
                     "descripcion": {
                         "description": "Descripción del rol",
@@ -34500,6 +34602,8 @@
                     "tipo_salida": {
                         "description": "Tipo de movimiento de salida",
                         "type": "string",
+                        "example": "Venta",
+                        "nullable": true,
                         "maxLength": 50,
                         "enum": [
                             "Venta",
@@ -34507,9 +34611,7 @@
                             "Devolución Proveedor",
                             "Transferencia",
                             "Consumo Interno"
-                        ],
-                        "example": "Venta",
-                        "nullable": true
+                        ]
                     },
                     "venta_id": {
                         "description": "ID de la venta asociada",
@@ -34532,20 +34634,20 @@
                     "documento_referencia": {
                         "description": "Número de factura o documento de referencia",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "FACT-V-2025-050",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "estado": {
                         "description": "Estado del movimiento: Pendiente (creado pero no procesado), Procesada (inventario actualizado), Cancelada",
                         "type": "string",
+                        "example": "Pendiente",
                         "maxLength": 50,
                         "enum": [
                             "Pendiente",
                             "Procesada",
                             "Cancelada"
-                        ],
-                        "example": "Pendiente"
+                        ]
                     },
                     "monto_total": {
                         "description": "Monto total de la salida (suma de detalles)",
@@ -34589,36 +34691,60 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Almacen"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el almacén"
                     },
                     "cliente": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Cliente"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el cliente"
                     },
                     "proveedor": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Proveedor"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el proveedor"
                     },
                     "venta": {
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Venta"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con la venta"
                     },
                     "detalles": {
@@ -34649,8 +34775,8 @@
                     "nombre": {
                         "description": "Nombre de la sucursal",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Oficina Central"
+                        "example": "Oficina Central",
+                        "maxLength": 255
                     },
                     "direccion": {
                         "description": "Dirección de la sucursal",
@@ -34661,17 +34787,17 @@
                     "telefono": {
                         "description": "Teléfono de la sucursal",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "+(506)0000-0000",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "email": {
                         "description": "Email de la sucursal",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
                         "example": "central@senselab.com",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "activo": {
                         "description": "Indica si está activa",
@@ -34734,9 +34860,9 @@
                     "descripcion": {
                         "description": "Descripción de la tasa",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "IVA tarifa general 13%",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "activo": {
                         "description": "Indica si la tasa está activa",
@@ -34762,9 +34888,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/TipoImpuesto"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Relación con el tipo de impuesto"
                     }
                 },
@@ -34783,8 +34915,8 @@
                     "nombre": {
                         "description": "Nombre del tipo de cuenta",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "Activo Corriente"
+                        "example": "Activo Corriente",
+                        "maxLength": 100
                     },
                     "descripcion": {
                         "description": "Descripción del tipo de cuenta",
@@ -34795,11 +34927,11 @@
                     "naturaleza": {
                         "description": "Naturaleza contable de la cuenta",
                         "type": "string",
+                        "example": "Deudora",
                         "enum": [
                             "Deudora",
                             "Acreedora"
-                        ],
-                        "example": "Deudora"
+                        ]
                     },
                     "activo": {
                         "description": "Indica si el tipo está activo",
@@ -34838,14 +34970,14 @@
                     "codigo_hacienda": {
                         "description": "Código de Hacienda de Costa Rica",
                         "type": "string",
-                        "maxLength": 10,
-                        "example": "01"
+                        "example": "01",
+                        "maxLength": 10
                     },
                     "nombre": {
                         "description": "Nombre del tipo de impuesto",
                         "type": "string",
-                        "maxLength": 100,
-                        "example": "IVA"
+                        "example": "IVA",
+                        "maxLength": 100
                     },
                     "descripcion": {
                         "description": "Descripción del impuesto",
@@ -34894,14 +35026,14 @@
                     "codigo_dgt": {
                         "description": "Código de la DGT (Dirección General de Tributación)",
                         "type": "string",
-                        "maxLength": 10,
-                        "example": "Unid"
+                        "example": "Unid",
+                        "maxLength": 10
                     },
                     "nombre": {
                         "description": "Nombre de la unidad de medida",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Unidad"
+                        "example": "Unidad",
+                        "maxLength": 255
                     },
                     "descripcion": {
                         "description": "Descripción de la unidad",
@@ -34946,15 +35078,15 @@
                     "nombre": {
                         "description": "Nombre del usuario",
                         "type": "string",
-                        "maxLength": 255,
-                        "example": "Juan"
+                        "example": "Juan",
+                        "maxLength": 255
                     },
                     "apellidos": {
                         "description": "Apellidos del usuario",
                         "type": "string",
-                        "maxLength": 255,
                         "example": "Pérez González",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 255
                     },
                     "cargo_id": {
                         "description": "ID del cargo",
@@ -34966,8 +35098,8 @@
                         "description": "Email del usuario",
                         "type": "string",
                         "format": "email",
-                        "maxLength": 255,
-                        "example": "juan.perez@example.com"
+                        "example": "juan.perez@example.com",
+                        "maxLength": 255
                     },
                     "empresa_id": {
                         "description": "ID de la empresa",
@@ -34977,9 +35109,9 @@
                     "telefono": {
                         "description": "Teléfono de contacto",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "+506 8888-9999",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "direccion": {
                         "description": "Dirección",
@@ -35061,28 +35193,28 @@
                     "tipo_comprobante": {
                         "description": "Tipo de comprobante electrónico",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "01",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "numero_comprobante": {
                         "description": "Número del comprobante",
                         "type": "string",
-                        "maxLength": 50,
                         "example": "FE-001-00001234",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "clave_numerica_hacienda": {
                         "description": "Clave numérica de Hacienda",
                         "type": "string",
-                        "maxLength": 50,
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 50
                     },
                     "moneda": {
                         "description": "Código de moneda",
                         "type": "string",
-                        "maxLength": 3,
-                        "example": "CRC"
+                        "example": "CRC",
+                        "maxLength": 3
                     },
                     "subtotal_bruto_total": {
                         "description": "Subtotal bruto",
@@ -35117,15 +35249,15 @@
                     "estado_venta": {
                         "description": "Estado de la venta",
                         "type": "string",
-                        "maxLength": 50,
-                        "example": "Pendiente"
+                        "example": "Pendiente",
+                        "maxLength": 50
                     },
                     "condicion_pago": {
                         "description": "Condición de pago",
                         "type": "string",
-                        "maxLength": 100,
                         "example": "Contado",
-                        "nullable": true
+                        "nullable": true,
+                        "maxLength": 100
                     },
                     "plazo_credito_dias": {
                         "description": "Plazo de crédito en días",
@@ -35135,8 +35267,8 @@
                     "estado_hacienda": {
                         "description": "Estado en Hacienda",
                         "type": "string",
-                        "maxLength": 20,
-                        "example": "Aceptado"
+                        "example": "Aceptado",
+                        "maxLength": 20
                     },
                     "forma_pago_id": {
                         "description": "ID de la forma de pago",
@@ -35172,9 +35304,15 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/Cliente"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
                             }
                         ],
-                        "nullable": true,
                         "description": "Cliente de la venta"
                     },
                     "detalles": {

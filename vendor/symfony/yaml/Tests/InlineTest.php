@@ -78,6 +78,7 @@ class InlineTest extends TestCase
             ['{ !php/const PHP_INT_MAX: foo }', [\PHP_INT_MAX => 'foo']],
             ['!php/const NULL', null],
             ['{ !php/const Symfony\Component\Yaml\Yaml::PARSE_CONSTANT: foo }', [Yaml::PARSE_CONSTANT => 'foo']],
+            ['[ foo: [ bar: baz, !php/const PHP_INT_MAX: qux ] ]', [['foo' => [['bar' => 'baz'], [\PHP_INT_MAX => 'qux']]]]],
         ];
     }
 
@@ -216,6 +217,26 @@ class InlineTest extends TestCase
         Inline::parse('[foo] bar');
     }
 
+    public function testParseLargeCollections()
+    {
+        $this->assertSame(array_fill(0, 50000, 'a'), Inline::parse('['.str_repeat('"a", ', 49999).'"a"]'));
+        $this->assertSame(array_fill(0, 50000, 'a'), Inline::parse('['.str_repeat('a, ', 49999).'a]'));
+
+        $mapping = [];
+        for ($i = 0; $i < 50000; ++$i) {
+            $mapping['k'.$i] = 'v';
+        }
+        $this->assertSame($mapping, Inline::parse(json_encode($mapping)));
+    }
+
+    public function testQuotedScalarFollowedByUnexpectedCharactersInSequence()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Unexpected characters ( b]) at line 1 (near "[\'a\' b]").');
+
+        Inline::parse("['a' b]");
+    }
+
     public function testParseInvalidSequenceShouldThrowException()
     {
         $this->expectException(ParseException::class);
@@ -228,6 +249,23 @@ class InlineTest extends TestCase
         $this->expectExceptionMessageMatches('/Duplicate key "bar" detected/');
 
         Inline::parse('[ foo: { bar: 1, bar: 2 } ]');
+    }
+
+    public function testParseDeeplyNestedEmbeddedMappings()
+    {
+        $expected = [['a' => 'x'], 'x'];
+        for ($i = 1; $i < 30; ++$i) {
+            $expected = [['a' => $expected]];
+        }
+
+        $this->assertSame($expected, Inline::parse(str_repeat('[a: ', 30).'x, x'.str_repeat(']', 30)));
+    }
+
+    public function testParseInvalidDeeplyNestedEmbeddedMappingsShouldThrowException()
+    {
+        $this->expectException(ParseException::class);
+
+        Inline::parse('![a'.str_repeat(':[a: {]', 30).str_repeat(']', 60));
     }
 
     public function testParseInvalidTaggedSequenceShouldThrowException()
@@ -259,6 +297,7 @@ class InlineTest extends TestCase
             'list-in-list' => ['[[ *var ]]', [['var-value']]],
             'map-in-list' => ['[ { key: *var } ]', [['key' => 'var-value']]],
             'embedded-mapping-in-list' => ['[ key: *var ]', [['key' => 'var-value']]],
+            'nested-embedded-mapping-in-list' => ['[ key: [ key: *var ] ]', [['key' => [['key' => 'var-value']]]]],
             'map' => ['{ key: *var }', ['key' => 'var-value']],
             'list-in-map' => ['{ key: [*var] }', ['key' => ['var-value']]],
             'map-in-map' => ['{ foo: { bar: *var } }', ['foo' => ['bar' => 'var-value']]],
@@ -401,6 +440,7 @@ class InlineTest extends TestCase
             ['{\'foo: \': \'bar\', "bar: ": \'foo: bar\'}', ['foo: ' => 'bar', 'bar: ' => 'foo: bar']],
             ['{"foo:bar": "baz"}', ['foo:bar' => 'baz']],
             ['{"foo":"bar"}', ['foo' => 'bar']],
+            ['{foo bar: baz, foo qux: quux}', ['foo bar' => 'baz', 'foo qux' => 'quux']],
 
             // nested sequences and mappings
             ['[foo, [bar, foo]]', ['foo', ['bar', 'foo']]],
@@ -424,6 +464,13 @@ class InlineTest extends TestCase
             ['[ foo: { bar: [ \'foobar\', 12 ] } ]', [['foo' => ['bar' => ['foobar', 12]]]]],
             ['[ foo: { bar: \'foobar\', baz: false } ]', [['foo' => ['bar' => 'foobar', 'baz' => false]]]],
             ['[ foo: { bar: [ \'foobar\', 12 ], baz: true } ]', [['foo' => ['bar' => ['foobar', 12], 'baz' => true]]]],
+            ['[ foo: [ bar, \'baz, qux\' ], baz: ~ ]', [['foo' => ['bar', 'baz, qux']], ['baz' => null]]],
+            ['[ foo: [ bar, ~ ] ]', [['foo' => ['bar', null]]]],
+            ['[ foo: { bar: "baz, ]" }, qux ]', [['foo' => ['bar' => 'baz, ]']], 'qux']],
+            ['[ foo: [ "bar, ]", \'baz, ]\', qux"quux\'s ] ]', [['foo' => ['bar, ]', 'baz, ]', 'qux"quux\'s']]]],
+            ['[ foo: [ \'bar\'\'s, baz\', "qux\\", quux" ] ]', [['foo' => ["bar's, baz", 'qux", quux']]]],
+            ['[ foo: [ bar: &anchor baz ], qux: *anchor ]', [['foo' => [['bar' => 'baz']]], ['qux' => 'baz']]],
+            ['[ foo: [ '.str_repeat('bar:', 150).'baz"qux ] ]', [['foo' => [str_repeat('bar:', 150).'baz"qux']]]],
 
             // Binary string not utf8-compliant but starting with and utf8-equivalent "&" character
             ['{ uid: !!binary Ju0Yh+uqSXOagJZFTlUt8g== }', ['uid' => hex2bin('26ed1887ebaa49739a8096454e552df2')]],
@@ -479,6 +526,7 @@ class InlineTest extends TestCase
             ['{\'foo: \': \'bar\', "bar: ": \'foo: bar\'}', (object) ['foo: ' => 'bar', 'bar: ' => 'foo: bar']],
             ['{"foo:bar": "baz"}', (object) ['foo:bar' => 'baz']],
             ['{"foo":"bar"}', (object) ['foo' => 'bar']],
+            ['{foo bar: baz, foo qux: quux}', (object) ['foo bar' => 'baz', 'foo qux' => 'quux']],
 
             // nested sequences and mappings
             ['[foo, [bar, foo]]', ['foo', ['bar', 'foo']]],
@@ -532,6 +580,8 @@ class InlineTest extends TestCase
             ["'quoted string'", 'quoted string'],
             ['1230.0', 12.30e+02],
             ['1.23E+45', 12.30e+44],
+            ['0.30000000000000004', 0.1 + 0.2],
+            ['1.2345678901234568E+17', 123456789012345678.0],
             ['1234', 0x4D2],
             ['1243', 0o2333],
             ["'0x_4_D_2_'", '0x_4_D_2_'],
@@ -826,6 +876,26 @@ class InlineTest extends TestCase
         ];
     }
 
+    #[DataProvider('getBinaryDataThatLooksLikeOtherScalars')]
+    public function testParseBinaryDataThatLooksLikeOtherScalars(string $data, mixed $expected)
+    {
+        $this->assertSame($expected, Inline::parse($data));
+    }
+
+    public static function getBinaryDataThatLooksLikeOtherScalars(): iterable
+    {
+        yield 'boolean' => ['!!binary true', base64_decode('true')];
+        yield 'null' => ['!!binary NULL', base64_decode('NULL')];
+        yield 'hexadecimal' => ['!!binary 0x10', base64_decode('0x10')];
+        yield 'octal' => ['!!binary 0o12', base64_decode('0o12')];
+        yield 'exponent' => ['!!binary 1e10', base64_decode('1e10')];
+        yield 'containing spaces' => ['!!binary tr ue', base64_decode('true')];
+        yield 'quoted' => ['!!binary "null"', base64_decode('null')];
+        yield 'in a sequence' => ['[!!binary true, !!binary null]', [base64_decode('true'), base64_decode('null')]];
+        yield 'in a mapping' => ['{ a: !!binary 0x10 }', ['a' => base64_decode('0x10')]];
+        yield 'as a mapping key' => ['{ !!binary true: a }', [base64_decode('true') => 'a']];
+    }
+
     #[DataProvider('getInvalidBinaryData')]
     public function testParseInvalidBinaryData($data, $expectedMessage)
     {
@@ -842,7 +912,8 @@ class InlineTest extends TestCase
             'invalid characters' => ['!!binary "SGVsbG8#d29ybGQ="', '/The base64 encoded data \(.*\) contains invalid characters/'],
             'too many equals characters' => ['!!binary "SGVsbG8gd29yb==="', '/The base64 encoded data \(.*\) contains invalid characters/'],
             'misplaced equals character' => ['!!binary "SGVsbG8gd29ybG=Q"', '/The base64 encoded data \(.*\) contains invalid characters/'],
-            'unparsable scalar value' => ['!!binary !php/object a', '/The base64 encoded data \(\) contains invalid characters/'],
+            'unparsable scalar value' => ['!!binary !php/object a', '/The base64 encoded data \(!php\/objecta\) contains invalid characters/'],
+            'not a number' => ['!!binary .nan', '/The base64 encoded data \(\.nan\) contains invalid characters/'],
         ];
     }
 
@@ -851,6 +922,41 @@ class InlineTest extends TestCase
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Malformed inline YAML string: "{this, is not, supported}" at line 1.');
         Inline::parse('{this, is not, supported}');
+    }
+
+    public function testNotSupportedMissingValueBeforeAKey()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Malformed inline YAML string: "{foo, bar: baz}" at line 1.');
+        Inline::parse('{foo, bar: baz}');
+    }
+
+    public function testNotSupportedMissingValueBeforeAMapping()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Malformed inline YAML string: "[{foo}, {bar: baz}]" at line 1.');
+        Inline::parse('[{foo}, {bar: baz}]');
+    }
+
+    public function testComplexMappingKeyThrowsParseException()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Complex mappings are not supported at line 1 (near "{? foo: bar}").');
+        Inline::parse('{? foo: bar}');
+    }
+
+    public function testSequenceAsMappingKeyThrowsParseException()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Complex mappings are not supported at line 1 (near "{[foo]: bar}").');
+        Inline::parse('{[foo]: bar}');
+    }
+
+    public function testMappingAsMappingKeyThrowsParseException()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Complex mappings are not supported at line 1 (near "{&a {foo: bar}: baz}").');
+        Inline::parse('{&a {foo: bar}: baz}');
     }
 
     public function testUnterminatedSequenceEndingWithTag()
@@ -885,6 +991,14 @@ class InlineTest extends TestCase
         Inline::parse('{foo: &bar');
     }
 
+    public function testUnterminatedMappingEndingWithKeyAnchor()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Malformed inline YAML string: "{&foo"');
+
+        Inline::parse('{&foo');
+    }
+
     public function testVeryLongQuotedStrings()
     {
         $longStringWithQuotes = str_repeat("x\r\n\\\"x\"x", 1000);
@@ -893,6 +1007,50 @@ class InlineTest extends TestCase
         $arrayFromYaml = Inline::parse($yamlString);
 
         $this->assertEquals($longStringWithQuotes, $arrayFromYaml['longStringWithQuotes']);
+    }
+
+    #[DataProvider('getLongNumberLikeStrings')]
+    public function testDumpLongNumberLikeStrings(string $value)
+    {
+        $backtrackLimit = ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertSame($value, Inline::dump($value));
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
+
+    #[DataProvider('getLongNumberLikeStrings')]
+    public function testParseLongNumberLikeStrings(string $value)
+    {
+        $backtrackLimit = ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertSame($value, Inline::parse($value));
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
+    }
+
+    public static function getLongNumberLikeStrings(): iterable
+    {
+        yield 'integer part' => [str_repeat('1', 5000).'z'];
+        yield 'underscores' => ['1'.str_repeat('_', 5000).'.z'];
+        yield 'fractional part' => ['1.'.str_repeat('1', 5000).'z'];
+        yield 'signed' => ['+'.str_repeat('1', 5000).'z'];
+    }
+
+    public function testParseTimestampLikeStringWithLongFraction()
+    {
+        $value = '2001-12-14t21:59:43.'.str_repeat('1', 5000).'z';
+        $backtrackLimit = ini_set('pcre.backtrack_limit', '1000');
+
+        try {
+            $this->assertSame($value, Inline::parse($value));
+        } finally {
+            ini_set('pcre.backtrack_limit', $backtrackLimit);
+        }
     }
 
     public function testMappingKeysCannotBeOmitted()
@@ -945,6 +1103,23 @@ class InlineTest extends TestCase
         $this->expectExceptionMessage('Implicit casting of incompatible mapping keys to strings is not supported. Quote your evaluable mapping keys instead');
 
         Inline::parse('{!!str : foo}');
+    }
+
+    public function testBinaryMappingKey()
+    {
+        $value = ["a\x01b" => 'foo', "\xff" => ['bar' => "\xfe"]];
+
+        $this->assertSame($value, Inline::parse('{ !!binary YQFi: foo, !!binary /w==: { bar: !!binary /g== } }'));
+        $this->assertSame($value, Inline::parse(Inline::dump($value)));
+        $this->assertSame(['<<' => ['k' => 'v']], Inline::parse('{ !!binary PDw=: { k: v } }'));
+    }
+
+    public function testParseBinaryKeyStartingWithNulByteWithMapObjectsThrowsParseException()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Mapping keys starting with a NUL byte are not supported with the "Yaml::PARSE_OBJECT_FOR_MAP" flag');
+
+        Inline::parse('{ !!binary AGE=: 1 }', Yaml::PARSE_OBJECT_FOR_MAP);
     }
 
     public function testTagWithoutValueInSequence()
@@ -1284,6 +1459,22 @@ class InlineTest extends TestCase
             '{ foo: &a bar, baz: *a }',
             ['foo' => 'bar', 'baz' => 'bar'],
         ];
+        yield 'plain key in mapping' => [
+            '{ &a foo: bar, baz: *a }',
+            ['foo' => 'bar', 'baz' => 'foo'],
+        ];
+        yield 'quoted key in mapping' => [
+            '{ &a "foo bar": baz, qux: *a }',
+            ['foo bar' => 'baz', 'qux' => 'foo bar'],
+        ];
+        yield 'key in mapping in sequence' => [
+            '[{ &a foo: bar }, *a]',
+            [['foo' => 'bar'], 'foo'],
+        ];
+        yield 'alias as key in mapping' => [
+            '{ foo: &a bar, *a : baz }',
+            ['foo' => 'bar', 'bar' => 'baz'],
+        ];
     }
 
     public function testParseAnchoredMergeKey()
@@ -1301,6 +1492,15 @@ class InlineTest extends TestCase
         $this->assertSame(['<<' => ['foo']], Inline::parse("{ '<<': [foo] }"));
     }
 
+    public function testParseQuotedPhpConstAndEnumKeysAsRegularKeys()
+    {
+        $value = ['!php/const' => 'PHP_EOL', '!php/enum' => ['bar' => 'baz']];
+
+        $this->assertSame($value, Inline::parse("{ '!php/const': PHP_EOL, \"!php/enum\": { bar: baz } }"));
+        $this->assertSame($value, Inline::parse("{ '!php/const': PHP_EOL, \"!php/enum\": { bar: baz } }", Yaml::PARSE_CONSTANT));
+        $this->assertSame($value, Inline::parse(Inline::dump($value), Yaml::PARSE_CONSTANT));
+    }
+
     public function testParseMergeKeyWithScalarValueThrowsParseException()
     {
         $this->expectException(ParseException::class);
@@ -1315,6 +1515,14 @@ class InlineTest extends TestCase
         $this->expectExceptionMessage('Merge items must be arrays');
 
         Inline::parse('{ <<: [foo] }');
+    }
+
+    public function testParseAliasOfACollectionAsMappingKeyThrowsParseException()
+    {
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessage('Non-string keys are not supported');
+
+        Inline::parse('{ foo: &a [bar], *a : baz }');
     }
 
     public function testParseKeyStartingWithNulByteWithMapObjectsThrowsParseException()

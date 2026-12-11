@@ -14,6 +14,9 @@ use Symfony\Component\Yaml\Yaml;
  */
 class Serializer
 {
+    /**
+     * @var list<class-string<OA\AbstractAnnotation>>
+     */
     private static array $VALID_ANNOTATIONS = [
         OA\AdditionalProperties::class,
         OA\Attachable::class,
@@ -61,13 +64,10 @@ class Serializer
         OA\XmlContent::class,
     ];
 
-    protected static function isValidAnnotationClass(string $className): bool
-    {
-        return in_array($className, self::$VALID_ANNOTATIONS);
-    }
-
     /**
      * Deserialize a string.
+     *
+     * @param class-string<OA\AbstractAnnotation> $className
      */
     public function deserialize(string $jsonString, string $className, ?Context $context = null): OA\AbstractAnnotation
     {
@@ -80,6 +80,8 @@ class Serializer
 
     /**
      * Deserialize a file.
+     *
+     * @param class-string<OA\AbstractAnnotation> $className
      */
     public function deserializeFile(string $filename, string $format = 'json', string $className = OA\OpenApi::class, ?Context $context = null): OA\AbstractAnnotation
     {
@@ -88,31 +90,48 @@ class Serializer
         }
 
         $contents = file_get_contents($filename);
+        if (false === $contents) {
+            throw new OpenApiException("Unable to read {$filename}");
+        }
 
         $ext = pathinfo($filename, PATHINFO_EXTENSION);
-        if ('yaml' === $format || in_array($ext, ['yml', 'yaml'])) {
-            $contents = json_encode(Yaml::parse($contents));
+        if ('yaml' === $format || in_array($ext, ['yml', 'yaml'], strict: true)) {
+            $encoded = json_encode(Yaml::parse($contents));
+            if (false === $encoded) {
+                throw new OpenApiException("Unable to convert {$filename} from YAML to JSON");
+            }
+            $contents = $encoded;
         }
 
         return $this->doDeserialize(json_decode($contents), $className, $context ?? new Context(['generated' => true]));
     }
 
     /**
-     * Do deserialization.
+     * @param class-string<OA\AbstractAnnotation> $className
      */
-    protected function doDeserialize(\stdClass $c, string $class, Context $context): OA\AbstractAnnotation
+    protected static function isValidAnnotationClass(string $className): bool
     {
-        $annotation = new $class(['_context' => $context]);
+        return in_array($className, self::$VALID_ANNOTATIONS);
+    }
+
+    /**
+     * Do deserialization.
+     *
+     * @param class-string<OA\AbstractAnnotation> $className
+     */
+    protected function doDeserialize(\stdClass $c, string $className, Context $context): OA\AbstractAnnotation
+    {
+        $annotation = new $className(['_context' => $context]);
         foreach ((array) $c as $property => $value) {
             if ($property === '$ref') {
                 $property = 'ref';
             }
 
-            if (substr($property, 0, 2) === 'x-') {
-                if (Generator::isDefault($annotation->x)) {
+            if (str_starts_with((string) $property, 'x-')) {
+                if (Undefined::isDefault($annotation->x)) {
                     $annotation->x = [];
                 }
-                $custom = substr($property, 2);
+                $custom = substr((string) $property, 2);
                 $annotation->x[$custom] = $value;
             } else {
                 $annotation->{$property} = $this->doDeserializeProperty($annotation, $property, $value, $context);
@@ -128,6 +147,10 @@ class Serializer
 
     /**
      * Deserialize the annotation's property.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
      */
     protected function doDeserializeProperty(OA\AbstractAnnotation $annotation, string $property, $value, Context $context)
     {
@@ -139,27 +162,24 @@ class Serializer
         // property is embedded annotation
         // note: this does not support custom nested annotation classes
         foreach ($annotation::$_nested as $nestedClass => $declaration) {
-            // property is an annotation
-            if (is_string($declaration) && $declaration === $property) {
-                if (is_object($value)) {
-                    return $this->doDeserialize($value, $nestedClass, $context);
-                } else {
+            if (is_string($declaration)) {
+                // property is an annotation
+                if ($declaration === $property) {
+                    if ($value instanceof \stdClass) {
+                        return $this->doDeserialize($value, $nestedClass, $context);
+                    }
+
                     return $value;
                 }
-            }
-
-            // property is an annotation array
-            if (is_array($declaration) && count($declaration) === 1 && $declaration[0] === $property) {
+            } elseif (count($declaration) === 1 && $declaration[0] === $property) {
+                // property is an annotation array
                 $annotationArr = [];
                 foreach ($value as $v) {
                     $annotationArr[] = $this->doDeserialize($v, $nestedClass, $context);
                 }
 
                 return $annotationArr;
-            }
-
-            // property is an annotation hash map
-            if (is_array($declaration) && count($declaration) === 2 && $declaration[0] === $property) {
+            } elseif (count($declaration) === 2 && $declaration[0] === $property) {
                 $key = $declaration[1];
                 $annotationHash = [];
                 foreach ($value as $k => $v) {
@@ -178,20 +198,22 @@ class Serializer
     /**
      * Deserialize base annotation property.
      *
-     * @param array|string $type  The property type
-     * @param mixed        $value The value to deserialization
+     * @param array<string>|string $type  The property type
+     * @param mixed                $value The value to deserialization
      *
-     * @return array|OA\AbstractAnnotation
+     * @return array<mixed>|OA\AbstractAnnotation
      */
-    protected function doDeserializeBaseProperty($type, $value, Context $context)
+    protected function doDeserializeBaseProperty(array|string $type, mixed $value, Context $context)
     {
         $isAnnotationClass = is_string($type) && is_subclass_of(trim($type, '[]'), OA\AbstractAnnotation::class);
 
         if ($isAnnotationClass) {
-            $isArray = strpos($type, '[') === 0 && substr($type, -1) === ']';
+            /** @var class-string<OA\AbstractAnnotation> $type */
+            $isArray = str_starts_with($type, '[') && str_ends_with($type, ']');
 
             if ($isArray) {
                 $annotationArr = [];
+                /** @var class-string<OA\AbstractAnnotation> $class */
                 $class = trim($type, '[]');
 
                 foreach ($value as $v) {
