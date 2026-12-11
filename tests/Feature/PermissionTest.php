@@ -235,7 +235,7 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        $usuario = $this->createAdminUsuario();
+        $usuario = $this->createSuperAdminUsuario();
         
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-productos')->first();
@@ -259,7 +259,7 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        $usuario = $this->createAdminUsuario();
+        $usuario = $this->createSuperAdminUsuario();
         
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-productos')->first();

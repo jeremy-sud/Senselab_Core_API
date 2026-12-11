@@ -77,7 +77,7 @@ abstract class TestCase extends BaseTestCase
             'canton' => '01',
             'distrito' => '01',
             'telefono' => '+506 2222-3333',
-            'email' => 'test@empresa.com',
+            'email' => 'test-' . uniqid('', true) . '@empresa.com',
             'moneda_defecto' => 'CRC',
             'regimen_tributario_id' => $regimen->id,
             'activo' => true,
@@ -164,6 +164,14 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Crea un usuario Super Administrador con permisos globales de plataforma.
+     */
+    protected function createSuperAdminUsuario(array $attributes = []): Usuario
+    {
+        return $this->createUsuario($attributes, ['Super Administrador']);
+    }
+
+    /**
      * Autentica un usuario y retorna el token
      */
     protected function actingAsUsuario(Usuario $usuario = null): string
@@ -182,6 +190,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function authenticatedJson(string $method, string $uri, array $data = [], Usuario $usuario = null)
     {
+        \Illuminate\Support\Facades\Auth::forgetGuards();
         $token = $this->actingAsUsuario($usuario);
         
         return $this->withHeaders([
@@ -196,14 +205,15 @@ abstract class TestCase extends BaseTestCase
     protected function seedRoles(): void
     {
         $roles = [
-            ['nombre' => 'Administrador', 'descripcion' => 'Acceso total al sistema'],
+            ['nombre' => 'Super Administrador', 'descripcion' => 'Acceso total absoluto al sistema'],
+            ['nombre' => 'Administrador', 'descripcion' => 'Acceso operativo dentro de su empresa'],
             ['nombre' => 'Gerente', 'descripcion' => 'Acceso a gestión y reportes'],
             ['nombre' => 'Vendedor', 'descripcion' => 'Acceso a ventas y clientes'],
             ['nombre' => 'Bodeguero', 'descripcion' => 'Acceso a inventario'],
         ];
 
         foreach ($roles as $rol) {
-            Rol::create($rol);
+            Rol::firstOrCreate(['nombre' => $rol['nombre']], $rol);
         }
     }
 
@@ -609,10 +619,12 @@ abstract class TestCase extends BaseTestCase
             );
         }
         
-        // Asignar todos los permisos al rol Administrador si existe
-        $adminRol = Rol::where('nombre', 'Administrador')->first();
-        if ($adminRol) {
-            $this->assignAllPermissionsToRole($adminRol);
+        // Asignar todos los permisos al rol Super Administrador y Administrador en tests base
+        foreach (['Super Administrador', 'Administrador'] as $roleName) {
+            $rol = Rol::where('nombre', $roleName)->first();
+            if ($rol) {
+                $this->assignAllPermissionsToRole($rol);
+            }
         }
     }
 

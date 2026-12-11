@@ -20,7 +20,7 @@ class RolTest extends TestCase
         parent::setUp();
         $this->seedRoles();
         $this->seedPermisos();
-        $this->usuario = $this->createAdminUsuario();
+        $this->usuario = $this->createSuperAdminUsuario();
     }
 
     #[Test]

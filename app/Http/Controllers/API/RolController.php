@@ -217,6 +217,7 @@ class RolController extends Controller
     public function asignarPermisos(AsignarPermisosRolRequest $request, int $id): JsonResponse
     {
         $rol = Rol::findOrFail($id);
+        $this->authorize('update', $rol);
 
         $rol = $this->service->asignarPermisos($rol, $request->permisos);
 
@@ -234,6 +235,7 @@ class RolController extends Controller
     public function removerPermiso(int $id, int $permiso_id): JsonResponse
     {
         $rol = Rol::findOrFail($id);
+        $this->authorize('update', $rol);
 
         $rol = $this->service->removerPermiso($rol, $permiso_id);
 

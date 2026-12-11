@@ -1008,6 +1008,9 @@
                 "responses": {
                     "302": {
                         "description": "Redirección hacia Apple ID"
+                    },
+                    "422": {
+                        "description": "redirect_origin no autorizado"
                     }
                 }
             }
@@ -1018,11 +1021,11 @@
                     "Autenticación"
                 ],
                 "summary": "Callback form_post de Sign in with Apple",
-                "description": "Maneja la respuesta del callback de Apple (POST debido a form_post).",
+                "description": "Verifica criptográficamente el id_token RS256 contra JWKS de Apple y redirige al frontend autorizado con un código opaco de un solo uso (?oauth_code=...).",
                 "operationId": "handleAppleOAuthCallback",
                 "responses": {
                     "302": {
-                        "description": "Redirección al frontend del ecosistema con sesión/token"
+                        "description": "Redirección al frontend autorizado con código opaco ?oauth_code=..."
                     }
                 }
             }
@@ -1876,6 +1879,51 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/api/auth/oauth/exchange": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Intercambiar código opaco OAuth por sesión",
+                "description": "Canjea un código opaco de un solo uso (TTL 60s) emitido tras el callback de Google o Apple por un token Bearer Sanctum, o retorna un desafío MFA si el usuario tiene 2FA activo.",
+                "operationId": "exchangeOAuthCode",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "a1b2c3...",
+                                        "maxLength": 128,
+                                        "minLength": 128
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sesión emitida o desafío MFA requerido"
+                    },
+                    "401": {
+                        "description": "Código inválido, expirado o ya utilizado"
+                    },
+                    "403": {
+                        "description": "Usuario o empresa inactiva"
+                    },
+                    "422": {
+                        "description": "Formato de código inválido"
                     }
                 }
             }
@@ -12559,6 +12607,9 @@
                 "responses": {
                     "302": {
                         "description": "Redirección hacia Google OAuth"
+                    },
+                    "422": {
+                        "description": "redirect_origin no autorizado"
                     }
                 }
             }
@@ -12569,11 +12620,11 @@
                     "Autenticación"
                 ],
                 "summary": "Callback OAuth 2.0 de Google",
-                "description": "Maneja la respuesta del callback de Google.",
+                "description": "Verifica email_verified de Google, provisiona/resuelve el usuario y redirige al origen autorizado con un código opaco de un solo uso (?oauth_code=...).",
                 "operationId": "handleGoogleOAuthCallback",
                 "responses": {
                     "302": {
-                        "description": "Redirección al frontend del ecosistema con sesión/token"
+                        "description": "Redirección al frontend autorizado con código opaco ?oauth_code=..."
                     }
                 }
             }
@@ -23592,8 +23643,14 @@
                     "200": {
                         "description": "Suscripción actualizada"
                     },
+                    "402": {
+                        "description": "Método de pago requerido"
+                    },
                     "422": {
-                        "description": "Plan inválido"
+                        "description": "Plan inválido o error de pasarela"
+                    },
+                    "503": {
+                        "description": "Pasarela Stripe no configurada en este entorno"
                     }
                 },
                 "security": [
@@ -25928,10 +25985,6 @@
                                     "motivo": {
                                         "type": "string",
                                         "example": "Cambio de itinerario por reunión de trabajo"
-                                    },
-                                    "horas_minimas_anticipacion": {
-                                        "type": "integer",
-                                        "example": 2
                                     }
                                 },
                                 "type": "object"
@@ -25942,6 +25995,9 @@
                 "responses": {
                     "200": {
                         "description": "Cambio de viaje procesado exitosamente con comprobante y nuevo boleto"
+                    },
+                    "403": {
+                        "description": "Viaje destino pertenece a otra empresa"
                     },
                     "404": {
                         "description": "Boleto o viaje no encontrado"
@@ -25960,8 +26016,8 @@
                 "tags": [
                     "Transporte - Autoservicio"
                 ],
-                "summary": "Autoservicio: Auditoría y resolución de Reserva Fallida",
-                "description": "Consulta por referencia bancaria/pasarela si un cobro fue procesado pero la emisión del boleto quedó interrumpida (pending/failed). Permite diagnosticar el estado, forzar la reemisión del boleto si el asiento sigue disponible o disparar el webhook de reembolso.",
+                "summary": "Auditoría y resolución de Reserva Fallida (Staff autenticado)",
+                "description": "Endpoint protegido para personal autorizado (editar-rutas). Consulta por referencia bancaria/pasarela dentro de la empresa autenticada si un cobro fue verificado en el sistema pero la emisión quedó interrumpida.",
                 "operationId": "fb0af236a39a52bb0f24f7993b14be45",
                 "requestBody": {
                     "required": true,
@@ -26007,13 +26063,24 @@
                     "200": {
                         "description": "Auditoría completada exitosamente o acción ejecutada"
                     },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes"
+                    },
                     "404": {
-                        "description": "Viaje o reserva no localizada"
+                        "description": "Viaje o reserva no localizada en la empresa"
                     },
                     "422": {
-                        "description": "Error en parámetros de auditoría o resolución"
+                        "description": "Cobro no verificado o parámetros inválidos"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/v1/transport/trips/{trip}/seatmap": {
@@ -26092,10 +26159,6 @@
                                     "passenger_session_id": {
                                         "type": "string",
                                         "example": "sess_9f82ab3c"
-                                    },
-                                    "user_id": {
-                                        "type": "integer",
-                                        "example": 5
                                     }
                                 },
                                 "type": "object"
@@ -26112,6 +26175,9 @@
                     },
                     "422": {
                         "description": "Error de validación en parámetros"
+                    },
+                    "429": {
+                        "description": "Máximo de 6 asientos retenidos simultáneamente por viaje alcanzado"
                     }
                 }
             }
@@ -26122,7 +26188,7 @@
                     "Transporte"
                 ],
                 "summary": "Liberación voluntaria de un asiento retenido",
-                "description": "Permite al usuario deseleccionar voluntariamente el asiento o abandonar la compra antes del vencimiento del holding time.",
+                "description": "Permite al titular deseleccionar el asiento retenido antes del vencimiento del holding time presentando token_bloqueo o sesión autenticada propietaria.",
                 "operationId": "932f9b2b5953fec6f6a8ed2213297047",
                 "parameters": [
                     {
@@ -26149,13 +26215,13 @@
                                         "type": "string",
                                         "example": "14"
                                     },
+                                    "token_bloqueo": {
+                                        "type": "string",
+                                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                                    },
                                     "passenger_session_id": {
                                         "type": "string",
                                         "example": "sess_9f82ab3c"
-                                    },
-                                    "user_id": {
-                                        "type": "integer",
-                                        "example": 5
                                     }
                                 },
                                 "type": "object"
@@ -26166,6 +26232,9 @@
                 "responses": {
                     "200": {
                         "description": "Asiento liberado correctamente"
+                    },
+                    "403": {
+                        "description": "Sin prueba válida de propiedad (token_bloqueo o titular autenticado)"
                     }
                 }
             }
@@ -31970,6 +32039,9 @@
                     "201": {
                         "description": "Recurso creado"
                     },
+                    "403": {
+                        "description": "No autorizado o intento de escalada de privilegios"
+                    },
                     "422": {
                         "description": "Error de validación"
                     }
@@ -32001,6 +32073,9 @@
                 "responses": {
                     "200": {
                         "description": "Operación exitosa"
+                    },
+                    "403": {
+                        "description": "No autorizado"
                     },
                     "404": {
                         "description": "No encontrado"

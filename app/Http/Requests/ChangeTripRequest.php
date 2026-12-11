@@ -22,7 +22,6 @@ class ChangeTripRequest extends FormRequest
             'nuevo_horario_ruta_id' => ['required', 'integer', 'exists:horarios_ruta,id'],
             'nuevo_asiento_numero' => ['required', 'string', 'max:10'],
             'motivo' => ['nullable', 'string', 'max:255'],
-            'horas_minimas_anticipacion' => ['nullable', 'integer', 'min:1', 'max:72'],
         ];
     }
 

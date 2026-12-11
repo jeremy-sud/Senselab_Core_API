@@ -6,6 +6,7 @@ use App\Exceptions\FailedBookingAuditException;
 use App\Exceptions\SeatHoldConflictException;
 use App\Exceptions\TripChangeNotAllowedException;
 use App\Models\AsientoBloqueoTemporal;
+use App\Models\Configuracion;
 use App\Models\HorarioRuta;
 use App\Models\TiqueteDetalle;
 use App\Models\Venta;
@@ -49,14 +50,10 @@ class TransportSelfServiceTicketService
         $newTripId = (int) $data['nuevo_horario_ruta_id'];
         $newSeatNumber = (string) $data['nuevo_asiento_numero'];
         $motivo = $data['motivo'] ?? 'Cambio voluntario de viaje (Autoservicio TIG)';
-        $minHours = (int) ($data['horas_minimas_anticipacion'] ?? self::DEFAULT_MIN_HOURS_BEFORE_DEPARTURE);
 
-        // 1. Validar boleto actual y documento de identidad del pasajero
+        // 1. Validar boleto actual estrictamente por codigo_boleto (sin orWhere('id')) e identificación del pasajero
         $ticket = TiqueteDetalle::with(['horarioRuta.ruta', 'horarioRuta.bus'])
-            ->where(function ($query) use ($codigoBoleto) {
-                $query->where('codigo_boleto', $codigoBoleto)
-                    ->orWhere('id', $codigoBoleto);
-            })
+            ->where('codigo_boleto', $codigoBoleto)
             ->where(function ($query) use ($identificacion, $cleanId) {
                 $query->where('identificacion_pasajero', $identificacion)
                     ->orWhereRaw("REPLACE(REPLACE(identificacion_pasajero, '-', ''), ' ', '') = ?", [$cleanId]);
@@ -71,8 +68,16 @@ class TransportSelfServiceTicketService
             );
         }
 
+        // Política de anticipación siempre controlada por configuración de la empresa (nunca por el cliente)
+        $configuredMinHours = Configuracion::where('empresa_id', $ticket->empresa_id)
+            ->where('clave', 'transporte_horas_minimas_cambio_viaje')
+            ->value('valor');
+        $minHours = is_numeric($configuredMinHours) && (int) $configuredMinHours >= 1
+            ? (int) $configuredMinHours
+            : self::DEFAULT_MIN_HOURS_BEFORE_DEPARTURE;
+
         // 2. Validar estado del boleto
-        if (in_array($ticket->estado, ['Cancelado', 'Usado', 'Cambiado'])) {
+        if (in_array($ticket->estado, ['Cancelado', 'Usado', 'Cambiado', 'PendientePago'], true)) {
             throw new TripChangeNotAllowedException(
                 "El boleto #{$codigoBoleto} se encuentra en estado '{$ticket->estado}' y no admite cambios de viaje.",
                 422
@@ -98,10 +103,17 @@ class TransportSelfServiceTicketService
             );
         }
 
-        // 4. Validar nuevo viaje seleccionado
+        // 4. Validar nuevo viaje seleccionado y exigir pertenencia a la misma empresa
         $newTrip = HorarioRuta::with(['ruta', 'bus'])->find($newTripId);
         if (!$newTrip) {
             throw new TripChangeNotAllowedException("El nuevo viaje seleccionado (ID {$newTripId}) no existe.", 404);
+        }
+
+        if ((int) $newTrip->empresa_id !== (int) $ticket->empresa_id) {
+            throw new TripChangeNotAllowedException(
+                'No es posible cambiar el boleto hacia un viaje perteneciente a otra empresa transportista.',
+                403
+            );
         }
 
         if ($newTrip->id === $horarioActual->id && (string) $newSeatNumber === (string) $ticket->asiento_numero) {
@@ -147,15 +159,20 @@ class TransportSelfServiceTicketService
             // 6. Cálculo de diferencia tarifaria
             $precioAnterior = (float) $ticket->precio_final_tiquete;
             $rutaNueva = $newTrip->ruta;
-            $precioNuevo = (float) ($rutaNueva ? ($rutaNueva->getAttribute('precio_general') ?? $rutaNueva->getAttribute('precio') ?? $precioAnterior) : $precioAnterior);
+            $precioNuevo = (float) ($rutaNueva ? ($rutaNueva->getAttribute('precio_general') ?? $rutaNueva->getAttribute('precio') ?? $rutaNueva->getAttribute('tarifa_base') ?? $precioAnterior) : $precioAnterior);
             $diferencia = round($precioNuevo - $precioAnterior, 2);
+
+            // Si la nueva tarifa es superior, el tiquete queda en PendientePago hasta liquidar la diferencia
+            $requierePagoAdicional = $diferencia > 0;
+            $estadoNuevoTiquete = $requierePagoAdicional ? 'PendientePago' : 'Vendido';
+            $estadoPagoNuevoTiquete = $requierePagoAdicional ? 'pendiente' : 'pagado';
 
             // 7. Generar nuevo código de boleto
             $nuevoCodigoBoleto = 'TIG-' . strtoupper(Str::random(8));
 
-            // 8. Crear nuevo tiquete emitido para el nuevo viaje
+            // 8. Crear nuevo tiquete emitido para el nuevo viaje (siempre en la misma empresa del tiquete original)
             $nuevoTiquete = TiqueteDetalle::create([
-                'empresa_id' => $newTrip->empresa_id ?? $ticket->empresa_id ?? 1,
+                'empresa_id' => (int) $ticket->empresa_id,
                 'detalle_venta_id' => $ticket->detalle_venta_id,
                 'horario_ruta_id' => $newTrip->id,
                 'parada_origen_id' => $ticket->parada_origen_id,
@@ -167,8 +184,8 @@ class TransportSelfServiceTicketService
                 'identificacion_pasajero' => $ticket->identificacion_pasajero,
                 'precio_final_tiquete' => $precioNuevo,
                 'tipo_tarifa' => $ticket->tipo_tarifa ?? 'general',
-                'estado' => 'Vendido',
-                'estado_pago' => 'pagado',
+                'estado' => $estadoNuevoTiquete,
+                'estado_pago' => $estadoPagoNuevoTiquete,
                 'motivo_cambio' => "Emitido en sustitución de boleto #{$ticket->codigo_boleto} (Asiento #{$ticket->asiento_numero})",
                 'diferencia_tarifa_cambio' => $diferencia,
                 'activo' => true,
@@ -270,7 +287,7 @@ class TransportSelfServiceTicketService
      *
      * @throws FailedBookingAuditException
      */
-    public function verifyFailedBooking(array $data): array
+    public function verifyFailedBooking(array $data, int $empresaId): array
     {
         $referencia = trim($data['referencia_pasarela']);
         $action = $data['action'] ?? 'audit';
@@ -278,21 +295,21 @@ class TransportSelfServiceTicketService
         $tripId = isset($data['horario_ruta_id']) ? (int) $data['horario_ruta_id'] : null;
         $seatNumber = isset($data['asiento_numero']) ? (string) $data['asiento_numero'] : null;
 
-        // 1. Localizar registros asociados a la referencia en bloqueos temporales, tiquetes o ventas
+        // 1. Localizar registros asociados a la referencia estrictamente dentro de la empresa autenticada
         $bloqueo = AsientoBloqueoTemporal::with(['horarioRuta.ruta'])
-            ->where(function ($q) use ($referencia) {
+            ->where('empresa_id', $empresaId)
+            ->where(function ($q) use ($referencia, $sessionId) {
                 $q->where('pasarela_referencia', $referencia)
                     ->orWhere('token_bloqueo', $referencia);
-            })
-            ->orWhere(function ($q) use ($sessionId) {
                 if ($sessionId) {
-                    $q->where('session_id', $sessionId);
+                    $q->orWhere('session_id', $sessionId);
                 }
             })
             ->latest('id')
             ->first();
 
         $tiquete = TiqueteDetalle::with(['horarioRuta.ruta'])
+            ->where('empresa_id', $empresaId)
             ->where(function ($q) use ($referencia) {
                 $q->where('pasarela_referencia', $referencia)
                     ->orWhere('codigo_boleto', $referencia);
@@ -300,48 +317,64 @@ class TransportSelfServiceTicketService
             ->latest('id')
             ->first();
 
-        $venta = Venta::where('clave_referencia_doc', $referencia)
-            ->orWhere('numero_comprobante', $referencia)
+        $venta = Venta::where('empresa_id', $empresaId)
+            ->where(function ($q) use ($referencia) {
+                $q->where('clave_referencia_doc', $referencia)
+                    ->orWhere('numero_comprobante', $referencia);
+            })
             ->first();
 
-        // 2. Determinar diagnóstico
-        $estadoCobro = 'confirmado'; // En auditoría de banco/pasarela la referencia existe
+        // 2. Determinar diagnóstico real basado en evidencia verificada en BD (sin asumir pago confirmado)
+        $cobroEvidenciado = $venta !== null
+            || ($tiquete !== null && $tiquete->estado_pago === 'pagado')
+            || ($bloqueo !== null && $bloqueo->pasarela_referencia === $referencia && (float) ($bloqueo->getAttribute('monto_pago') ?? 0) > 0);
+
+        $estadoCobro = $cobroEvidenciado ? 'verificado_en_sistema' : 'no_verificado';
         $estadoEmision = 'no_emitido';
         $diagnostico = '';
-        $empresaId = (int) ($bloqueo ? $bloqueo->empresa_id : ($tiquete ? $tiquete->empresa_id : ($venta ? $venta->empresa_id : 1)));
 
         if ($tiquete && $tiquete->estado === 'Vendido') {
             $estadoEmision = 'emitido_correctamente';
             $diagnostico = "El boleto #{$tiquete->codigo_boleto} ya fue emitido y confirmado previamente para el asiento #{$tiquete->asiento_numero}.";
-        } elseif ($tiquete && in_array($tiquete->estado, ['Pendiente', 'Fallido'])) {
+        } elseif ($tiquete && in_array($tiquete->estado, ['Pendiente', 'Fallido', 'PendientePago'], true)) {
             $estadoEmision = 'interrumpido';
-            $diagnostico = "El cobro se registró pero la emisión del boleto quedó en estado '{$tiquete->estado}'.";
+            $diagnostico = "La emisión del boleto quedó en estado '{$tiquete->estado}' (estado de cobro: {$estadoCobro}).";
         } elseif ($bloqueo) {
             $estadoEmision = 'pendiente_de_emision';
             $diagnostico = "Se localizó el intento de reserva para el asiento #{$bloqueo->asiento_numero} (Viaje #{$bloqueo->horario_ruta_id}) sin boleto final generado.";
         } else {
-            $diagnostico = "Se registró la referencia de pasarela bancaria. No se encontró boleto asociado previamente emitido.";
+            $diagnostico = 'No se encontró ningún registro de cobro, venta, bloqueo ni boleto asociado a la referencia proporcionada en esta empresa.';
         }
 
-        // 3. Ejecutar acción solicitada
+        // 3. Ejecutar acción solicitada exigiendo registro previo verificado
         $resultadoAccion = null;
 
         if ($action === 'reissue') {
+            if (!$cobroEvidenciado) {
+                throw new FailedBookingAuditException(
+                    'No se puede reemitir un boleto sin un cobro verificado previamente registrado en el sistema para esta empresa.',
+                    422
+                );
+            }
+
             // Reemitir el boleto
             $targetTripId = $tripId ?? ($bloqueo ? $bloqueo->horario_ruta_id : ($tiquete ? $tiquete->horario_ruta_id : null));
             $targetSeat = $seatNumber ?? ($bloqueo ? $bloqueo->asiento_numero : ($tiquete ? $tiquete->asiento_numero : null));
 
             if (!$targetTripId || !$targetSeat) {
-                throw new FailedBookingAuditException("No es posible reemitir el boleto sin identificar el viaje y asiento solicitado.", 422);
+                throw new FailedBookingAuditException('No es posible reemitir el boleto sin identificar el viaje y asiento solicitado.', 422);
             }
 
-            $trip = HorarioRuta::with(['ruta'])->find($targetTripId);
+            $trip = HorarioRuta::with(['ruta'])
+                ->where('empresa_id', $empresaId)
+                ->find($targetTripId);
             if (!$trip) {
-                throw new FailedBookingAuditException("El viaje #{$targetTripId} no existe en el sistema.", 404);
+                throw new FailedBookingAuditException("El viaje #{$targetTripId} no existe en esta empresa.", 404);
             }
 
             // Verificar si el asiento original sigue libre
-            $seatTaken = TiqueteDetalle::where('horario_ruta_id', $targetTripId)
+            $seatTaken = TiqueteDetalle::where('empresa_id', $empresaId)
+                ->where('horario_ruta_id', $targetTripId)
                 ->where('asiento_numero', $targetSeat)
                 ->where('eliminado', false)
                 ->where('estado', '!=', 'Cancelado')
@@ -349,30 +382,28 @@ class TransportSelfServiceTicketService
                 ->exists();
 
             if ($seatTaken) {
-                // Asiento ya ocupado: notificar conflicto
                 $resultadoAccion = [
                     'status' => 'conflicto_asiento_ocupado',
                     'mensaje' => "El asiento solicitado (#{$targetSeat}) fue tomado por otro usuario mientras se resolvía la transacción. Se recomienda activar el reembolso o seleccionar otro asiento disponible.",
-                    'accion_sugerida' => 'refund'
+                    'accion_sugerida' => 'refund',
                 ];
             } else {
-                // Reemitir con éxito
                 $codigoBoleto = 'TIG-' . strtoupper(Str::random(8));
                 $nuevoBoleto = TiqueteDetalle::updateOrCreate(
                     [
+                        'empresa_id' => $empresaId,
                         'pasarela_referencia' => $referencia,
                         'horario_ruta_id' => $targetTripId,
                         'asiento_numero' => $targetSeat,
                     ],
                     [
-                        'empresa_id' => $empresaId,
                         'codigo_boleto' => $codigoBoleto,
                         'nombre_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->nombre ?? 'Pasajero TIG (Auditoría)') : 'Pasajero TIG (Auditoría)',
                         'identificacion_pasajero' => ($bloqueo && $bloqueo->cliente) ? (string) ($bloqueo->cliente->getAttribute('identificacion') ?? $bloqueo->cliente->numero_identificacion ?? 'N/A') : 'N/A',
                         'precio_final_tiquete' => (float) ($bloqueo ? ($bloqueo->getAttribute('monto_pago') ?? ($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500) : (($trip->ruta ? $trip->ruta->getAttribute('precio_general') : null) ?? 3500)),
                         'estado' => 'Vendido',
                         'estado_pago' => 'pagado',
-                        'motivo_cambio' => "Reemisión automática por resolución de reserva fallida (Ref: {$referencia})",
+                        'motivo_cambio' => "Reemisión por resolución de reserva fallida (Ref: {$referencia})",
                         'activo' => true,
                         'eliminado' => false,
                     ]
@@ -388,11 +419,17 @@ class TransportSelfServiceTicketService
                     'codigo_boleto' => $codigoBoleto,
                     'asiento_numero' => $targetSeat,
                     'viaje_id' => $targetTripId,
-                    'mensaje' => 'Boleto reemitido y confirmado con éxito.'
+                    'mensaje' => 'Boleto reemitido y confirmado con éxito.',
                 ];
             }
         } elseif ($action === 'refund') {
-            // Disparar Webhook de reembolso
+            if (!$bloqueo && !$tiquete && !$venta) {
+                throw new FailedBookingAuditException(
+                    'No existe registro previo asociado a esta referencia en la empresa para solicitar reembolso.',
+                    404
+                );
+            }
+
             $payloadReembolso = [
                 'evento' => 'transport.booking.refund_triggered',
                 'referencia_pasarela' => $referencia,
@@ -416,7 +453,7 @@ class TransportSelfServiceTicketService
                 'status' => 'reembolso_solicitado',
                 'webhook_disparado' => true,
                 'evento' => 'transport.booking.refund_triggered',
-                'mensaje' => 'Se ha disparado el webhook de reembolso hacia la pasarela/banco correspondiente.'
+                'mensaje' => 'Se ha disparado el webhook de reembolso hacia la pasarela/banco correspondiente.',
             ];
         }
 

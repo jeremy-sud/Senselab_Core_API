@@ -2,77 +2,73 @@
 
 namespace App\Policies;
 
+use App\Models\RolUsuario;
 use App\Models\Usuario;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Database\Eloquent\Model;
 
 class RolUsuarioPolicy extends BasePolicy
 {
     use HandlesAuthorization;
 
-    protected string $module = 'usuarios';
+    protected string $permission = 'usuarios';
 
-    /**
-     * Determine whether the user can view any models.
-     */
+    private function sameTenantOrSuperAdmin(Usuario $actor, Model $model): bool
+    {
+        if ($actor->hasRole('Super Administrador')) {
+            return true;
+        }
+
+        if (!$model instanceof RolUsuario) {
+            return false;
+        }
+
+        $target = $model->relationLoaded('usuario') ? $model->usuario : Usuario::find($model->usuario_id);
+
+        return $target !== null && (int) $target->empresa_id === (int) $actor->empresa_id;
+    }
+
     public function viewAny(Usuario $user): bool
     {
         return $user->hasPermission('ver-usuarios');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function view(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('ver-usuarios');
+        return $user->hasPermission('ver-usuarios') && $this->sameTenantOrSuperAdmin($user, $model);
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
     public function create(Usuario $user): bool
     {
         return $user->hasPermission('editar-usuarios');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function update(Usuario $user, Model $model): bool
     {
-        $rolUsuario = $model;
-        if (!$user->hasPermission('editar-usuarios')) {
+        if (!$user->hasPermission('editar-usuarios') || !$this->sameTenantOrSuperAdmin($user, $model)) {
             return false;
         }
 
-        // Un usuario no puede modificar sus propios roles
-        if ($rolUsuario->usuario_id === $user->id) {
+        if ($model instanceof RolUsuario && (int) $model->usuario_id === (int) $user->id) {
             return false;
         }
 
         return true;
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function delete(Usuario $user, Model $model): bool
     {
-        $rolUsuario = $model;
-        if (!$user->hasPermission('editar-usuarios')) {
+        if (!$user->hasPermission('editar-usuarios') || !$this->sameTenantOrSuperAdmin($user, $model)) {
             return false;
         }
 
-        // Un usuario no puede eliminar sus propios roles
-        if ($rolUsuario->usuario_id === $user->id) {
-            return false;
-        }
+        if ($model instanceof RolUsuario) {
+            if ((int) $model->usuario_id === (int) $user->id) {
+                return false;
+            }
 
-        // No se puede eliminar el último rol de Administrador de un usuario
-        $targetUser = Usuario::find($rolUsuario->usuario_id);
-        if ($targetUser && $targetUser->hasRole('Administrador')) {
-            $adminRolesCount = $targetUser->roles()->where('nombre', 'Administrador')->count();
-            if ($adminRolesCount <= 1) {
+            $targetUser = Usuario::find($model->usuario_id);
+            if ($targetUser && $targetUser->hasRole('Super Administrador') && !$user->hasRole('Super Administrador')) {
                 return false;
             }
         }
@@ -80,19 +76,13 @@ class RolUsuarioPolicy extends BasePolicy
         return true;
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function restore(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('editar-usuarios');
+        return $user->hasPermission('editar-usuarios') && $this->sameTenantOrSuperAdmin($user, $model);
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
+    public function forceDelete(Usuario $user, Model $model): bool
     {
-        return $user->hasPermission('editar-usuarios') && $user->hasRole('Administrador');
+        return $user->hasRole('Super Administrador') && $user->hasPermission('editar-usuarios');
     }
 }

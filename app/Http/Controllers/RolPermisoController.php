@@ -40,6 +40,8 @@ class RolPermisoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', RolPermiso::class);
+
         $rolesPermisos = $this->service->listar(
             $request->only(['rol_id', 'permiso_id', 'activo']),
             (int) $request->get('per_page', 15)
@@ -73,6 +75,8 @@ class RolPermisoController extends Controller
 
     public function store(StoreRolPermisoRequest $request): JsonResponse
     {
+        $this->authorize('create', RolPermiso::class);
+
         try {
             $rolPermiso = $this->service->asignar($request->validated());
         } catch (\App\Exceptions\BusinessException $e) {
@@ -107,6 +111,8 @@ class RolPermisoController extends Controller
     )]
     public function show(RolPermiso $rolPermiso): JsonResponse
     {
+        $this->authorize('view', $rolPermiso);
+
         return response()->json([
             'success' => true,
             'data' => new RolPermisoResource($rolPermiso)
@@ -131,6 +137,8 @@ class RolPermisoController extends Controller
     )]
     public function update(UpdateRolPermisoRequest $request, RolPermiso $rolPermiso): JsonResponse
     {
+        $this->authorize('update', $rolPermiso);
+
         $this->service->actualizar($rolPermiso, $request->validated());
 
         return response()->json([
@@ -160,6 +168,8 @@ class RolPermisoController extends Controller
 
     public function destroy(int $rol, int $permiso): JsonResponse
     {
+        $this->authorize('create', RolPermiso::class);
+
         try {
             $this->service->remover($rol, $permiso);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
@@ -190,6 +200,8 @@ class RolPermisoController extends Controller
     )]
     public function asignarPermisos(AsignarPermisosRequest $request): JsonResponse
     {
+        $this->authorize('assignPermissions', RolPermiso::class);
+
         $resultado = $this->service->asignarMultiples($request->rol_id, $request->permiso_ids);
 
         return response()->json([
@@ -217,6 +229,8 @@ class RolPermisoController extends Controller
     )]
     public function removerPermisos(RemoverPermisosRequest $request): JsonResponse
     {
+        $this->authorize('assignPermissions', RolPermiso::class);
+
         $removidos = $this->service->removerMultiples($request->rol_id, $request->permiso_ids);
 
         return response()->json([
@@ -242,6 +256,8 @@ class RolPermisoController extends Controller
     )]
     public function permisosPorRol(int $rolId): JsonResponse
     {
+        $this->authorize('viewAny', RolPermiso::class);
+
         return response()->json([
             'success' => true,
             'data' => RolPermisoResource::collection($this->service->permisosPorRol($rolId))
@@ -265,6 +281,8 @@ class RolPermisoController extends Controller
     )]
     public function rolesPorPermiso(int $permisoId): JsonResponse
     {
+        $this->authorize('viewAny', RolPermiso::class);
+
         return response()->json([
             'success' => true,
             'data' => RolPermisoResource::collection($this->service->rolesPorPermiso($permisoId))
@@ -286,6 +304,8 @@ class RolPermisoController extends Controller
     )]
     public function sincronizarPermisos(SincronizarPermisosRequest $request): JsonResponse
     {
+        $this->authorize('syncPermissions', RolPermiso::class);
+
         $nuevos = $this->service->sincronizar($request->rol_id, $request->permiso_ids);
 
         return response()->json([

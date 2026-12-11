@@ -98,24 +98,31 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
 
 // ------------------------------------------------------------------------
 // MÓDULO: EXPERIENCIA DE RESERVA Y SEATMAP ESTILO TIG (tiguanacaste.com)
-// Endpoints públicos y de taquilla para holding time y visualización en tiempo real
+// Endpoints públicos de consulta/retención y cambio de boleto
 // ------------------------------------------------------------------------
-Route::prefix("v1/transport")->middleware(["throttle:120,1"])->group(function () {
-    Route::get("/trips/{trip}/seatmap", [TransportTripSeatController::class, "seatmap"]);
-    Route::post("/trips/{trip}/hold-seat", [TransportTripSeatController::class, "holdSeat"]);
-    Route::post("/trips/{trip}/release-seat", [TransportTripSeatController::class, "releaseSeat"]);
+Route::prefix('v1/transport')->middleware(['throttle:120,1'])->group(function () {
+    Route::get('/trips/{trip}/seatmap', [TransportTripSeatController::class, 'seatmap']);
+    Route::post('/trips/{trip}/hold-seat', [TransportTripSeatController::class, 'holdSeat']);
+    Route::post('/trips/{trip}/release-seat', [TransportTripSeatController::class, 'releaseSeat']);
 
-    // Autoservicio TIG: Cambia tu viaje y Reserva fallida
-    Route::post("/tickets/change-trip", [TransportSelfServiceTicketController::class, "changeTrip"]);
-    Route::post("/tickets/verify-failed-booking", [TransportSelfServiceTicketController::class, "verifyFailedBooking"]);
+    // Autoservicio TIG: Cambia tu viaje (requiere código de boleto + identificación pasajero)
+    Route::post('/tickets/change-trip', [TransportSelfServiceTicketController::class, 'changeTrip']);
 });
 
-// Compatibilidad con rutas autenticadas ERP
-Route::middleware(["auth:sanctum", "throttle:120,1"])->group(function () {
-    Route::get("/horarios-ruta/{trip}/seatmap", [TransportTripSeatController::class, "seatmap"]);
-    Route::post("/horarios-ruta/{trip}/hold-seat", [TransportTripSeatController::class, "holdSeat"]);
-    Route::post("/horarios-ruta/{trip}/release-seat", [TransportTripSeatController::class, "releaseSeat"]);
+// Auditoría/reemisión/reembolso de reserva fallida: estrictamente autenticado + RBAC + throttle de pagos
+Route::prefix('v1/transport')
+    ->middleware(['auth:sanctum', 'permission:editar-rutas', 'throttle:payment_process'])
+    ->group(function () {
+        Route::post('/tickets/verify-failed-booking', [TransportSelfServiceTicketController::class, 'verifyFailedBooking']);
+    });
 
-    Route::post("/tiquetes/cambiar-viaje", [TransportSelfServiceTicketController::class, "changeTrip"]);
-    Route::post("/tiquetes/verificar-reserva-fallida", [TransportSelfServiceTicketController::class, "verifyFailedBooking"]);
+// Compatibilidad con rutas autenticadas ERP
+Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
+    Route::get('/horarios-ruta/{trip}/seatmap', [TransportTripSeatController::class, 'seatmap']);
+    Route::post('/horarios-ruta/{trip}/hold-seat', [TransportTripSeatController::class, 'holdSeat']);
+    Route::post('/horarios-ruta/{trip}/release-seat', [TransportTripSeatController::class, 'releaseSeat']);
+
+    Route::post('/tiquetes/cambiar-viaje', [TransportSelfServiceTicketController::class, 'changeTrip']);
+    Route::post('/tiquetes/verificar-reserva-fallida', [TransportSelfServiceTicketController::class, 'verifyFailedBooking'])
+        ->middleware(['permission:editar-rutas', 'throttle:payment_process']);
 });

@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Exceptions\MultiTenancyException;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +32,8 @@ class AuthService
      */
     public function attempt(string $email, string $password): array
     {
-        $usuario = Usuario::where('email', $email)
+        $usuario = Usuario::with('empresa')
+            ->where('email', $email)
             ->where('activo', true)
             ->where('eliminado', false)
             ->first();
@@ -40,6 +42,10 @@ class AuthService
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales son incorrectas.'],
             ]);
+        }
+
+        if (!$usuario->empresa || (bool) $usuario->empresa->getAttribute('activo') === false) {
+            throw MultiTenancyException::empresaInactiva((int) ($usuario->empresa_id ?? 0));
         }
 
         if ($this->mfa->isEnabled($usuario)) {
@@ -88,11 +94,16 @@ class AuthService
      *
      * @return array{mfa_required: false, usuario: Usuario, token: string, permissions: array<int, string>}
      */
-    public function issueSession(Usuario $usuario): array
+    public function issueSession(Usuario $usuario, string $tokenName = 'api-token'): array
     {
+        $usuario->loadMissing('empresa');
+        if (!$usuario->empresa || (bool) $usuario->empresa->getAttribute('activo') === false) {
+            throw MultiTenancyException::empresaInactiva((int) ($usuario->empresa_id ?? 0));
+        }
+
         $usuario->tokens()->delete();
 
-        $token = $usuario->createToken('api-token')->plainTextToken;
+        $token = $usuario->createToken($tokenName)->plainTextToken;
 
         $usuario->load(['roles.permisos', 'empresa', 'cargo']);
 

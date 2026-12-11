@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Models\Venta;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnforceTenantPlanLimits
@@ -55,7 +56,18 @@ class EnforceTenantPlanLimits
             ]);
         }
 
-        // Si es plan business o enterprise, tiene cuotas ilimitadas
+        // Exigir suscripción activa antes de evaluar cualquier beneficio o cuota del plan
+        if ($subscription->status !== 'active') {
+            return response()->json([
+                'success' => false,
+                'message' => 'La suscripción de tu empresa no se encuentra activa. Regulariza el estado de facturación para continuar.',
+                'error_code' => 'PLAN_SUBSCRIPTION_INACTIVE',
+                'plan' => $subscription->plan,
+                'status' => $subscription->status,
+            ], 402);
+        }
+
+        // Si es plan business o enterprise activo, tiene cuotas ilimitadas
         if ($subscription->plan === 'business' || $subscription->plan === 'enterprise') {
             // Si es AI, registramos de todas formas el consumo para métricas
             if ($resource === 'ai') {
@@ -104,21 +116,30 @@ class EnforceTenantPlanLimits
             }
         }
 
-        // 3. Validar límite de consultas de IA
+        // 3. Validar límite de consultas de IA con lock atómico para evitar race conditions
         if ($resource === 'ai') {
-            if ($usage->ai_queries_count_current_month >= $subscription->max_ai_queries_month) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Límite de consultas de IA de tu plan alcanzado. Por favor, actualiza tu suscripción.',
-                    'error_code' => 'PLAN_LIMIT_AI_EXCEEDED',
-                    'plan' => $subscription->plan,
-                    'used' => $usage->ai_queries_count_current_month,
-                    'max' => $subscription->max_ai_queries_month
-                ], 402);
-            }
+            $exceededResponse = Cache::lock("tenant_ai_quota:{$tenantId}", 5)->block(3, function () use ($usage, $subscription): ?Response {
+                $usage->refresh();
 
-            // Incrementar consumo de IA
-            $usage->increment('ai_queries_count_current_month');
+                if ($usage->ai_queries_count_current_month >= $subscription->max_ai_queries_month) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Límite de consultas de IA de tu plan alcanzado. Por favor, actualiza tu suscripción.',
+                        'error_code' => 'PLAN_LIMIT_AI_EXCEEDED',
+                        'plan' => $subscription->plan,
+                        'used' => $usage->ai_queries_count_current_month,
+                        'max' => $subscription->max_ai_queries_month,
+                    ], 402);
+                }
+
+                $usage->increment('ai_queries_count_current_month');
+
+                return null;
+            });
+
+            if ($exceededResponse !== null) {
+                return $exceededResponse;
+            }
         }
 
         return $next($request);

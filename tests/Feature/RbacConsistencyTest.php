@@ -82,11 +82,16 @@ class RbacConsistencyTest extends TestCase
     }
 
     #[Test]
-    public function super_administrador_y_administrador_reciben_el_100_por_ciento_de_permisos_y_pasan_policies(): void
+    public function super_administrador_y_administrador_reciben_permisos_segregados_y_pasan_policies(): void
     {
         $this->seed(MasterDataSeeder::class);
 
         $totalPermisos = DB::table('permisos')->where('activo', true)->where('eliminado', false)->count();
+        $platformCount = DB::table('permisos')
+            ->where('activo', true)
+            ->where('eliminado', false)
+            ->whereIn('slug', \Database\Seeders\RolesSeeder::PLATFORM_ONLY_PERMISSIONS)
+            ->count();
         $empresa = $this->createEmpresa();
 
         foreach (['Super Administrador', 'Administrador'] as $roleName) {
@@ -96,7 +101,11 @@ class RbacConsistencyTest extends TestCase
                 ->where('activo', true)
                 ->count();
 
-            $this->assertSame($totalPermisos, $assignedCount, "Rol {$roleName} no tiene sincronizados todos los permisos.");
+            $expectedCount = $roleName === 'Super Administrador'
+                ? $totalPermisos
+                : ($totalPermisos - $platformCount);
+
+            $this->assertSame($expectedCount, $assignedCount, "Rol {$roleName} no tiene sincronizados los permisos esperados.");
 
             $user = Usuario::factory()->create(['empresa_id' => $empresa->id]);
             $user->roles()->attach($rol->id, ['activo' => true]);

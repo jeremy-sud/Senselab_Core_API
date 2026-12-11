@@ -1,19 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
-use App\Models\Usuario;
-use App\Models\Empresa;
-use App\Models\Cargo;
+use App\Services\Auth\OAuthProvisioningService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Log;
+use Laravel\Socialite\Facades\Socialite;
 use OpenApi\Attributes as OA;
 
 class GoogleAuthController extends Controller
 {
+    public function __construct(
+        private readonly OAuthProvisioningService $provisioning,
+    ) {
+    }
+
     /**
      * Redirige al usuario a la página de consentimiento de Google.
      */
@@ -27,18 +35,24 @@ class GoogleAuthController extends Controller
         ],
         responses: [
             new OA\Response(response: 302, description: 'Redirección hacia Google OAuth'),
+            new OA\Response(response: 422, description: 'redirect_origin no autorizado'),
         ]
     )]
-    public function redirectToGoogle(Request $request): \Illuminate\Http\RedirectResponse
+    public function redirectToGoogle(Request $request): RedirectResponse
     {
-        $redirectOrigin = $request->query('redirect_origin', 'https://scisenselab.com');
+        $redirectOrigin = $this->provisioning->validateRedirectOrigin(
+            $request->query('redirect_origin') !== null ? (string) $request->query('redirect_origin') : null
+        );
 
-        return Socialite::driver('google')
+        /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
+        $driver = Socialite::driver('google');
+
+        return $driver
             ->stateless()
             ->with([
                 'state' => encrypt([
-                    'redirect_origin' => $redirectOrigin
-                ])
+                    'redirect_origin' => $redirectOrigin,
+                ]),
             ])
             ->redirect();
     }
@@ -50,153 +64,81 @@ class GoogleAuthController extends Controller
         path: '/api/google/callback',
         operationId: 'handleGoogleOAuthCallback',
         summary: 'Callback OAuth 2.0 de Google',
+        description: 'Verifica email_verified de Google, provisiona/resuelve el usuario y redirige al origen autorizado con un código opaco de un solo uso (?oauth_code=...).',
         tags: ['Autenticación'],
         responses: [
-            new OA\Response(response: 302, description: 'Redirección al frontend del ecosistema con sesión/token'),
+            new OA\Response(response: 302, description: 'Redirección al frontend autorizado con código opaco ?oauth_code=...'),
         ]
     )]
-    public function handleCallback(Request $request): \Illuminate\Http\RedirectResponse
+    public function handleCallback(Request $request): RedirectResponse
     {
+        $redirectOrigin = OAuthProvisioningService::DEFAULT_REDIRECT_ORIGIN;
+
+        if ($request->filled('state')) {
+            try {
+                $state = decrypt((string) $request->input('state'));
+                if (is_array($state) && isset($state['redirect_origin']) && is_string($state['redirect_origin'])) {
+                    $redirectOrigin = $this->provisioning->safeFallbackOrigin($state['redirect_origin']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Error desencriptando state en Google OAuth callback', ['error' => $e->getMessage()]);
+            }
+        }
+
         try {
-            // Desencriptar el estado para obtener la URL de redirección del frontend
-            $redirectOrigin = 'https://scisenselab.com';
-            if ($request->has('state')) {
-                try {
-                    $state = decrypt($request->input('state'));
-                    if (is_array($state) && isset($state['redirect_origin'])) {
-                        $redirectOrigin = $state['redirect_origin'];
-                    }
-                } catch (\Exception $e) {
-                    Log::error('Error desencriptando el estado en Google OAuth callback: ' . $e->getMessage());
+            /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
+            $driver = Socialite::driver('google');
+            $googleUser = $driver->stateless()->user();
+
+            $email = $googleUser->getEmail();
+            if (!is_string($email) || trim($email) === '') {
+                Log::warning('No se pudieron obtener datos de email desde Google.');
+                return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => 'oauth_failed']));
+            }
+
+            $rawProfile = method_exists($googleUser, 'getRaw') ? $googleUser->getRaw() : ($googleUser->user ?? []);
+            if (is_array($rawProfile)) {
+                $verifiedFlag = $rawProfile['email_verified'] ?? $rawProfile['verified_email'] ?? null;
+                $isVerified = ($verifiedFlag === true || $verifiedFlag === 'true' || $verifiedFlag === 1 || $verifiedFlag === '1');
+                if (!$isVerified) {
+                    Log::warning('Intento de login Google con correo no verificado', ['email' => $email]);
+                    return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => 'email_not_verified']));
                 }
             }
 
-            // Obtener datos del usuario desde Google
-            $googleUser = Socialite::driver('google')->stateless()->user();
-            
-            if (!$googleUser || !$googleUser->getEmail()) {
-                Log::error('No se pudieron obtener los datos de usuario de Google.');
-                return redirect()->away($redirectOrigin . '?error=oauth_failed');
-            }
+            $fullName = trim((string) ($googleUser->getName() ?: 'Usuario'));
+            $parts = explode(' ', $fullName, 2);
+            $nombre = $parts[0] !== '' ? $parts[0] : 'Usuario';
+            $apellidos = $parts[1] ?? 'Google';
 
-            // Buscar o crear usuario
-            $email = strtolower(trim($googleUser->getEmail()));
-            $usuario = Usuario::where('email', $email)->first();
+            $usuario = $this->provisioning->provisionOrResolveUser($email, $nombre, $apellidos, 'google');
+            $oauthCode = $this->provisioning->issueExchangeCode($usuario, 'google');
 
-            if (!$usuario) {
-                // Generar una nueva empresa aislada para cualquier usuario de Google (incluidos jasmm222 y deadmooncr)
-                $fullName = $googleUser->getName() ?: 'Usuario';
-                $empresaNombre = $fullName . ' Labs S.A.';
-                $empresa = Empresa::create([
-                    'nombre' => $empresaNombre,
-                    'nombre_comercial' => $fullName . ' Labs',
-                    'razon_social' => $empresaNombre,
-                    'num_identificacion_dgt' => '3-101-' . str_pad((string)rand(100000, 999999), 6, '0', STR_PAD_LEFT),
-                    'tipo_identificacion' => '02', // '02' = Cédula Jurídica
-                    'activo' => true,
-                ]);
+            return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, [
+                'oauth_code' => $oauthCode,
+            ]));
+        } catch (AuthorizationException $e) {
+            Log::warning('Cuenta inactiva o bloqueada en Google OAuth callback', ['error' => $e->getMessage()]);
 
-                // Separar nombre y apellidos si es posible
-                $fullName = $googleUser->getName() ?: 'Usuario';
-                $parts = explode(' ', $fullName, 2);
-                $nombre = $parts[0];
-                $apellidos = $parts[1] ?? 'Google';
-
-                // Si es un correo fundador exceptuado, asignarle el cargo 'Fundador'
-                $isFounderEmail = in_array($email, ['jasmm222@gmail.com', 'deadmooncr@gmail.com']);
-                if ($isFounderEmail) {
-                    $cargo = Cargo::where('nombre', 'Fundador')->first()
-                        ?: Cargo::where('nombre', 'Administrador')->first()
-                        ?: Cargo::where('nombre', 'like', '%Admin%')->first()
-                        ?: Cargo::first();
-                } else {
-                    $cargo = Cargo::where('nombre', 'Administrador')->first()
-                        ?: Cargo::where('nombre', 'like', '%Admin%')->first()
-                        ?: Cargo::first();
-                }
-
-                $usuario = Usuario::create([
-                    'nombre' => $nombre,
-                    'apellidos' => $apellidos,
-                    'email' => $email,
-                    'password_hash' => bcrypt(Str::random(16)),
-                    'empresa_id' => $empresa->id,
-                    'cargo_id' => $cargo?->id,
-                    'activo' => true,
-                    'eliminado' => false,
-                ]);
-
-                // Asignar rol por defecto
-                $rol = \App\Models\Rol::where('nombre', 'Administrador')->first() 
-                    ?: \App\Models\Rol::where('nombre', 'Usuario')->first()
-                    ?: \App\Models\Rol::first();
-                if ($rol) {
-                    $usuario->assignRoles([$rol->id]);
-                }
-
-                // Inicializar suscripción y uso para el nuevo inquilino
-                $plan = $isFounderEmail ? 'business' : 'free';
-                $tenantId = 'sl_tenant_' . str_pad((string)$empresa->id, 6, '0', STR_PAD_LEFT);
-                \App\Models\Subscription::create([
-                    'tenant_id' => $tenantId,
-                    'empresa_id' => $empresa->id,
-                    'usuario_id' => $usuario->id,
-                    'plan' => $plan,
-                    'status' => 'active',
-                    'max_users' => $plan === 'business' ? 999999 : 1,
-                    'max_invoices_month' => $plan === 'business' ? 999999 : 10,
-                    'max_ai_queries_month' => $plan === 'business' ? 999999 : 5,
-                    'current_period_end' => now()->addYear(),
-                ]);
-
-                \App\Models\TenantUsage::create([
-                    'tenant_id' => $tenantId,
-                    'active_users_count' => 1,
-                    'invoices_count_current_month' => 0,
-                    'ai_queries_count_current_month' => 0,
-                ]);
-            }
-
-            // Verificar si el usuario está inactivo o eliminado
-            if ((bool) $usuario->getAttribute('activo') === false || (bool) $usuario->getAttribute('eliminado') === true) {
-                return redirect()->away($redirectOrigin . '?error=user_inactive');
-            }
-
-            // Generar Token de Laravel Sanctum
-            $token = $usuario->createToken('google-sso')->plainTextToken;
-
-            // Retornar al frontend con el token y los datos de usuario
-            $subscription = \App\Models\Subscription::where('empresa_id', $usuario->empresa_id)->first();
-            $isFounderEmail = in_array($usuario->email, ['admin@scisenselab.com', 'jasmm222@gmail.com', 'deadmooncr@gmail.com']);
-            $plan = $subscription ? $subscription->plan : (($isFounderEmail || $usuario->empresa_id == 1) ? 'business' : 'free');
-
-            $userData = [
-                'id' => $usuario->id,
-                'nombre' => $usuario->nombre,
-                'apellidos' => $usuario->apellidos,
-                'email' => $usuario->email,
-                'empresa_id' => $usuario->empresa_id,
-                'plan' => $plan,
-            ];
-
-            $redirectUrl = $redirectOrigin . (str_contains($redirectOrigin, '?') ? '&' : '?') . http_build_query([
-                'token' => $token,
-                'user' => json_encode($userData)
+            return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => 'account_inactive']));
+        } catch (DomainException|AuthenticationException $e) {
+            $status = $e instanceof DomainException ? $e->getHttpStatusCode() : 401;
+            Log::warning('Autenticación Google rechazada por regla de dominio', [
+                'status' => $status,
+                'error' => $e->getMessage(),
             ]);
 
-            return redirect()->away($redirectUrl);
+            $errorCode = $status === 403 ? 'account_inactive' : 'oauth_failed';
 
+            return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => $errorCode]));
         } catch (\Illuminate\Database\QueryException|\PDOException $e) {
-            Log::error('Error de base de datos en proceso de autenticación de Google: ' . $e->getMessage());
-            $origin = $redirectOrigin !== '' ? $redirectOrigin : 'https://scisenselab.com';
-            $sep = str_contains($origin, '?') ? '&' : '?';
-            return redirect()->away($origin . $sep . 'error=database_unavailable');
-        } catch (\Exception $e) {
-            Log::error('Error en el proceso de autenticación de Google: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-            $origin = $redirectOrigin !== '' ? $redirectOrigin : 'https://scisenselab.com';
-            $sep = str_contains($origin, '?') ? '&' : '?';
-            return redirect()->away($origin . $sep . 'error=oauth_exception');
+            Log::error('Error de base de datos en proceso de autenticación de Google', ['error' => $e->getMessage()]);
+
+            return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => 'database_unavailable']));
+        } catch (\Throwable $e) {
+            Log::error('Error en el proceso de autenticación de Google', ['error' => $e->getMessage()]);
+
+            return redirect()->away($this->provisioning->buildRedirectUrl($redirectOrigin, ['error' => 'oauth_exception']));
         }
     }
 }
-

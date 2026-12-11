@@ -44,6 +44,7 @@ class MfaChallengeService
             ->whereKey($usuarioId)
             ->where('activo', true)
             ->where('eliminado', false)
+            ->whereHas('empresa', static fn ($q) => $q->where('activo', true))
             ->first();
     }
 
