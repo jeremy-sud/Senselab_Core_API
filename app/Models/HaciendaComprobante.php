@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -32,7 +33,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class HaciendaComprobante extends Model
 {
-    use BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\HaciendaComprobanteFactory> */
+    use HasFactory, BelongsToTenant;
 
     protected $table = 'hacienda_comprobantes';
 
@@ -264,10 +266,12 @@ class HaciendaComprobante extends Model
     {
         return match($this->tipo_comprobante) {
             '01' => 'Factura Electrónica',
+            '02' => 'Nota de Débito',
             '03' => 'Nota de Crédito',
-            '04' => 'Nota de Débito',
-            '05' => 'Tiquete Electrónico',
-            '07' => 'Comprobante de Egreso',
+            '04' => 'Tiquete Electrónico',
+            '08' => 'Factura de Compra',
+            '09' => 'Factura de Exportación',
+            '10' => 'Recibo Electrónico de Pago',
             default => 'Desconocido'
         };
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HorarioRuta extends Model
 {
     /** @use HasFactory<\Database\Factories\HorarioRutaFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
     const CREATED_AT = 'creado_en';
     const UPDATED_AT = 'actualizado_en';
 

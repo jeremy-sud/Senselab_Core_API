@@ -33,13 +33,10 @@ return new class extends Migration
         });
 
         // === CLIENTES: Optimización de búsquedas y filtros ===
+        // (empresa_id, tipo_identificacion) omitido: ya cubierto por prefijo de UNIQUE(empresa_id, tipo_identificacion, numero_identificacion)
         Schema::table('clientes', function (Blueprint $table) {
             if (Schema::hasColumn('clientes','empresa_id') && Schema::hasColumn('clientes','activo') && Schema::hasColumn('clientes','eliminado')) {
                 $table->index(['empresa_id', 'activo', 'eliminado'], 'idx_clientes_empresa_activo_eliminado');
-            }
-            // Ajuste: la tabla clientes no tiene tipo_cliente_id, usamos tipo_identificacion para segmentar
-            if (Schema::hasColumn('clientes','empresa_id') && Schema::hasColumn('clientes','tipo_identificacion')) {
-                $table->index(['empresa_id', 'tipo_identificacion'], 'idx_clientes_empresa_tipoIdent');
             }
         });
 
@@ -81,10 +78,7 @@ return new class extends Migration
             $table->index(['proveedor_id', 'estado'], 'idx_cxp_proveedor_estado');
         });
 
-        // === INVENTARIO: Optimización de consultas de stock ===
-        Schema::table('inventario_productos', function (Blueprint $table) {
-            $table->index(['almacen_id', 'producto_id'], 'idx_inventario_almacen_producto');
-        });
+        // === INVENTARIO: (almacen_id, producto_id) ya cubierto por unique_almacen_producto ===
 
         // === ENTRADAS INVENTARIO: Optimización de historial ===
         Schema::table('entradas_inventario', function (Blueprint $table) {
@@ -98,13 +92,7 @@ return new class extends Migration
             $table->index(['almacen_id', 'fecha_salida'], 'idx_salidas_almacen_fecha');
         });
 
-        // === NOMINA: Optimización de consultas de nómina ===
-        Schema::table('nomina_empleados', function (Blueprint $table) {
-            // Ajuste: tabla no tiene empresa_id, solo índices útiles sobre periodo + empleado
-            if (Schema::hasColumn('nomina_empleados','periodo_nomina_id') && Schema::hasColumn('nomina_empleados','empleado_id')) {
-                $table->index(['periodo_nomina_id', 'empleado_id'], 'idx_nomina_periodo_empleado');
-            }
-        });
+        // === NOMINA: (periodo_nomina_id, empleado_id) ya cubierto por unique_periodo_empleado ===
 
         // === EMPLEADOS: Optimización de filtros ===
         Schema::table('empleados', function (Blueprint $table) {
@@ -173,11 +161,7 @@ return new class extends Migration
             $table->dropIndex('idx_empleados_empresa_cargo');
         });
 
-        Schema::table('nomina_empleados', function (Blueprint $table) {
-            if (Schema::hasColumn('nomina_empleados','periodo_nomina_id')) {
-                $table->dropIndex('idx_nomina_periodo_empleado');
-            }
-        });
+        // nomina_empleados e inventario_productos ya no crean índices duplicados de UNIQUEs
 
         Schema::table('salidas_inventario', function (Blueprint $table) {
             $table->dropIndex('idx_salidas_empresa_fecha_eliminado');
@@ -187,10 +171,6 @@ return new class extends Migration
         Schema::table('entradas_inventario', function (Blueprint $table) {
             $table->dropIndex('idx_entradas_empresa_fecha_eliminado');
             $table->dropIndex('idx_entradas_almacen_fecha');
-        });
-
-        Schema::table('inventario_productos', function (Blueprint $table) {
-            $table->dropIndex('idx_inventario_almacen_producto');
         });
 
         Schema::table('cuentas_por_pagar', function (Blueprint $table) {
@@ -228,9 +208,6 @@ return new class extends Migration
         Schema::table('clientes', function (Blueprint $table) {
             if (Schema::hasColumn('clientes','empresa_id')) {
                 $table->dropIndex('idx_clientes_empresa_activo_eliminado');
-            }
-            if (Schema::hasColumn('clientes','tipo_identificacion')) {
-                $table->dropIndex('idx_clientes_empresa_tipoIdent');
             }
         });
 

@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasCustomSoftDeletes;
 use App\Traits\HasAuditFields;
-use App\Traits\HasActiveScope;
 /** @use HasFactory<\Database\Factories\RetencionImpuestoFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class RetencionImpuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\RetencionImpuestoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
 
     protected $table = 'retenciones_impuestos';
     public $timestamps = true;

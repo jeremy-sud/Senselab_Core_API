@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\ArchivoFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 class Archivo extends Model
 {
     /** @use HasFactory<\Database\Factories\ArchivoFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     protected $table = 'archivos';
 

@@ -5,6 +5,9 @@ namespace Database\Factories;
 use App\Models\Empresa;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<Empresa>
+ */
 class EmpresaFactory extends Factory
 {
     protected $model = Empresa::class;
@@ -20,10 +23,10 @@ class EmpresaFactory extends Factory
             'actividad_economica_principal' => $this->faker->numerify('######'),
             'proveedor_sistemas' => $this->faker->optional()->company(),
             'direccion' => $this->faker->address(),
-            'provincia' => $this->faker->randomElement(['San José', 'Alajuela', 'Cartago']),
-            'canton' => $this->faker->city(),
-            'distrito' => $this->faker->citySuffix(),
-            'barrio' => $this->faker->optional()->streetName(),
+            'provincia' => $this->faker->randomElement(['1', '2', '3', '4', '5', '6', '7']),
+            'canton' => str_pad((string) $this->faker->numberBetween(1, 15), 2, '0', STR_PAD_LEFT),
+            'distrito' => str_pad((string) $this->faker->numberBetween(1, 10), 2, '0', STR_PAD_LEFT),
+            'barrio' => $this->faker->optional()->randomElement(['01', '02', '03']),
             'registro_fiscal_8707' => $this->faker->optional()->numerify('####'),
             'telefono' => $this->faker->numerify('########'),
             'email' => $this->faker->unique()->companyEmail(),

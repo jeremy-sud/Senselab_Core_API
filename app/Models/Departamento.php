@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\HasCustomSoftDeletes;
@@ -23,7 +24,8 @@ use App\Traits\HasActiveScope;
  */
 class Departamento extends Model
 {
-    use HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    /** @use HasFactory<\Database\Factories\DepartamentoFactory> */
+    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
 
     protected $table = 'departamentos';
 

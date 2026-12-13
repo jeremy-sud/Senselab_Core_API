@@ -11,7 +11,9 @@ class Reserva extends Model
 {
     /** @use HasFactory<\Database\Factories\ReservaFactory> */
     use HasFactory, SoftDeletes, BelongsToTenant;
-    
+
+    protected $table = 'reservas';
+
     public const CREATED_AT = 'creado_en';
     public const UPDATED_AT = 'actualizado_en';
     public const DELETED_AT = 'eliminado_en';

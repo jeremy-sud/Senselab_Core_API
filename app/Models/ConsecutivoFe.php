@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\ConsecutivoFeFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ConsecutivoFe extends Model
 {
     /** @use HasFactory<\Database\Factories\ConsecutivoFeFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.

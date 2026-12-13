@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TiqueteDetalle extends Model
 {
-    use BelongsToTenant;
+    use BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * Tabla asociada al modelo.

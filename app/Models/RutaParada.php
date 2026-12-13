@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RutaParada extends Model
 {
-    /** @use HasFactory<\Illuminate\Database\Eloquent\Factories\Factory<self>> */
-    use HasFactory, BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\RutaParadaFactory> */
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     const CREATED_AT = 'creado_en';
     const UPDATED_AT = 'actualizado_en';
@@ -33,7 +34,6 @@ class RutaParada extends Model
         'permite_abordaje',
         'permite_bajada',
         'activo',
-        'eliminado',
     ];
 
     protected $casts = [

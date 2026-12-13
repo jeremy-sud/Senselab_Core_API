@@ -22,6 +22,8 @@ class DeduccionLegal extends Model
     /** @use HasFactory<\Database\Factories\DeduccionLegalFactory> */
     use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
 
+    public const ACTIVE_COLUMN = 'activa';
+
     protected $table = 'deducciones_legales';
     public $timestamps = true;
 

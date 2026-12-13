@@ -3,14 +3,15 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RutaTarifaTramo extends Model
 {
-    /** @use HasFactory<\Illuminate\Database\Eloquent\Factories\Factory<self>> */
-    use HasFactory, BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\RutaTarifaTramoFactory> */
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     const CREATED_AT = 'creado_en';
     const UPDATED_AT = 'actualizado_en';
@@ -27,7 +28,6 @@ class RutaTarifaTramo extends Model
         'precio_menor',
         'codigo_resolucion_aresep',
         'activo',
-        'eliminado',
     ];
 
     protected $casts = [

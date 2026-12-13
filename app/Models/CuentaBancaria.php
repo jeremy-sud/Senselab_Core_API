@@ -23,6 +23,8 @@ class CuentaBancaria extends Model
     /** @use HasFactory<\Database\Factories\CuentaBancariaFactory> */
     use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
 
+    public const ACTIVE_COLUMN = 'activa';
+
     protected $table = 'cuentas_bancarias';
     public $timestamps = true;
 

@@ -67,7 +67,7 @@ class Permiso extends Model
     {
         return $this->belongsToMany(Rol::class, 'roles_permisos', 'permiso_id', 'rol_id')
                     ->wherePivot('activo', true)
-                    ->withTimestamps();
+                    ->withTimestamps('creado_en', 'actualizado_en');
     }
 
     /* --------------------- Scopes --------------------- */

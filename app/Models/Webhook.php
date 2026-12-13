@@ -39,7 +39,6 @@ class Webhook extends Model
         'timeout_segundos',
         'max_reintentos',
         'activo',
-        'eliminado',
     ];
 
     /**

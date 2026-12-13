@@ -23,6 +23,8 @@ class ZonaGeografica extends Model
     /** @use HasFactory<\Database\Factories\ZonaGeograficaFactory> */
     use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
 
+    public const ACTIVE_COLUMN = 'activa';
+
     protected $table = 'zonas_geograficas';
     public $timestamps = true;
 
