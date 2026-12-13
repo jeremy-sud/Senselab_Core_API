@@ -44,6 +44,10 @@ return [
     'apple' => [
         'client_id' => env('APPLE_CLIENT_ID', 'com.scisenselab.service'),
         'redirect_uri' => env('APPLE_REDIRECT_URI', 'https://api.scisenselab.com/api/auth/apple/callback'),
+        'allowed_algs' => array_values(array_filter(array_map(
+            static fn (string $alg): string => trim($alg),
+            explode(',', (string) env('APPLE_ALLOWED_ALGS', 'RS256,ES256'))
+        ))),
     ],
 
     'stripe' => [

@@ -19,19 +19,99 @@ use Illuminate\Support\Facades\Auth;
 class EncryptionService
 {
     /**
+     * Piso criptográfico mínimo permitido (256 bits para resiliencia PQC / Grover).
+     * Cifrados de 128 bits como AES-128-CBC o AES-128-GCM están explícitamente prohibidos.
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_CIPHERS = [
+        'AES-256-CBC',
+        'AES-256-GCM',
+    ];
+
+    /**
      * Encrypter instance
      */
     protected static ?Encrypter $encrypter = null;
+
+    /**
+     * Obtener los cifrados permitidos respetando siempre el piso mínimo de 256 bits.
+     *
+     * @return list<string>
+     */
+    public static function getAllowedCiphers(): array
+    {
+        $configured = config('encryption.allowed_ciphers', self::ALLOWED_CIPHERS);
+
+        if (! is_array($configured)) {
+            return self::ALLOWED_CIPHERS;
+        }
+
+        $normalized = array_map(
+            static fn ($cipher): string => strtoupper(trim((string) $cipher)),
+            $configured
+        );
+
+        $enforced = array_values(array_intersect($normalized, self::ALLOWED_CIPHERS));
+
+        return $enforced !== [] ? $enforced : self::ALLOWED_CIPHERS;
+    }
+
+    /**
+     * Validar que el cifrado configurado cumpla el piso mínimo AES-256.
+     *
+     * Lanza una RuntimeException fail-fast si se intenta operar con AES-128-*
+     * u otro algoritmo no autorizado.
+     *
+     * @param string|null $cipher Cifrado explícito a validar; si es null valida config('encryption.cipher') y config('app.cipher')
+     * @throws \RuntimeException
+     */
+    public static function assertSecureCipher(?string $cipher = null): void
+    {
+        $allowed = static::getAllowedCiphers();
+
+        $ciphersToValidate = $cipher !== null
+            ? ['cipher' => $cipher]
+            : [
+                'encryption.cipher' => (string) config('encryption.cipher', 'AES-256-CBC'),
+                'app.cipher' => (string) config('app.cipher', 'AES-256-CBC'),
+            ];
+
+        foreach ($ciphersToValidate as $source => $value) {
+            $normalized = strtoupper(trim($value));
+
+            if ($normalized === '' || ! in_array($normalized, $allowed, true)) {
+                throw new \RuntimeException(
+                    sprintf(
+                        "Cifrado inseguro o no permitido en %s ('%s'). Mínimo requerido: %s.",
+                        $source,
+                        $value,
+                        implode(', ', $allowed)
+                    )
+                );
+            }
+        }
+    }
+
+    /**
+     * Reiniciar la instancia cacheada del encrypter (útil tras rotación de clave o en tests).
+     */
+    public static function resetEncrypter(): void
+    {
+        static::$encrypter = null;
+    }
 
     /**
      * Obtener la instancia de encriptador
      */
     protected static function getEncrypter(): Encrypter
     {
+        static::assertSecureCipher();
+
         if (! static::$encrypter) {
             // Obtener la instancia global de encrypter suministrada por Laravel.
             // Esto utiliza la clave definida en `config/app.php`/`.env` y el
-            // cifrado configurado (por ejemplo AES-256-CBC). Reuse la misma
+            // cifrado configurado (mínimo AES-256-CBC / AES-256-GCM). Reuse la misma
             // instancia para evitar recrear objetos en llamadas repetidas.
             static::$encrypter = app('encrypter');
         }
@@ -50,6 +130,9 @@ class EncryptionService
         if ($value === null || $value === '') {
             return null;
         }
+
+        // Fallar rápido antes del try/catch para no silenciar una degradación a AES-128
+        static::assertSecureCipher();
 
         try {
             $encrypter = static::getEncrypter();
@@ -85,6 +168,9 @@ class EncryptionService
         if ($encryptedValue === null || $encryptedValue === '') {
             return null;
         }
+
+        // Validar política de cifrado antes del try/catch
+        static::assertSecureCipher();
 
         try {
             // Verificar permisos de desencriptación
@@ -454,6 +540,7 @@ class EncryptionService
         return [
             'encryption_enabled' => config('encryption.enabled'),
             'cipher' => config('encryption.cipher'),
+            'allowed_ciphers' => static::getAllowedCiphers(),
             'total_models' => count($modelsConfig),
             'total_fields' => $totalFields,
             'encrypted_fields' => $totalEncryptedFields,

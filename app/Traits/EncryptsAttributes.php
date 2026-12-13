@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Services\EncryptionService;
 use Illuminate\Support\Facades\Crypt;
 
 /**
@@ -14,13 +15,13 @@ use Illuminate\Support\Facades\Crypt;
  *   - Cache de desencriptación
  *
  * Proporciona métodos para encriptar/desencriptar automáticamente atributos
- * usando el cipher de Laravel (AES-128-CBC o AES-256-CBC).
+ * usando el cipher de Laravel con piso mínimo AES-256 (AES-256-CBC o AES-256-GCM).
  *
  * Uso en el modelo:
  *     protected $encrypted = ['password', 'ssn', 'phone'];
  *
  * @package App\Traits
- * @version 1.0.0
+ * @version 1.1.0
  * @see \App\Traits\HasEncryptedAttributes
  */
 trait EncryptsAttributes
@@ -29,14 +30,14 @@ trait EncryptsAttributes
      * Atributos que deben ser encriptados automáticamente
      * Sobrescribir en el modelo hijo
      *
-     * @var array
+     * @var array<int, string>
      */
     protected $encrypted = [];
 
     /**
      * Boot del trait
      */
-    public static function bootEncryptsAttributes()
+    public static function bootEncryptsAttributes(): void
     {
         // Desencriptar al recuperar
         static::retrieved(function ($model) {
@@ -50,10 +51,27 @@ trait EncryptsAttributes
     }
 
     /**
+     * Validar que el cipher configurado cumple el mínimo AES-256 antes de operar.
+     *
+     * @throws \RuntimeException
+     */
+    protected function assertSecureCipher(): void
+    {
+        EncryptionService::assertSecureCipher();
+    }
+
+    /**
      * Encriptar atributos configurados
      */
     public function encryptAttributes(): void
     {
+        if (empty($this->encrypted)) {
+            return;
+        }
+
+        // Fallar rápido fuera del try/catch para evitar persistir datos en texto plano con AES-128
+        $this->assertSecureCipher();
+
         foreach ($this->encrypted as $attribute) {
             if ($this->hasAttribute($attribute) && !is_null($this->attributes[$attribute] ?? null)) {
                 try {
@@ -73,6 +91,12 @@ trait EncryptsAttributes
      */
     public function decryptAttributes(): void
     {
+        if (empty($this->encrypted)) {
+            return;
+        }
+
+        $this->assertSecureCipher();
+
         foreach ($this->encrypted as $attribute) {
             if ($this->hasAttribute($attribute) && !is_null($this->attributes[$attribute] ?? null)) {
                 try {
@@ -91,7 +115,7 @@ trait EncryptsAttributes
     /**
      * Verificar si un valor está encriptado
      */
-    protected function isEncrypted($value): bool
+    protected function isEncrypted(mixed $value): bool
     {
         if (!is_string($value)) {
             return false;
@@ -113,6 +137,8 @@ trait EncryptsAttributes
             return $value;
         }
 
+        $this->assertSecureCipher();
+
         try {
             return $this->isEncrypted($value) ? Crypt::decryptString($value) : $value;
         } catch (\Exception $e) {
@@ -129,6 +155,8 @@ trait EncryptsAttributes
             $this->setAttribute($attribute, null);
             return $this;
         }
+
+        $this->assertSecureCipher();
 
         if (!in_array($attribute, $this->encrypted)) {
             $this->encrypted[] = $attribute;
@@ -166,6 +194,8 @@ trait EncryptsAttributes
 
     /**
      * Crear modelo con atributo encriptado
+     *
+     * @param array<string, mixed> $attributes
      */
     public static function createWithEncrypted(array $attributes): self
     {
@@ -186,6 +216,8 @@ trait EncryptsAttributes
 
     /**
      * Actualizar atributos encriptados
+     *
+     * @param array<string, mixed> $attributes
      */
     public function updateEncrypted(array $attributes): bool
     {

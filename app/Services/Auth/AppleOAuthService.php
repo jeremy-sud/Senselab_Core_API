@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Verificación criptográfica estricta de id_token RS256 emitido por Sign in with Apple.
+ * Verificación criptográfica estricta de id_token emitido por Sign in with Apple.
  *
  * Descarga y cachea el JWKS oficial de Apple (https://appleid.apple.com/auth/keys),
- * valida la firma RS256 y exige claims estándar (iss, aud, exp, email, email_verified).
+ * valida la firma contra la lista blanca configurable de algoritmos asimétricos
+ * (config('services.apple.allowed_algs')) respetando el `alg` de cada JWK,
+ * y exige claims estándar (iss, aud, exp, email, email_verified).
  */
 class AppleOAuthService
 {
@@ -24,6 +26,13 @@ class AppleOAuthService
     public const EXPECTED_ISSUER = 'https://appleid.apple.com';
     public const JWKS_CACHE_KEY = 'oauth:apple:jwks';
     public const JWKS_TTL_SECONDS = 3600;
+
+    /**
+     * Algoritmos asimétricos permitidos por defecto si no se configuran explícitamente.
+     *
+     * @var list<string>
+     */
+    public const DEFAULT_ALLOWED_ALGS = ['RS256', 'ES256'];
 
     /**
      * Valida criptográficamente el id_token de Apple y retorna los claims verificados.
@@ -47,7 +56,9 @@ class AppleOAuthService
 
         $alg = $header['alg'] ?? null;
         $kid = $header['kid'] ?? null;
-        if ($alg !== 'RS256' || !is_string($kid) || trim($kid) === '') {
+        $allowedAlgs = $this->getAllowedAlgorithms();
+
+        if (!is_string($alg) || !in_array($alg, $allowedAlgs, true) || !is_string($kid) || trim($kid) === '') {
             throw new BusinessException('Algoritmo o identificador de clave (kid) de Apple no permitido.', 401);
         }
 
@@ -57,16 +68,20 @@ class AppleOAuthService
         }
 
         $jwks = $this->fetchJwks(false);
-        $keys = $this->parseJwks($jwks);
+        $keys = $this->parseJwks($jwks, $allowedAlgs);
 
         if (!isset($keys[$kid])) {
             // Reintentar una vez refrescando JWKS en caso de rotación de claves de Apple
             $jwks = $this->fetchJwks(true);
-            $keys = $this->parseJwks($jwks);
+            $keys = $this->parseJwks($jwks, $allowedAlgs);
         }
 
         if (!isset($keys[$kid])) {
             throw new BusinessException('La clave pública (kid) del token de Apple no es reconocida.', 401);
+        }
+
+        if ($keys[$kid]->getAlgorithm() !== $alg) {
+            throw new BusinessException('El algoritmo del token de Apple no coincide con la clave pública (kid).', 401);
         }
 
         try {
@@ -147,18 +162,110 @@ class AppleOAuthService
     }
 
     /**
+     * Obtiene la lista blanca efectiva de algoritmos asimétricos permitidos para tokens de Apple.
+     *
+     * Rechaza explícitamente 'none' y algoritmos simétricos HMAC (HS256/HS384/HS512)
+     * para prevenir ataques de confusión de algoritmo incluso ante mala configuración.
+     *
+     * @return list<string>
+     */
+    public function getAllowedAlgorithms(): array
+    {
+        $configured = config('services.apple.allowed_algs');
+
+        if ($configured === null) {
+            $raw = self::DEFAULT_ALLOWED_ALGS;
+        } elseif (is_string($configured)) {
+            $raw = explode(',', $configured);
+        } elseif (is_array($configured)) {
+            $raw = $configured;
+        } else {
+            return [];
+        }
+
+        $allowed = [];
+        foreach ($raw as $alg) {
+            if (!is_string($alg)) {
+                continue;
+            }
+
+            $normalized = trim($alg);
+            if ($normalized === '' || preg_match('/^(none|hs\d+)$/i', $normalized) === 1) {
+                continue;
+            }
+
+            $allowed[] = $normalized;
+        }
+
+        return array_values(array_unique($allowed));
+    }
+
+    /**
+     * Parsea las claves públicas del JWKS respetando el `alg` declarado en cada JWK.
+     *
+     * Filtra claves fuera de la lista blanca y claves simétricas (`kty=oct`), y omite
+     * de forma aislada claves futuras no soportadas aún por la librería para no romper
+     * la verificación del resto del conjunto durante rotaciones de Apple.
+     *
      * @param array<string, mixed> $jwks
+     * @param list<string>|null $allowedAlgs
      * @return array<string, \Firebase\JWT\Key>
      */
-    protected function parseJwks(array $jwks): array
+    protected function parseJwks(array $jwks, ?array $allowedAlgs = null): array
     {
-        try {
-            return JWK::parseKeySet($jwks, 'RS256');
-        } catch (Throwable $e) {
-            Log::error('Error parseando JWKS de Apple', ['error' => $e->getMessage()]);
+        $allowedAlgs = $allowedAlgs ?? $this->getAllowedAlgorithms();
+
+        if (!isset($jwks['keys']) || !is_array($jwks['keys']) || $jwks['keys'] === []) {
+            Log::error('Error parseando JWKS de Apple: conjunto de claves vacío o inválido');
 
             throw new BusinessException('No se pudieron procesar las claves públicas de Apple.', 503);
         }
+
+        $keys = [];
+
+        foreach ($jwks['keys'] as $index => $jwk) {
+            if (!is_array($jwk)) {
+                continue;
+            }
+
+            $jwkAlg = $jwk['alg'] ?? null;
+            $jwkKty = $jwk['kty'] ?? null;
+
+            if (!is_string($jwkAlg) || !in_array($jwkAlg, $allowedAlgs, true)) {
+                continue;
+            }
+
+            if (is_string($jwkKty) && strtolower($jwkKty) === 'oct') {
+                continue;
+            }
+
+            $jwkKid = (isset($jwk['kid']) && is_string($jwk['kid']) && trim($jwk['kid']) !== '')
+                ? $jwk['kid']
+                : (string) $index;
+
+            try {
+                $parsedKey = JWK::parseKey($jwk, null);
+                if ($parsedKey !== null && in_array($parsedKey->getAlgorithm(), $allowedAlgs, true)) {
+                    $keys[$jwkKid] = $parsedKey;
+                }
+            } catch (Throwable $e) {
+                Log::warning('Clave JWK de Apple omitida por error o algoritmo aún no soportado', [
+                    'kid' => $jwkKid,
+                    'alg' => $jwkAlg,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if ($keys === []) {
+            Log::error('Error parseando JWKS de Apple: ninguna clave pública compatible con los algoritmos permitidos', [
+                'allowed_algs' => $allowedAlgs,
+            ]);
+
+            throw new BusinessException('No se pudieron procesar las claves públicas de Apple.', 503);
+        }
+
+        return $keys;
     }
 
     private function base64UrlDecode(string $input): string

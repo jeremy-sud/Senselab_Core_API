@@ -27,11 +27,28 @@ return [
     | Cipher
     |--------------------------------------------------------------------------
     |
-    | Algoritmo de encriptación. Usa el mismo que APP_CIPHER de Laravel.
-    | Valores soportados: 'AES-128-CBC', 'AES-256-CBC'
+    | Algoritmo de encriptación simétrica. Debe ser de al menos 256 bits
+    | (resistente al algoritmo de Grover frente a Harvest Now, Decrypt Later).
+    | Valores permitidos: 'AES-256-CBC', 'AES-256-GCM'.
+    | Cifrados de 128 bits ('AES-128-CBC', 'AES-128-GCM') están bloqueados.
     |
     */
     'cipher' => env('APP_CIPHER', 'AES-256-CBC'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed Ciphers (Política mínima AES-256 / PQC-ready)
+    |--------------------------------------------------------------------------
+    |
+    | Lista blanca de cifrados simétricos aceptados en tiempo de ejecución.
+    | EncryptionService y EncryptsAttributes rechazarán cualquier algoritmo
+    | fuera de este piso mínimo de 256 bits.
+    |
+    */
+    'allowed_ciphers' => [
+        'AES-256-CBC',
+        'AES-256-GCM',
+    ],
 
     /*
     |--------------------------------------------------------------------------
