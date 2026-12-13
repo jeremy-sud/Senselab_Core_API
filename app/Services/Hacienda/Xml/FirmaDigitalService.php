@@ -4,26 +4,26 @@ namespace App\Services\Hacienda\Xml;
 
 use App\Exceptions\HaciendaException;
 use App\Models\FeCertificadoDigital;
-use RobRichards\XMLSecLibs\XMLSecurityDSig;
-use RobRichards\XMLSecLibs\XMLSecurityKey;
+use Carbon\Carbon;
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
+use RobRichards\XMLSecLibs\XMLSecurityDSig;
+use RobRichards\XMLSecLibs\XMLSecurityKey;
 
 /**
  * Servicio de Firma Digital XAdES-EPES para Comprobantes Electrónicos
  *
  * Implementa firma digital XML según estándar XAdES-EPES requerido por Hacienda CR v4.4.
- * Usa certificados digitales en formato .p12 (PKCS#12).
- *
- * Esta clase actúa como fachada para el firmador XAdES-EPES, proporcionando
- * integración con el sistema de certificados de la base de datos.
+ * Usa certificados digitales en formato .p12 (PKCS#12) con soporte real para certificados
+ * legacy RC2-40-CBC bajo OpenSSL 3.x mediante `proc_open` seguro con pipe descriptor.
  *
  * @see XadesEpesSigner Para la implementación de firma XAdES-EPES
- * @see DGT-R-000-2024 Anexo 2 - Mecanismo de seguridad
+ * @see MH-DGT-RES-0027-2024 Anexo 2 - Mecanismo de seguridad
  */
 class FirmaDigitalService
 {
@@ -40,9 +40,9 @@ class FirmaDigitalService
 
     /**
      * Datos del certificado parseado
+     *
+     * @var array<string, mixed>|null
      */
-    /** @var array<string, mixed>|null */
-    /** @var array<string, mixed>|null */
     protected ?array $certData = null;
 
     /**
@@ -58,121 +58,115 @@ class FirmaDigitalService
     /**
      * Firmar XML de comprobante electrónico usando XAdES-EPES
      *
-     * Implementa la firma según el Anexo 2 de DGT-R-000-2024:
-     * - Firma XAdES-EPES (Extended-Electronic Signature con Policy)
-     * - SignaturePolicyIdentifier obligatorio
-     * - QualifyingProperties con SigningCertificate, DataObjectFormat
-     *
      * @param string $xmlString XML sin firmar (versión 4.4)
      * @param int $certificadoId ID del certificado a usar
+     * @param int|null $empresaId ID del tenant propietario del certificado (aislamiento explícito)
      * @return string XML firmado con XAdES-EPES
-     * @throws \Exception
+     * @throws HaciendaException
      */
-    public function firmar(string $xmlString, int $certificadoId): string
+    public function firmar(string $xmlString, int $certificadoId, ?int $empresaId = null): string
     {
-        // Cargar y validar certificado
-        $this->cargarCertificado($certificadoId);
+        try {
+            $this->cargarCertificado($certificadoId, $empresaId);
 
-        // Obtener URL de política desde configuración
-        $policyUrl = config('hacienda.xades.policy_url', 'https://atv.hacienda.go.cr/ATV/ComprobanteElectronico/docs/esquemas/2016/v4.4/ResolucionComprobantesElectronicosDGT-R-000-2024.pdf');
+            $policyUrl = (string) config('hacienda.xades.policy_url', XadesEpesSigner::DEFAULT_POLICY_URL);
+            $this->xadesSigner = new XadesEpesSigner();
 
-        // Inicializar firmador XAdES-EPES
-        $this->xadesSigner = new XadesEpesSigner();
+            if (!$this->certData || !isset($this->certData['cert']) || $this->privateKey === null) {
+                throw HaciendaException::pkcs12Error();
+            }
 
-        if (!$this->certData || !isset($this->certData['cert'])) {
-            throw HaciendaException::pkcs12Error();
+            $xmlFirmado = $this->xadesSigner->sign($xmlString, $this->privateKey, (string) $this->certData['cert']);
+
+            Log::info('XML firmado con XAdES-EPES exitosamente', [
+                'certificado_id' => $certificadoId,
+                'empresa_id' => $this->certificado?->empresa_id,
+                'certificado_sujeto' => $this->certificado?->sujeto,
+                'policy_url' => $policyUrl,
+                'xml_length' => strlen($xmlFirmado),
+            ]);
+
+            return $xmlFirmado;
+        } finally {
+            $this->limpiarMaterialCriptografico();
         }
-
-        $xmlFirmado = $this->xadesSigner->sign($xmlString, $this->privateKey, $this->certData['cert']);
-
-        Log::info('XML firmado con XAdES-EPES exitosamente', [
-            'certificado_id' => $certificadoId,
-            'certificado_sujeto' => $this->certificado->sujeto,
-            'policy_url' => $policyUrl,
-            'xml_length' => strlen($xmlFirmado),
-        ]);
-
-        return $xmlFirmado;
     }
 
     /**
      * Firmar XML usando método legacy (XMLDSig básico)
      *
-     * DEPRECATED: Usar firmar() para XAdES-EPES completo
-     * Mantenido para compatibilidad con XML v4.3 existentes
-     *
-     * @deprecated Use firmar() en su lugar
+     * @deprecated Use firmar() para XAdES-EPES v4.4 completo
      * @param string $xmlString XML sin firmar
      * @param int $certificadoId ID del certificado a usar
-     * @return string XML firmado (sin XAdES-EPES completo)
-     * @throws \Exception
+     * @param int|null $empresaId ID del tenant propietario
+     * @return string XML firmado
+     * @throws HaciendaException
      */
-    public function firmarLegacy(string $xmlString, int $certificadoId): string
+    public function firmarLegacy(string $xmlString, int $certificadoId, ?int $empresaId = null): string
     {
-        // Cargar y validar certificado
-        $this->cargarCertificado($certificadoId);
+        try {
+            $this->cargarCertificado($certificadoId, $empresaId);
 
-        // Parsear XML
-        $doc = new DOMDocument();
-        $doc->loadXML($xmlString);
-        $doc->preserveWhiteSpace = false;
-        $doc->formatOutput = true;
+            $doc = new DOMDocument();
+            $doc->preserveWhiteSpace = false;
+            $doc->formatOutput = true;
 
-        // Crear objeto de firma
-        $objDSig = new XMLSecurityDSig();
-        $objDSig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
+            if (!$doc->loadXML($xmlString, LIBXML_NONET) || $doc->documentElement === null) {
+                throw HaciendaException::xmlParseError();
+            }
 
-        // Agregar referencia al documento completo
-        $objDSig->addReference(
-            $doc,
-            self::DIGEST_ALGORITHM,
-            ['http://www.w3.org/2000/09/xmldsig#enveloped-signature'],
-            ['force_uri' => true]
-        );
+            $objDSig = new XMLSecurityDSig();
+            $objDSig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
+            $objDSig->addReference(
+                $doc,
+                self::DIGEST_ALGORITHM,
+                ['http://www.w3.org/2000/09/xmldsig#enveloped-signature'],
+                ['force_uri' => true]
+            );
 
-        // Crear nueva clave de firma
-        $objKey = new XMLSecurityKey(self::SIGNATURE_ALGORITHM, ['type' => 'private']);
-        
-        // Cargar clave privada desde el certificado
-        $objKey->loadKey($this->privateKey);
+            $objKey = new XMLSecurityKey(self::SIGNATURE_ALGORITHM, ['type' => 'private']);
+            if ($this->privateKey === null || !$this->certData || !isset($this->certData['cert'])) {
+                throw HaciendaException::pkcs12Error();
+            }
 
-        // Firmar el documento
-        $objDSig->sign($objKey);
+            $objKey->loadKey($this->privateKey);
+            $objDSig->sign($objKey);
+            $objDSig->add509Cert((string) $this->certData['cert']);
+            $objDSig->appendSignature($doc->documentElement);
 
-        if (!$this->certData || !isset($this->certData['cert'])) {
-            throw HaciendaException::pkcs12Error();
+            $xmlFirmado = $doc->saveXML();
+            if ($xmlFirmado === false) {
+                throw HaciendaException::xmlGeneracionError();
+            }
+
+            Log::info('XML firmado con método legacy (sin XAdES-EPES completo)', [
+                'certificado_id' => $certificadoId,
+                'xml_length' => strlen($xmlFirmado),
+            ]);
+
+            return $xmlFirmado;
+        } finally {
+            $this->limpiarMaterialCriptografico();
         }
-
-        // Agregar certificado a la firma
-        $objDSig->add509Cert($this->certData['cert']);
-
-        // Insertar la firma en el documento
-        $rootNode = $doc->documentElement;
-        $objDSig->appendSignature($rootNode);
-
-        // Obtener XML firmado
-        $xmlFirmado = $doc->saveXML();
-        if ($xmlFirmado === false) {
-            throw HaciendaException::xmlGeneracionError();
-        }
-
-        Log::info('XML firmado con método legacy (sin XAdES-EPES completo)', [
-            'certificado_id' => $certificadoId,
-            'xml_length' => strlen($xmlFirmado),
-        ]);
-
-        return $xmlFirmado;
     }
 
     /**
-     * Cargar y validar certificado digital
+     * Cargar y validar certificado digital con verificación explícita de tenant
      *
      * @param int $certificadoId ID del certificado
-     * @throws \Exception
+     * @param int|null $empresaId ID de la empresa propietaria (recomendado en Jobs/Services)
+     * @throws HaciendaException
      */
-    protected function cargarCertificado(int $certificadoId): void
+    protected function cargarCertificado(int $certificadoId, ?int $empresaId = null): void
     {
-        $this->certificado = FeCertificadoDigital::find($certificadoId);
+        if ($empresaId !== null) {
+            $this->certificado = FeCertificadoDigital::withoutGlobalScopes()
+                ->where('id', $certificadoId)
+                ->where('empresa_id', $empresaId)
+                ->first();
+        } else {
+            $this->certificado = FeCertificadoDigital::find($certificadoId);
+        }
 
         if (!$this->certificado) {
             throw HaciendaException::certificadoNoEncontrado($certificadoId);
@@ -184,74 +178,72 @@ class FirmaDigitalService
 
         if ($this->certificado->vencido) {
             throw HaciendaException::certificadoVencido(
-                $this->certificado->fecha_vencimiento->format('d/m/Y')
+                $this->certificado->fecha_vencimiento?->format('d/m/Y') ?? 'desconocida'
             );
         }
 
         if ($this->certificado->proximo_vencer) {
             Log::warning('Certificado digital próximo a vencer', [
                 'certificado_id' => $certificadoId,
-                'fecha_vencimiento' => $this->certificado->fecha_vencimiento->format('d/m/Y'),
+                'fecha_vencimiento' => $this->certificado->fecha_vencimiento?->format('d/m/Y'),
                 'dias_restantes' => $this->certificado->dias_restantes,
             ]);
         }
 
-        // Verificar que el archivo existe
         if (!Storage::exists($this->certificado->ruta_archivo)) {
             throw HaciendaException::certificadoArchivoNoEncontrado(
                 $this->certificado->ruta_archivo
             );
         }
 
-        // Leer certificado
         $this->leerCertificadoP12();
     }
 
     /**
-     * Leer y parsear certificado .p12
+     * Leer y parsear certificado .p12 (con soporte OpenSSL 3 -legacy)
      *
-     * @throws \Exception
+     * @throws HaciendaException
      */
     protected function leerCertificadoP12(): void
     {
+        if ($this->certificado === null) {
+            throw HaciendaException::pkcs12Error();
+        }
+
         $rutaCompleta = Storage::path($this->certificado->ruta_archivo);
-        
+
         if (!file_exists($rutaCompleta)) {
             throw HaciendaException::certificadoArchivoNoEncontrado($rutaCompleta);
         }
 
-        // Leer contenido del certificado
         $p12Content = file_get_contents($rutaCompleta);
-
         if ($p12Content === false) {
             throw HaciendaException::certificadoLecturaError();
         }
 
-        // Desencriptar password del certificado
         $password = $this->desencriptarPassword();
 
-        // Parsear certificado PKCS#12
         $certs = [];
-        $success = openssl_pkcs12_read($p12Content, $certs, $password);
+        $success = @openssl_pkcs12_read($p12Content, $certs, $password);
 
-        // Si falla, intentar conversión legacy (OpenSSL 3.x no soporta RC2-40-CBC)
+        // Si falla (ej. RC2-40-CBC bajo OpenSSL 3.x), intentar extracción con `openssl pkcs12 -legacy`
         if (!$success) {
             Log::warning('openssl_pkcs12_read falló, intentando conversión legacy→modern', [
                 'certificado_id' => $this->certificado->id,
                 'openssl_error' => openssl_error_string(),
             ]);
 
-            $p12Content = $this->convertirP12Legacy($rutaCompleta, $password);
-            if ($p12Content !== null) {
-                $success = openssl_pkcs12_read($p12Content, $certs, $password);
+            $convertedP12 = $this->convertirP12Legacy($rutaCompleta, $password);
+            if ($convertedP12 !== null) {
+                $certs = [];
+                $success = @openssl_pkcs12_read($convertedP12, $certs, $password);
             }
         }
 
         if (!$success) {
             throw HaciendaException::certificadoPasswordError(
                 'Error al leer el certificado .p12. Verifica que la contraseña sea correcta. ' .
-                'Si usas OpenSSL 3.x, el certificado puede requerir conversión legacy. ' .
-                'Error OpenSSL: ' . openssl_error_string()
+                'Error OpenSSL: ' . (openssl_error_string() ?: 'sin detalle')
             );
         }
 
@@ -261,12 +253,10 @@ class FirmaDigitalService
             );
         }
 
-        // Guardar datos del certificado
         $this->certData = $certs;
-        $this->privateKey = $certs['pkey'];
+        $this->privateKey = (string) $certs['pkey'];
 
-        // Extraer y validar información del certificado
-        $this->validarInformacionCertificado($certs['cert']);
+        $this->validarInformacionCertificado((string) $certs['cert']);
 
         Log::debug('Certificado .p12 cargado correctamente', [
             'certificado_id' => $this->certificado->id,
@@ -280,19 +270,22 @@ class FirmaDigitalService
      * Validar información del certificado X.509
      *
      * @param string $certPem Certificado en formato PEM
-     * @throws \Exception
+     * @throws HaciendaException
      */
     protected function validarInformacionCertificado(string $certPem): void
     {
+        if ($this->certificado === null) {
+            throw HaciendaException::pkcs12Error();
+        }
+
         $certData = openssl_x509_parse($certPem);
 
         if ($certData === false) {
             throw HaciendaException::certificadoParseError('Error al parsear el certificado X.509');
         }
 
-        // Verificar fechas de validez
-        $validFrom = Carbon::createFromTimestamp($certData['validFrom_time_t']);
-        $validTo = Carbon::createFromTimestamp($certData['validTo_time_t']);
+        $validFrom = Carbon::createFromTimestamp((int) $certData['validFrom_time_t']);
+        $validTo = Carbon::createFromTimestamp((int) $certData['validTo_time_t']);
         $now = Carbon::now();
 
         if ($now->isBefore($validFrom)) {
@@ -305,19 +298,21 @@ class FirmaDigitalService
             throw HaciendaException::certificadoVencido($validTo->format('d/m/Y H:i:s'));
         }
 
-        // Actualizar información en BD si es necesario
         $actualizaciones = [];
+        $serial = (string) ($certData['serialNumber'] ?? '');
+        $emisor = (string) ($certData['issuer']['CN'] ?? $certData['issuer']['O'] ?? 'Desconocido');
+        $sujeto = (string) ($certData['subject']['CN'] ?? $certData['subject']['O'] ?? 'Desconocido');
 
-        if (!$this->certificado->numero_serie || $this->certificado->numero_serie !== $certData['serialNumber']) {
-            $actualizaciones['numero_serie'] = $certData['serialNumber'];
+        if (!$this->certificado->numero_serie || $this->certificado->numero_serie !== $serial) {
+            $actualizaciones['numero_serie'] = $serial;
         }
 
-        if (!$this->certificado->emisor || $this->certificado->emisor !== ($certData['issuer']['CN'] ?? '')) {
-            $actualizaciones['emisor'] = $certData['issuer']['CN'] ?? $certData['issuer']['O'] ?? 'Desconocido';
+        if (!$this->certificado->emisor || $this->certificado->emisor !== $emisor) {
+            $actualizaciones['emisor'] = $emisor;
         }
 
-        if (!$this->certificado->sujeto || $this->certificado->sujeto !== ($certData['subject']['CN'] ?? '')) {
-            $actualizaciones['sujeto'] = $certData['subject']['CN'] ?? $certData['subject']['O'] ?? 'Desconocido';
+        if (!$this->certificado->sujeto || $this->certificado->sujeto !== $sujeto) {
+            $actualizaciones['sujeto'] = $sujeto;
         }
 
         if (!$this->certificado->fecha_emision || $this->certificado->fecha_emision->ne($validFrom)) {
@@ -328,78 +323,95 @@ class FirmaDigitalService
             $actualizaciones['fecha_vencimiento'] = $validTo;
         }
 
-        if (!empty($actualizaciones)) {
+        if ($actualizaciones !== []) {
             $this->certificado->update($actualizaciones);
-            
+
             Log::info('Información del certificado actualizada en BD', [
                 'certificado_id' => $this->certificado->id,
                 'campos_actualizados' => array_keys($actualizaciones),
             ]);
         }
-
-        Log::debug('Certificado validado', [
-            'numero_serie' => $certData['serialNumber'],
-            'emisor' => $actualizaciones['emisor'] ?? $this->certificado->emisor,
-            'sujeto' => $actualizaciones['sujeto'] ?? $this->certificado->sujeto,
-            'valido_desde' => $validFrom->format('d/m/Y'),
-            'valido_hasta' => $validTo->format('d/m/Y'),
-            'dias_restantes' => $now->diffInDays($validTo, false),
-        ]);
     }
 
     /**
-     * Convertir certificado .p12 legacy a formato moderno (OpenSSL 3.x compatible)
-     *
-     * Los certificados de Hacienda CR usan RC2-40-CBC (legacy), que OpenSSL 3.x
-     * no soporta por defecto. Se convierte usando la extensión openssl de PHP.
+     * Convertir certificado .p12 legacy (RC2-40-CBC / 3DES) a PKCS#12 moderno AES-256
+     * usando `openssl pkcs12 -legacy` por `proc_open` con contraseña entregada vía pipe fd:3
+     * (nunca expuesta en argumentos CLI ni /proc).
      *
      * @param string $rutaP12 Ruta absoluta al archivo .p12 original
      * @param string $password Contraseña del certificado
-     * @return string|null Contenido del .p12 convertido, o null si falla
+     * @return string|null Contenido binario del .p12 moderno, o null si falla
      */
     protected function convertirP12Legacy(string $rutaP12, string $password): ?string
     {
-        // Verificar que el archivo existe
         if (!file_exists($rutaP12) || !is_readable($rutaP12)) {
             Log::error('Archivo .p12 no encontrado o no es legible', ['ruta' => $rutaP12]);
             return null;
         }
 
         try {
-            // Leer contenido del certificado
-            $p12Content = file_get_contents($rutaP12);
-            if ($p12Content === false) {
-                Log::error('No se pudo leer archivo .p12', ['ruta' => $rutaP12]);
+            $cmd = [
+                'openssl',
+                'pkcs12',
+                '-legacy',
+                '-in',
+                $rutaP12,
+                '-nodes',
+                '-passin',
+                'fd:3',
+            ];
+
+            $descriptors = [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+                3 => ['pipe', 'r'],
+            ];
+
+            $process = @proc_open($cmd, $descriptors, $pipes);
+            if (!is_resource($process)) {
+                Log::error('No se pudo iniciar proceso openssl pkcs12 -legacy');
                 return null;
             }
 
-            // Paso 1: Leer certificado PKCS#12
-            $certs = [];
-            $success = openssl_pkcs12_read($p12Content, $certs, $password);
+            fclose($pipes[0]);
+            fwrite($pipes[3], $password . "\n");
+            fclose($pipes[3]);
 
-            if (!$success) {
-                Log::error('No se pudo leer certificado PKCS#12', [
-                    'error' => openssl_error_string(),
+            $pemOutput = stream_get_contents($pipes[1]);
+            $stderr = stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+
+            $exitCode = proc_close($process);
+
+            if ($exitCode !== 0 || !is_string($pemOutput) || $pemOutput === '') {
+                Log::error('Conversión openssl pkcs12 -legacy falló', [
+                    'exit_code' => $exitCode,
+                    'stderr' => is_string($stderr) ? trim($stderr) : '',
                 ]);
                 return null;
             }
 
-            // Verificar que tenemos los componentes necesarios
-            if (!isset($certs['cert']) || !isset($certs['key'])) {
-                Log::error('Certificado PKCS#12 no contiene cert o key', [
-                    'has_cert' => isset($certs['cert']),
-                    'has_key' => isset($certs['key']),
-                ]);
+            // Extraer certificado principal y clave privada del bundle PEM
+            if (!preg_match('/-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----/s', $pemOutput, $certMatch)) {
+                Log::error('Bundle PEM extraído no contiene bloque CERTIFICATE');
                 return null;
             }
 
-            // Paso 2: Re-empaquetar con encriptación moderna (AES-256)
-            // Usamos openssl_pkcs12_export que es más compatible que shell_exec
+            if (!preg_match('/-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----/s', $pemOutput, $keyMatch)) {
+                Log::error('Bundle PEM extraído no contiene bloque PRIVATE KEY');
+                return null;
+            }
+
+            $certPem = $certMatch[0];
+            $pkeyPem = $keyMatch[0];
+
             $newP12 = '';
             $exportSuccess = openssl_pkcs12_export(
-                $certs['cert'],
+                $certPem,
                 $newP12,
-                $certs['key'],
+                $pkeyPem,
                 $password,
                 [
                     'friendly_name' => 'Certificado Digital Hacienda',
@@ -408,7 +420,7 @@ class FirmaDigitalService
             );
 
             if (!$exportSuccess) {
-                Log::error('No se pudo exportar certificado moderno', [
+                Log::error('No se pudo re-exportar certificado moderno AES-256', [
                     'error' => openssl_error_string(),
                 ]);
                 return null;
@@ -416,117 +428,151 @@ class FirmaDigitalService
 
             return $newP12;
         } catch (\Throwable $e) {
-            Log::error('Error durante conversión de certificado', [
+            Log::error('Error durante conversión de certificado legacy', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
             ]);
             return null;
         }
     }
 
     /**
-     * Desencriptar password del certificado
-     *
-     * Intenta primero con Laravel Crypt (encriptación real).
-     * Si falla, intenta con base64 (formato legacy) y lo migra a Crypt automáticamente.
+     * Desencriptar password del certificado usando exclusivamente Laravel Crypt (AES-256)
      *
      * @return string Password desencriptado
-     * @throws \Exception
+     * @throws HaciendaException
      */
     protected function desencriptarPassword(): string
     {
-        if (!$this->certificado->password_encrypted) {
+        if (!$this->certificado || !$this->certificado->password_encrypted) {
             throw HaciendaException::certificadoPasswordError(
                 'El certificado no tiene contraseña configurada'
             );
         }
 
-        // Intentar primero con Crypt (formato correcto)
         try {
-            return Crypt::decryptString($this->certificado->password_encrypted);
-        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
-            // No es un valor encriptado con Crypt, intentar base64 legacy
-        }
+            $password = Crypt::decryptString($this->certificado->password_encrypted);
+            if ($password === '') {
+                throw HaciendaException::certificadoPasswordError('La contraseña del certificado está vacía');
+            }
 
-        // Fallback: base64 legacy — migrar automáticamente a Crypt
-        $password = base64_decode($this->certificado->password_encrypted, true);
-
-        if ($password === false || $password === '') {
+            return $password;
+        } catch (DecryptException) {
             throw HaciendaException::certificadoPasswordError(
-                'Error al desencriptar la contraseña del certificado'
+                'No se pudo desencriptar la contraseña del certificado (debe estar cifrada con Crypt).'
             );
         }
-
-        // Migrar a Crypt para futuras lecturas
-        $this->certificado->update([
-            'password_encrypted' => Crypt::encryptString($password),
-        ]);
-
-        Log::info('Password de certificado migrado de base64 a Crypt', [
-            'certificado_id' => $this->certificado->id,
-        ]);
-
-        return $password;
     }
 
     /**
-     * Verificar firma de un XML firmado
+     * Verificar firma digital y digests referenciados de un XML firmado XAdES-EPES
+     *
+     * Valida:
+     * 1. Presencia de `<ds:Signature>`
+     * 2. Integridad criptográfica de TODAS las referencias (`$objDSig->validateReference()`):
+     *    documento completo (enveloped), `ds:KeyInfo` y `xades:SignedProperties`.
+     * 3. Firma RSA-SHA256 sobre `<ds:SignedInfo>` contra el certificado X.509 embebido (o provisto).
      *
      * @param string $xmlFirmado XML con firma digital
-     * @return bool True si la firma es válida
-     * @throws \Exception
+     * @param string|null $certificadoPem Certificado PEM explícito opcional; si es null, se extrae de `<ds:X509Certificate>`
+     * @return bool True solo si TODAS las referencias y la firma RSA son válidas
+     * @throws HaciendaException Si el XML es inválido o no contiene nodo de firma
      */
-    public function verificarFirma(string $xmlFirmado): bool
+    public function verificarFirma(string $xmlFirmado, ?string $certificadoPem = null): bool
     {
         $doc = new DOMDocument();
-        $doc->loadXML($xmlFirmado);
+        $doc->preserveWhiteSpace = true;
 
-        // Buscar nodo de firma
+        $previousUseErrors = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        $loaded = $doc->loadXML($xmlFirmado, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseErrors);
+
+        if (!$loaded) {
+            throw HaciendaException::xmlParseError();
+        }
+
         $xpath = new DOMXPath($doc);
         $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
-        
-        $signatureNodes = $xpath->query('//ds:Signature');
 
+        $signatureNodes = $xpath->query('//ds:Signature');
         if ($signatureNodes === false || $signatureNodes->length === 0) {
             throw HaciendaException::xmlSinFirma();
         }
 
         $signatureNode = $signatureNodes->item(0);
-        if (!$signatureNode instanceof \DOMElement) {
+        if (!$signatureNode instanceof DOMElement) {
             throw HaciendaException::xmlFirmaInvalida();
         }
 
-        // Crear objeto de verificación
         $objDSig = new XMLSecurityDSig();
-        $objDSig->idKeys = ['ID'];
+        $objDSig->idKeys = ['Id', 'ID'];
         $objDSig->idNS = [];
-        
         $objDSig->sigNode = $signatureNode;
         $objDSig->canonicalizeSignedInfo();
 
-        // Obtener clave pública del certificado en la firma
+        // Paso 1 (Crítico): Verificar digests de TODAS las referencias (documento, KeyInfo, SignedProperties)
+        try {
+            $referencesValid = $objDSig->validateReference();
+        } catch (\Throwable $e) {
+            Log::warning('Verificación de referencias XMLDSig falló (documento alterado o digest inválido)', [
+                'error' => $e->getMessage(),
+            ]);
+            return false;
+        }
+
+        if ($referencesValid !== true) {
+            return false;
+        }
+
+        // Paso 2: Resolver certificado público (parámetro explícito > certData cargado > <ds:X509Certificate> embebido)
+        $certPem = $certificadoPem
+            ?? (is_array($this->certData) && isset($this->certData['cert']) ? (string) $this->certData['cert'] : null)
+            ?? $this->extraerCertificadoPemDesdeDom($xpath);
+
+        if ($certPem === null) {
+            throw HaciendaException::xmlClavePublicaNoEncontrada();
+        }
+
         $objKey = $objDSig->locateKey();
-        
         if (!$objKey) {
             throw HaciendaException::xmlClavePublicaNoEncontrada();
         }
 
-        if (!$this->certData || !isset($this->certData['cert'])) {
-            throw HaciendaException::pkcs12Error();
-        }
+        $objKey->loadKey($certPem, false, true);
 
-        $objKey->loadKey($this->certData['cert'], false, true);
-
-        // Verificar firma (xmlseclibs 4.x retorna 1=válida, 0=inválida, -1=error; comparar estrictamente === 1)
+        // Paso 3: Verificar firma RSA-SHA256 sobre ds:SignedInfo (1 = válida, 0 = inválida, -1 = error)
         $resultado = $objDSig->verify($objKey);
         $valido = ($resultado === 1);
 
-        Log::info('Verificación de firma XML', [
+        Log::info('Verificación de firma XML XAdES-EPES', [
             'valido' => $valido,
+            'referencias_validas' => true,
             'codigo_verificacion' => $resultado,
         ]);
 
         return $valido;
+    }
+
+    /**
+     * Extraer PEM del nodo `<ds:X509Certificate>` de un documento ya parseado
+     */
+    protected function extraerCertificadoPemDesdeDom(DOMXPath $xpath): ?string
+    {
+        $certNodes = $xpath->query('//ds:Signature//ds:X509Certificate');
+        if ($certNodes === false || $certNodes->length === 0) {
+            return null;
+        }
+
+        $firstCertNode = $certNodes->item(0);
+        $raw = preg_replace('/\s+/', '', $firstCertNode !== null ? (string) ($firstCertNode->nodeValue ?? '') : '');
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        return "-----BEGIN CERTIFICATE-----\n" .
+            chunk_split($raw, 64, "\n") .
+            "-----END CERTIFICATE-----\n";
     }
 
     /**
@@ -538,28 +584,25 @@ class FirmaDigitalService
     public function extraerCertificado(string $xmlFirmado): ?array
     {
         $doc = new DOMDocument();
-        $doc->loadXML($xmlFirmado);
+        $previousUseErrors = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        $loaded = $doc->loadXML($xmlFirmado, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseErrors);
+
+        if (!$loaded) {
+            return null;
+        }
 
         $xpath = new DOMXPath($doc);
         $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
-        
-        $certNodes = $xpath->query('//ds:X509Certificate');
 
-        if ($certNodes === false || $certNodes->length === 0) {
+        $certPem = $this->extraerCertificadoPemDesdeDom($xpath);
+        if ($certPem === null) {
             return null;
         }
-
-        $certNode = $certNodes->item(0);
-        if ($certNode === null) {
-            return null;
-        }
-        $certBase64 = $certNode->nodeValue;
-        $certPem = "-----BEGIN CERTIFICATE-----\n" .
-                   chunk_split($certBase64, 64) .
-                   "-----END CERTIFICATE-----";
 
         $certData = openssl_x509_parse($certPem);
-
         if ($certData === false) {
             return null;
         }
@@ -569,17 +612,23 @@ class FirmaDigitalService
             'emisor' => $certData['issuer']['CN'] ?? $certData['issuer']['O'] ?? null,
             'sujeto' => $certData['subject']['CN'] ?? $certData['subject']['O'] ?? null,
             'valido_desde' => isset($certData['validFrom_time_t']) ?
-                Carbon::createFromTimestamp($certData['validFrom_time_t'])->toDateTimeString() : null,
+                Carbon::createFromTimestamp((int) $certData['validFrom_time_t'])->toDateTimeString() : null,
             'valido_hasta' => isset($certData['validTo_time_t']) ?
-                Carbon::createFromTimestamp($certData['validTo_time_t'])->toDateTimeString() : null,
+                Carbon::createFromTimestamp((int) $certData['validTo_time_t'])->toDateTimeString() : null,
         ];
     }
 
     /**
+     * Limpiar clave privada y datos del certificado de memoria tras firmar
+     */
+    protected function limpiarMaterialCriptografico(): void
+    {
+        $this->privateKey = null;
+        $this->certData = null;
+    }
+
+    /**
      * Convertir XML firmado a Base64 para envío a Hacienda
-     *
-     * @param string $xmlFirmado XML firmado
-     * @return string XML en Base64
      */
     public function convertirABase64(string $xmlFirmado): string
     {

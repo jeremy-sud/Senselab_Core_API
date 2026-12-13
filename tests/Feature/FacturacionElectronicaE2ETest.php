@@ -439,9 +439,9 @@ class FacturacionElectronicaE2ETest extends TestCase
         // Validaciones
         $this->assertEquals(50, strlen($clave));
         $this->assertTrue(ctype_digit($clave), 'Clave debe contener solo dígitos');
-        $this->assertStringStartsWith('5', $clave); // País (5 = Costa Rica)
-        $this->assertStringContainsString('08022023', $clave); // Fecha ddmmyyyy
-        $this->assertStringContainsString('310123456700', $clave); // Cédula (12 dígitos con padding)
+        $this->assertStringStartsWith('506', $clave); // País (506 = Costa Rica)
+        $this->assertSame('080223', substr($clave, 3, 6)); // Fecha ddmmyy (6 dígitos oficial DGT)
+        $this->assertStringContainsString('003101234567', $clave); // Cédula (12 dígitos con padding)
     }
 
     #[Test]

@@ -3,67 +3,87 @@
 namespace App\Jobs\Hacienda;
 
 use App\Models\ComprobanteElectronicoFe;
+use App\Models\Empresa;
 use App\Services\Hacienda\HaciendaApiClient;
+use Carbon\Carbon;
+use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
-use Carbon\Carbon;
-use Exception;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para consultar estado de comprobante en Hacienda
- * 
- * Realiza polling del estado del comprobante hasta obtener respuesta final.
- * Estados finales: aceptado, rechazado, error
- * Estados intermedios: recibido, procesando (reintentar después)
+ * Job para consultar estado de comprobante en Hacienda CR v4.4
+ *
+ * Garantías de producción:
+ * - Cola dedicada 'hacienda' y contexto multi-tenant explícito en try/finally
+ * - Mapeo exacto de campos oficiales de Hacienda: `ind-estado` y `respuesta-xml` (Base64)
+ * - Persistencia en BD ANTES de despachar ProcesarRespuestaHaciendaJob
+ * - Polling acotado mediante `consultas_estado_count`, `$this->release($backoff)` y `retryUntil()`
+ *   (elimina el bucle infinito de re-dispatch ilimitado)
  */
-class ConsultarEstadoComprobanteJob implements ShouldQueue
+class ConsultarEstadoComprobanteJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
-    /**
-     * Número de intentos
-     */
-    public int $tries = 10;
+    public const MAX_POLL_ATTEMPTS = 12;
 
-    /**
-     * Timeout en segundos
-     */
+    public int $tries = 15;
+
     public int $timeout = 60;
 
-    /**
-     * Backoff en segundos entre reintentos
-     */
     public int $backoff = 30;
 
-    /**
-     * ID del comprobante
-     */
     protected int $comprobanteId;
 
-    /**
-     * Create a new job instance.
-     */
-    public function __construct(int $comprobanteId)
+    protected ?int $empresaId;
+
+    public function __construct(int $comprobanteId, ?int $empresaId = null)
     {
         $this->comprobanteId = $comprobanteId;
+        $this->empresaId = $empresaId;
+        $this->onQueue('hacienda');
     }
 
     /**
-     * Execute the job.
+     * Ventana máxima de reintentos para el polling de estado en Hacienda (24 h)
      */
+    public function retryUntil(): DateTime
+    {
+        return now()->addHours(24);
+    }
+
     public function handle(): void
     {
-        Log::info('Consultando estado de comprobante en Hacienda', [
-            'comprobante_id' => $this->comprobanteId,
-            'attempt' => $this->attempts(),
-        ]);
+        $resolvedEmpresaId = $this->resolverEmpresaId();
+        if ($resolvedEmpresaId === null) {
+            Log::warning('ConsultarEstadoComprobanteJob: comprobante no encontrado', [
+                'comprobante_id' => $this->comprobanteId,
+            ]);
+            return;
+        }
+
+        $empresa = Empresa::find($resolvedEmpresaId);
+        $empresa?->makeCurrent();
 
         try {
-            $comprobante = ComprobanteElectronicoFe::findOrFail($this->comprobanteId);
+            Log::info('Consultando estado de comprobante en Hacienda', [
+                'comprobante_id' => $this->comprobanteId,
+                'empresa_id' => $resolvedEmpresaId,
+                'attempt' => $this->attempts(),
+            ]);
+
+            $comprobante = ComprobanteElectronicoFe::withoutGlobalScopes()
+                ->where('id', $this->comprobanteId)
+                ->where('empresa_id', $resolvedEmpresaId)
+                ->first();
+
+            if (!$comprobante) {
+                return;
+            }
 
             // Solo consultar si está en estados intermedios
-            if (!in_array($comprobante->estado, ['recibido', 'procesando'])) {
+            if (!in_array($comprobante->estado, ['recibido', 'procesando'], true)) {
                 Log::info('Comprobante no requiere consulta de estado', [
                     'comprobante_id' => $this->comprobanteId,
                     'estado_actual' => $comprobante->estado,
@@ -71,33 +91,29 @@ class ConsultarEstadoComprobanteJob implements ShouldQueue
                 return;
             }
 
-            // Consultar estado en Hacienda
-            $apiClient = new HaciendaApiClient($comprobante->empresa_id);
-            $response = $apiClient->consultarEstado($comprobante->clave);
+            $apiClient = new HaciendaApiClient((int) $comprobante->empresa_id);
+            $response = $apiClient->consultarEstado((string) $comprobante->clave);
 
-            if (!$response['success']) {
+            if (!($response['success'] ?? false)) {
+                $retryAfter = max(30, (int) ($response['retry_after'] ?? 60));
                 Log::warning('Error al consultar estado en Hacienda', [
                     'comprobante_id' => $this->comprobanteId,
                     'clave' => $comprobante->clave,
+                    'status_code' => $response['status_code'] ?? null,
                     'error' => $response['error'] ?? 'Error desconocido',
                 ]);
 
-                // Re-intentar después
-                $this->release(60);
+                $this->release($retryAfter);
                 return;
             }
 
-            $data = $response['data'];
-            $estadoHacienda = strtolower($data['estado'] ?? 'desconocido');
+            /** @var array<string, mixed> $data */
+            $data = is_array($response['data'] ?? null) ? $response['data'] : [];
 
-            Log::info('Estado consultado en Hacienda', [
-                'comprobante_id' => $this->comprobanteId,
-                'clave' => $comprobante->clave,
-                'estado_hacienda' => $estadoHacienda,
-            ]);
+            // Campo oficial del API de Hacienda CR: `ind-estado` (fallback `estado` para mocks legacy)
+            $estadoHacienda = strtolower((string) ($data['ind-estado'] ?? $data['estado'] ?? 'procesando'));
 
-            // Mapear estado de Hacienda
-            $nuevoEstado = match($estadoHacienda) {
+            $nuevoEstado = match ($estadoHacienda) {
                 'recibido' => 'recibido',
                 'procesando' => 'procesando',
                 'aceptado' => 'aceptado',
@@ -106,57 +122,102 @@ class ConsultarEstadoComprobanteJob implements ShouldQueue
                 default => 'procesando',
             };
 
-            // Actualizar comprobante
+            $nuevoCount = (int) $comprobante->consultas_estado_count + 1;
+
             $actualizaciones = [
                 'estado' => $nuevoEstado,
+                'consultas_estado_count' => $nuevoCount,
             ];
 
-            if ($estadoHacienda === 'procesando' && $comprobante->estado !== 'procesando') {
+            if ($nuevoEstado === 'procesando' && $comprobante->estado !== 'procesando') {
                 $actualizaciones['fecha_procesado'] = Carbon::now();
             }
 
-            if (in_array($estadoHacienda, ['aceptado', 'rechazado', 'error'])) {
-                $actualizaciones['fecha_respuesta'] = Carbon::now();
-                $actualizaciones['respuesta_hacienda_xml'] = $data['xml_respuesta'] ?? null;
-                $actualizaciones['mensaje_hacienda'] = $data['mensaje'] ?? null;
-                $actualizaciones['codigo_respuesta_hacienda'] = $data['codigo'] ?? null;
+            $esFinal = in_array($nuevoEstado, ['aceptado', 'rechazado', 'error'], true);
 
-                // Disparar job de procesamiento de respuesta
-                ProcesarRespuestaHaciendaJob::dispatch($this->comprobanteId, $data);
+            if ($esFinal) {
+                // Campo oficial del API de Hacienda CR: `respuesta-xml` viene codificado en Base64
+                $xmlDecodificado = null;
+                if (!empty($data['respuesta-xml']) && is_string($data['respuesta-xml'])) {
+                    $decoded = base64_decode($data['respuesta-xml'], true);
+                    $xmlDecodificado = $decoded !== false ? $decoded : $data['respuesta-xml'];
+                } elseif (!empty($data['xml_respuesta']) && is_string($data['xml_respuesta'])) {
+                    $xmlDecodificado = $data['xml_respuesta'];
+                }
+
+                $actualizaciones['fecha_respuesta'] = Carbon::now();
+                $actualizaciones['respuesta_hacienda_xml'] = $xmlDecodificado;
+                $actualizaciones['mensaje_hacienda'] = isset($data['mensaje']) ? (string) $data['mensaje'] : null;
+                $actualizaciones['codigo_respuesta_hacienda'] = isset($data['codigo']) ? (string) $data['codigo'] : null;
             }
 
+            // Persistir SIEMPRE antes de despachar ProcesarRespuestaHaciendaJob
             $comprobante->update($actualizaciones);
 
-            // Si aún está procesando, re-consultar después
-            if ($nuevoEstado === 'procesando') {
-                Log::info('Comprobante aún en procesamiento, programando nueva consulta', [
-                    'comprobante_id' => $this->comprobanteId,
-                ]);
-
-                // Re-consultar en 1 minuto
-                self::dispatch($this->comprobanteId)
-                    ->delay(now()->addSeconds(60));
+            if ($esFinal) {
+                ProcesarRespuestaHaciendaJob::dispatch(
+                    $this->comprobanteId,
+                    $data,
+                    (int) $comprobante->empresa_id
+                );
+                return;
             }
 
-        } catch (Exception $e) {
-            Log::error('Error al consultar estado de comprobante', [
+            // Polling acotado: si alcanzó MAX_POLL_ATTEMPTS, cerrar con error explícito (sin bucle infinito)
+            if ($nuevoCount >= self::MAX_POLL_ATTEMPTS) {
+                $comprobante->update([
+                    'estado' => 'error',
+                    'ultimo_error' => 'Tiempo máximo de espera de respuesta de Hacienda agotado tras ' . $nuevoCount . ' consultas.',
+                ]);
+
+                Log::error('Polling de estado de Hacienda agotado', [
+                    'comprobante_id' => $this->comprobanteId,
+                    'consultas' => $nuevoCount,
+                ]);
+                return;
+            }
+
+            // Backoff exponencial acotado (30s, 60s, 120s, 240s, 480s, máx 900s) usando release() en el mismo job
+            $delaySegundos = min(900, 30 * (2 ** min($nuevoCount - 1, 5)));
+            Log::info('Comprobante aún en estado intermedio, liberando job con backoff acotado', [
                 'comprobante_id' => $this->comprobanteId,
-                'error' => $e->getMessage(),
-                'attempt' => $this->attempts(),
+                'estado' => $nuevoEstado,
+                'consulta_num' => $nuevoCount,
+                'delay_seconds' => $delaySegundos,
             ]);
 
-            throw $e;
+            $this->release($delaySegundos);
+        } finally {
+            Empresa::forgetCurrent();
         }
     }
 
-    /**
-     * Manejar fallo del job
-     */
-    public function failed(Exception $exception): void
+    protected function resolverEmpresaId(): ?int
+    {
+        if ($this->empresaId !== null && $this->empresaId > 0) {
+            return $this->empresaId;
+        }
+
+        $id = ComprobanteElectronicoFe::withoutGlobalScopes()
+            ->where('id', $this->comprobanteId)
+            ->value('empresa_id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    public function failed(\Throwable $exception): void
     {
         Log::error('Job de consulta de estado falló', [
             'comprobante_id' => $this->comprobanteId,
+            'empresa_id' => $this->empresaId,
             'error' => $exception->getMessage(),
         ]);
+
+        ComprobanteElectronicoFe::withoutGlobalScopes()
+            ->where('id', $this->comprobanteId)
+            ->whereIn('estado', ['recibido', 'procesando'])
+            ->update([
+                'ultimo_error' => 'Fallo consultando estado en Hacienda: ' . $exception->getMessage(),
+            ]);
     }
 }

@@ -14,9 +14,9 @@ class ComprobanteElectronicoFeFactory extends Factory
     {
         return [
             'empresa_id' => Empresa::factory(),
-            'tipo_documento' => $this->faker->randomElement(['01', '02', '03', '04']),
-            'clave' => '5' . str_pad($this->faker->numberBetween(1, 999999999), 49, '0', STR_PAD_LEFT),
-            'consecutivo' => str_pad($this->faker->numberBetween(1, 999999), 20, '0', STR_PAD_LEFT),
+            'tipo_documento' => '01',
+            'clave' => '506' . now()->format('dmy') . '003101123456' . str_pad((string) $this->faker->unique()->numberBetween(1, 99999999), 20, '0', STR_PAD_LEFT) . '1' . str_pad((string) $this->faker->numberBetween(10000000, 99999999), 8, '0', STR_PAD_LEFT),
+            'consecutivo' => '0010000101' . str_pad((string) $this->faker->numberBetween(1, 999999), 10, '0', STR_PAD_LEFT),
             'fecha_emision' => $this->faker->dateTimeBetween('-1 month', 'now'),
             'receptor_tipo_identificacion' => '01',
             'receptor_numero_identificacion' => $this->faker->numerify('#########'),

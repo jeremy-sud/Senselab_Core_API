@@ -28848,8 +28848,8 @@
                 "tags": [
                     "Hacienda - Facturación Electrónica"
                 ],
-                "summary": "Generar comprobante electrónico",
-                "description": "Genera un comprobante electrónico para envío a Hacienda a partir de un comprobante existente",
+                "summary": "Preparar comprobante electrónico para Hacienda v4.4",
+                "description": "Prepara un comprobante electrónico existente (genera clave numérica oficial 506 si aún no posee)",
                 "operationId": "generarComprobanteHacienda",
                 "requestBody": {
                     "required": true,
@@ -28869,10 +28869,12 @@
                                         "example": "01",
                                         "enum": [
                                             "01",
+                                            "02",
                                             "03",
                                             "04",
-                                            "05",
-                                            "07"
+                                            "08",
+                                            "09",
+                                            "10"
                                         ]
                                     }
                                 },
@@ -28883,19 +28885,19 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Comprobante generado exitosamente"
+                        "description": "Comprobante preparado exitosamente"
                     },
                     "200": {
-                        "description": "Comprobante ya existe previamente"
+                        "description": "Comprobante ya existía preparado"
                     },
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "422": {
                         "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -28910,14 +28912,14 @@
                 "tags": [
                     "Hacienda - Facturación Electrónica"
                 ],
-                "summary": "Generar XML del comprobante",
-                "description": "Genera el XML conforme a la especificación DGT v4.4 para un comprobante de Hacienda",
+                "summary": "Generar y validar XML v4.4 del comprobante",
+                "description": "Genera el XML conforme al XSD oficial DGT v4.4 y lo valida localmente antes de almacenarlo",
                 "operationId": "generarXmlHacienda",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID del comprobante Hacienda",
+                        "description": "ID del comprobante electrónico",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -28926,16 +28928,19 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "XML generado exitosamente"
+                        "description": "XML v4.4 generado y validado exitosamente"
                     },
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "404": {
                         "description": "Comprobante no encontrado"
                     },
-                    "500": {
-                        "description": "Error interno del servidor"
+                    "422": {
+                        "description": "El XML no cumple el esquema XSD v4.4"
                     }
                 },
                 "security": [
@@ -28950,14 +28955,14 @@
                 "tags": [
                     "Hacienda - Facturación Electrónica"
                 ],
-                "summary": "Firmar comprobante con certificado digital",
-                "description": "Firma el XML del comprobante con certificado digital XAdES-EPES según norma DGT-R-000-2024",
+                "summary": "Firmar comprobante con certificado digital XAdES-EPES",
+                "description": "Firma el XML v4.4 del comprobante con certificado .p12 según MH-DGT-RES-0027-2024",
                 "operationId": "firmarComprobanteHacienda",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID del comprobante Hacienda",
+                        "description": "ID del comprobante electrónico",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -28990,14 +28995,14 @@
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "404": {
                         "description": "Comprobante no encontrado"
                     },
                     "422": {
                         "description": "XML no generado o certificado inválido"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -29012,14 +29017,14 @@
                 "tags": [
                     "Hacienda - Facturación Electrónica"
                 ],
-                "summary": "Enviar comprobante a Hacienda",
-                "description": "Envía el comprobante firmado a la API de recepción del Ministerio de Hacienda CR",
+                "summary": "Enviar comprobante firmado a Hacienda",
+                "description": "Envía el comprobante firmado XAdES-EPES al API de recepción del Ministerio de Hacienda CR",
                 "operationId": "enviarComprobanteHacienda",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID del comprobante Hacienda",
+                        "description": "ID del comprobante electrónico",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -29033,14 +29038,14 @@
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "404": {
                         "description": "Comprobante no encontrado"
                     },
                     "422": {
                         "description": "Comprobante no está firmado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -29056,13 +29061,13 @@
                     "Hacienda - Facturación Electrónica"
                 ],
                 "summary": "Consultar estado en Hacienda",
-                "description": "Consulta el estado actual del comprobante en la API de Hacienda y sincroniza el estado local",
+                "description": "Consulta el estado actual (`ind-estado` y `respuesta-xml`) en la API de Hacienda y sincroniza el comprobante",
                 "operationId": "getEstadoHacienda",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID del comprobante Hacienda",
+                        "description": "ID del comprobante electrónico",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -29076,14 +29081,14 @@
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "404": {
                         "description": "Comprobante no encontrado"
                     },
                     "422": {
                         "description": "No se pudo obtener el estado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -29099,7 +29104,7 @@
                     "Hacienda - Facturación Electrónica"
                 ],
                 "summary": "Estadísticas de comprobantes Hacienda",
-                "description": "Obtiene estadísticas de comprobantes enviados a Hacienda agrupados por estado",
+                "description": "Obtiene estadísticas de comprobantes electrónicos del tenant agrupados por estado",
                 "operationId": "estadisticasHacienda",
                 "responses": {
                     "200": {
@@ -29108,8 +29113,8 @@
                     "401": {
                         "description": "No autenticado"
                     },
-                    "500": {
-                        "description": "Error interno del servidor"
+                    "403": {
+                        "description": "Sin permiso"
                     }
                 },
                 "security": [
@@ -29125,7 +29130,7 @@
                     "Hacienda - Facturación Electrónica"
                 ],
                 "summary": "Listar comprobantes Hacienda",
-                "description": "Lista comprobantes enviados a Hacienda con filtros por estado, tipo, empresa y clave",
+                "description": "Lista comprobantes electrónicos del tenant actual con filtros por estado, tipo v4.4 y clave",
                 "operationId": "indexHacienda",
                 "parameters": [
                     {
@@ -29135,11 +29140,12 @@
                         "schema": {
                             "type": "string",
                             "enum": [
-                                "pending",
-                                "signed",
-                                "sent",
-                                "accepted",
-                                "rejected",
+                                "pendiente",
+                                "enviando",
+                                "recibido",
+                                "procesando",
+                                "aceptado",
+                                "rechazado",
                                 "error"
                             ]
                         }
@@ -29152,19 +29158,13 @@
                             "type": "string",
                             "enum": [
                                 "01",
+                                "02",
                                 "03",
                                 "04",
-                                "05",
-                                "07"
+                                "08",
+                                "09",
+                                "10"
                             ]
-                        }
-                    },
-                    {
-                        "name": "empresa_id",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
                         }
                     },
                     {
@@ -29192,8 +29192,8 @@
                     "401": {
                         "description": "No autenticado"
                     },
-                    "500": {
-                        "description": "Error interno del servidor"
+                    "403": {
+                        "description": "Sin permiso"
                     }
                 },
                 "security": [
@@ -29209,13 +29209,13 @@
                     "Hacienda - Facturación Electrónica"
                 ],
                 "summary": "Detalle de comprobante Hacienda",
-                "description": "Obtiene los detalles completos de un comprobante, incluyendo la respuesta de Hacienda",
+                "description": "Obtiene el detalle del comprobante electrónico y la respuesta de Hacienda",
                 "operationId": "showHacienda",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "ID del comprobante Hacienda",
+                        "description": "ID del comprobante electrónico",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -29229,11 +29229,11 @@
                     "401": {
                         "description": "No autenticado"
                     },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
                     "404": {
                         "description": "Comprobante no encontrado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -35522,7 +35522,7 @@
         },
         {
             "name": "Hacienda - Facturación Electrónica",
-            "description": "Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4"
+            "description": "Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4 (MH-DGT-RES-0027-2024)"
         },
         {
             "name": "Compliance",

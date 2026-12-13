@@ -12,7 +12,7 @@ class FeLineaDetalleFactory extends Factory
 
     public function definition(): array
     {
-        $cantidad = $this->faker->randomFloat(5, 1, 100);
+        $cantidad = $this->faker->randomFloat(3, 1, 100);
         $precioUnitario = $this->faker->randomFloat(5, 100, 50000);
         $montoTotal = $cantidad * $precioUnitario;
         $descuento = $montoTotal * 0.05; // 5% descuento
@@ -26,7 +26,7 @@ class FeLineaDetalleFactory extends Factory
             'partida_arancelaria' => null,
             'codigo_tipo' => '01',
             'codigo' => $this->faker->numerify('85231021#####'),
-            'codigo_cabys' => null,
+            'codigo_cabys' => '8523102100000',
             'codigo_comercial' => null,
             'detalle' => $this->faker->sentence(3),
             'numero_vin_serie' => null,

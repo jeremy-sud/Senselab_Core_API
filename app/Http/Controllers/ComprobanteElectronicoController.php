@@ -453,8 +453,8 @@ class ComprobanteElectronicoController extends Controller
             'ultimo_error' => null,
         ]);
 
-        // Disparar job
-        EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId);
+        // Disparar job con empresa_id explícito en cola 'hacienda'
+        EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId, (int) $comprobante->empresa_id);
 
         Log::info('Comprobante reenviado', [
             'comprobante_id' => $comprobante->id,

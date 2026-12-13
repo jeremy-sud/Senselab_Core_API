@@ -153,4 +153,33 @@ class HaciendaException extends DomainException
     {
         return new self('No se pudo obtener el certificado del almacén PKCS12', 500);
     }
+
+    /**
+     * @param array<int, string> $errors
+     */
+    public static function xmlSchemaValidationFailed(string $tipoDocumento, array $errors): self
+    {
+        $detail = implode('; ', array_slice($errors, 0, 5));
+
+        return new self(
+            "El XML del comprobante tipo {$tipoDocumento} no cumple el esquema XSD v4.4 de Hacienda: {$detail}",
+            422
+        );
+    }
+
+    public static function consecutivoAgotado(string $tipoDocumento): self
+    {
+        return new self(
+            "El consecutivo electrónico para el tipo de comprobante {$tipoDocumento} ha alcanzado el límite máximo de 9999999999.",
+            422
+        );
+    }
+
+    public static function comprobanteYaAnulado(int $comprobanteId): self
+    {
+        return new self(
+            "El comprobante {$comprobanteId} ya cuenta con una nota de crédito de anulación registrada.",
+            409
+        );
+    }
 }

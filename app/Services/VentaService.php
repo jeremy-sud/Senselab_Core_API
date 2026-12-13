@@ -83,11 +83,15 @@ class VentaService
                 'monto_total_venta' => ($totales['subtotal'] - $totales['descuentos']) + $totales['impuestos'],
             ]);
 
-            // Generar ComprobanteElectronicoFe correspondiente para el flujo de Hacienda
+            // Generar ComprobanteElectronicoFe correspondiente para el flujo de Hacienda vía ConsecutivoFeService atómico
             $tipoDoc = $venta->tipo_comprobante === 'tiquete' ? '04' : '01';
             $fechaEmision = \Carbon\Carbon::now();
-            $compService = app(\App\Services\ComprobanteElectronicoService::class);
-            $consecutivo = $compService->generarConsecutivo($tipoDoc, $venta->empresa_id);
+            $consecutivoData = app(\App\Services\ConsecutivoFeService::class)->obtenerSiguiente((int) $venta->empresa_id, [
+                'tipo_comprobante' => $tipoDoc,
+                'sucursal_id' => $venta->sucursal_id,
+                'auto_crear' => true,
+            ]);
+            $consecutivo = (string) $consecutivoData['consecutivo_completo'];
             $generadorClave = new \App\Services\Hacienda\ClaveNumericaGenerator();
             
             $identificacionDgt = $venta->empresa->num_identificacion_dgt ?? '310112345678';
@@ -95,6 +99,7 @@ class VentaService
 
             \App\Models\ComprobanteElectronicoFe::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $venta->empresa_id,
+                'venta_id' => $venta->id,
                 'tipo_documento' => $tipoDoc,
                 'clave' => $clave,
                 'consecutivo' => $consecutivo,

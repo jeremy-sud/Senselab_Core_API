@@ -28,34 +28,42 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Proveedor del Sistema
+    | Proveedor del Sistema (v4.4 — posición #2 tras Clave, máx. 20 caracteres)
     |--------------------------------------------------------------------------
     |
-    | Identificación del proveedor del sistema de facturación electrónica.
-    | Este campo es OBLIGATORIO en la versión 4.4
+    | Cédula de identificación del proveedor del sistema de facturación electrónica.
+    | Este campo es OBLIGATORIO en la versión 4.4 (MH-DGT-RES-0027-2024).
     |
     */
-    'proveedor_sistemas' => env('HACIENDA_PROVEEDOR_SISTEMAS', 'SISTEMA ERP'),
+    'proveedor_sistemas' => env('HACIENDA_PROVEEDOR_SISTEMAS', '3101000000'),
+    'proveedor_sistemas_cedula' => env('HACIENDA_PROVEEDOR_SISTEMAS_CEDULA', env('HACIENDA_PROVEEDOR_SISTEMAS', '3101000000')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Directorio de Esquemas XSD Oficiales v4.4
+    |--------------------------------------------------------------------------
+    */
+    'schemas_path' => resource_path('schemas/hacienda/v4.4'),
 
     /*
     |--------------------------------------------------------------------------
     | Configuración XAdES-EPES
     |--------------------------------------------------------------------------
     |
-    | Configuración para la firma XAdES-EPES según Anexo 2 de DGT-R-000-2024
+    | Configuración para la firma XAdES-EPES según Anexo 2 de MH-DGT-RES-0027-2024
     |
     */
     'xades' => [
-        // URL de la política de firma v4.4
+        // URL oficial de la política de firma v4.4 (Resolución MH-DGT-RES-0027-2024, Anexo 2)
         'policy_url' => env(
             'HACIENDA_XADES_POLICY_URL',
-            'https://atv.hacienda.go.cr/ATV/ComprobanteElectronico/docs/esquemas/2016/v4.4/ResolucionComprobantesElectronicosDGT-R-000-2024.pdf'
+            'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf'
         ),
 
-        // Hash de la política de firma v4.4 (base64 de SHA256)
+        // SHA-256 binario en Base64 (44 chars) de la Resolución General MH-DGT-RES-0027-2024
         'policy_hash' => env(
             'HACIENDA_XADES_POLICY_HASH',
-            'NmI5Njk1ZThkNzI0MmIzMGJmZDAyNDc4YjUwNzkzODM2NTBiOWUxNTBkMmI2YjgzYzZjM2I5NTZlNDQ4OWQzMQ=='
+            'DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8='
         ),
     ],
 
@@ -194,10 +202,11 @@ return [
         'enabled' => env('HACIENDA_LOG_ENABLED', true),
         'channel' => env('HACIENDA_LOG_CHANNEL', 'daily'),
         'level' => env('HACIENDA_LOG_LEVEL', 'info'),
-        
-        // Guardar XMLs enviados/recibidos (útil para debugging)
+
+        // Guardar XMLs enviados/recibidos en disco privado aislado por empresa
         'save_xml' => env('HACIENDA_LOG_SAVE_XML', true),
-        'xml_path' => storage_path('logs/hacienda/xml'),
+        'xml_disk' => env('HACIENDA_XML_DISK', 'private'),
+        'xml_path' => env('HACIENDA_XML_PATH', 'hacienda'),
     ],
 
     /*

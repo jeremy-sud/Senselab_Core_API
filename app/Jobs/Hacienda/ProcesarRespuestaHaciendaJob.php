@@ -2,133 +2,145 @@
 
 namespace App\Jobs\Hacienda;
 
+use App\Events\FacturaEmitidaEvent;
 use App\Models\ComprobanteElectronicoFe;
+use App\Models\Empresa;
+use App\Models\Notificacion;
+use App\Models\Usuario;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
-use Exception;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para procesar respuesta final de Hacienda
- * 
+ * Job para procesar respuesta final de Hacienda CR v4.4
+ *
  * Realiza:
- * 1. Parsea respuesta XML de Hacienda
- * 2. Guarda respuesta en BD
- * 3. Guarda XML de respuesta en disco
- * 4. Envía notificaciones si está configurado
- * 5. Ejecuta hooks personalizados
+ * 1. Parsea MensajeHacienda XML de forma segura (LIBXML_NONET | LIBXML_NOCDATA)
+ * 2. Actualiza detalles y sincroniza Venta asociada (estado_hacienda)
+ * 3. Almacena XML de respuesta en disco privado aislado por empresa
+ * 4. Emite FacturaEmitidaEvent (aceptado) o crea Notificacion en BD para administradores (rechazado/error)
  */
-class ProcesarRespuestaHaciendaJob implements ShouldQueue
+class ProcesarRespuestaHaciendaJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
-    /**
-     * Número de intentos
-     */
     public int $tries = 3;
 
-    /**
-     * Timeout en segundos
-     */
     public int $timeout = 60;
 
-    /**
-     * ID del comprobante
-     */
     protected int $comprobanteId;
 
-    /**
-     * Datos de la respuesta
-     * @var array<string, mixed>
-     */
+    /** @var array<string, mixed> */
     protected array $respuestaData;
 
+    protected ?int $empresaId;
+
     /**
-     * Create a new job instance.
-     *
-     * @param int $comprobanteId
      * @param array<string, mixed> $respuestaData
      */
-    public function __construct(int $comprobanteId, array $respuestaData)
+    public function __construct(int $comprobanteId, array $respuestaData = [], ?int $empresaId = null)
     {
         $this->comprobanteId = $comprobanteId;
         $this->respuestaData = $respuestaData;
+        $this->empresaId = $empresaId;
+        $this->onQueue('hacienda');
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        Log::info('Procesando respuesta de Hacienda', [
-            'comprobante_id' => $this->comprobanteId,
-            'estado' => $this->respuestaData['estado'] ?? 'desconocido',
-        ]);
+        $resolvedEmpresaId = $this->resolverEmpresaId();
+        if ($resolvedEmpresaId === null) {
+            Log::warning('ProcesarRespuestaHaciendaJob: comprobante no encontrado', [
+                'comprobante_id' => $this->comprobanteId,
+            ]);
+            return;
+        }
+
+        $empresa = Empresa::find($resolvedEmpresaId);
+        $empresa?->makeCurrent();
 
         try {
-            $comprobante = ComprobanteElectronicoFe::with('empresa')->findOrFail($this->comprobanteId);
+            $comprobante = ComprobanteElectronicoFe::withoutGlobalScopes()
+                ->with(['empresa', 'venta'])
+                ->where('id', $this->comprobanteId)
+                ->where('empresa_id', $resolvedEmpresaId)
+                ->firstOrFail();
 
-            // Extraer información de la respuesta
-            $this->procesarRespuesta($comprobante);
+            Log::info('Procesando respuesta de Hacienda', [
+                'comprobante_id' => $this->comprobanteId,
+                'empresa_id' => $resolvedEmpresaId,
+                'estado' => $comprobante->estado,
+            ]);
 
-            // Guardar XML de respuesta en disco
-            $this->guardarXmlRespuesta($comprobante);
-
-            // Enviar notificaciones si aplica
-            $this->enviarNotificaciones($comprobante);
-
-            // Ejecutar hooks personalizados
-            $this->ejecutarHooks($comprobante);
+            $xmlRespuesta = $this->resolverXmlRespuesta($comprobante);
+            $this->procesarRespuesta($comprobante, $xmlRespuesta);
+            $this->guardarXmlRespuesta($comprobante, $xmlRespuesta);
+            $this->sincronizarVenta($comprobante);
+            $this->despacharEventosYNotificaciones($comprobante);
 
             Log::info('Respuesta de Hacienda procesada exitosamente', [
                 'comprobante_id' => $this->comprobanteId,
                 'estado_final' => $comprobante->estado,
             ]);
-
-        } catch (Exception $e) {
-            Log::error('Error al procesar respuesta de Hacienda', [
-                'comprobante_id' => $this->comprobanteId,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            throw $e;
+        } finally {
+            Empresa::forgetCurrent();
         }
     }
 
-    /**
-     * Procesar datos de la respuesta
-     */
-    protected function procesarRespuesta(ComprobanteElectronicoFe $comprobante): void
+    protected function resolverEmpresaId(): ?int
     {
-        $estado = strtolower($this->respuestaData['estado'] ?? '');
-        $mensaje = $this->respuestaData['mensaje'] ?? '';
-        $codigo = $this->respuestaData['codigo'] ?? '';
-        $xmlRespuesta = $this->respuestaData['xml_respuesta'] ?? null;
-
-        // Extraer detalles adicionales si existen
-        $detalles = [];
-        
-        if (isset($this->respuestaData['detalles'])) {
-            $detalles = $this->respuestaData['detalles'];
+        if ($this->empresaId !== null && $this->empresaId > 0) {
+            return $this->empresaId;
         }
 
-        // Si hay XML de respuesta, parsearlo
-        if ($xmlRespuesta) {
-            try {
-                $detallesXml = $this->parsearXmlRespuesta($xmlRespuesta);
-                $detalles = array_merge($detalles, $detallesXml);
-            } catch (Exception $e) {
-                Log::warning('Error al parsear XML de respuesta', [
-                    'comprobante_id' => $this->comprobanteId,
-                    'error' => $e->getMessage(),
-                ]);
+        $id = ComprobanteElectronicoFe::withoutGlobalScopes()
+            ->where('id', $this->comprobanteId)
+            ->value('empresa_id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    protected function resolverXmlRespuesta(ComprobanteElectronicoFe $comprobante): ?string
+    {
+        if (!empty($comprobante->respuesta_hacienda_xml)) {
+            return (string) $comprobante->respuesta_hacienda_xml;
+        }
+
+        if (!empty($this->respuestaData['respuesta-xml']) && is_string($this->respuestaData['respuesta-xml'])) {
+            $decoded = base64_decode($this->respuestaData['respuesta-xml'], true);
+            return $decoded !== false ? $decoded : $this->respuestaData['respuesta-xml'];
+        }
+
+        if (!empty($this->respuestaData['xml_respuesta']) && is_string($this->respuestaData['xml_respuesta'])) {
+            return $this->respuestaData['xml_respuesta'];
+        }
+
+        return null;
+    }
+
+    protected function procesarRespuesta(ComprobanteElectronicoFe $comprobante, ?string $xmlRespuesta): void
+    {
+        $estado = strtolower((string) ($this->respuestaData['ind-estado'] ?? $this->respuestaData['estado'] ?? $comprobante->estado));
+        $mensaje = (string) ($this->respuestaData['mensaje'] ?? $comprobante->mensaje_hacienda ?? '');
+        $codigo = (string) ($this->respuestaData['codigo'] ?? $comprobante->codigo_respuesta_hacienda ?? '');
+
+        $detalles = is_array($this->respuestaData['detalles'] ?? null) ? $this->respuestaData['detalles'] : [];
+
+        if ($xmlRespuesta !== null && $xmlRespuesta !== '') {
+            $detallesXml = $this->parsearXmlRespuesta($xmlRespuesta);
+            $detalles = array_merge($detalles, $detallesXml);
+
+            if ($mensaje === '' && !empty($detallesXml['detalle_mensaje'])) {
+                $mensaje = (string) $detallesXml['detalle_mensaje'];
+            }
+            if ($codigo === '' && !empty($detallesXml['mensaje_detallado'])) {
+                $codigo = (string) $detallesXml['mensaje_detallado'];
             }
         }
 
-        // Actualizar metadata con detalles completos
         $metadata = $comprobante->metadata ?? [];
         $metadata['respuesta_hacienda'] = [
             'estado' => $estado,
@@ -136,136 +148,151 @@ class ProcesarRespuestaHaciendaJob implements ShouldQueue
             'codigo' => $codigo,
             'detalles' => $detalles,
             'fecha_procesamiento' => Carbon::now()->toIso8601String(),
-            'datos_completos' => $this->respuestaData,
         ];
 
-        $comprobante->update(['metadata' => $metadata]);
+        $updates = ['metadata' => $metadata];
+        if ($mensaje !== '' && !$comprobante->mensaje_hacienda) {
+            $updates['mensaje_hacienda'] = $mensaje;
+        }
+        if ($codigo !== '' && !$comprobante->codigo_respuesta_hacienda) {
+            $updates['codigo_respuesta_hacienda'] = $codigo;
+        }
+        if ($xmlRespuesta !== null && !$comprobante->respuesta_hacienda_xml) {
+            $updates['respuesta_hacienda_xml'] = $xmlRespuesta;
+        }
+
+        $comprobante->update($updates);
     }
 
     /**
-     * Parsear XML de respuesta de Hacienda     *
-     * @param string $xmlRespuesta
-     * @return array<string, mixed>     */
+     * Parsear XML de respuesta de Hacienda (MensajeHacienda) con prevención XXE (LIBXML_NONET)
+     *
+     * @return array<string, mixed>
+     */
     protected function parsearXmlRespuesta(string $xmlRespuesta): array
     {
         $detalles = [];
 
+        $previousUseErrors = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+
         try {
-            $xml = simplexml_load_string($xmlRespuesta);
-            
+            $xml = simplexml_load_string($xmlRespuesta, \SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA);
             if ($xml === false) {
                 return $detalles;
             }
 
-            // Extraer campos relevantes
             if (isset($xml->Mensaje)) {
                 $detalles['mensaje_detallado'] = (string) $xml->Mensaje;
             }
-
             if (isset($xml->DetalleMensaje)) {
                 $detalles['detalle_mensaje'] = (string) $xml->DetalleMensaje;
             }
-
             if (isset($xml->Clave)) {
                 $detalles['clave_confirmada'] = (string) $xml->Clave;
             }
-
             if (isset($xml->Fecha)) {
                 $detalles['fecha_respuesta_hacienda'] = (string) $xml->Fecha;
             }
-
-        } catch (Exception $e) {
-            Log::warning('Error al parsear XML de respuesta', [
+        } catch (\Throwable $e) {
+            Log::warning('Error al parsear XML de respuesta Hacienda', [
+                'comprobante_id' => $this->comprobanteId,
                 'error' => $e->getMessage(),
             ]);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousUseErrors);
         }
 
         return $detalles;
     }
 
     /**
-     * Guardar XML de respuesta en disco
+     * Guardar XML de respuesta en ruta relativa aislada por empresa en disco privado
      */
-    protected function guardarXmlRespuesta(ComprobanteElectronicoFe $comprobante): void
+    protected function guardarXmlRespuesta(ComprobanteElectronicoFe $comprobante, ?string $xmlRespuesta): void
     {
-        if (!config('hacienda.logging.save_xml', true)) {
+        if (!config('hacienda.logging.save_xml', true) || !$xmlRespuesta) {
             return;
         }
 
-        $xmlRespuesta = $this->respuestaData['xml_respuesta'] ?? $comprobante->respuesta_hacienda_xml;
-
-        if (!$xmlRespuesta) {
-            return;
+        $disk = (string) config('hacienda.logging.xml_disk', 'private');
+        $baseDir = trim((string) config('hacienda.logging.xml_path', 'hacienda'), '/');
+        if (str_starts_with($baseDir, '/')) {
+            $baseDir = 'hacienda';
         }
 
-        $path = config('hacienda.logging.xml_path');
         $fecha = $comprobante->fecha_emision->format('Y-m-d');
-        $filename = "{$comprobante->clave}_respuesta.xml";
-        $fullPath = "{$path}/{$fecha}/{$filename}";
+        $relativePath = "{$baseDir}/{$comprobante->empresa_id}/{$fecha}/{$comprobante->clave}_respuesta.xml";
 
-        Storage::put($fullPath, $xmlRespuesta);
-
-        Log::debug('XML de respuesta guardado en disco', [
-            'comprobante_id' => $this->comprobanteId,
-            'path' => $fullPath,
-        ]);
+        Storage::disk($disk)->put($relativePath, $xmlRespuesta);
     }
 
     /**
-     * Enviar notificaciones
+     * Sincronizar estado_hacienda de la Venta ERP vinculada
      */
-    protected function enviarNotificaciones(ComprobanteElectronicoFe $comprobante): void
+    protected function sincronizarVenta(ComprobanteElectronicoFe $comprobante): void
     {
-        // Solo enviar notificaciones en rechazos o errores
-        if (!in_array($comprobante->estado, ['rechazado', 'error'])) {
+        if ($comprobante->venta !== null) {
+            $comprobante->venta->update([
+                'estado_hacienda' => $comprobante->estado,
+            ]);
+        }
+    }
+
+    /**
+     * Emitir eventos de dominio y notificaciones persistentes reales (sin placeholders)
+     */
+    protected function despacharEventosYNotificaciones(ComprobanteElectronicoFe $comprobante): void
+    {
+        if ($comprobante->estado === 'aceptado') {
+            FacturaEmitidaEvent::dispatch((int) $comprobante->empresa_id, [
+                'comprobante_id' => $comprobante->id,
+                'clave' => $comprobante->clave,
+                'tipo_documento' => $comprobante->tipo_documento,
+                'estado' => $comprobante->estado,
+                'venta_id' => $comprobante->venta_id,
+                'total_comprobante' => (string) $comprobante->total_comprobante,
+            ]);
             return;
         }
 
-        // Aquí puedes implementar notificaciones por email, SMS, etc.
-        Log::info('Notificación de comprobante rechazado/error', [
-            'comprobante_id' => $this->comprobanteId,
-            'clave' => $comprobante->clave,
-            'estado' => $comprobante->estado,
-            'empresa_id' => $comprobante->empresa_id,
-        ]);
+        if (in_array($comprobante->estado, ['rechazado', 'error'], true)) {
+            $titulo = $comprobante->estado === 'rechazado'
+                ? "Comprobante {$comprobante->consecutivo} rechazado por Hacienda"
+                : "Error en comprobante {$comprobante->consecutivo}";
+            $mensaje = (string) ($comprobante->mensaje_hacienda ?: $comprobante->ultimo_error ?: 'Revise el detalle de la respuesta de Hacienda.');
 
-        // Ejemplo:
-        // $comprobante->empresa->notify(new ComprobanteRechazadoNotification($comprobante));
-    }
+            $usuarios = Usuario::withoutGlobalScopes()
+                ->where('empresa_id', $comprobante->empresa_id)
+                ->where('activo', true)
+                ->limit(10)
+                ->get(['id']);
 
-    /**
-     * Ejecutar hooks personalizados
-     */
-    protected function ejecutarHooks(ComprobanteElectronicoFe $comprobante): void
-    {
-        // Hooks para integraciones personalizadas
-        // Por ejemplo: actualizar sistema contable, enviar a cliente, etc.
-        
-        if ($comprobante->estado === 'aceptado') {
-            Log::info('Comprobante aceptado - ejecutar hooks de éxito', [
-                'comprobante_id' => $this->comprobanteId,
-            ]);
-
-            // event(new ComprobanteAceptadoEvent($comprobante));
-        }
-
-        if ($comprobante->estado === 'rechazado') {
-            Log::info('Comprobante rechazado - ejecutar hooks de rechazo', [
-                'comprobante_id' => $this->comprobanteId,
-                'mensaje' => $comprobante->mensaje_hacienda,
-            ]);
-
-            // event(new ComprobanteRechazadoEvent($comprobante));
+            foreach ($usuarios as $usuario) {
+                Notificacion::createForTenant((int) $comprobante->empresa_id, [
+                    'usuario_id' => $usuario->id,
+                    'tipo' => Notificacion::TIPO_ERROR,
+                    'titulo' => $titulo,
+                    'mensaje' => mb_substr($mensaje, 0, 500),
+                    'datos' => [
+                        'comprobante_id' => $comprobante->id,
+                        'clave' => $comprobante->clave,
+                        'estado' => $comprobante->estado,
+                    ],
+                    'url' => "/facturacion/comprobantes/{$comprobante->id}",
+                    'prioridad' => Notificacion::PRIORIDAD_URGENTE,
+                    'leida' => false,
+                ]);
+            }
         }
     }
 
-    /**
-     * Manejar fallo del job
-     */
-    public function failed(Exception $exception): void
+    public function failed(\Throwable $exception): void
     {
         Log::error('Job de procesamiento de respuesta falló', [
             'comprobante_id' => $this->comprobanteId,
+            'empresa_id' => $this->empresaId,
             'error' => $exception->getMessage(),
         ]);
     }
