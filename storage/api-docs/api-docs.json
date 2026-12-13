@@ -1403,6 +1403,9 @@
                     "404": {
                         "description": "Recurso no encontrado"
                     },
+                    "409": {
+                        "description": "Asiento mayorizado o período cerrado (inmutable)"
+                    },
                     "422": {
                         "description": "Error de validación"
                     }
@@ -1429,6 +1432,9 @@
                     },
                     "404": {
                         "description": "Recurso no encontrado"
+                    },
+                    "409": {
+                        "description": "Asiento mayorizado o período cerrado (inmutable)"
                     }
                 },
                 "security": [
@@ -1465,6 +1471,64 @@
                     },
                     "422": {
                         "description": "Asiento desbalanceado o ya mayorizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/asientos-contables/{id}/reversar": {
+            "post": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Reversar asiento contable mayorizado",
+                "description": "Genera un contra-asiento contable balanceado (debe ↔ haber invertidos) que anula el efecto en libros de un asiento mayorizado.",
+                "operationId": "reversarAsientoContable",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "motivo": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "fecha_reverso": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Contra-asiento de reverso creado exitosamente"
+                    },
+                    "404": {
+                        "description": "Asiento no encontrado"
+                    },
+                    "409": {
+                        "description": "Asiento no mayorizado, ya reversado o período cerrado"
                     }
                 },
                 "security": [
@@ -22611,9 +22675,10 @@
                         "name": "incluir_ordenes_compra",
                         "in": "query",
                         "required": false,
+                        "deprecated": true,
                         "schema": {
                             "type": "boolean",
-                            "default": true
+                            "default": false
                         }
                     }
                 ],
@@ -22623,6 +22688,9 @@
                     },
                     "403": {
                         "description": "Sin permiso ver-reportes"
+                    },
+                    "409": {
+                        "description": "Declaración ya presentada/pagada no sobrescribible"
                     },
                     "422": {
                         "description": "Parámetros fiscales inválidos"

@@ -170,6 +170,16 @@ class Venta extends Model
     }
 
     /**
+     * Relación con los comprobantes electrónicos emitidos ante Hacienda para esta venta.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\ComprobanteElectronicoFe, $this>
+     */
+    public function comprobantesElectronicos(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ComprobanteElectronicoFe::class, 'venta_id');
+    }
+
+    /**
      * Relación con el comprobante electrónico (Facturación Electrónica DGT).
      */
     public function facturaElectronica(): \Illuminate\Database\Eloquent\Relations\HasOne

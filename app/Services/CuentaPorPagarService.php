@@ -63,7 +63,11 @@ class CuentaPorPagarService
             $data['fecha_recepcion_documento'] = now()->toDateString();
         }
 
-        $data['monto_pendiente'] = $data['monto_original'] - ($data['monto_pagado'] ?? 0);
+        $montoOriginal = number_format((float) ($data['monto_original'] ?? 0), 2, '.', '');
+        $montoPagado = number_format((float) ($data['monto_pagado'] ?? 0), 2, '.', '');
+        $data['monto_original'] = $montoOriginal;
+        $data['monto_pagado'] = $montoPagado;
+        $data['monto_pendiente'] = bcsub($montoOriginal, $montoPagado, 2);
 
         $cuenta = CuentaPorPagar::create($data);
         $cuenta->load(['proveedor', 'ordenCompra', 'empresa']);
@@ -94,6 +98,9 @@ class CuentaPorPagarService
      */
     public function actualizar(CuentaPorPagar $cuenta, array $data): CuentaPorPagar
     {
+        // FASE 49: Los saldos financieros solo se mutan vía pagos atómicos, nunca por edición directa
+        unset($data['monto_original'], $data['monto_pagado'], $data['monto_pendiente']);
+
         $cuenta->update($data);
         $cuenta->load(['proveedor', 'ordenCompra', 'empresa']);
         return $cuenta;

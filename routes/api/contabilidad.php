@@ -55,6 +55,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware(['permission:ver-asientos_contables,asientos_contables.crear,asientos_contables.actualizar,asientos_contables.eliminar']);
     Route::post('/asientos-contables/{id}/mayorizar', [AsientoContableController::class, 'mayorizar'])
         ->middleware('permission:editar-asientos_contables');
+    Route::post('/asientos-contables/{id}/reversar', [AsientoContableController::class, 'reversar'])
+        ->middleware('permission:editar-asientos_contables');
     Route::get('/asientos-contables/{id}/validar', [AsientoContableController::class, 'validar'])
         ->middleware('permission:ver-asientos_contables');
 

@@ -147,7 +147,7 @@ class AsientoContableTest extends TestCase
             'concepto' => 'Intento de cambio',
         ], $this->usuario);
 
-        $response->assertStatus(422);
+        $response->assertStatus(409);
     }
 
     #[Test]
@@ -167,7 +167,7 @@ class AsientoContableTest extends TestCase
 
         $response = $this->authenticatedJson('DELETE', "/api/asientos-contables/{$asiento->id}", [], $this->usuario);
 
-        $response->assertStatus(422);
+        $response->assertStatus(409);
     }
 
     #[Test]

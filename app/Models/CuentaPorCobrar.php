@@ -192,13 +192,26 @@ class CuentaPorCobrar extends Model
         parent::boot();
 
         static::saving(function ($model) {
-            // Actualizar estado basado en los montos
-            if ($model->monto_pagado >= $model->monto_original) {
+            if ($model->estado === 'Anulada') {
+                return;
+            }
+
+            $original = number_format((float) ($model->monto_original ?? 0), 2, '.', '');
+            $pagado = number_format((float) ($model->monto_pagado ?? 0), 2, '.', '');
+
+            if (bccomp($original, '0.00', 2) > 0 && bccomp($pagado, $original, 2) >= 0) {
                 $model->estado = 'Pagada Totalmente';
-            } elseif ($model->monto_pagado > 0) {
+                $model->monto_pendiente = '0.00';
+            } elseif (bccomp($pagado, '0.00', 2) > 0) {
                 $model->estado = 'Pagada Parcialmente';
-            } elseif ($model->fecha_vencimiento < now()) {
-                $model->estado = 'Vencida';
+                $model->monto_pendiente = bcsub($original, $pagado, 2);
+            } else {
+                $model->monto_pendiente = $original;
+                if ($model->fecha_vencimiento && $model->fecha_vencimiento < now()) {
+                    $model->estado = 'Vencida';
+                } elseif (in_array($model->estado, ['Pagada Totalmente', 'Pagada Parcialmente', null, ''], true)) {
+                    $model->estado = 'Pendiente';
+                }
             }
         });
     }

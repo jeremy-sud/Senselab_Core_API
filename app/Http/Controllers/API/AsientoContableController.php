@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ReversarAsientoContableRequest;
 use App\Http\Requests\StoreAsientoContableRequest;
 use App\Http\Requests\UpdateAsientoContableRequest;
 use App\Http\Resources\AsientoContableResource;
@@ -98,6 +100,10 @@ class AsientoContableController extends Controller
                 'message' => 'Asiento contable creado exitosamente',
                 'data' => AsientoContableResource::make($asiento)->resolve()
             ], 201);
+        } catch (DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], $e->getHttpStatusCode());
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => 'Error al crear asiento contable',
@@ -150,6 +156,7 @@ class AsientoContableController extends Controller
             new OA\Response(response: 200, description: 'Recurso actualizado exitosamente'),
             new OA\Response(response: 401, description: 'No autenticado'),
             new OA\Response(response: 404, description: 'Recurso no encontrado'),
+            new OA\Response(response: 409, description: 'Asiento mayorizado o período cerrado (inmutable)'),
             new OA\Response(response: 422, description: 'Error de validación')
         ]
     )]
@@ -164,10 +171,6 @@ class AsientoContableController extends Controller
         $this->authorize('update', $asiento);
         $this->assertEmpresa($asiento);
 
-        if ($asiento->estado === 'Mayorizado') {
-            return response()->json(['message' => 'No se puede modificar un asiento mayorizado'], 422);
-        }
-
         try {
             $asiento = $this->asientoService->actualizar($asiento, $request->validated());
 
@@ -175,6 +178,10 @@ class AsientoContableController extends Controller
                 'message' => 'Asiento actualizado exitosamente',
                 'data' => AsientoContableResource::make($asiento)->resolve()
             ]);
+        } catch (DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], $e->getHttpStatusCode());
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => 'Error al actualizar asiento',
@@ -196,7 +203,8 @@ class AsientoContableController extends Controller
         responses: [
             new OA\Response(response: 200, description: 'Recurso eliminado exitosamente'),
             new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 404, description: 'Recurso no encontrado')
+            new OA\Response(response: 404, description: 'Recurso no encontrado'),
+            new OA\Response(response: 409, description: 'Asiento mayorizado o período cerrado (inmutable)')
         ]
     )]
     public function destroy(int $id): JsonResponse
@@ -210,14 +218,14 @@ class AsientoContableController extends Controller
         $this->authorize('delete', $asiento);
         $this->assertEmpresa($asiento);
 
-        if ($asiento->estado === 'Mayorizado') {
-            return response()->json(['message' => 'No se puede eliminar un asiento mayorizado'], 422);
-        }
-
         try {
             $this->asientoService->eliminar($asiento);
 
             return response()->json(['message' => 'Asiento eliminado exitosamente']);
+        } catch (DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], $e->getHttpStatusCode());
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => 'Error al eliminar asiento',
@@ -257,6 +265,54 @@ class AsientoContableController extends Controller
             'message' => 'Asiento mayorizado exitosamente',
             'data' => AsientoContableResource::make($mayorizado)->resolve(),
         ]);
+    }
+
+    #[OA\Post(
+        path: '/api/asientos-contables/{id}/reversar',
+        operationId: 'reversarAsientoContable',
+        summary: 'Reversar asiento contable mayorizado',
+        description: 'Genera un contra-asiento contable balanceado (debe ↔ haber invertidos) que anula el efecto en libros de un asiento mayorizado.',
+        security: [['sanctum' => []]],
+        tags: ['Contabilidad'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'motivo', type: 'string', maxLength: 255, nullable: true),
+                    new OA\Property(property: 'fecha_reverso', type: 'string', format: 'date', nullable: true),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Contra-asiento de reverso creado exitosamente'),
+            new OA\Response(response: 404, description: 'Asiento no encontrado'),
+            new OA\Response(response: 409, description: 'Asiento no mayorizado, ya reversado o período cerrado'),
+        ]
+    )]
+    public function reversar(ReversarAsientoContableRequest $request, int $id): JsonResponse
+    {
+        $asiento = $this->asientoService->obtener($id);
+
+        if (!$asiento) {
+            return response()->json(['message' => 'Asiento no encontrado'], 404);
+        }
+
+        $this->authorize('update', $asiento);
+        $this->assertEmpresa($asiento);
+
+        $validated = $request->validated();
+
+        $reverso = $this->asientoService->reversar(
+            $asiento,
+            isset($validated['motivo']) ? (string) $validated['motivo'] : null,
+            isset($validated['fecha_reverso']) ? (string) $validated['fecha_reverso'] : null
+        );
+
+        return response()->json([
+            'message' => 'Contra-asiento de reverso emitido exitosamente',
+            'data' => AsientoContableResource::make($reverso)->resolve(),
+        ], 201);
     }
 
     #[OA\Get(

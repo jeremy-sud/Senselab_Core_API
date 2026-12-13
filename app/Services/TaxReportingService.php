@@ -4,23 +4,42 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\ContabilidadException;
+use App\Models\ComprobanteElectronicoFe;
 use App\Models\ComprobanteRecibidoElectronico;
 use App\Models\DeclaracionTributaria;
 use App\Models\OrdenCompra;
+use App\Models\TipoCambioHistorial;
 use App\Models\Venta;
 use Carbon\Carbon;
 
 /**
  * Motor de Reportes Fiscales para la Dirección General de Tributación (DGT — Costa Rica).
  *
- * FASE 26.3:
- * - Declaración Jurada del Impuesto al Valor Agregado (D-104) mensual con desglose por tarifa Ley 9635.
- * - Declaración Anual Resumen de Clientes, Proveedores y Gastos Específicos (D-151, umbral ₡2,500,000).
- * - Resumen tributario anual consolidado y exportación CSV lista para ATV / TRIBU-CR.
+ * Endurecido en FASE 49 (DOM-07):
+ * - D-104 Débito Fiscal exclusivamente desde `ComprobanteElectronicoFe` aceptados por Hacienda,
+ *   incluyendo Notas de Crédito ('03') sin clamp a 0.00 y buckets separados (gravado, exento,
+ *   exonerado, no sujeto, exportación).
+ * - D-104 Crédito Fiscal exclusivamente desde `ComprobanteRecibidoElectronico` aceptados
+ *   (respetando `condicion_impuesto` y crédito parcial) y FEC ('08') aceptadas; se excluyen
+ *   Órdenes de Compra por Ley 9635 Art. 16.
+ * - Conversión estricta multicurrency a CRC vía `bcmul(..., tipo_cambio, 5)` y arrastre de
+ *   `saldo_a_favor` del período previo.
+ * - Protección de declaraciones ya `presentada`/`pagada`/`aceptada`/`enviada` (HTTP 409).
+ * - D-151 excluyendo comprobantes electrónicos (Resolución DGT-R-071-2019), umbral ₡50,000 para
+ *   servicios específicos (SP, A, M, I), sumas exactas `bcadd()` y neutralización anti-CSV injection.
  */
 class TaxReportingService
 {
     public const float D151_DEFAULT_THRESHOLD_CRC = 2500000.00;
+
+    public const float D151_SERVICES_THRESHOLD_CRC = 50000.00;
+
+    /** @var list<string> */
+    private const D151_SERVICE_CODES = ['SP', 'A', 'M', 'I'];
+
+    /** @var list<string> */
+    private const DECLARACION_ESTADOS_BLOQUEADOS = ['presentada', 'pagada', 'aceptada', 'enviada'];
 
     /**
      * Genera la consolidación mensual D-104 (IVA Débito Fiscal vs IVA Crédito Fiscal).
@@ -32,23 +51,27 @@ class TaxReportingService
         int $anio,
         int $mes,
         bool $guardarBorrador = false,
-        bool $incluirOrdenesCompra = true
+        bool $incluirOrdenesCompra = false
     ): array {
         $inicio = Carbon::create($anio, $mes, 1)->startOfMonth();
         $fin = $inicio->copy()->endOfMonth();
         $periodoFiscal = sprintf('%04d-%02d', $anio, $mes);
 
-        // 1. VENTAS EMITIDAS (IVA Débito Fiscal)
-        $ventas = Venta::withoutGlobalScopes()
-            ->with(['detalles'])
+        // 1. DÉBITO FISCAL — Exclusivamente desde ComprobanteElectronicoFe aceptados por Hacienda
+        $comprobantesEmitidos = ComprobanteElectronicoFe::withoutGlobalScopes()
+            ->with(['lineasDetalle.impuestos'])
             ->where('empresa_id', $empresaId)
-            ->where('eliminado', false)
-            ->whereBetween('fecha_venta', [$inicio->toDateString(), $fin->toDateString()])
-            ->whereNotIn('estado_venta', ['Anulada', 'anulada', 'Cancelada', 'cancelada'])
+            ->whereNull('deleted_at')
+            ->where('estado', 'aceptado')
+            ->whereIn('tipo_documento', ['01', '02', '03', '04', '09'])
+            ->whereBetween('fecha_emision', [$inicio->copy()->startOfDay(), $fin->copy()->endOfDay()])
             ->get();
 
         $ventasGravadasBase = '0.00';
         $ventasExentasBase = '0.00';
+        $ventasExoneradasBase = '0.00';
+        $ventasNoSujetasBase = '0.00';
+        $ventasExportacionBase = '0.00';
         $debitoFiscalBruto = '0.00';
         $notasCreditoBase = '0.00';
         $notasCreditoIva = '0.00';
@@ -58,76 +81,93 @@ class TaxReportingService
         /** @var array<string, array{tarifa: float, base_imponible: string, impuesto: string}> $desgloseTarifas */
         $desgloseTarifas = [];
 
-        foreach ($ventas as $venta) {
-            $esNotaCredito = $this->esNotaCredito((string) ($venta->tipo_comprobante ?? ''));
+        foreach ($comprobantesEmitidos as $comp) {
+            $tipoDoc = (string) $comp->tipo_documento;
+            $esNotaCredito = $tipoDoc === '03';
+            $esExportacion = $tipoDoc === '09';
             $signo = $esNotaCredito ? -1 : 1;
+
+            $rawFechaEmision = $comp->getRawOriginal('fecha_emision');
+            $fechaStr = $rawFechaEmision !== null ? Carbon::parse((string) $rawFechaEmision)->toDateString() : $inicio->toDateString();
+            $tc = $this->resolverTipoCambio((string) ($comp->moneda ?? 'CRC'), $comp->tipo_cambio, $fechaStr);
+
+            $gravado = $this->convertirACrc($comp->total_gravado, $tc);
+            $exento = $this->convertirACrc($comp->total_exento, $tc);
+            $exonerado = $this->convertirACrc($comp->total_exonerado, $tc);
+            $noSujeto = $this->convertirACrc($comp->total_no_sujeto, $tc);
+            $ventaNeta = $this->convertirACrc($comp->total_venta_neta, $tc);
+            $impuestoComp = $this->convertirACrc($comp->total_impuesto, $tc);
 
             if ($esNotaCredito) {
                 $cantidadNotasCredito++;
+                $notasCreditoBase = bcadd($notasCreditoBase, $ventaNeta, 2);
+                $notasCreditoIva = bcadd($notasCreditoIva, $impuestoComp, 2);
             } else {
                 $cantidadFacturas++;
-            }
-
-            $detalles = $venta->detalles;
-            if ($detalles->isNotEmpty()) {
-                foreach ($detalles as $det) {
-                    $baseLinea = number_format((float) ($det->subtotal_con_descuento ?? $det->subtotal_linea ?? 0), 2, '.', '');
-                    $impuestoLinea = number_format((float) ($det->monto_impuesto ?? 0), 2, '.', '');
-                    $tasa = round((float) ($det->tasa_impuesto ?? 0), 2);
-                    $tasaKey = number_format($tasa, 2, '.', '');
-
-                    if ($esNotaCredito) {
-                        $notasCreditoBase = bcadd($notasCreditoBase, $baseLinea, 2);
-                        $notasCreditoIva = bcadd($notasCreditoIva, $impuestoLinea, 2);
-                    } else {
-                        if (bccomp($impuestoLinea, '0.00', 2) > 0) {
-                            $ventasGravadasBase = bcadd($ventasGravadasBase, $baseLinea, 2);
-                        } else {
-                            $ventasExentasBase = bcadd($ventasExentasBase, $baseLinea, 2);
-                        }
-                        $debitoFiscalBruto = bcadd($debitoFiscalBruto, $impuestoLinea, 2);
-                    }
-
-                    if (! isset($desgloseTarifas[$tasaKey])) {
-                        $desgloseTarifas[$tasaKey] = [
-                            'tarifa' => $tasa,
-                            'base_imponible' => '0.00',
-                            'impuesto' => '0.00',
-                        ];
-                    }
-
-                    $desgloseTarifas[$tasaKey]['base_imponible'] = $signo > 0
-                        ? bcadd($desgloseTarifas[$tasaKey]['base_imponible'], $baseLinea, 2)
-                        : bcsub($desgloseTarifas[$tasaKey]['base_imponible'], $baseLinea, 2);
-                    $desgloseTarifas[$tasaKey]['impuesto'] = $signo > 0
-                        ? bcadd($desgloseTarifas[$tasaKey]['impuesto'], $impuestoLinea, 2)
-                        : bcsub($desgloseTarifas[$tasaKey]['impuesto'], $impuestoLinea, 2);
-                }
-            } else {
-                $baseVenta = number_format((float) ($venta->subtotal_neto_total ?? $venta->subtotal_bruto_total ?? 0), 2, '.', '');
-                $ivaVenta = number_format((float) ($venta->monto_impuesto_total ?? 0), 2, '.', '');
-
-                if ($esNotaCredito) {
-                    $notasCreditoBase = bcadd($notasCreditoBase, $baseVenta, 2);
-                    $notasCreditoIva = bcadd($notasCreditoIva, $ivaVenta, 2);
+                if ($esExportacion) {
+                    $ventasExportacionBase = bcadd($ventasExportacionBase, $ventaNeta, 2);
                 } else {
-                    if (bccomp($ivaVenta, '0.00', 2) > 0) {
-                        $ventasGravadasBase = bcadd($ventasGravadasBase, $baseVenta, 2);
+                    $sumaBuckets = bcadd(bcadd(bcadd($gravado, $exento, 2), $exonerado, 2), $noSujeto, 2);
+                    if (bccomp($sumaBuckets, '0.00', 2) > 0) {
+                        $ventasGravadasBase = bcadd($ventasGravadasBase, $gravado, 2);
+                        $ventasExentasBase = bcadd($ventasExentasBase, $exento, 2);
+                        $ventasExoneradasBase = bcadd($ventasExoneradasBase, $exonerado, 2);
+                        $ventasNoSujetasBase = bcadd($ventasNoSujetasBase, $noSujeto, 2);
+                    } elseif (bccomp($impuestoComp, '0.00', 2) > 0) {
+                        $ventasGravadasBase = bcadd($ventasGravadasBase, $ventaNeta, 2);
                     } else {
-                        $ventasExentasBase = bcadd($ventasExentasBase, $baseVenta, 2);
+                        $ventasExentasBase = bcadd($ventasExentasBase, $ventaNeta, 2);
                     }
-                    $debitoFiscalBruto = bcadd($debitoFiscalBruto, $ivaVenta, 2);
                 }
+                $debitoFiscalBruto = bcadd($debitoFiscalBruto, $impuestoComp, 2);
+            }
+
+            // Desglose por tarifa desde líneas de detalle e impuestos v4.4
+            $lineas = $comp->lineasDetalle;
+            if ($lineas->isNotEmpty()) {
+                foreach ($lineas as $linea) {
+                    $baseLinea = $this->convertirACrc($linea->subtotal, $tc);
+                    $impuestosLinea = $linea->impuestos;
+
+                    if ($impuestosLinea->isNotEmpty()) {
+                        foreach ($impuestosLinea as $imp) {
+                            $tasa = round((float) ($imp->tarifa ?? 0), 2);
+                            $tasaKey = number_format($tasa, 2, '.', '');
+                            $montoImp = $this->convertirACrc($imp->monto, $tc);
+                            $montoExon = $this->convertirACrc($imp->exoneracion_monto ?? 0, $tc);
+                            $montoImpNeto = bcsub($montoImp, $montoExon, 2);
+                            if (bccomp($montoImpNeto, '0.00', 2) < 0) {
+                                $montoImpNeto = '0.00';
+                            }
+
+                            $this->acumularDesgloseTarifa($desgloseTarifas, $tasaKey, $tasa, $baseLinea, $montoImpNeto, $signo);
+                        }
+                    } else {
+                        $montoImpLinea = $this->convertirACrc($linea->impuesto_monto ?? 0, $tc);
+                        $tasa = round((float) ($linea->impuesto_tarifa ?? 0), 2);
+                        $tasaKey = number_format($tasa, 2, '.', '');
+                        $this->acumularDesgloseTarifa($desgloseTarifas, $tasaKey, $tasa, $baseLinea, $montoImpLinea, $signo);
+                    }
+                }
+            } elseif (bccomp($ventaNeta, '0.00', 2) > 0 || bccomp($impuestoComp, '0.00', 2) > 0) {
+                $tasaInferida = bccomp($ventaNeta, '0.00', 2) > 0
+                    ? round(((float) $impuestoComp / (float) $ventaNeta) * 100, 2)
+                    : 0.0;
+                $tasaKey = number_format($tasaInferida, 2, '.', '');
+                $this->acumularDesgloseTarifa($desgloseTarifas, $tasaKey, $tasaInferida, $ventaNeta, $impuestoComp, $signo);
             }
         }
 
+        // Sin clamp a 0.00: si las notas de crédito superan el débito bruto, el saldo negativo favorece al contribuyente
         $debitoFiscalNeto = bcsub($debitoFiscalBruto, $notasCreditoIva, 2);
-        if (bccomp($debitoFiscalNeto, '0.00', 2) < 0) {
-            $debitoFiscalNeto = '0.00';
-        }
-        $baseImponibleNetaVentas = bcsub(bcadd($ventasGravadasBase, $ventasExentasBase, 2), $notasCreditoBase, 2);
+        $baseBrutaVentas = bcadd(
+            bcadd(bcadd(bcadd($ventasGravadasBase, $ventasExentasBase, 2), $ventasExoneradasBase, 2), $ventasNoSujetasBase, 2),
+            $ventasExportacionBase,
+            2
+        );
+        $baseImponibleNetaVentas = bcsub($baseBrutaVentas, $notasCreditoBase, 2);
 
-        // 2. COMPRAS / COMPROBANTES RECIBIDOS (IVA Crédito Fiscal)
+        // 2. CRÉDITO FISCAL — Exclusivamente Comprobantes Recibidos aceptados y FEC ('08') aceptadas (sin Órdenes de Compra)
         $comprobantesRecibidos = ComprobanteRecibidoElectronico::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
             ->where('eliminado', false)
@@ -140,51 +180,73 @@ class TaxReportingService
 
         $creditoComprobantesBase = '0.00';
         $creditoComprobantesIva = '0.00';
+        $ivaNoAcreditableGasto = '0.00';
         $cantidadComprobantes = 0;
 
         foreach ($comprobantesRecibidos as $comp) {
             $esNcRecibida = $this->esNotaCredito((string) ($comp->tipo_documento ?? ''));
-            $iva = number_format((float) ($comp->monto_impuesto ?? 0), 2, '.', '');
-            $total = number_format((float) ($comp->monto_total ?? 0), 2, '.', '');
-            $base = bcsub($total, $iva, 2);
+            $rawFechaEmision = $comp->getRawOriginal('fecha_emision');
+            $fechaStr = $rawFechaEmision !== null ? Carbon::parse((string) $rawFechaEmision)->toDateString() : $inicio->toDateString();
+            $tc = $this->resolverTipoCambio((string) ($comp->moneda ?? 'CRC'), $comp->tipo_cambio ?? '1.00000', $fechaStr);
+
+            $ivaTotalCrc = $this->convertirACrc($comp->monto_impuesto ?? 0, $tc);
+            $totalCrc = $this->convertirACrc($comp->monto_total ?? 0, $tc);
+            $baseCrc = bcsub($totalCrc, $ivaTotalCrc, 2);
+
+            $ivaAcreditableCrc = $this->calcularIvaAcreditableComprobanteRecibido($comp, $ivaTotalCrc, $tc);
+            $noAcreditable = bcsub($ivaTotalCrc, $ivaAcreditableCrc, 2);
+            if (bccomp($noAcreditable, '0.00', 2) > 0) {
+                $ivaNoAcreditableGasto = bcadd($ivaNoAcreditableGasto, $noAcreditable, 2);
+            }
 
             if ($esNcRecibida) {
-                $creditoComprobantesBase = bcsub($creditoComprobantesBase, $base, 2);
-                $creditoComprobantesIva = bcsub($creditoComprobantesIva, $iva, 2);
+                $creditoComprobantesBase = bcsub($creditoComprobantesBase, $baseCrc, 2);
+                $creditoComprobantesIva = bcsub($creditoComprobantesIva, $ivaAcreditableCrc, 2);
             } else {
-                $creditoComprobantesBase = bcadd($creditoComprobantesBase, $base, 2);
-                $creditoComprobantesIva = bcadd($creditoComprobantesIva, $iva, 2);
+                $creditoComprobantesBase = bcadd($creditoComprobantesBase, $baseCrc, 2);
+                $creditoComprobantesIva = bcadd($creditoComprobantesIva, $ivaAcreditableCrc, 2);
             }
             $cantidadComprobantes++;
         }
 
-        $creditoOrdenesBase = '0.00';
-        $creditoOrdenesIva = '0.00';
-        $cantidadOrdenes = 0;
+        // Facturas Electrónicas de Compra (tipo 08) emitidas y aceptadas también respaldan crédito fiscal
+        $facturasCompraFe = ComprobanteElectronicoFe::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->whereNull('deleted_at')
+            ->where('estado', 'aceptado')
+            ->where('tipo_documento', '08')
+            ->whereBetween('fecha_emision', [$inicio->copy()->startOfDay(), $fin->copy()->endOfDay()])
+            ->get();
 
-        if ($incluirOrdenesCompra) {
-            $ordenes = OrdenCompra::withoutGlobalScopes()
-                ->where('empresa_id', $empresaId)
-                ->where('eliminado', false)
-                ->whereBetween('fecha_orden', [$inicio->toDateString(), $fin->toDateString()])
-                ->whereIn('estado', ['recibida_completa', 'recibida_parcial', 'recibida', 'confirmada', 'aprobada'])
-                ->get();
-
-            foreach ($ordenes as $orden) {
-                $creditoOrdenesBase = bcadd($creditoOrdenesBase, number_format((float) $orden->subtotal, 2, '.', ''), 2);
-                $creditoOrdenesIva = bcadd($creditoOrdenesIva, number_format((float) $orden->impuesto_total, 2, '.', ''), 2);
-                $cantidadOrdenes++;
-            }
+        foreach ($facturasCompraFe as $fec) {
+            $rawFechaFec = $fec->getRawOriginal('fecha_emision');
+            $fechaStr = $rawFechaFec !== null ? Carbon::parse((string) $rawFechaFec)->toDateString() : $inicio->toDateString();
+            $tc = $this->resolverTipoCambio((string) ($fec->moneda ?? 'CRC'), $fec->tipo_cambio, $fechaStr);
+            $creditoComprobantesBase = bcadd($creditoComprobantesBase, $this->convertirACrc($fec->total_venta_neta, $tc), 2);
+            $creditoComprobantesIva = bcadd($creditoComprobantesIva, $this->convertirACrc($fec->total_impuesto, $tc), 2);
+            $cantidadComprobantes++;
         }
 
-        $creditoFiscalTotal = bcadd($creditoComprobantesIva, $creditoOrdenesIva, 2);
-        if (bccomp($creditoFiscalTotal, '0.00', 2) < 0) {
-            $creditoFiscalTotal = '0.00';
-        }
-        $baseComprasTotal = bcadd($creditoComprobantesBase, $creditoOrdenesBase, 2);
+        $creditoFiscalTotal = bccomp($creditoComprobantesIva, '0.00', 2) < 0 ? '0.00' : $creditoComprobantesIva;
+        $baseComprasTotal = $creditoComprobantesBase;
 
-        // 3. LIQUIDACIÓN FINAL D-104
-        $diferencia = bcsub($debitoFiscalNeto, $creditoFiscalTotal, 2);
+        // 3. ARRASTRE DE SALDO A FAVOR DEL PERÍODO PREVIO Y LIQUIDACIÓN FINAL D-104
+        $periodoAnterior = $inicio->copy()->subMonthNoOverflow()->format('Y-m');
+        $declaracionPrevia = DeclaracionTributaria::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->where('tipo_declaracion', 'D104')
+            ->where('periodo_fiscal', $periodoAnterior)
+            ->where('eliminado', false)
+            ->orderByDesc('id')
+            ->first();
+
+        $saldoAFavorAnterior = $declaracionPrevia !== null
+            ? $this->normalizarDecimal($declaracionPrevia->monto_a_favor ?? 0)
+            : '0.00';
+
+        $diferenciaSinArrastre = bcsub($debitoFiscalNeto, $creditoFiscalTotal, 2);
+        $diferencia = bcsub($diferenciaSinArrastre, $saldoAFavorAnterior, 2);
+
         $montoAPagar = bccomp($diferencia, '0.00', 2) > 0 ? $diferencia : '0.00';
         $saldoAFavor = bccomp($diferencia, '0.00', 2) < 0 ? ltrim($diferencia, '-') : '0.00';
 
@@ -198,30 +260,41 @@ class TaxReportingService
             ];
         }, $desgloseTarifas));
 
-        // 4. Persistencia opcional de borrador en declaraciones_tributarias
+        // 4. Persistencia opcional de borrador en declaraciones_tributarias (bloquea si ya está presentada/pagada)
         $declaracionId = null;
         if ($guardarBorrador) {
             $existingDeclaracion = DeclaracionTributaria::withoutGlobalScopes()
                 ->where('empresa_id', $empresaId)
                 ->where('tipo_declaracion', 'D104')
                 ->where('periodo_fiscal', $periodoFiscal)
+                ->where('eliminado', false)
                 ->first();
+
+            if ($existingDeclaracion !== null) {
+                $estadoActual = strtolower(trim((string) ($existingDeclaracion->estado ?? '')));
+                if (in_array($estadoActual, self::DECLARACION_ESTADOS_BLOQUEADOS, true)) {
+                    throw new ContabilidadException(
+                        "La declaración D-104 del período {$periodoFiscal} ya se encuentra en estado '{$existingDeclaracion->estado}' y no puede sobrescribirse como borrador.",
+                        409
+                    );
+                }
+            }
 
             $declaracionPayload = [
                 'fecha_inicio_periodo' => $inicio->toDateString(),
                 'fecha_fin_periodo' => $fin->toDateString(),
-                'monto_base_imponible' => (float) $baseImponibleNetaVentas,
-                'monto_impuesto' => (float) $debitoFiscalNeto,
-                'monto_debitos' => (float) $debitoFiscalNeto,
-                'monto_creditos' => (float) $creditoFiscalTotal,
-                'monto_a_pagar' => (float) $montoAPagar,
-                'monto_a_favor' => (float) $saldoAFavor,
+                'monto_base_imponible' => $baseImponibleNetaVentas,
+                'monto_impuesto' => $debitoFiscalNeto,
+                'monto_debitos' => $debitoFiscalNeto,
+                'monto_creditos' => $creditoFiscalTotal,
+                'monto_a_pagar' => $montoAPagar,
+                'monto_a_favor' => $saldoAFavor,
                 'estado' => 'borrador',
                 'notas' => "Consolidado automáticamente por TaxReportingService (D-104 {$periodoFiscal})",
                 'eliminado' => false,
             ];
 
-            if ($existingDeclaracion) {
+            if ($existingDeclaracion !== null) {
                 $existingDeclaracion->update($declaracionPayload);
                 $declaracion = $existingDeclaracion;
             } else {
@@ -245,6 +318,9 @@ class TaxReportingService
             'debito_fiscal' => [
                 'ventas_gravadas_base' => (float) $ventasGravadasBase,
                 'ventas_exentas_base' => (float) $ventasExentasBase,
+                'ventas_exoneradas_base' => (float) $ventasExoneradasBase,
+                'ventas_no_sujetas_base' => (float) $ventasNoSujetasBase,
+                'ventas_exportacion_base' => (float) $ventasExportacionBase,
                 'notas_credito_base' => (float) $notasCreditoBase,
                 'base_imponible_neta' => (float) $baseImponibleNetaVentas,
                 'iva_bruto' => (float) $debitoFiscalBruto,
@@ -257,6 +333,7 @@ class TaxReportingService
             'credito_fiscal' => [
                 'base_compras_total' => (float) $baseComprasTotal,
                 'iva_credito_total' => (float) $creditoFiscalTotal,
+                'iva_no_acreditable_gasto' => (float) $ivaNoAcreditableGasto,
                 'fuentes' => [
                     'comprobantes_recibidos_fe' => [
                         'cantidad' => $cantidadComprobantes,
@@ -264,16 +341,19 @@ class TaxReportingService
                         'iva' => (float) $creditoComprobantesIva,
                     ],
                     'ordenes_compra_b2b' => [
-                        'incluido' => $incluirOrdenesCompra,
-                        'cantidad' => $cantidadOrdenes,
-                        'base' => (float) $creditoOrdenesBase,
-                        'iva' => (float) $creditoOrdenesIva,
+                        'incluido' => false,
+                        'solicitado' => $incluirOrdenesCompra,
+                        'cantidad' => 0,
+                        'base' => 0.0,
+                        'iva' => 0.0,
+                        'nota' => 'Excluido conforme Ley 9635 Art. 16: las órdenes de compra no generan crédito fiscal IVA.',
                     ],
                 ],
             ],
             'liquidacion' => [
                 'iva_debito_fiscal' => (float) $debitoFiscalNeto,
                 'iva_credito_fiscal' => (float) $creditoFiscalTotal,
+                'saldo_a_favor_anterior' => (float) $saldoAFavorAnterior,
                 'monto_a_pagar' => (float) $montoAPagar,
                 'saldo_a_favor' => (float) $saldoAFavor,
             ],
@@ -282,20 +362,27 @@ class TaxReportingService
     }
 
     /**
-     * Genera la Declaración Anual D-151 (operaciones con terceros >= umbral ₡2,500,000).
+     * Genera la Declaración Anual D-151 (Resolución DGT-R-071-2019).
      *
+     * Excluye operaciones ya respaldadas por comprobantes electrónicos aceptados ante Hacienda.
+     * Aplica umbral ₡2,500,000 a V/C y ₡50,000 a servicios específicos (SP, A, M, I).
+     *
+     * @param list<array{codigo_operacion: string, tipo_identificacion: string, numero_identificacion: string, nombre: string, monto_neto: string|float|int, monto_impuesto?: string|float|int, monto_total?: string|float|int}> $operacionesEspecificas
      * @return array<string, mixed>
      */
     public function generarD151(
         int $empresaId,
         int $anio,
-        float $umbralColones = self::D151_DEFAULT_THRESHOLD_CRC
+        float $umbralColones = self::D151_DEFAULT_THRESHOLD_CRC,
+        array $operacionesEspecificas = []
     ): array {
         $inicio = Carbon::create($anio, 1, 1)->startOfYear()->toDateString();
         $fin = Carbon::create($anio, 12, 31)->endOfYear()->toDateString();
-        $umbralStr = number_format($umbralColones, 2, '.', '');
+        $umbralGeneralStr = number_format($umbralColones, 2, '.', '');
+        $umbralServiciosStr = number_format(self::D151_SERVICES_THRESHOLD_CRC, 2, '.', '');
 
-        // 1. VENTAS ANUALES POR CLIENTE (Código operación DGT: 'V')
+        // 1. VENTAS NO ELECTRÓNICAS POR CLIENTE (Código operación DGT: 'V')
+        // Per DGT-R-071-2019: excluir ventas que cuenten con comprobante electrónico aceptado ante Hacienda
         $ventas = Venta::withoutGlobalScopes()
             ->with(['cliente'])
             ->where('empresa_id', $empresaId)
@@ -303,6 +390,14 @@ class TaxReportingService
             ->whereBetween('fecha_venta', [$inicio, $fin])
             ->whereNotIn('estado_venta', ['Anulada', 'anulada', 'Cancelada', 'cancelada'])
             ->whereNotNull('cliente_id')
+            ->whereDoesntHave('comprobantesElectronicos', static function ($q): void {
+                $q->where('estado', 'aceptado');
+            })
+            ->where(static function ($q): void {
+                $q->whereNull('clave_numerica_hacienda')
+                    ->orWhere('clave_numerica_hacienda', '')
+                    ->orWhereRaw('LOWER(COALESCE(estado_hacienda, \'\')) != ?', ['aceptado']);
+            })
             ->get();
 
         /** @var array<string, array{codigo_operacion: string, tipo_identificacion: string, numero_identificacion: string, nombre: string, cantidad_documentos: int, monto_neto: string, monto_impuesto: string, monto_total: string}> $clientesAgg */
@@ -331,9 +426,13 @@ class TaxReportingService
             }
 
             $esNc = $this->esNotaCredito((string) ($venta->tipo_comprobante ?? ''));
-            $neto = number_format((float) ($venta->subtotal_neto_total ?? $venta->subtotal_bruto_total ?? 0), 2, '.', '');
-            $iva = number_format((float) ($venta->monto_impuesto_total ?? 0), 2, '.', '');
-            $total = number_format((float) ($venta->monto_total_venta ?? 0), 2, '.', '');
+            $rawFechaVenta = $venta->getRawOriginal('fecha_venta');
+            $fechaStr = $rawFechaVenta !== null ? Carbon::parse((string) $rawFechaVenta)->toDateString() : $inicio;
+            $tc = $this->resolverTipoCambio((string) ($venta->moneda ?? 'CRC'), '1.00000', $fechaStr);
+
+            $neto = $this->convertirACrc($venta->subtotal_neto_total ?? $venta->subtotal_bruto_total ?? 0, $tc);
+            $iva = $this->convertirACrc($venta->monto_impuesto_total ?? 0, $tc);
+            $total = $this->convertirACrc($venta->monto_total_venta ?? 0, $tc);
 
             $clientesAgg[$key]['cantidad_documentos']++;
             $clientesAgg[$key]['monto_neto'] = $esNc
@@ -347,53 +446,10 @@ class TaxReportingService
                 : bcadd($clientesAgg[$key]['monto_total'], $total, 2);
         }
 
-        // 2. COMPRAS ANUALES POR PROVEEDOR (Código operación DGT: 'C')
+        // 2. COMPRAS NO ELECTRÓNICAS POR PROVEEDOR (Código operación DGT: 'C')
+        // Per DGT-R-071-2019: ComprobanteRecibidoElectronico se excluye de D-151 al estar ya reportado vía FE
         /** @var array<string, array{codigo_operacion: string, tipo_identificacion: string, numero_identificacion: string, nombre: string, cantidad_documentos: int, monto_neto: string, monto_impuesto: string, monto_total: string}> $proveedoresAgg */
         $proveedoresAgg = [];
-
-        $comprobantes = ComprobanteRecibidoElectronico::withoutGlobalScopes()
-            ->where('empresa_id', $empresaId)
-            ->where('eliminado', false)
-            ->whereBetween('fecha_emision', [$inicio, $fin])
-            ->where(static function ($q): void {
-                $q->whereIn('mensaje_hacienda', ['Aceptado', 'Aceptado Parcial', 'aceptado'])
-                    ->orWhereIn('estado_validacion', ['Aceptado', 'aceptado', 'Aprobado']);
-            })
-            ->get();
-
-        foreach ($comprobantes as $comp) {
-            $cedula = trim((string) ($comp->numero_cedula_emisor ?? ''));
-            $key = 'P:' . ($cedula !== '' ? $cedula : ('ID-' . $comp->id));
-
-            if (! isset($proveedoresAgg[$key])) {
-                $proveedoresAgg[$key] = [
-                    'codigo_operacion' => 'C',
-                    'tipo_identificacion' => strlen(preg_replace('/\D/', '', $cedula) ?? '') === 10 ? '02' : '01',
-                    'numero_identificacion' => $cedula,
-                    'nombre' => (string) ($comp->nombre_emisor ?? 'Proveedor'),
-                    'cantidad_documentos' => 0,
-                    'monto_neto' => '0.00',
-                    'monto_impuesto' => '0.00',
-                    'monto_total' => '0.00',
-                ];
-            }
-
-            $esNc = $this->esNotaCredito((string) ($comp->tipo_documento ?? ''));
-            $iva = number_format((float) ($comp->monto_impuesto ?? 0), 2, '.', '');
-            $total = number_format((float) ($comp->monto_total ?? 0), 2, '.', '');
-            $neto = bcsub($total, $iva, 2);
-
-            $proveedoresAgg[$key]['cantidad_documentos']++;
-            $proveedoresAgg[$key]['monto_neto'] = $esNc
-                ? bcsub($proveedoresAgg[$key]['monto_neto'], $neto, 2)
-                : bcadd($proveedoresAgg[$key]['monto_neto'], $neto, 2);
-            $proveedoresAgg[$key]['monto_impuesto'] = $esNc
-                ? bcsub($proveedoresAgg[$key]['monto_impuesto'], $iva, 2)
-                : bcadd($proveedoresAgg[$key]['monto_impuesto'], $iva, 2);
-            $proveedoresAgg[$key]['monto_total'] = $esNc
-                ? bcsub($proveedoresAgg[$key]['monto_total'], $total, 2)
-                : bcadd($proveedoresAgg[$key]['monto_total'], $total, 2);
-        }
 
         $ordenes = OrdenCompra::withoutGlobalScopes()
             ->with(['proveedor'])
@@ -424,41 +480,94 @@ class TaxReportingService
                 ];
             }
 
+            $rawFechaOrden = $orden->getRawOriginal('fecha_orden');
+            $fechaStr = $rawFechaOrden !== null ? Carbon::parse((string) $rawFechaOrden)->toDateString() : $inicio;
+            $tc = $this->resolverTipoCambio((string) ($orden->moneda ?? 'CRC'), '1.00000', $fechaStr);
+
             $proveedoresAgg[$key]['cantidad_documentos']++;
-            $proveedoresAgg[$key]['monto_neto'] = bcadd($proveedoresAgg[$key]['monto_neto'], number_format((float) $orden->subtotal, 2, '.', ''), 2);
-            $proveedoresAgg[$key]['monto_impuesto'] = bcadd($proveedoresAgg[$key]['monto_impuesto'], number_format((float) $orden->impuesto_total, 2, '.', ''), 2);
-            $proveedoresAgg[$key]['monto_total'] = bcadd($proveedoresAgg[$key]['monto_total'], number_format((float) $orden->total_orden, 2, '.', ''), 2);
+            $proveedoresAgg[$key]['monto_neto'] = bcadd($proveedoresAgg[$key]['monto_neto'], $this->convertirACrc($orden->subtotal, $tc), 2);
+            $proveedoresAgg[$key]['monto_impuesto'] = bcadd($proveedoresAgg[$key]['monto_impuesto'], $this->convertirACrc($orden->impuesto_total, $tc), 2);
+            $proveedoresAgg[$key]['monto_total'] = bcadd($proveedoresAgg[$key]['monto_total'], $this->convertirACrc($orden->total_orden, $tc), 2);
         }
 
-        // 3. Filtrar por umbral DGT (>= ₡2,500,000.00 sobre monto neto acumulado anual)
-        $clientesReportables = $this->filtrarYOrdenarTerceros($clientesAgg, $umbralStr);
-        $proveedoresReportables = $this->filtrarYOrdenarTerceros($proveedoresAgg, $umbralStr);
+        // 3. SERVICIOS ESPECÍFICOS (SP, A, M, I — Umbral legal ₡50,000)
+        /** @var array<string, array{codigo_operacion: string, tipo_identificacion: string, numero_identificacion: string, nombre: string, cantidad_documentos: int, monto_neto: string, monto_impuesto: string, monto_total: string}> $serviciosAgg */
+        $serviciosAgg = [];
+        foreach ($operacionesEspecificas as $op) {
+            $codigoOp = strtoupper(trim($op['codigo_operacion']));
+            $cedula = trim($op['numero_identificacion']);
+            $key = $codigoOp . ':' . $cedula;
 
-        $totalVentasReportables = array_sum(array_column($clientesReportables, 'monto_neto'));
-        $totalComprasReportables = array_sum(array_column($proveedoresReportables, 'monto_neto'));
+            if (! isset($serviciosAgg[$key])) {
+                $serviciosAgg[$key] = [
+                    'codigo_operacion' => $codigoOp,
+                    'tipo_identificacion' => $op['tipo_identificacion'],
+                    'numero_identificacion' => $cedula,
+                    'nombre' => trim($op['nombre']),
+                    'cantidad_documentos' => 0,
+                    'monto_neto' => '0.00',
+                    'monto_impuesto' => '0.00',
+                    'monto_total' => '0.00',
+                ];
+            }
+
+            $neto = $this->normalizarDecimal($op['monto_neto']);
+            $iva = $this->normalizarDecimal($op['monto_impuesto'] ?? 0);
+            $total = isset($op['monto_total']) ? $this->normalizarDecimal($op['monto_total']) : bcadd($neto, $iva, 2);
+
+            $serviciosAgg[$key]['cantidad_documentos']++;
+            $serviciosAgg[$key]['monto_neto'] = bcadd($serviciosAgg[$key]['monto_neto'], $neto, 2);
+            $serviciosAgg[$key]['monto_impuesto'] = bcadd($serviciosAgg[$key]['monto_impuesto'], $iva, 2);
+            $serviciosAgg[$key]['monto_total'] = bcadd($serviciosAgg[$key]['monto_total'], $total, 2);
+        }
+
+        // 4. Filtrar por umbral DGT según código de operación (₡2,500,000 para V/C; ₡50,000 para SP/A/M/I)
+        $clientesReportables = $this->filtrarYOrdenarTerceros($clientesAgg, $umbralGeneralStr, $umbralServiciosStr);
+        $proveedoresReportables = $this->filtrarYOrdenarTerceros($proveedoresAgg, $umbralGeneralStr, $umbralServiciosStr);
+        $serviciosReportables = $this->filtrarYOrdenarTerceros($serviciosAgg, $umbralGeneralStr, $umbralServiciosStr);
+
+        $totalVentasReportables = '0.00';
+        foreach ($clientesReportables as $row) {
+            $totalVentasReportables = bcadd($totalVentasReportables, $this->normalizarDecimal($row['monto_neto']), 2);
+        }
+
+        $totalComprasReportables = '0.00';
+        foreach ($proveedoresReportables as $row) {
+            $totalComprasReportables = bcadd($totalComprasReportables, $this->normalizarDecimal($row['monto_neto']), 2);
+        }
+
+        $totalServiciosReportables = '0.00';
+        foreach ($serviciosReportables as $row) {
+            $totalServiciosReportables = bcadd($totalServiciosReportables, $this->normalizarDecimal($row['monto_neto']), 2);
+        }
 
         return [
             'formulario' => 'D-151',
-            'descripcion' => 'Declaración Anual de Clientes, Proveedores y Gastos Específicos (DGT Costa Rica)',
+            'descripcion' => 'Declaración Anual de Clientes, Proveedores y Gastos Específicos (DGT Costa Rica — DGT-R-071-2019)',
             'empresa_id' => $empresaId,
             'periodo_fiscal' => (string) $anio,
             'fecha_inicio' => $inicio,
             'fecha_fin' => $fin,
             'umbral_colones' => $umbralColones,
+            'umbral_servicios_colones' => self::D151_SERVICES_THRESHOLD_CRC,
             'resumen' => [
                 'clientes_reportables' => count($clientesReportables),
                 'proveedores_reportables' => count($proveedoresReportables),
-                'total_terceros_reportables' => count($clientesReportables) + count($proveedoresReportables),
-                'monto_ventas_reportables' => round($totalVentasReportables, 2),
-                'monto_compras_reportables' => round($totalComprasReportables, 2),
+                'servicios_reportables' => count($serviciosReportables),
+                'total_terceros_reportables' => count($clientesReportables) + count($proveedoresReportables) + count($serviciosReportables),
+                'monto_ventas_reportables' => (float) $totalVentasReportables,
+                'monto_compras_reportables' => (float) $totalComprasReportables,
+                'monto_servicios_reportables' => (float) $totalServiciosReportables,
             ],
             'clientes' => $clientesReportables,
             'proveedores' => $proveedoresReportables,
+            'servicios_especificos' => $serviciosReportables,
         ];
     }
 
     /**
-     * Convierte un reporte D-151 en CSV listo para exportación contable / DGT.
+     * Convierte un reporte D-151 en CSV listo para exportación contable / DGT con
+     * neutralización estricta contra inyección de fórmulas Excel/Calc (=, +, -, @, \t, \r).
      *
      * @param array<string, mixed> $reporteD151
      */
@@ -482,17 +591,18 @@ class TaxReportingService
 
         $clientes = is_array($reporteD151['clientes'] ?? null) ? $reporteD151['clientes'] : [];
         $proveedores = is_array($reporteD151['proveedores'] ?? null) ? $reporteD151['proveedores'] : [];
+        $servicios = is_array($reporteD151['servicios_especificos'] ?? null) ? $reporteD151['servicios_especificos'] : [];
 
-        foreach (array_merge($clientes, $proveedores) as $row) {
+        foreach (array_merge($clientes, $proveedores, $servicios) as $row) {
             fputcsv($handle, [
-                $row['codigo_operacion'],
-                $row['tipo_identificacion'],
-                $row['numero_identificacion'],
-                $row['nombre'],
-                $row['cantidad_documentos'],
-                number_format((float) $row['monto_neto'], 2, '.', ''),
-                number_format((float) $row['monto_impuesto'], 2, '.', ''),
-                number_format((float) $row['monto_total'], 2, '.', ''),
+                $this->sanitizeCsvCell((string) ($row['codigo_operacion'] ?? '')),
+                $this->sanitizeCsvCell((string) ($row['tipo_identificacion'] ?? '')),
+                $this->sanitizeCsvCell((string) ($row['numero_identificacion'] ?? '')),
+                $this->sanitizeCsvCell((string) ($row['nombre'] ?? '')),
+                (int) ($row['cantidad_documentos'] ?? 0),
+                $this->normalizarDecimal($row['monto_neto'] ?? 0),
+                $this->normalizarDecimal($row['monto_impuesto'] ?? 0),
+                $this->normalizarDecimal($row['monto_total'] ?? 0),
             ]);
         }
 
@@ -516,12 +626,12 @@ class TaxReportingService
         $totalAPagar = '0.00';
 
         for ($mes = 1; $mes <= 12; $mes++) {
-            $d104 = $this->generarD104($empresaId, $anio, $mes, false, true);
+            $d104 = $this->generarD104($empresaId, $anio, $mes, false, false);
             $liq = $d104['liquidacion'];
 
-            $totalDebito = bcadd($totalDebito, number_format((float) $liq['iva_debito_fiscal'], 2, '.', ''), 2);
-            $totalCredito = bcadd($totalCredito, number_format((float) $liq['iva_credito_fiscal'], 2, '.', ''), 2);
-            $totalAPagar = bcadd($totalAPagar, number_format((float) $liq['monto_a_pagar'], 2, '.', ''), 2);
+            $totalDebito = bcadd($totalDebito, $this->normalizarDecimal($liq['iva_debito_fiscal']), 2);
+            $totalCredito = bcadd($totalCredito, $this->normalizarDecimal($liq['iva_credito_fiscal']), 2);
+            $totalAPagar = bcadd($totalAPagar, $this->normalizarDecimal($liq['monto_a_pagar']), 2);
 
             $meses[] = [
                 'mes' => $mes,
@@ -548,6 +658,147 @@ class TaxReportingService
         ];
     }
 
+    /**
+     * Neutraliza fórmulas peligrosas (CSV Injection / DDE) prefijando apóstrofe simple.
+     */
+    public function sanitizeCsvCell(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $firstChar = $value[0];
+        if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Determina el IVA acreditable de un comprobante recibido respetando `condicion_impuesto` DGT v4.4.
+     */
+    private function calcularIvaAcreditableComprobanteRecibido(
+        ComprobanteRecibidoElectronico $comp,
+        string $ivaTotalCrc,
+        string $tipoCambio
+    ): string {
+        $condicion = trim((string) ($comp->condicion_impuesto ?? '01'));
+
+        // '04' = Gasto corriente no genera crédito fiscal
+        if ($condicion === '04') {
+            return '0.00';
+        }
+
+        // '02' = Crédito parcial, '05' = Proporcionalidad
+        if (in_array($condicion, ['02', '05'], true)) {
+            if ($comp->monto_impuesto_acreditable !== null) {
+                $acreditableCrc = $this->convertirACrc($comp->monto_impuesto_acreditable, $tipoCambio);
+                if (bccomp($acreditableCrc, '0.00', 2) < 0) {
+                    return '0.00';
+                }
+
+                return bccomp($acreditableCrc, $ivaTotalCrc, 2) > 0 ? $ivaTotalCrc : $acreditableCrc;
+            }
+
+            if (is_string($comp->xml_original) && $comp->xml_original !== '') {
+                if (preg_match('/<MontoTotalImpuestoAcreditar>\s*([0-9]+(?:\.[0-9]+)?)\s*<\/MontoTotalImpuestoAcreditar>/', $comp->xml_original, $m) === 1) {
+                    $acreditableCrc = $this->convertirACrc($m[1], $tipoCambio);
+
+                    return bccomp($acreditableCrc, $ivaTotalCrc, 2) > 0 ? $ivaTotalCrc : $acreditableCrc;
+                }
+            }
+        }
+
+        // '01' (crédito total) o '03' (bienes de capital)
+        return $ivaTotalCrc;
+    }
+
+    /**
+     * Resuelve el tipo de cambio a CRC para una moneda y fecha dadas.
+     */
+    private function resolverTipoCambio(string $moneda, mixed $tipoCambioRegistrado, string $fecha): string
+    {
+        $monedaNorm = strtoupper(trim($moneda));
+        if ($monedaNorm === '' || $monedaNorm === 'CRC') {
+            return '1.00000';
+        }
+
+        $tcReg = $this->normalizarDecimal($tipoCambioRegistrado ?? 0, 5);
+        if (bccomp($tcReg, '0.00000', 5) > 0 && bccomp($tcReg, '1.00000', 5) !== 0) {
+            return $tcReg;
+        }
+
+        $hist = TipoCambioHistorial::where('moneda_origen', $monedaNorm)
+            ->where('moneda_destino', 'CRC')
+            ->whereDate('fecha', '<=', $fecha)
+            ->orderByDesc('fecha')
+            ->first();
+
+        if ($hist !== null) {
+            $tasa = $hist->tasa_venta ?? $hist->tasa_compra ?? null;
+            if ($tasa !== null && (float) $tasa > 0) {
+                return $this->normalizarDecimal($tasa, 5);
+            }
+        }
+
+        return bccomp($tcReg, '0.00000', 5) > 0 ? $tcReg : '1.00000';
+    }
+
+    private function convertirACrc(mixed $valor, string $tipoCambio): string
+    {
+        $monto = $this->normalizarDecimal($valor ?? 0, 5);
+        if (bccomp($tipoCambio, '1.00000', 5) === 0) {
+            return $this->bcRound($monto, 2);
+        }
+
+        $convertido = bcmul($monto, $tipoCambio, 5);
+
+        return $this->bcRound($convertido, 2);
+    }
+
+    /**
+     * Redondeo half-up exacto en bcmath para evitar truncamiento de céntimos.
+     */
+    private function bcRound(string $number, int $precision = 2): string
+    {
+        $neg = str_starts_with($number, '-');
+        $abs = $neg ? substr($number, 1) : $number;
+        $half = '0.' . str_repeat('0', $precision) . '5';
+        $rounded = bcadd($abs, $half, $precision);
+
+        return ($neg && bccomp($rounded, '0.' . str_repeat('0', $precision), $precision) > 0)
+            ? '-' . $rounded
+            : $rounded;
+    }
+
+    /**
+     * @param array<string, array{tarifa: float, base_imponible: string, impuesto: string}> $desgloseTarifas
+     */
+    private function acumularDesgloseTarifa(
+        array &$desgloseTarifas,
+        string $tasaKey,
+        float $tasa,
+        string $baseLinea,
+        string $impuestoLinea,
+        int $signo
+    ): void {
+        if (! isset($desgloseTarifas[$tasaKey])) {
+            $desgloseTarifas[$tasaKey] = [
+                'tarifa' => $tasa,
+                'base_imponible' => '0.00',
+                'impuesto' => '0.00',
+            ];
+        }
+
+        $desgloseTarifas[$tasaKey]['base_imponible'] = $signo > 0
+            ? bcadd($desgloseTarifas[$tasaKey]['base_imponible'], $baseLinea, 2)
+            : bcsub($desgloseTarifas[$tasaKey]['base_imponible'], $baseLinea, 2);
+        $desgloseTarifas[$tasaKey]['impuesto'] = $signo > 0
+            ? bcadd($desgloseTarifas[$tasaKey]['impuesto'], $impuestoLinea, 2)
+            : bcsub($desgloseTarifas[$tasaKey]['impuesto'], $impuestoLinea, 2);
+    }
+
     private function esNotaCredito(string $tipo): bool
     {
         $norm = strtolower(trim($tipo));
@@ -559,11 +810,14 @@ class TaxReportingService
      * @param array<string, array{codigo_operacion: string, tipo_identificacion: string, numero_identificacion: string, nombre: string, cantidad_documentos: int, monto_neto: string, monto_impuesto: string, monto_total: string}> $rows
      * @return list<array<string, mixed>>
      */
-    private function filtrarYOrdenarTerceros(array $rows, string $umbralStr): array
+    private function filtrarYOrdenarTerceros(array $rows, string $umbralGeneralStr, string $umbralServiciosStr): array
     {
         $filtered = [];
         foreach ($rows as $row) {
-            if (bccomp($row['monto_neto'], $umbralStr, 2) >= 0) {
+            $esServicio = in_array(strtoupper($row['codigo_operacion']), self::D151_SERVICE_CODES, true);
+            $umbralAplicable = $esServicio ? $umbralServiciosStr : $umbralGeneralStr;
+
+            if (bccomp($row['monto_neto'], $umbralAplicable, 2) >= 0) {
                 $filtered[] = [
                     'codigo_operacion' => $row['codigo_operacion'],
                     'tipo_identificacion' => $row['tipo_identificacion'],
@@ -580,5 +834,14 @@ class TaxReportingService
         usort($filtered, static fn (array $a, array $b): int => $b['monto_neto'] <=> $a['monto_neto']);
 
         return $filtered;
+    }
+
+    private function normalizarDecimal(mixed $valor, int $scale = 2): string
+    {
+        if (is_string($valor) && is_numeric(trim($valor))) {
+            return bcadd(trim($valor), '0', $scale);
+        }
+
+        return number_format((float) $valor, $scale, '.', '');
     }
 }

@@ -60,7 +60,11 @@ class CuentaPorCobrarService
      */
     public function crear(array $data): CuentaPorCobrar
     {
-        $data['monto_pendiente'] = $data['monto_original'] - ($data['monto_pagado'] ?? 0);
+        $montoOriginal = number_format((float) ($data['monto_original'] ?? 0), 2, '.', '');
+        $montoPagado = number_format((float) ($data['monto_pagado'] ?? 0), 2, '.', '');
+        $data['monto_original'] = $montoOriginal;
+        $data['monto_pagado'] = $montoPagado;
+        $data['monto_pendiente'] = bcsub($montoOriginal, $montoPagado, 2);
 
         $cuenta = CuentaPorCobrar::create($data);
         $cuenta->load(['cliente', 'venta', 'empresa']);
@@ -91,6 +95,9 @@ class CuentaPorCobrarService
      */
     public function actualizar(CuentaPorCobrar $cuenta, array $data): CuentaPorCobrar
     {
+        // FASE 49: Los saldos financieros solo se mutan vía pagos atómicos, nunca por edición directa
+        unset($data['monto_original'], $data['monto_pagado'], $data['monto_pendiente']);
+
         $cuenta->update($data);
         $cuenta->load(['cliente', 'venta', 'empresa']);
         return $cuenta;

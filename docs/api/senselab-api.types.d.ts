@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API — Open Source ERP System v5.6.0)
- * Schemas: 34 | Paths: 458
+ * Schemas: 34 | Paths: 459
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -668,6 +668,7 @@ export interface SenselabApiPaths {
   "/api/asientos-contables": { GET: { operationId: "c65b86c548f5c55016df908868270857" }; POST: { operationId: "edec710cc87b90d3aaa518bd65fc3fc0" } };
   "/api/asientos-contables/{id}": { GET: { operationId: "b38faf7b1ac26345cd58a0d88c4b5003" }; PUT: { operationId: "5d5aba3ee04143babd6960d9f49ade93" }; DELETE: { operationId: "ba5a61eaba3d7fce2fc83e5c1e06424d" } };
   "/api/asientos-contables/{id}/mayorizar": { POST: { operationId: "mayorizarAsientoContable" } };
+  "/api/asientos-contables/{id}/reversar": { POST: { operationId: "reversarAsientoContable" } };
   "/api/asientos-contables/{id}/validar": { GET: { operationId: "validarAsientoContable" } };
   "/api/auditoria-actividades": { GET: { operationId: "3e57ad08726fdc27d48aa1e1cc510fd6" } };
   "/api/auditoria-actividades/estadisticas": { GET: { operationId: "ad6717808ae07b1ae29f9a95916cea24" } };

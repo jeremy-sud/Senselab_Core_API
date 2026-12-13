@@ -39,11 +39,12 @@ class TaxReportingController extends Controller
             new OA\Parameter(name: 'anio', in: 'query', required: false, schema: new OA\Schema(type: 'integer', example: 2026)),
             new OA\Parameter(name: 'mes', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 12, example: 11)),
             new OA\Parameter(name: 'guardar_borrador', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', default: false)),
-            new OA\Parameter(name: 'incluir_ordenes_compra', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', default: true)),
+            new OA\Parameter(name: 'incluir_ordenes_compra', in: 'query', required: false, deprecated: true, schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Consolidación D-104 generada exitosamente'),
             new OA\Response(response: 403, description: 'Sin permiso ver-reportes'),
+            new OA\Response(response: 409, description: 'Declaración ya presentada/pagada no sobrescribible'),
             new OA\Response(response: 422, description: 'Parámetros fiscales inválidos'),
         ]
     )]
@@ -59,7 +60,7 @@ class TaxReportingController extends Controller
         $guardarBorrador = filter_var($validated['guardar_borrador'] ?? false, FILTER_VALIDATE_BOOL);
         $incluirOrdenes = array_key_exists('incluir_ordenes_compra', $validated)
             ? filter_var($validated['incluir_ordenes_compra'], FILTER_VALIDATE_BOOL)
-            : true;
+            : false;
 
         $reporte = $this->taxReportingService->generarD104(
             (int) $user->empresa_id,
