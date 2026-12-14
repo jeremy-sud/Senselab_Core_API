@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\ReporteProgramado;
 use App\Http\Requests\StoreReporteProgramadoRequest;
 use App\Http\Requests\UpdateReporteProgramadoRequest;
+use App\Services\ReporteProgramadoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -13,6 +13,10 @@ use OpenApi\Attributes as OA;
 #[OA\Tag(name: 'Reportes Programados', description: 'CRUD de reportes financieros programados con cron')]
 class ReporteProgramadoController extends Controller
 {
+    public function __construct(
+        private readonly ReporteProgramadoService $service
+    ) {
+    }
     #[OA\Get(
         path: '/api/reportes/programados',
         summary: 'Listar reportes programados',
@@ -28,13 +32,7 @@ class ReporteProgramadoController extends Controller
     {
         /** @var \App\Models\Usuario $usuario */
         $usuario = $request->user();
-
-        $reportes = ReporteProgramado::where('empresa_id', $usuario->empresa_id)
-            ->where('activo', true)
-            ->where('eliminado', false)
-            ->with('usuario:id,nombre,apellidos')
-            ->orderBy('creado_en', 'desc')
-            ->paginate(15);
+        $reportes = $this->service->listar((int) $usuario->empresa_id, (int) $request->input('per_page', 15));
 
         return $this->paginatedResponse($reportes);
     }
@@ -66,14 +64,9 @@ class ReporteProgramadoController extends Controller
     {
         /** @var \App\Models\Usuario $usuario */
         $usuario = $request->user();
+        $reporte = $this->service->crear((int) $usuario->empresa_id, (int) $usuario->id, $request->validated());
 
-        $reporte = ReporteProgramado::create([
-            'empresa_id' => $usuario->empresa_id,
-            'usuario_id' => $usuario->id,
-            ...$request->validated(),
-        ]);
-
-        return $this->createdResponse($reporte->load('usuario:id,nombre,apellidos'));
+        return $this->createdResponse($reporte);
     }
 
     #[OA\Get(
@@ -93,7 +86,7 @@ class ReporteProgramadoController extends Controller
     )]
     public function show(int $id): JsonResponse
     {
-        $reporte = ReporteProgramado::with('usuario:id,nombre,apellidos')->findOrFail($id);
+        $reporte = $this->service->obtener($id);
 
         return $this->successResponse($reporte);
     }
@@ -116,10 +109,9 @@ class ReporteProgramadoController extends Controller
     )]
     public function update(UpdateReporteProgramadoRequest $request, int $id): JsonResponse
     {
-        $reporte = ReporteProgramado::findOrFail($id);
-        $reporte->update($request->validated());
+        $reporte = $this->service->actualizar($id, $request->validated());
 
-        return $this->successResponse($reporte->fresh('usuario:id,nombre,apellidos'), 'Reporte programado actualizado');
+        return $this->successResponse($reporte, 'Reporte programado actualizado');
     }
 
     #[OA\Delete(
@@ -139,8 +131,7 @@ class ReporteProgramadoController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $reporte = ReporteProgramado::findOrFail($id);
-        $reporte->delete();
+        $this->service->eliminar($id);
 
         return $this->deletedResponse();
     }

@@ -577,12 +577,15 @@ PROMPT;
             ->join('ventas as v', 'dv.venta_id', '=', 'v.id')
             ->where('dv.producto_id', $productoId)
             ->where('v.empresa_id', $this->empresaId)
+            ->where('v.eliminado', false)
+            ->where('dv.eliminado', false)
+            ->whereNotIn('v.estado_venta', ['anulada', 'Anulada'])
             ->where('v.fecha_venta', '>=', $startDate)
             ->select([
                 'v.fecha_venta',
                 'dv.cantidad',
                 'dv.precio_unitario',
-                'dv.subtotal',
+                'dv.subtotal_linea',
             ])
             ->orderBy('v.fecha_venta')
             ->get();
@@ -663,13 +666,14 @@ PROMPT;
      */
     private function getCurrentStock(int $productoId): float
     {
-        $inventario = InventarioProducto::whereHas('almacen', function ($query) {
+        $stockTotal = InventarioProducto::whereHas('almacen', function ($query) {
             $query->where('empresa_id', $this->empresaId);
         })
             ->where('producto_id', $productoId)
-            ->first();
-        
-        return $inventario ? (float)$inventario->stock_actual : 0;
+            ->where('eliminado', false)
+            ->sum('stock_actual');
+
+        return (float) $stockTotal;
     }
     
     /**

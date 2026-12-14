@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\AI;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -8,21 +10,24 @@ class ClassifyProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('use-ai-classification') ?? true;
+        return $this->user() !== null;
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'description' => 'required|string|min:3|max:500',
-            'category_hint' => 'nullable|string|max:100',
-            'max_suggestions' => 'nullable|integer|min:1|max:10|default:5',
+            'description' => ['required', 'string', 'min:3', 'max:500'],
+            'category_hint' => ['nullable', 'string', 'max:100'],
+            'max_suggestions' => ['nullable', 'integer', 'min:1', 'max:10'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

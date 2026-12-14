@@ -26,86 +26,106 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1', 'enforce.limits:ai'])->prefix('ai')->group(function () {
 
     // ------------------------------------------------------------------------
-    // OCR - Escaneo de Facturas con IA Vision
+    // OCR - Escaneo de Facturas con IA Vision (RBAC — SEC-13)
     // ------------------------------------------------------------------------
     Route::post('/ocr/scan', [OCRController::class, 'scan'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/ocr/invoice', [OCRController::class, 'scan'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/ocr/scan-multiple', [OCRController::class, 'scanMultiple'])
-        ->middleware('throttle:10,1');
+        ->middleware(['permission:crear-ia', 'throttle:10,1']);
     Route::post('/ocr/batch', [OCRController::class, 'scanMultiple'])
-        ->middleware('throttle:10,1');
-    Route::get('/ocr/schema', [OCRController::class, 'schema']);
-    Route::get('/ocr/status', [OCRController::class, 'status']);
-    Route::get('/ocr/capabilities', [OCRController::class, 'status']);
+        ->middleware(['permission:crear-ia', 'throttle:10,1']);
+    Route::get('/ocr/schema', [OCRController::class, 'schema'])
+        ->middleware('permission:ver-ia');
+    Route::get('/ocr/status', [OCRController::class, 'status'])
+        ->middleware('permission:ver-ia');
+    Route::get('/ocr/capabilities', [OCRController::class, 'status'])
+        ->middleware('permission:ver-ia');
 
     // ------------------------------------------------------------------------
     // Chatbot - Asistente Virtual ERP
     // ------------------------------------------------------------------------
     Route::post('/chat', [ChatbotController::class, 'chat'])
-        ->middleware('throttle:60,1');
-    Route::get('/chat/suggestions', [ChatbotController::class, 'suggestions']);
-    Route::get('/chat/quick-stats', [ChatbotController::class, 'quickStats']);
-    Route::get('/chat/status', [ChatbotController::class, 'status']);
-    Route::delete('/chat/history', [ChatbotController::class, 'clearHistory']);
+        ->middleware(['permission:crear-ia', 'throttle:60,1']);
+    Route::get('/chat/suggestions', [ChatbotController::class, 'suggestions'])
+        ->middleware('permission:ver-ia');
+    Route::get('/chat/quick-stats', [ChatbotController::class, 'quickStats'])
+        ->middleware('permission:ver-ia');
+    Route::get('/chat/status', [ChatbotController::class, 'status'])
+        ->middleware('permission:ver-ia');
+    Route::delete('/chat/history', [ChatbotController::class, 'clearHistory'])
+        ->middleware('permission:eliminar-ia');
 
     // ------------------------------------------------------------------------
     // Predicciones - Demanda e Inventario
     // ------------------------------------------------------------------------
-    Route::get('/predictions/product/{productoId}', [PredictionController::class, 'predictProduct']);
-    Route::get('/predictions/alerts', [PredictionController::class, 'alerts']);
-    Route::get('/predictions/recommendations', [PredictionController::class, 'recommendations']);
-    Route::get('/predictions/trends', [PredictionController::class, 'trends']);
-    Route::get('/predictions/revenue', [PredictionController::class, 'revenue']);
-    Route::get('/predictions/dashboard', [PredictionController::class, 'dashboard']);
+    Route::get('/predictions/product/{productoId}', [PredictionController::class, 'predictProduct'])
+        ->middleware('permission:ver-ia');
+    Route::get('/predictions/alerts', [PredictionController::class, 'alerts'])
+        ->middleware('permission:ver-ia');
+    Route::get('/predictions/recommendations', [PredictionController::class, 'recommendations'])
+        ->middleware('permission:ver-ia');
+    Route::get('/predictions/trends', [PredictionController::class, 'trends'])
+        ->middleware('permission:ver-ia');
+    Route::get('/predictions/revenue', [PredictionController::class, 'revenue'])
+        ->middleware('permission:ver-ia');
+    Route::get('/predictions/dashboard', [PredictionController::class, 'dashboard'])
+        ->middleware('permission:ver-ia');
 
     // ------------------------------------------------------------------------
     // Detección de Anomalías - Auditoría Financiera
     // ------------------------------------------------------------------------
     Route::post('/anomalies/sales', [AnomalyController::class, 'detectSalesAnomalies'])
-        ->middleware('throttle:20,1');
+        ->middleware(['permission:crear-ia', 'throttle:20,1']);
     Route::post('/anomalies/cash-flow', [AnomalyController::class, 'detectCashFlowAnomalies'])
-        ->middleware('throttle:20,1');
+        ->middleware(['permission:crear-ia', 'throttle:20,1']);
     Route::post('/anomalies/accounting', [AnomalyController::class, 'detectAccountingAnomalies'])
-        ->middleware('throttle:20,1');
+        ->middleware(['permission:crear-ia', 'throttle:20,1']);
     Route::post('/anomalies/audit', [AnomalyController::class, 'runFullAudit'])
-        ->middleware('throttle:10,1');
+        ->middleware(['permission:crear-ia', 'throttle:10,1']);
 
     // ------------------------------------------------------------------------
     // Generación de Contenido - Emails y Reportes
     // ------------------------------------------------------------------------
     Route::post('/content/payment-reminder', [ContentController::class, 'generatePaymentReminder'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/content/thank-you', [ContentController::class, 'generateThankYouEmail'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/content/invoice-email', [ContentController::class, 'generateInvoiceEmail'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/content/report', [ContentController::class, 'generateReport'])
-        ->middleware('throttle:20,1');
+        ->middleware(['permission:crear-ia', 'throttle:20,1']);
     Route::post('/content/custom', [ContentController::class, 'generateCustomContent'])
-        ->middleware('throttle:20,1');
+        ->middleware(['permission:crear-ia', 'throttle:20,1']);
 
     // ------------------------------------------------------------------------
     // Clasificación CABYS - Códigos de Bienes y Servicios CR
     // ------------------------------------------------------------------------
     Route::post('/cabys/classify', [CabysController::class, 'classifyProduct'])
-        ->middleware('throttle:30,1');
+        ->middleware(['permission:crear-ia', 'throttle:30,1']);
     Route::post('/cabys/batch', [CabysController::class, 'batchClassify'])
-        ->middleware('throttle:10,1');
-    Route::get('/cabys/search', [CabysController::class, 'searchByDescription']);
-    Route::get('/cabys/validate/{code}', [CabysController::class, 'validateCode']);
-    Route::get('/cabys/suggest/{productoId}', [CabysController::class, 'suggestForProduct']);
+        ->middleware(['permission:crear-ia', 'throttle:10,1']);
+    Route::get('/cabys/search', [CabysController::class, 'searchByDescription'])
+        ->middleware('permission:ver-ia');
+    Route::get('/cabys/validate/{code}', [CabysController::class, 'validateCode'])
+        ->middleware('permission:ver-ia');
+    Route::get('/cabys/suggest/{productoId}', [CabysController::class, 'suggestForProduct'])
+        ->middleware('permission:ver-ia');
 
     // ------------------------------------------------------------------------
     // Credit Scoring - Análisis de Riesgo de Clientes
     // ------------------------------------------------------------------------
-    Route::get('/credit/score/{clienteId}', [CreditController::class, 'calculateScore']);
-    Route::get('/credit/analysis/{clienteId}', [CreditController::class, 'getDetailedAnalysis']);
-    Route::get('/credit/limit/{clienteId}', [CreditController::class, 'recommendCreditLimit']);
+    Route::get('/credit/score/{clienteId}', [CreditController::class, 'calculateScore'])
+        ->middleware('permission:ver-ia');
+    Route::get('/credit/analysis/{clienteId}', [CreditController::class, 'getDetailedAnalysis'])
+        ->middleware('permission:ver-ia');
+    Route::get('/credit/limit/{clienteId}', [CreditController::class, 'recommendCreditLimit'])
+        ->middleware('permission:ver-ia');
     Route::post('/credit/batch', [CreditController::class, 'batchCalculate'])
-        ->middleware('throttle:10,1');
-    Route::get('/credit/ranking', [CreditController::class, 'getRanking']);
+        ->middleware(['permission:crear-ia', 'throttle:10,1']);
+    Route::get('/credit/ranking', [CreditController::class, 'getRanking'])
+        ->middleware('permission:ver-ia');
     Route::post('/credit/evaluate', [CreditController::class, 'evaluateTransaction'])
-        ->middleware('throttle:60,1');
+        ->middleware(['permission:crear-ia', 'throttle:60,1']);
 });

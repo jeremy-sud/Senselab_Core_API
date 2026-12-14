@@ -57,6 +57,16 @@ class CreditScoringService
     }
 
     /**
+     * Verifica que el cliente pertenezca a la empresa configurada, lanzando ModelNotFoundException si no existe.
+     */
+    public function assertClienteBelongsToEmpresa(int $clienteId): void
+    {
+        \App\Models\Cliente::query()
+            ->where('empresa_id', $this->empresaId)
+            ->findOrFail($clienteId);
+    }
+
+    /**
      * Calcular score crediticio de un cliente
      *
      * @return array<string, mixed>

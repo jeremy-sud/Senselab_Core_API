@@ -37,6 +37,30 @@ class ConfiguracionApi extends Model
     ];
 
     /**
+     * Cifrar en evento `saving` para eliminar dependencia del orden de asignación entre `valor` y `encriptado` (SEC-16).
+     */
+    protected static function booted(): void
+    {
+        static::saving(static function (self $model): void {
+            if (!$model->encriptado) {
+                return;
+            }
+
+            $rawValor = $model->attributes['valor'] ?? null;
+            if (!is_string($rawValor) || $rawValor === '') {
+                return;
+            }
+
+            try {
+                Crypt::decryptString($rawValor);
+                // Ya está cifrado con Crypt::encryptString
+            } catch (\Throwable) {
+                $model->attributes['valor'] = Crypt::encryptString($rawValor);
+            }
+        });
+    }
+
+    /**
      * Relación con la empresa
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -102,15 +126,11 @@ class ConfiguracionApi extends Model
     }
 
     /**
-     * Establecer el valor encriptándolo si es necesario
+     * Establecer el valor crudo; el cifrado ocurre de forma determinística en el evento `saving`.
      */
     public function setValorAttribute(mixed $value): void
     {
-        if ($this->encriptado) {
-            $this->attributes['valor'] = Crypt::encryptString($value);
-        } else {
-            $this->attributes['valor'] = $value;
-        }
+        $this->attributes['valor'] = $value;
     }
 
     /**

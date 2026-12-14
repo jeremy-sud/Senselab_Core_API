@@ -7,6 +7,7 @@ use App\Models\ZonaGeografica;
 use App\Http\Requests\StoreZonaGeograficaRequest;
 use App\Http\Requests\UpdateZonaGeograficaRequest;
 use App\Http\Resources\ZonaGeograficaResource;
+use App\Services\ZonaGeograficaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,11 @@ class ZonaGeograficaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['zonas-geograficas', 'geografico'];
     protected int $cacheTTL = 3600; // 1 hora - cambia ocasionalmente
+
+    public function __construct(
+        private readonly ZonaGeograficaService $service
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
@@ -73,57 +79,12 @@ class ZonaGeograficaController extends Controller
                 'per_page' => $perPage
             ]);
 
-            return $this->cacheQueryIfEnabled($cacheKey, function () use ($request, $empresaId, $search, $perPage) {
-                $query = ZonaGeografica::with(['empresa', 'zonaPadre', 'vendedorAsignado'])
-                                       ->where('empresa_id', $empresaId)
-                                       ->where('eliminado', false);
-
-                if ($search) {
-                    $query->where(function($q) use ($search) {
-                        $q->where('nombre', 'like', "%{$search}%")
-                          ->orWhere('codigo', 'like', "%{$search}%");
-                    });
-                }
-
-                // Filtro por estado activo
-                if ($request->has('activa') || $request->has('activas')) {
-                    $esActivo = $request->boolean('activa') || $request->boolean('activas');
-                    if ($esActivo) {
-                        $query->activas();
-                    } else {
-                        $query->where('activa', false);
-                    }
-                }
-
-                // Filtros por tipo
-                if ($request->has('tipo')) {
-                    $query->porTipo($request->input('tipo'));
-                }
-
-                if ($request->boolean('provincias')) {
-                    $query->provincias();
-                }
-
-                if ($request->boolean('cantones')) {
-                    $query->cantones();
-                }
-
-                if ($request->boolean('zonas_ventas')) {
-                    $query->zonasVentas();
-                }
-
-                // Filtro por zona padre
-                if ($request->has('zona_padre_id')) {
-                    $query->where('zona_padre_id', $request->input('zona_padre_id'));
-                }
-
-                // Filtro por vendedor asignado
-                if ($request->has('vendedor_asignado_id')) {
-                    $query->where('vendedor_asignado_id', $request->input('vendedor_asignado_id'));
-                }
-
-                $zonasGeograficas = $query->orderBy('nombre', 'asc')
-                                          ->paginate($perPage);
+            return $this->cacheQueryIfEnabled($cacheKey, function () use ($request, $empresaId, $perPage) {
+                $zonasGeograficas = $this->service->listar(
+                    (int) $empresaId,
+                    $request->only(['search', 'activa', 'activas', 'tipo', 'provincias', 'cantones', 'zonas_ventas', 'zona_padre_id', 'vendedor_asignado_id']),
+                    (int) $perPage
+                );
 
                 return ZonaGeograficaResource::collection($zonasGeograficas);
             });
@@ -160,15 +121,7 @@ class ZonaGeograficaController extends Controller
         $this->authorize('create', ZonaGeografica::class);
 
         try {
-            $data = $request->validated();
-
-            // Asignar empresa_id del usuario autenticado si no viene en request
-            if (!isset($data['empresa_id'])) {
-                $data['empresa_id'] = Auth::user()->empresa_id;
-            }
-
-            $zonaGeografica = ZonaGeografica::create($data);
-            $zonaGeografica->load(['empresa', 'zonaPadre', 'vendedorAsignado']);
+            $zonaGeografica = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
 
             $this->flushCache();
 
@@ -209,12 +162,7 @@ class ZonaGeograficaController extends Controller
 
     public function show(int $id): ZonaGeograficaResource
     {
-        $zonaGeografica = ZonaGeografica::with([
-            'empresa',
-            'zonaPadre',
-            'zonasHijas',
-            'vendedorAsignado'
-        ])->findOrFail($id);
+        $zonaGeografica = $this->service->obtenerDetalle($id);
 
         $this->authorize('view', $zonaGeografica);
 
@@ -245,12 +193,11 @@ class ZonaGeograficaController extends Controller
 
     public function update(UpdateZonaGeograficaRequest $request, int $id): ZonaGeograficaResource
     {
-        $zonaGeografica = ZonaGeografica::findOrFail($id);
+        $zonaGeografica = $this->service->obtenerPorId($id);
 
         $this->authorize('update', $zonaGeografica);
 
-        $zonaGeografica->update($request->validated());
-        $zonaGeografica->load(['empresa', 'zonaPadre', 'vendedorAsignado']);
+        $zonaGeografica = $this->service->actualizar($zonaGeografica, $request->validated());
 
         $this->flushCache();
 
@@ -281,15 +228,11 @@ class ZonaGeograficaController extends Controller
     public function destroy(int $id): \Illuminate\Http\JsonResponse
     {
         try {
-            $zonaGeografica = ZonaGeografica::findOrFail($id);
+            $zonaGeografica = $this->service->obtenerPorId($id);
 
             $this->authorize('delete', $zonaGeografica);
 
-            // Soft delete - marcar como inactiva
-            $zonaGeografica->update([
-                'activa' => false,
-                'eliminado' => true
-            ]);
+            $this->service->eliminar($zonaGeografica);
 
             $this->flushCache();
 
@@ -301,7 +244,7 @@ class ZonaGeograficaController extends Controller
                 'message' => 'Zona geográfica no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([

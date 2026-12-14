@@ -36,6 +36,7 @@ class EmpresaFactory extends Factory
             'prefijo_orden_compra' => $this->faker->optional()->numerify('OC-###'),
             'moneda_defecto' => 'CRC',
             'regimen_tributario_id' => null,
+            'ai_data_processing_consent' => true,
             'activo' => true,
         ];
     }

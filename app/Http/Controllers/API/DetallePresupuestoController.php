@@ -7,7 +7,7 @@ use App\Http\Requests\StoreDetallePresupuestoRequest;
 use App\Http\Requests\UpdateDetallePresupuestoRequest;
 use App\Http\Resources\DetallePresupuestoResource;
 use App\Models\DetallePresupuesto;
-use App\Models\Presupuesto;
+use App\Services\DetallePresupuestoService;
 use App\Traits\HasCacheableQueries;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +31,11 @@ class DetallePresupuestoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['detalles-presupuestos', 'presupuestos', 'finanzas'];
     protected int $cacheTTL = 3600; // 1h - budget details stable
+
+    public function __construct(
+        private readonly DetallePresupuestoService $service
+    ) {
+    }
     /**
      * Listar detalles de un presupuesto
      */
@@ -72,15 +77,9 @@ class DetallePresupuestoController extends Controller
 
         $cacheKey = $this->getCacheKey('index', ['presupuesto_id' => $presupuestoId]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($empresaId, $presupuestoId) {
-            $presupuesto = Presupuesto::where('empresa_id', $empresaId)->findOrFail($presupuestoId);
-
-            $detalles = DetallePresupuesto::where('presupuesto_id', $presupuestoId)
-                ->with('cuentaContable')
-                ->get();
-
-            return DetallePresupuestoResource::collection($detalles);
-        });
+        return $this->cacheQueryIfEnabled($cacheKey, fn () => DetallePresupuestoResource::collection(
+            $this->service->listarPorPresupuesto($empresaId, $presupuestoId)
+        ));
     }
 
     /**
@@ -114,27 +113,11 @@ class DetallePresupuestoController extends Controller
     {
         $this->authorize('create', DetallePresupuesto::class);
 
-        $empresaId = $this->getEmpresaId();
-
-        $presupuesto = Presupuesto::where('empresa_id', $empresaId)
-            ->findOrFail($request->presupuesto_id);
-
-        if ($presupuesto->estado === 'Finalizado') {
-            return response()->json([
-                'success' => false,
-                'message' => 'No se pueden agregar cuentas a un presupuesto finalizado'
-            ], 422);
-        }
-
-        $detalle = DetallePresupuesto::create([
-            'presupuesto_id' => $request->presupuesto_id,
-            'cuenta_contable_id' => $request->cuenta_contable_id,
-            'monto_presupuestado' => $request->monto_presupuestado
-        ]);
+        $detalle = $this->service->crear($this->getEmpresaId(), $request->validated());
 
         $this->flushCache();
 
-        return (new DetallePresupuestoResource($detalle->load('cuentaContable')))
+        return (new DetallePresupuestoResource($detalle))
             ->additional(['message' => 'Cuenta agregada al presupuesto exitosamente']);
     }
 
@@ -165,8 +148,7 @@ class DetallePresupuestoController extends Controller
     )]
     public function show(Request $request, int $id): DetallePresupuestoResource|JsonResponse
     {
-        $detalle = DetallePresupuesto::with(['presupuesto', 'cuentaContable'])
-            ->findOrFail($id);
+        $detalle = $this->service->obtenerConPresupuesto($id);
 
         $empresaId = $this->getEmpresaId();
         if ($detalle->presupuesto->empresa_id !== $empresaId) {
@@ -219,9 +201,7 @@ class DetallePresupuestoController extends Controller
     public function update(UpdateDetallePresupuestoRequest $request, int $id): DetallePresupuestoResource|JsonResponse
     {
         $empresaId = $this->getEmpresaId();
-
-        $detalle = DetallePresupuesto::with('presupuesto')
-            ->findOrFail($id);
+        $detalle = $this->service->obtenerConPresupuesto($id);
 
         if ($detalle->presupuesto->empresa_id !== $empresaId) {
             return response()->json([
@@ -232,20 +212,11 @@ class DetallePresupuestoController extends Controller
 
         $this->authorize('update', $detalle);
 
-        if ($detalle->presupuesto->estado === 'Finalizado') {
-            return response()->json([
-                'success' => false,
-                'message' => 'No se puede modificar un presupuesto finalizado'
-            ], 422);
-        }
-
-        $detalle->update([
-            'monto_presupuestado' => $request->monto_presupuestado
-        ]);
+        $detalle = $this->service->actualizarMonto($detalle, $request->monto_presupuestado);
 
         $this->flushCache();
 
-        return (new DetallePresupuestoResource($detalle->fresh('cuentaContable')))
+        return (new DetallePresupuestoResource($detalle))
             ->additional(['message' => 'Detalle actualizado exitosamente']);
     }
 
@@ -287,9 +258,7 @@ class DetallePresupuestoController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $empresaId = $this->getEmpresaId();
-
-        $detalle = DetallePresupuesto::with('presupuesto')
-            ->findOrFail($id);
+        $detalle = $this->service->obtenerConPresupuesto($id);
 
         if ($detalle->presupuesto->empresa_id !== $empresaId) {
             return response()->json([
@@ -300,14 +269,7 @@ class DetallePresupuestoController extends Controller
 
         $this->authorize('delete', $detalle);
 
-        if ($detalle->presupuesto->estado === 'Finalizado') {
-            return response()->json([
-                'success' => false,
-                'message' => 'No se puede eliminar una cuenta de un presupuesto finalizado'
-            ], 422);
-        }
-
-        $detalle->delete();
+        $this->service->eliminar($detalle);
 
         $this->flushCache();
 

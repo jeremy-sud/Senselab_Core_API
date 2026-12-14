@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\AI;
 
 use App\Http\Controllers\Controller;
-use App\Models\Cliente;
+use App\Http\Requests\AI\BatchCalculateCreditRequest;
+use App\Http\Requests\AI\CreditRankingRequest;
+use App\Http\Requests\AI\EvaluateCreditTransactionRequest;
 use App\Services\AI\CreditScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -42,12 +43,10 @@ class CreditController extends Controller
     public function calculateScore(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = $request->user()->empresa_id;
-
-            // Validar que el cliente pertenece a la empresa del usuario
-            Cliente::where('empresa_id', $empresaId)->findOrFail($clienteId);
+            $empresaId = (int) $request->user()->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
+            $this->creditService->assertClienteBelongsToEmpresa($clienteId);
             $result = $this->creditService->calculateScore($clienteId);
 
             return response()->json([
@@ -86,12 +85,10 @@ class CreditController extends Controller
     public function getDetailedAnalysis(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = $request->user()->empresa_id;
-
-            // Validar que el cliente pertenece a la empresa del usuario
-            Cliente::where('empresa_id', $empresaId)->findOrFail($clienteId);
+            $empresaId = (int) $request->user()->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
+            $this->creditService->assertClienteBelongsToEmpresa($clienteId);
             $result = $this->creditService->calculateScore($clienteId);
 
             // Enriquecer con análisis
@@ -134,9 +131,10 @@ class CreditController extends Controller
     public function recommendCreditLimit(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
+            $this->creditService->assertClienteBelongsToEmpresa($clienteId);
 
             // Simular con un monto base
             $result = $this->creditService->simulateCredit($clienteId, 500000, 30);
@@ -180,36 +178,25 @@ class CreditController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function batchCalculate(Request $request): JsonResponse
+    public function batchCalculate(BatchCalculateCreditRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'cliente_ids' => 'required|array|min:1|max:100',
-            'cliente_ids.*' => 'integer|exists:clientes,id',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
             $this->creditService->setEmpresa($empresaId);
 
             $results = [];
-            $clienteIds = $request->input('cliente_ids');
+            $clienteIds = array_map('intval', $validated['cliente_ids']);
 
             foreach ($clienteIds as $clienteId) {
                 try {
                     $score = $this->creditService->calculateScore($clienteId);
                     $results[] = array_merge(['cliente_id' => $clienteId], $score);
                 } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-                throw $e;
-            }
+                    if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                        throw $e;
+                    }
                     $results[] = [
                         'cliente_id' => $clienteId,
                         'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
@@ -255,26 +242,14 @@ class CreditController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function getRanking(Request $request): JsonResponse
+    public function getRanking(CreditRankingRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'order' => 'nullable|in:asc,desc',
-            'limit' => 'nullable|integer|min:1|max:100',
-            'risk_level' => 'nullable|in:low,medium,high',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $limit = $request->input('limit', 20);
-            $riskLevel = $request->input('risk_level');
+            $empresaId = (int) $request->user()->empresa_id;
+            $limit = (int) ($validated['limit'] ?? 20);
+            $riskLevel = $validated['risk_level'] ?? null;
 
             $this->creditService->setEmpresa($empresaId);
 
@@ -325,31 +300,19 @@ class CreditController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function evaluateTransaction(Request $request): JsonResponse
+    public function evaluateTransaction(EvaluateCreditTransactionRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'cliente_id' => 'required|integer|exists:clientes,id',
-            'amount' => 'required|numeric|min:0',
-            'payment_terms' => 'nullable|integer|min:0|max:365',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
 
             $result = $this->creditService->simulateCredit(
-                $request->input('cliente_id'),
-                (float) $request->input('amount'),
-                $request->input('payment_terms', 30)
+                (int) $validated['cliente_id'],
+                (float) $validated['amount'],
+                (int) ($validated['payment_terms'] ?? 30)
             );
 
             return response()->json([

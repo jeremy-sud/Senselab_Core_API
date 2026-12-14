@@ -286,7 +286,7 @@ class UnidadMedidaController extends Controller
 
         return response()->json([
             'message' => 'Unidad de medida eliminada exitosamente',
-            'data' => new UnidadMedidaResource($unidad->fresh())
+            'data' => new UnidadMedidaResource($unidad)
         ], 200);
     }
 }

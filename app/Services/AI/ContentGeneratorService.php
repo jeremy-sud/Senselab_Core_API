@@ -162,12 +162,12 @@ PROMPT;
         $parsed = json_decode(trim($content), true);
 
         if (!$parsed) {
-            // Fallback: usar contenido como texto
+            // Fallback seguro contra XSS: escapar HTML antes de convertir saltos de línea
             return [
                 'success' => true,
                 'tipo' => $tipo,
                 'asunto' => "Recordatorio: Factura {$cuentaCobrar['numero_factura']} pendiente",
-                'cuerpo_html' => nl2br($content),
+                'cuerpo_html' => nl2br(e($content)),
                 'cuerpo_texto' => strip_tags($content),
                 'generado_por' => 'ia_fallback',
             ];
@@ -253,6 +253,12 @@ PROMPT;
         $empresaCedula = $empresa['cedula'] ?? '';
         $empresaDireccion = $empresa['direccion'] ?? 'San José, Costa Rica';
         $empresaTelefono = $empresa['telefono'] ?? '';
+        $bancoNombre = $empresa['cuenta_bancaria_banco'] ?? null;
+        $bancoIban = $empresa['cuenta_bancaria_iban'] ?? null;
+        $bancoMoneda = $empresa['cuenta_bancaria_moneda'] ?? 'CRC';
+        $datosBancarios = !empty($bancoIban)
+            ? sprintf('Banco: %s | Moneda: %s | Cuenta IBAN: %s', (string) ($bancoNombre ?? 'Cuenta Empresarial'), (string) $bancoMoneda, (string) $bancoIban)
+            : "Solicitar los datos de transferencia bancaria vigentes al departamento de cobros de {$empresaNombre}.";
         $clienteNombre = $cuentaCobrar['cliente_nombre'] ?? 'Cliente';
         $clienteCedula = $cuentaCobrar['cliente_cedula'] ?? 'No especificada';
         $numeroFactura = $cuentaCobrar['numero_factura'] ?? 'N/A';
@@ -291,7 +297,7 @@ INSTRUCCIONES:
 4. Mencionar posibles intereses por mora si aplica
 5. Dar plazo de 8 días hábiles para regularizar
 6. Mencionar posibles acciones legales de manera profesional
-7. Incluir datos bancarios para pago (placeholder)
+7. Incluir los siguientes datos bancarios oficiales para pago: {$datosBancarios}
 
 Responde en formato JSON:
 {

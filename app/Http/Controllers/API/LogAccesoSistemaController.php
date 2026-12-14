@@ -7,6 +7,7 @@ use App\Http\Requests\StoreLogAccesoSistemaRequest;
 use App\Http\Requests\UpdateLogAccesoSistemaRequest;
 use App\Http\Resources\LogAccesoSistemaResource;
 use App\Models\LogAccesoSistema;
+use App\Services\LogAccesoSistemaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,11 @@ class LogAccesoSistemaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['logs-acceso', 'auditoria'];
     protected int $cacheTTL = 600; // 10 minutos - logs muy dinámicos
+
+    public function __construct(
+        private readonly LogAccesoSistemaService $service
+    ) {
+    }
 
     /**
      * Listar logs de acceso
@@ -55,27 +61,10 @@ class LogAccesoSistemaController extends Controller
             'per_page' => $request->input('per_page', 50)
         ]);
 
-        $logs = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = LogAccesoSistema::with('usuario');
-
-            if ($request->filled('tipo_evento')) {
-                $query->where('tipo_evento', $request->tipo_evento);
-            }
-
-            if ($request->filled('usuario_id')) {
-                $query->porUsuario($request->usuario_id);
-            }
-
-            if ($request->filled('ip_address')) {
-                $query->porIP($request->ip_address);
-            }
-
-            $dias = $request->input('dias', 30);
-            $query->ultimos($dias);
-
-            return $query->orderBy('creado_en', 'desc')
-                ->paginate($request->input('per_page', 50));
-        });
+        $logs = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['tipo_evento', 'usuario_id', 'ip_address', 'dias']),
+            (int) $request->input('per_page', 50)
+        ));
 
         return LogAccesoSistemaResource::collection($logs);
     }
@@ -98,7 +87,7 @@ class LogAccesoSistemaController extends Controller
     {
         $this->authorize('create', LogAccesoSistema::class);
 
-        $log = LogAccesoSistema::create($request->validated());
+        $log = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -153,7 +142,7 @@ class LogAccesoSistemaController extends Controller
     {
         $this->authorize('update', $logAccesoSistema);
 
-        $logAccesoSistema->update($request->validated());
+        $logAccesoSistema = $this->service->actualizar($logAccesoSistema, $request->validated());
 
         $this->flushCache();
 
@@ -181,7 +170,7 @@ class LogAccesoSistemaController extends Controller
     {
         $this->authorize('delete', $logAccesoSistema);
 
-        $logAccesoSistema->delete();
+        $this->service->eliminar($logAccesoSistema);
 
         $this->flushCache();
 

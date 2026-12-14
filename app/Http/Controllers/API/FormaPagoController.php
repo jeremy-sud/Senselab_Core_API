@@ -187,7 +187,7 @@ class FormaPagoController extends Controller
 
         return response()->json([
             'message' => 'Forma de pago eliminada exitosamente',
-            'data' => new FormaPagoResource($formaPago->fresh())
+            'data' => new FormaPagoResource($formaPago)
         ], 200);
     }
 }

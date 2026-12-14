@@ -3,6 +3,7 @@
 namespace App\Services\AI;
 
 use App\Exceptions\AIServiceException;
+use App\Exceptions\DomainException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -34,12 +35,18 @@ class OpenAIService implements AIServiceInterface
         'tokens_used' => 0,
         'estimated_cost' => 0.0,
     ];
+    protected AiPiiRedactor $piiRedactor;
+    protected AiQuotaGuardService $quotaGuard;
 
-    public function __construct()
-    {
-        $this->apiKey = config('openai.api_key') ?? '';
+    public function __construct(
+        ?AiPiiRedactor $piiRedactor = null,
+        ?AiQuotaGuardService $quotaGuard = null
+    ) {
+        $this->apiKey = (string) (config('openai.api_key') ?? '');
         $this->organization = config('openai.organization');
         $this->config = config('openai') ?? [];
+        $this->piiRedactor = $piiRedactor ?? app(AiPiiRedactor::class);
+        $this->quotaGuard = $quotaGuard ?? app(AiQuotaGuardService::class);
     }
 
     /**
@@ -55,23 +62,28 @@ class OpenAIService implements AIServiceInterface
      */
     public function chat(string $message, array $context = [], array $options = []): array
     {
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $maxTokens = (int) ($options['max_tokens'] ?? config('openai.features.chatbot.max_tokens', 2048));
+        $this->quotaGuard->assertAllowed($empresaId, 'openai', $maxTokens);
+
         $model = $options['model'] ?? config('openai.models.chat', 'gpt-4o');
         $temperature = $options['temperature'] ?? config('openai.features.chatbot.temperature', 0.7);
-        $maxTokens = $options['max_tokens'] ?? config('openai.features.chatbot.max_tokens', 2048);
+        $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
 
         $messages = [];
 
-        // System prompt si existe
-        if (!empty($context['system'])) {
+        // Aceptar tanto system_prompt (canónico) como system (alias legado)
+        $systemPrompt = $context['system_prompt'] ?? $context['system'] ?? null;
+        if (is_string($systemPrompt) && $systemPrompt !== '') {
             $messages[] = [
                 'role' => 'system',
-                'content' => $context['system'],
+                'content' => $redactPii ? $this->piiRedactor->redactText($systemPrompt) : $systemPrompt,
             ];
         }
 
-        // Historial de conversación
+        // Sanitizar historial estrictamente a user/assistant (previene inyección de rol system/tool)
         if (!empty($context['history']) && is_array($context['history'])) {
-            foreach ($context['history'] as $msg) {
+            foreach ($this->piiRedactor->sanitizeHistory($context['history'], $redactPii) as $msg) {
                 $messages[] = $msg;
             }
         }
@@ -79,7 +91,7 @@ class OpenAIService implements AIServiceInterface
         // Mensaje actual del usuario
         $messages[] = [
             'role' => 'user',
-            'content' => $message,
+            'content' => $redactPii ? $this->piiRedactor->redactText($message) : $message,
         ];
 
         try {
@@ -91,15 +103,24 @@ class OpenAIService implements AIServiceInterface
             ]);
 
             $this->trackUsage($response);
+            $totalTokens = (int) ($response['usage']['total_tokens'] ?? 1);
+            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'openai');
+
+            $text = (string) ($response['choices'][0]['message']['content'] ?? '');
 
             return [
                 'success' => true,
-                'message' => $response['choices'][0]['message']['content'] ?? '',
+                'content' => $text,
+                'message' => $text,
                 'model' => $model,
+                'provider' => 'openai',
                 'usage' => $response['usage'] ?? null,
                 'finish_reason' => $response['choices'][0]['finish_reason'] ?? null,
             ];
+        } catch (DomainException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('openai');
             Log::error('OpenAI chat error', [
                 'message' => $e->getMessage(),
                 'model' => $model,
@@ -118,8 +139,12 @@ class OpenAIService implements AIServiceInterface
      */
     public function analyzeImage(string $imagePath, string $prompt, array $options = []): array
     {
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $this->quotaGuard->assertAllowed($empresaId, 'openai', 2048);
+
         $model = $options['model'] ?? config('openai.models.vision', 'gpt-4o');
         $detail = $options['detail'] ?? config('openai.features.ocr.detail', 'high');
+        $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
 
         // Preparar contenido de imagen
         $imageContent = $this->prepareImageContent($imagePath, $detail);
@@ -137,7 +162,7 @@ class OpenAIService implements AIServiceInterface
                 'content' => [
                     [
                         'type' => 'text',
-                        'text' => $prompt,
+                        'text' => $redactPii ? $this->piiRedactor->redactText($prompt) : $prompt,
                     ],
                     $imageContent,
                 ],
@@ -152,14 +177,23 @@ class OpenAIService implements AIServiceInterface
             ]);
 
             $this->trackUsage($response);
+            $totalTokens = (int) ($response['usage']['total_tokens'] ?? 1000);
+            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'openai');
+
+            $text = (string) ($response['choices'][0]['message']['content'] ?? '');
 
             return [
                 'success' => true,
-                'content' => $response['choices'][0]['message']['content'] ?? '',
+                'content' => $text,
+                'message' => $text,
                 'model' => $model,
+                'provider' => 'openai',
                 'usage' => $response['usage'] ?? null,
             ];
+        } catch (DomainException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('openai');
             Log::error('OpenAI vision error', [
                 'message' => $e->getMessage(),
                 'image' => $imagePath,

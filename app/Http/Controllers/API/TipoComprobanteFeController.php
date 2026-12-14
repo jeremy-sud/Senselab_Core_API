@@ -7,6 +7,7 @@ use App\Models\TipoComprobanteFe;
 use App\Http\Requests\StoreTipoComprobanteFeRequest;
 use App\Http\Requests\UpdateTipoComprobanteFeRequest;
 use App\Http\Resources\TipoComprobanteFeResource;
+use App\Services\TipoComprobanteFeService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,11 @@ class TipoComprobanteFeController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['tipos-comprobante-fe', 'facturacion'];
     protected int $cacheTTL = 86400; // 24 horas - catálogo fiscal muy estable
+
+    public function __construct(
+        private readonly TipoComprobanteFeService $service
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
@@ -66,44 +72,10 @@ class TipoComprobanteFeController extends Controller
             'codigo_dgt' => $request->input('codigo_dgt')
         ]);
 
-        $tiposComprobante = $this->cacheQueryIfEnabled($cacheKey, function() use ($request, $search, $perPage) {
-            $query = TipoComprobanteFe::where('eliminado', false);
-
-            if ($search) {
-                $query->where(function($q) use ($search) {
-                    $q->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('codigo_dgt', 'like', "%{$search}%")
-                        ->orWhere('descripcion', 'like', "%{$search}%");
-                });
-            }
-
-            // Filtro por estado activo
-            if ($request->has('activo') || $request->has('activos')) {
-                $esActivo = $request->boolean('activo') || $request->boolean('activos');
-                if ($esActivo) {
-                    $query->activos();
-                } else {
-                    $query->where('activo', false);
-                }
-            }
-
-            // Filtros específicos de FE
-            if ($request->boolean('requiere_referencia')) {
-                $query->queRequierenReferencia();
-            }
-
-            if ($request->boolean('permite_exportacion')) {
-                $query->permiteExportacion();
-            }
-
-            // Filtro por código DGT específico
-            if ($request->has('codigo_dgt')) {
-                $query->porCodigo($request->input('codigo_dgt'));
-            }
-
-            return $query->orderBy('codigo_dgt', 'asc')
-                            ->paginate($perPage);
-        });
+        $tiposComprobante = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['search', 'activo', 'activos', 'requiere_referencia', 'permite_exportacion', 'codigo_dgt']),
+            (int) $perPage
+        ));
 
         return TipoComprobanteFeResource::collection($tiposComprobante);
     }
@@ -130,7 +102,7 @@ class TipoComprobanteFeController extends Controller
         $this->authorize('create', TipoComprobanteFe::class);
 
         try {
-            $tipoComprobante = TipoComprobanteFe::create($request->validated());
+            $tipoComprobante = $this->service->crear($request->validated());
 
             $this->flushCache();
 
@@ -171,7 +143,7 @@ class TipoComprobanteFeController extends Controller
 
     public function show(int $id): TipoComprobanteFeResource
     {
-        $tipoComprobante = TipoComprobanteFe::findOrFail($id);
+        $tipoComprobante = $this->service->obtener($id);
 
         $this->authorize('view', $tipoComprobante);
 
@@ -203,11 +175,13 @@ class TipoComprobanteFeController extends Controller
     public function update(UpdateTipoComprobanteFeRequest $request, int $id): JsonResponse|TipoComprobanteFeResource
     {
         try {
-            $tipoComprobante = TipoComprobanteFe::findOrFail($id);
+            $tipoComprobante = $this->service->obtener($id);
 
             $this->authorize('update', $tipoComprobante);
 
-            $tipoComprobante->update($request->validated());
+            $tipoComprobante = $this->service->actualizar($tipoComprobante, $request->validated());
+
+            $this->flushCache();
 
             return (new TipoComprobanteFeResource($tipoComprobante))
                 ->additional(['message' => 'Tipo de comprobante FE actualizado exitosamente']);
@@ -216,7 +190,7 @@ class TipoComprobanteFeController extends Controller
                 'message' => 'Tipo de comprobante FE no encontrado'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -249,15 +223,11 @@ class TipoComprobanteFeController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            $tipoComprobante = TipoComprobanteFe::findOrFail($id);
+            $tipoComprobante = $this->service->obtener($id);
 
             $this->authorize('delete', $tipoComprobante);
 
-            // Soft delete - marcar como inactivo
-            $tipoComprobante->update([
-                'activo' => false,
-                'eliminado' => true
-            ]);
+            $this->service->eliminar($tipoComprobante);
 
             $this->flushCache();
 
@@ -269,7 +239,7 @@ class TipoComprobanteFeController extends Controller
                 'message' => 'Tipo de comprobante FE no encontrado'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([

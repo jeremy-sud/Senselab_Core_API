@@ -7,11 +7,11 @@ use App\Http\Requests\StoreUrlShortenerRequest;
 use App\Http\Requests\UpdateUrlShortenerRequest;
 use App\Http\Resources\UrlShortenerResource;
 use App\Models\UrlShortener;
+use App\Services\UrlShortenerService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
@@ -33,6 +33,11 @@ class UrlShortenerController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['url-shortener', 'urls'];
     protected int $cacheTTL = 1800; // 30 minutos - URLs dinámicas por clicks
+
+    public function __construct(
+        private readonly UrlShortenerService $service
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
@@ -59,33 +64,10 @@ class UrlShortenerController extends Controller
             'per_page' => $request->input('per_page', 15)
         ]);
 
-        $urls = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = UrlShortener::with(['empresa', 'usuario'])
-                ->where('eliminado', false);
-
-            // Filtro por empresa
-            if ($request->has('empresa_id')) {
-                $query->where('empresa_id', $request->empresa_id);
-            }
-
-            // Filtro por usuario
-            if ($request->has('usuario_id')) {
-                $query->where('usuario_id', $request->usuario_id);
-            }
-
-            // Filtro por activos
-            if ($request->has('activo')) {
-                $query->where('activo', $request->boolean('activo'));
-            }
-
-            // Filtro no expirados
-            if ($request->boolean('no_expirados')) {
-                $query->noExpirados();
-            }
-
-            $perPage = $request->input('per_page', 15);
-            return $query->orderBy('id', 'desc')->paginate($perPage);
-        });
+        $urls = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['empresa_id', 'usuario_id', 'activo', 'no_expirados']),
+            (int) $request->input('per_page', 15)
+        ));
 
         return UrlShortenerResource::collection($urls);
     }
@@ -109,17 +91,7 @@ class UrlShortenerController extends Controller
         $this->authorize('create', UrlShortener::class);
 
         try {
-            $validated = $request->validated();
-
-            // Generar slug si no se proporciona
-            if (empty($validated['slug'])) {
-                $validated['slug'] = $this->generateUniqueSlug();
-            }
-
-            // Generar URL corta
-            $validated['url_corta'] = url('/s/' . $validated['slug']);
-
-            $urlShortener = UrlShortener::create($validated);
+            $urlShortener = $this->service->crear($request->validated());
 
             $this->flushCache();
 
@@ -135,7 +107,7 @@ class UrlShortenerController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -166,7 +138,7 @@ class UrlShortenerController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $url = UrlShortener::with(['empresa', 'usuario'])->findOrFail($id);
+            $url = $this->service->obtener($id);
 
             $this->authorize('view', $url);
 
@@ -204,25 +176,18 @@ class UrlShortenerController extends Controller
     public function update(UpdateUrlShortenerRequest $request, string $id): JsonResponse
     {
         try {
-            $url = UrlShortener::findOrFail($id);
+            $url = $this->service->obtener($id);
 
             $this->authorize('update', $url);
 
-            $validated = $request->validated();
-
-            // Si se actualiza el slug, actualizar también la URL corta
-            if (isset($validated['slug'])) {
-                $validated['url_corta'] = url('/s/' . $validated['slug']);
-            }
-
-            $url->update($validated);
+            $url = $this->service->actualizar($url, $request->validated());
 
             $this->flushCache();
 
             return response()->json([
                 'success' => true,
                 'message' => 'URL actualizada exitosamente',
-                'data' => new UrlShortenerResource($url->fresh())
+                'data' => new UrlShortenerResource($url)
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -231,7 +196,7 @@ class UrlShortenerController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -262,10 +227,10 @@ class UrlShortenerController extends Controller
     public function destroy(string $id): JsonResponse
     {
         try {
-            $url = UrlShortener::findOrFail($id);
+            $url = $this->service->obtener($id);
 
             $this->authorize('delete', $url);
-            $url->update(['eliminado' => true]);
+            $this->service->eliminar($url);
 
             $this->flushCache();
 
@@ -291,15 +256,7 @@ class UrlShortenerController extends Controller
     public function redirect(string $slug): \Illuminate\Http\RedirectResponse|JsonResponse
     {
         try {
-            $url = UrlShortener::withoutGlobalScopes()
-                ->where('slug', $slug)
-                ->activos()
-                ->noEliminados()
-                ->noExpirados()
-                ->firstOrFail();
-
-            // Incrementar contador de clicks
-            $url->incrementClicks();
+            $url = $this->service->resolveAndTrackRedirect($slug);
 
             return redirect($url->url_original);
         } catch (\Exception $e) {
@@ -311,18 +268,6 @@ class UrlShortenerController extends Controller
                 'message' => 'URL no encontrada o expirada'
             ], 404);
         }
-    }
-
-    /**
-     * Generar slug único
-     */
-    private function generateUniqueSlug(int $length = 6): string
-    {
-        do {
-            $slug = Str::random($length);
-        } while (UrlShortener::where('slug', $slug)->exists());
-
-        return $slug;
     }
 
     /**
@@ -342,21 +287,9 @@ class UrlShortenerController extends Controller
     public function stats(string $id): JsonResponse
     {
         try {
-            $url = UrlShortener::findOrFail($id);
-
             return response()->json([
                 'success' => true,
-                'data' => [
-                    'id' => $url->id,
-                    'slug' => $url->slug,
-                    'url_original' => $url->url_original,
-                    'url_corta' => $url->url_corta,
-                    'clicks' => $url->clicks,
-                    'is_expired' => $url->isExpired(),
-                    'is_available' => $url->isAvailable(),
-                    'creado_en' => $url->creado_en,
-                    'expira_en' => $url->expira_en,
-                ]
+                'data' => $this->service->obtenerEstadisticas($id),
             ]);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {

@@ -46,8 +46,10 @@ class CuentaPorCobrarService
             $query->where('fecha_emision', '<=', $filtros['fecha_hasta']);
         }
 
-        $sortBy = $filtros['sort_by'] ?? 'fecha_vencimiento';
-        $sortOrder = $filtros['sort_order'] ?? 'asc';
+        $allowedSorts = ['id', 'numero_documento', 'fecha_emision', 'fecha_vencimiento', 'monto_original', 'monto_pagado', 'monto_pendiente', 'estado', 'creado_en'];
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_vencimiento';
+        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_vencimiento';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
 
         return $query->orderBy($sortBy, $sortOrder)->paginate($perPage);
     }

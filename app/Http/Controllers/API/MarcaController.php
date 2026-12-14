@@ -284,7 +284,7 @@ class MarcaController extends Controller
 
         return response()->json([
             'message' => 'Marca eliminada exitosamente',
-            'data' => new MarcaResource($marca->fresh())
+            'data' => new MarcaResource($marca)
         ], 200);
     }
 }

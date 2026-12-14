@@ -7,6 +7,7 @@ use App\Models\CuentaBancaria;
 use App\Http\Requests\StoreCuentaBancariaRequest;
 use App\Http\Requests\UpdateCuentaBancariaRequest;
 use App\Http\Resources\CuentaBancariaResource;
+use App\Services\CuentaBancariaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Traits\HasCacheableQueries;
@@ -33,6 +34,11 @@ class CuentaBancariaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['cuentas-bancarias', 'finanzas'];
     protected int $cacheTTL = 1800; // 30 minutos
+
+    public function __construct(
+        private readonly CuentaBancariaService $service
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *
@@ -54,59 +60,16 @@ class CuentaBancariaController extends Controller
         $this->authorize('viewAny', CuentaBancaria::class);
 
         try {
-            $perPage = $request->input('per_page', 15);
-            $search = $request->input('search');
-            $empresaId = Auth::user()->empresa_id;
+            $perPage = (int) $request->input('per_page', 15);
+            $empresaId = (int) Auth::user()->empresa_id;
 
             $cuentasBancarias = $this->cacheQueryIfEnabled(
                 $this->getCacheKey('index', array_merge($request->all(), ['empresa_id' => $empresaId])),
-                function() use ($request, $perPage, $search, $empresaId) {
-                    $query = CuentaBancaria::with(['empresa', 'cuentaContable'])
-                                           ->where('empresa_id', $empresaId)
-                                           ->where('eliminado', false);
-
-                    if ($search) {
-                        $query->where(function($q) use ($search) {
-                            $q->where('banco', 'like', "%{$search}%")
-                              ->orWhere('numero_cuenta', 'like', "%{$search}%")
-                              ->orWhere('iban', 'like', "%{$search}%");
-                        });
-                    }
-
-                    // Filtro por estado activo
-                    if ($request->has('activa') || $request->has('activas')) {
-                        $esActivo = $request->boolean('activa') || $request->boolean('activas');
-                        if ($esActivo) {
-                            $query->activas();
-                        } else {
-                            $query->where('activa', false);
-                        }
-                    }
-
-                    // Filtro por moneda
-                    if ($request->has('moneda')) {
-                        $query->porMoneda($request->input('moneda'));
-                    }
-
-                    // Filtro por cuenta principal
-                    if ($request->boolean('principales')) {
-                        $query->principales();
-                    }
-
-                    // Filtro por tipo de cuenta
-                    if ($request->has('tipo_cuenta')) {
-                        $query->where('tipo_cuenta', $request->input('tipo_cuenta'));
-                    }
-
-                    // Filtro por banco
-                    if ($request->has('banco')) {
-                        $query->where('banco', 'like', '%' . $request->input('banco') . '%');
-                    }
-
-                    return $query->orderBy('banco', 'asc')
-                                 ->orderBy('numero_cuenta', 'asc')
-                                 ->paginate($perPage);
-                }
+                fn () => $this->service->listar(
+                    $empresaId,
+                    $request->only(['search', 'activa', 'activas', 'moneda', 'principales', 'tipo_cuenta', 'banco']),
+                    $perPage
+                )
             );
 
             return CuentaBancariaResource::collection($cuentasBancarias);
@@ -143,21 +106,7 @@ class CuentaBancariaController extends Controller
         $this->authorize('create', CuentaBancaria::class);
 
         try {
-            $data = $request->validated();
-
-            // Asignar empresa_id del usuario autenticado
-            $data['empresa_id'] = Auth::user()->empresa_id;
-
-            // Si es cuenta principal, desactivar otras cuentas principales de la misma moneda
-            if (isset($data['es_principal']) && $data['es_principal']) {
-                CuentaBancaria::where('empresa_id', $data['empresa_id'])
-                              ->where('moneda', $data['moneda'])
-                              ->where('es_principal', true)
-                              ->update(['es_principal' => false]);
-            }
-
-            $cuentaBancaria = CuentaBancaria::create($data);
-            $cuentaBancaria->load(['empresa', 'cuentaContable']);
+            $cuentaBancaria = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
 
             $this->flushCache();
 
@@ -197,10 +146,7 @@ class CuentaBancariaController extends Controller
     public function show(int $id): CuentaBancariaResource|JsonResponse
     {
         try {
-            $cuentaBancaria = CuentaBancaria::with([
-                'empresa',
-                'cuentaContable'
-            ])->findOrFail($id);
+            $cuentaBancaria = $this->service->obtener($id);
 
             $this->authorize('view', $cuentaBancaria);
 
@@ -210,7 +156,7 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -245,25 +191,11 @@ class CuentaBancariaController extends Controller
     public function update(UpdateCuentaBancariaRequest $request, int $id): CuentaBancariaResource|JsonResponse
     {
         try {
-            $cuentaBancaria = CuentaBancaria::findOrFail($id);
+            $cuentaBancaria = $this->service->obtener($id);
 
             $this->authorize('update', $cuentaBancaria);
 
-            $data = $request->validated();
-
-            // Si se marca como principal, desactivar otras cuentas principales de la misma moneda
-            if (isset($data['es_principal']) && $data['es_principal']) {
-                $moneda = $data['moneda'] ?? $cuentaBancaria->moneda;
-
-                CuentaBancaria::where('empresa_id', $cuentaBancaria->empresa_id)
-                              ->where('moneda', $moneda)
-                              ->where('id', '!=', $id)
-                              ->where('es_principal', true)
-                              ->update(['es_principal' => false]);
-            }
-
-            $cuentaBancaria->update($data);
-            $cuentaBancaria->load(['empresa', 'cuentaContable']);
+            $cuentaBancaria = $this->service->actualizar($cuentaBancaria, $request->validated());
 
             $this->flushCache();
 
@@ -274,7 +206,7 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -307,15 +239,11 @@ class CuentaBancariaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            $cuentaBancaria = CuentaBancaria::findOrFail($id);
+            $cuentaBancaria = $this->service->obtener($id);
 
             $this->authorize('delete', $cuentaBancaria);
 
-            // Soft delete - marcar como inactiva
-            $cuentaBancaria->update([
-                'activa' => false,
-                'eliminado' => true
-            ]);
+            $this->service->eliminar($cuentaBancaria);
 
             $this->flushCache();
 
@@ -327,7 +255,7 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([

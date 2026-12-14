@@ -84,8 +84,10 @@ class ComprobanteElectronicoService
             $query->where('receptor_numero_identificacion', $filtros['receptor_numero_identificacion']);
         }
 
-        $sortBy = $filtros['sort_by'] ?? 'fecha_emision';
-        $sortOrder = $filtros['sort_order'] ?? 'desc';
+        $allowedSorts = ['id', 'clave', 'consecutivo', 'tipo_documento', 'fecha_emision', 'estado', 'total_comprobante', 'creado_en'];
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_emision';
+        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_emision';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortOrder);
 
         return $query->paginate($perPage);
@@ -688,5 +690,24 @@ class ComprobanteElectronicoService
             'exoneracion' => $exoneracion,
             'fuente' => $consulta['fuente'] ?? 'Ministerio de Hacienda CR (/fe/ex)',
         ];
+    }
+
+    /**
+     * Reinicia un comprobante en estado rechazado/error y despacha su reenvío a Hacienda.
+     */
+    public function reenviar(ComprobanteElectronicoFe $comprobante, int $certificadoId): ComprobanteElectronicoFe
+    {
+        $comprobante->update([
+            'estado' => 'pendiente',
+            'ultimo_error' => null,
+        ]);
+
+        \App\Jobs\Hacienda\EnviarComprobanteJob::dispatch(
+            (int) $comprobante->id,
+            $certificadoId,
+            (int) $comprobante->empresa_id
+        );
+
+        return $comprobante;
     }
 }

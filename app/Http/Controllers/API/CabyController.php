@@ -134,37 +134,11 @@ class CabyController extends Controller
             'per_page' => $request->input('per_page', 15)
         ]);
 
-        $cabys = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = Cabys::where('eliminado', 0);
-
-            // Búsqueda por código o descripción
-            if ($request->filled('buscar')) {
-                $buscar = $request->buscar;
-                $query->where(function ($q) use ($buscar) {
-                    $q->where('codigo', 'like', "%{$buscar}%")
-                      ->orWhere('descripcion', 'like', "%{$buscar}%");
-                });
-            }
-
-            // Filtro por código específico
-            if ($request->filled('codigo')) {
-                $query->where('codigo', $request->codigo);
-            }
-
-            // Filtro por tasa IVA
-            if ($request->filled('impuesto_iva')) {
-                $query->where('impuesto_iva_predeterminado', $request->impuesto_iva);
-            }
-
-            // Filtro por estado activo
-            if ($request->filled('activo')) {
-                $query->where('activo', $request->activo);
-            }
-
-            // Ordenamiento
-            $query->orderBy($request->get('sort_by', 'codigo'), $request->get('sort_order', 'asc'));
-
-            return $query->paginate($request->get('per_page', 15));
+        $cabys = $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
+            return $this->cabysCatalogoService->listar(
+                $request->only(['buscar', 'codigo', 'impuesto_iva', 'activo', 'sort_by', 'sort_order']),
+                (int) $request->input('per_page', 15)
+            );
         });
 
         return CabyResource::collection($cabys);
@@ -179,7 +153,7 @@ class CabyController extends Controller
     public function store(StoreCabyRequest $request): CabyResource|JsonResponse
     {
         $this->authorize('create', Cabys::class);
-        $caby = Cabys::create($request->validated());
+        $caby = $this->cabysCatalogoService->crear($request->validated());
 
         $this->flushCache();
 
@@ -254,13 +228,11 @@ class CabyController extends Controller
      */
     public function update(UpdateCabyRequest $request, int $id): CabyResource|JsonResponse
     {
-        $caby = Cabys::where('id', $id)
-            ->where('eliminado', 0)
-            ->firstOrFail();
+        $caby = $this->cabysCatalogoService->obtenerPorId($id);
 
         $this->authorize('update', $caby);
 
-        $caby->update($request->validated());
+        $caby = $this->cabysCatalogoService->actualizar($caby, $request->validated());
 
         $this->flushCache();
 
@@ -279,22 +251,17 @@ class CabyController extends Controller
      */
     public function destroy(int $id): JsonResponse
     {
-        $caby = Cabys::where('id', $id)
-            ->where('eliminado', 0)
-            ->firstOrFail();
+        $caby = $this->cabysCatalogoService->obtenerPorId($id);
 
         $this->authorize('delete', $caby);
 
-        // Validar que no esté asignado a productos
-        $productosCount = $caby->productos()->count();
-        if ($productosCount > 0) {
+        $resultado = $this->cabysCatalogoService->eliminar($caby);
+        if (!$resultado['deleted']) {
             return response()->json([
                 'success' => false,
-                'message' => "No se puede eliminar el código CAByS. Está asignado a {$productosCount} producto(s)"
+                'message' => "No se puede eliminar el código CAByS. Está asignado a {$resultado['productos_count']} producto(s)"
             ], 422);
         }
-
-        $caby->update(['eliminado' => 1, 'activo' => 0]);
 
         $this->flushCache();
 
@@ -353,16 +320,7 @@ class CabyController extends Controller
     )]
     public function buscar(BuscarCabyRequest $request): AnonymousResourceCollection
     {
-        $termino = $request->termino;
-
-        $resultados = Cabys::where('eliminado', 0)
-            ->where('activo', 1)
-            ->where(function ($q) use ($termino) {
-                $q->where('codigo', 'like', "%{$termino}%")
-                  ->orWhere('descripcion', 'like', "%{$termino}%");
-            })
-            ->limit(50)
-            ->get();
+        $resultados = $this->cabysCatalogoService->buscar((string) $request->termino, 50);
 
         return CabyResource::collection($resultados)
             ->additional([

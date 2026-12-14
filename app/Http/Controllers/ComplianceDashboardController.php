@@ -247,21 +247,7 @@ class ComplianceDashboardController extends Controller
     {
         try {
             $result = $this->service->executeRetentionPolicy($id);
-
-            // Registrar en auditoría
-            AuditLog::create([
-                'user_id' => Auth::id(),
-                'user_email' => Auth::user()->email,
-                'user_name' => Auth::user()->name,
-                'auditable_type' => DataRetentionPolicy::class,
-                'auditable_id' => $id,
-                'action' => 'updated',
-                'new_values' => ['last_execution_at' => Carbon::now()],
-                'ip_address' => $request->ip(),
-                'request_method' => 'POST',
-                'request_path' => "api/compliance/retention-policies/{$id}/execute",
-                'change_reason' => "Política de retención ejecutada manualmente por {$request->user()->email}",
-            ]);
+            $this->service->logManualRetentionExecution($id, $request->user(), $request->ip());
 
             return response()->json([
                 'success' => $result['success'],

@@ -45,6 +45,7 @@ class Webhook extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'secret' => 'encrypted',
         'eventos' => 'array',
         'timeout_segundos' => 'integer',
         'max_reintentos' => 'integer',

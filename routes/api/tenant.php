@@ -49,22 +49,30 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
         ->middleware('permission:editar-configuracion');
 
     // -------------------------------------------------------------------------
-    // WEBHOOKS (persistencia real vía TenantPortalService + WebhookService)
+    // WEBHOOKS (persistencia real vía TenantPortalService + WebhookService — SEC-13)
     // -------------------------------------------------------------------------
 
-    Route::get('/tenant/webhooks', [TenantPortalController::class, 'listWebhooks']);
-    Route::post('/tenant/webhooks', [TenantPortalController::class, 'storeWebhook']);
-    Route::put('/tenant/webhooks/{id}', [TenantPortalController::class, 'updateWebhook']);
-    Route::delete('/tenant/webhooks/{id}', [TenantPortalController::class, 'destroyWebhook']);
-    Route::post('/tenant/webhooks/{id}/test', [TenantPortalController::class, 'testWebhook']);
+    Route::get('/tenant/webhooks', [TenantPortalController::class, 'listWebhooks'])
+        ->middleware('permission:ver-webhooks');
+    Route::post('/tenant/webhooks', [TenantPortalController::class, 'storeWebhook'])
+        ->middleware('permission:crear-webhooks');
+    Route::put('/tenant/webhooks/{id}', [TenantPortalController::class, 'updateWebhook'])
+        ->middleware('permission:editar-webhooks');
+    Route::delete('/tenant/webhooks/{id}', [TenantPortalController::class, 'destroyWebhook'])
+        ->middleware('permission:eliminar-webhooks');
+    Route::post('/tenant/webhooks/{id}/test', [TenantPortalController::class, 'testWebhook'])
+        ->middleware('permission:editar-webhooks');
 
     // -------------------------------------------------------------------------
-    // SESIONES ACTIVAS & SEGURIDAD
+    // SESIONES ACTIVAS & SEGURIDAD (SEC-13)
     // -------------------------------------------------------------------------
 
-    Route::get('/tenant/sessions', [TenantPortalController::class, 'listSessions']);
-    Route::post('/tenant/sessions/{id}/revoke', [TenantPortalController::class, 'revokeSession']);
-    Route::get('/tenant/security-logs', [TenantPortalController::class, 'listSecurityLogs']);
+    Route::get('/tenant/sessions', [TenantPortalController::class, 'listSessions'])
+        ->middleware('permission:ver-sesiones_usuarios');
+    Route::post('/tenant/sessions/{id}/revoke', [TenantPortalController::class, 'revokeSession'])
+        ->middleware('permission:eliminar-sesiones_usuarios');
+    Route::get('/tenant/security-logs', [TenantPortalController::class, 'listSecurityLogs'])
+        ->middleware('permission:ver-log_acceso_sistema');
 
     // -------------------------------------------------------------------------
     // MFA / 2FA (autoservicio sobre la propia cuenta del usuario autenticado — POST estricto)
@@ -78,7 +86,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     // DOMINIOS PERSONALIZADOS (persistencia real + DNS CNAME + Caddy On-Demand TLS)
     // -------------------------------------------------------------------------
 
-    Route::get('/tenant/domains', [TenantDomainController::class, 'index']);
+    Route::get('/tenant/domains', [TenantDomainController::class, 'index'])
+        ->middleware('permission:ver-configuracion');
     Route::post('/tenant/domains', [TenantDomainController::class, 'store'])
         ->middleware('permission:editar-configuracion');
     Route::delete('/tenant/domains/{id}', [TenantDomainController::class, 'destroy'])
@@ -87,7 +96,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
         ->middleware('permission:editar-configuracion');
 
     // -------------------------------------------------------------------------
-    // BRANDING CORPORATIVO
+    // BRANDING CORPORATIVO (lectura abierta a usuarios autenticados del tenant; escritura RBAC)
     // -------------------------------------------------------------------------
 
     Route::get('/tenant/branding', [TenantPortalController::class, 'getBranding']);
@@ -98,7 +107,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     // FACTURAS & MÉTODOS DE PAGO DEL TENANT
     // -------------------------------------------------------------------------
 
-    Route::get('/tenant/invoices', [TenantPortalController::class, 'listInvoices']);
+    Route::get('/tenant/invoices', [TenantPortalController::class, 'listInvoices'])
+        ->middleware('permission:ver-ventas');
     Route::get('/tenant/payment-methods', [TenantSubscriptionController::class, 'getPaymentMethods'])
         ->middleware('permission:ver-configuracion');
     Route::post('/tenant/payment-methods', [TenantSubscriptionController::class, 'savePaymentMethod'])

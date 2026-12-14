@@ -35,8 +35,9 @@ class SunsetMonitorMiddlewareTest extends TestCase
 
         $this->assertTrue($result->headers->has('Deprecation'));
         $this->assertTrue($result->headers->has('Sunset'));
-        $this->assertEquals('2026-01-01', $result->headers->get('Deprecation'));
-        $this->assertEquals('2026-12-31', $result->headers->get('Sunset'));
+        $this->assertSame('@1797206400', $result->headers->get('Deprecation'));
+        $this->assertSame('Sun, 14 Mar 2027 23:59:59 GMT', $result->headers->get('Sunset'));
+        $this->assertStringContainsString('rel="successor-version"', (string) $result->headers->get('Link'));
     }
 
     #[Test]

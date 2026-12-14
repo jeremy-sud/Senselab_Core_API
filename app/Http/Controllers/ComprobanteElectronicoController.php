@@ -449,15 +449,7 @@ class ComprobanteElectronicoController extends Controller
         }
 
         $certificadoId = (int) $request->validated('certificado_id');
-
-        // Reiniciar estado
-        $comprobante->update([
-            'estado' => 'pendiente',
-            'ultimo_error' => null,
-        ]);
-
-        // Disparar job con empresa_id explícito en cola 'hacienda'
-        EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId, (int) $comprobante->empresa_id);
+        $this->service->reenviar($comprobante, $certificadoId);
 
         Log::info('Comprobante reenviado', [
             'comprobante_id' => $comprobante->id,

@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RejectGdprDeletionRequest;
 use App\Http\Requests\StoreGdprDeletionRequest;
 use App\Http\Requests\VerifyGdprIdentityRequest;
-use App\Models\GdprDeletionRequest;
-use App\Models\AuditLog;
+use App\Services\GdprComplianceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 use OpenApi\Attributes as OA;
 
 /**
@@ -22,6 +20,10 @@ use OpenApi\Attributes as OA;
 )]
 class GdprController extends Controller
 {
+    public function __construct(
+        private readonly GdprComplianceService $gdprService
+    ) {
+    }
     #[OA\Post(
         path: '/api/gdpr/requests',
         operationId: 'createGdprRequest',
@@ -49,63 +51,10 @@ class GdprController extends Controller
     )]
     public function createRequest(StoreGdprDeletionRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-
         try {
+            /** @var \App\Models\Usuario $user */
             $user = Auth::user();
-
-            $gdprRequest = GdprDeletionRequest::create([
-                'user_id' => $user->id,
-                'email' => $user->email,
-                'request_type' => $validated['request_type'],
-                'status' => 'pending',
-                'reason' => $validated['reason'] ?? null,
-                'scope' => $validated['scope'] ?? ['all_personal_data'],
-                'ip_address' => $request->ip(),
-            ]);
-
-            // Registrar en auditoría
-            AuditLog::create([
-                'user_id' => $user->id,
-                'user_email' => $user->email,
-                'user_name' => $user->name,
-                'auditable_type' => GdprDeletionRequest::class,
-                'auditable_id' => $gdprRequest->id,
-                'action' => 'created',
-                'new_values' => $gdprRequest->toArray(),
-                'ip_address' => $request->ip(),
-                'request_method' => 'POST',
-                'request_path' => 'api/gdpr/requests',
-                'involves_sensitive_data' => true,
-                'change_reason' => 'Nueva solicitud de derecho al olvido GDPR',
-            ]);
-
-            // Generar código de verificación y guardarlo en caché por 15 minutos
-            $verificationCode = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            \Illuminate\Support\Facades\Cache::put(
-                'gdpr_verification_' . $gdprRequest->id,
-                $verificationCode,
-                now()->addMinutes(15)
-            );
-
-            // Enviar código de verificación por email al usuario
-            try {
-                \Illuminate\Support\Facades\Mail::raw(
-                    "Su código de verificación GDPR es: {$verificationCode}\n\nEste código expira en 15 minutos.",
-                    function ($message) use ($user) {
-                        $message->to($user->email)
-                                ->subject('Código de verificación GDPR - Senselab Core');
-                    }
-                );
-            } catch (\Exception $mailException) {
-            if ($mailException instanceof \App\Exceptions\DomainException || $mailException instanceof \Illuminate\Validation\ValidationException || $mailException instanceof \Illuminate\Auth\Access\AuthorizationException || $mailException instanceof \Illuminate\Auth\AuthenticationException || $mailException instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $mailException instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-                throw $mailException;
-            }
-                \Illuminate\Support\Facades\Log::warning('No se pudo enviar email de verificación GDPR', [
-                    'user_id' => $user->id,
-                    'error' => $mailException->getMessage(),
-                ]);
-            }
+            $gdprRequest = $this->gdprService->createRequest($user, $request->validated(), $request->ip());
 
             return response()->json([
                 'success' => true,
@@ -113,7 +62,6 @@ class GdprController extends Controller
                 'request_id' => $gdprRequest->generateGdprRequestId(),
                 'status' => 'pending',
                 'next_step' => 'verify_identity',
-                // 'debug_code' => $verificationCode // Solo para desarrollo
             ], 201);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
@@ -146,12 +94,11 @@ class GdprController extends Controller
     public function getRequest(string $id): JsonResponse
     {
         try {
-            $gdprRequest = GdprDeletionRequest::where('gdpr_request_id', $id)
-                                              ->orWhere('id', $id)
-                                              ->firstOrFail();
+            /** @var \App\Models\Usuario $user */
+            $user = Auth::user();
+            $gdprRequest = $this->gdprService->findRequest($id, $user);
 
-            // Verificar que es el usuario dueño
-            if ($gdprRequest->user_id !== Auth::id()) {
+            if ((int) $gdprRequest->user_id !== (int) $user->id && !$this->gdprService->canManageTenantGdpr($user)) {
                 return response()->json(['error' => 'No autorizado'], 403);
             }
 
@@ -206,52 +153,16 @@ class GdprController extends Controller
         $validated = $request->validated();
 
         try {
-            $gdprRequest = GdprDeletionRequest::where('gdpr_request_id', $id)
-                                              ->orWhere('id', $id)
-                                              ->firstOrFail();
+            /** @var \App\Models\Usuario $user */
+            $user = Auth::user();
+            $result = $this->gdprService->verifyIdentity(
+                $id,
+                $user,
+                (string) $validated['verification_code'],
+                (string) $validated['method']
+            );
 
-            // Verificar permisos
-            if ($gdprRequest->user_id !== Auth::id()) {
-                return response()->json(['error' => 'No autorizado'], 403);
-            }
-
-            // Verificar que no haya sido verificada ya
-            if ($gdprRequest->verified_identity) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Identidad ya fue verificada',
-                ], 400);
-            }
-
-            // Lógica real de verificación con caché
-            $cachedCode = \Illuminate\Support\Facades\Cache::get('gdpr_verification_' . $gdprRequest->id);
-            
-            if (!$cachedCode) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'El código de verificación ha expirado o no existe. Solicite uno nuevo.',
-                ], 400);
-            }
-
-            if ($cachedCode !== $validated['verification_code']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Código de verificación incorrecto.',
-                ], 400);
-            }
-
-            // Limpiar caché tras verificación exitosa
-            \Illuminate\Support\Facades\Cache::forget('gdpr_verification_' . $gdprRequest->id);
-
-            // Marcar como verificada
-            $gdprRequest->verifyIdentity($validated['method']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Identidad verificada exitosamente',
-                'status' => 'verified',
-                'next_step' => 'wait_approval',
-            ]);
+            return response()->json($result['payload'], $result['status']);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
@@ -284,48 +195,12 @@ class GdprController extends Controller
     )]
     public function approveRequest(string $id, Request $request): JsonResponse
     {
-        // Verificar que es admin
-        if (!Auth::user()?->hasRole('admin')) {
-            return response()->json(['error' => 'No autorizado'], 403);
-        }
-
         try {
-            $gdprRequest = GdprDeletionRequest::where('gdpr_request_id', $id)
-                                              ->orWhere('id', $id)
-                                              ->firstOrFail();
+            /** @var \App\Models\Usuario $user */
+            $user = Auth::user();
+            $result = $this->gdprService->approveRequest($id, $user, $request->ip());
 
-            if (!$gdprRequest->verified_identity) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Usuario aún no ha verificado identidad',
-                ], 400);
-            }
-
-            $gdprRequest->approve(Auth::id());
-
-            // Registrar aprobación en auditoría
-            AuditLog::create([
-                'user_id' => Auth::id(),
-                'user_email' => Auth::user()->email,
-                'user_name' => Auth::user()->name,
-                'auditable_type' => GdprDeletionRequest::class,
-                'auditable_id' => $gdprRequest->id,
-                'action' => 'updated',
-                'old_values' => ['status' => 'pending'],
-                'new_values' => ['status' => 'approved'],
-                'ip_address' => $request->ip(),
-                'request_method' => 'POST',
-                'request_path' => "api/gdpr/requests/{$id}/approve",
-                'involves_sensitive_data' => true,
-                'change_reason' => 'Admin aprobó solicitud GDPR',
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Solicitud aprobada',
-                'status' => 'approved',
-                'deadline' => $gdprRequest->delete_after?->toIso8601String(),
-            ]);
+            return response()->json($result['payload'], $result['status']);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
@@ -367,40 +242,17 @@ class GdprController extends Controller
     )]
     public function rejectRequest(string $id, RejectGdprDeletionRequest $request): JsonResponse
     {
-        if (!Auth::user()?->hasRole('admin')) {
-            return response()->json(['error' => 'No autorizado'], 403);
-        }
-
-        $validated = $request->validated();
-
         try {
-            $gdprRequest = GdprDeletionRequest::where('gdpr_request_id', $id)
-                                              ->orWhere('id', $id)
-                                              ->firstOrFail();
+            /** @var \App\Models\Usuario $user */
+            $user = Auth::user();
+            $result = $this->gdprService->rejectRequest(
+                $id,
+                $user,
+                (string) $request->validated('reason'),
+                $request->ip()
+            );
 
-            $gdprRequest->reject(Auth::id(), $validated['reason']);
-
-            AuditLog::create([
-                'user_id' => Auth::id(),
-                'user_email' => Auth::user()->email,
-                'user_name' => Auth::user()->name,
-                'auditable_type' => GdprDeletionRequest::class,
-                'auditable_id' => $gdprRequest->id,
-                'action' => 'updated',
-                'old_values' => ['status' => 'pending'],
-                'new_values' => ['status' => 'rejected'],
-                'ip_address' => $request->ip(),
-                'request_method' => 'POST',
-                'request_path' => "api/gdpr/requests/{$id}/reject",
-                'involves_sensitive_data' => true,
-                'change_reason' => 'Admin rechazó solicitud GDPR',
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Solicitud rechazada',
-                'status' => 'rejected',
-            ]);
+            return response()->json($result['payload'], $result['status']);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
@@ -428,11 +280,9 @@ class GdprController extends Controller
     public function listRequests(Request $request): JsonResponse
     {
         try {
+            /** @var \App\Models\Usuario $user */
             $user = Auth::user();
-
-            $requests = GdprDeletionRequest::where('user_id', $user->id)
-                                          ->latest()
-                                          ->paginate(10);
+            $requests = $this->gdprService->listUserRequests($user, 10);
 
             return response()->json([
                 'success' => true,
@@ -471,30 +321,16 @@ class GdprController extends Controller
     )]
     public function getStats(Request $request): JsonResponse
     {
-        if (!Auth::user()?->hasRole('admin')) {
+        /** @var \App\Models\Usuario|null $user */
+        $user = Auth::user();
+        if (!$this->gdprService->canManageTenantGdpr($user)) {
             return response()->json(['error' => 'No autorizado'], 403);
         }
 
         try {
-            $now = Carbon::now();
-            $thirtyDaysAgo = $now->copy()->subDays(30);
-
-            $stats = [
-                'total_requests' => GdprDeletionRequest::count(),
-                'pending_requests' => GdprDeletionRequest::where('status', 'pending')->count(),
-                'approved_requests' => GdprDeletionRequest::where('status', 'approved')->count(),
-                'completed_requests' => GdprDeletionRequest::where('status', 'completed')->count(),
-                'failed_requests' => GdprDeletionRequest::where('status', 'failed')->count(),
-                'rejected_requests' => GdprDeletionRequest::where('status', 'rejected')->count(),
-                'requests_last_30_days' => GdprDeletionRequest::whereBetween('created_at', [$thirtyDaysAgo, $now])
-                                                               ->count(),
-                'due_today' => GdprDeletionRequest::dueToday()->count(),
-                'no_identity_verified' => GdprDeletionRequest::where('verified_identity', false)->count(),
-            ];
-
             return response()->json([
                 'success' => true,
-                'stats' => $stats,
+                'stats' => $this->gdprService->getStats($user),
             ]);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {

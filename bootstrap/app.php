@@ -159,6 +159,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 'trace_id' => $traceId,
             ];
 
+            if ($e->getErrorCode() !== null) {
+                $response['error_code'] = $e->getErrorCode();
+            }
+
             if (config('app.debug')) {
                 $response['exception'] = get_class($e);
                 $response['file'] = $e->getFile();

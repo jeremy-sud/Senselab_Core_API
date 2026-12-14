@@ -7,6 +7,7 @@ use App\Models\DeclaracionTributaria;
 use App\Http\Requests\StoreDeclaracionTributariaRequest;
 use App\Http\Requests\UpdateDeclaracionTributariaRequest;
 use App\Http\Resources\DeclaracionTributariaResource;
+use App\Services\DeclaracionTributariaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,11 @@ class DeclaracionTributariaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['declaraciones-tributarias', 'contabilidad', 'hacienda'];
     protected int $cacheTTL = 2700; // 45min - tax filing queries, semi-stable
+
+    public function __construct(
+        private readonly DeclaracionTributariaService $service
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *
@@ -68,94 +74,18 @@ class DeclaracionTributariaController extends Controller
             'per_page' => $request->input('per_page', 15)
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            try {
-                $perPage = $request->input('per_page', 15);
-                $search = $request->input('search');
-                $empresaId = Auth::user()->empresa_id;
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
+            $declaraciones = $this->service->listar(
+                (int) Auth::user()->empresa_id,
+                $request->only([
+                    'search', 'tipo_declaracion', 'solo_iva', 'solo_renta', 'estado',
+                    'periodo_fiscal', 'periodo', 'anio_fiscal', 'fecha_desde', 'fecha_hasta',
+                    'con_saldo_pagar', 'con_saldo_favor',
+                ]),
+                (int) $request->input('per_page', 15)
+            );
 
-                $query = DeclaracionTributaria::with(['empresa'])
-                                              ->where('empresa_id', $empresaId)
-                                              ->where('eliminado', false);
-
-                if ($search) {
-                    $query->where(function($q) use ($search) {
-                        $q->where('periodo_fiscal', 'like', "%{$search}%")
-                          ->orWhere('numero_confirmacion', 'like', "%{$search}%")
-                          ->orWhere('notas', 'like', "%{$search}%");
-                    });
-                }
-
-                // Filtro por tipo de declaración
-                if ($request->has('tipo_declaracion')) {
-                    $query->porTipo($request->input('tipo_declaracion'));
-                }
-
-                // Filtros rápidos por tipo
-                if ($request->boolean('solo_iva')) {
-                    $query->porTipo('D104');
-                }
-
-                if ($request->boolean('solo_renta')) {
-                    $query->porTipo('D101');
-                }
-
-                // Filtro por estado
-                if ($request->has('estado')) {
-                    $estado = $request->input('estado');
-
-                    if ($estado === 'borrador') {
-                        $query->borradores();
-                    } elseif ($estado === 'enviada') {
-                        $query->enviadas();
-                    } elseif ($estado === 'aceptada') {
-                        $query->aceptadas();
-                    }
-                }
-
-                // Filtro por período fiscal (acepta 'periodo' o 'periodo_fiscal')
-                if ($request->has('periodo_fiscal') || $request->has('periodo')) {
-                    $periodoValue = $request->input('periodo_fiscal') ?? $request->input('periodo');
-                    $query->porPeriodo($periodoValue);
-                }
-
-                // Filtro por año fiscal
-                if ($request->has('anio_fiscal')) {
-                    $query->where('periodo_fiscal', 'like', $request->input('anio_fiscal') . '%');
-                }
-
-                // Filtro por rango de fechas
-                if ($request->has('fecha_desde')) {
-                    $query->where('fecha_inicio_periodo', '>=', $request->input('fecha_desde'));
-                }
-
-                if ($request->has('fecha_hasta')) {
-                    $query->where('fecha_fin_periodo', '<=', $request->input('fecha_hasta'));
-                }
-
-                // Filtro por declaraciones con saldo a pagar
-                if ($request->boolean('con_saldo_pagar')) {
-                    $query->where('monto_a_pagar', '>', 0);
-                }
-
-                // Filtro por declaraciones con saldo a favor
-                if ($request->boolean('con_saldo_favor')) {
-                    $query->where('monto_a_favor', '>', 0);
-                }
-
-                $declaraciones = $query->orderBy('fecha_inicio_periodo', 'desc')
-                                       ->orderBy('created_at', 'desc')
-                                       ->paginate($perPage);
-
-                return DeclaracionTributariaResource::collection($declaraciones);
-            } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-                throw $e;
-            }
-                // En caso de error, retornamos una colección vacía o lanzamos excepción
-                // Para mantener compatibilidad con el tipo de retorno, lanzamos excepción
-                throw $e;
-            }
+            return DeclaracionTributariaResource::collection($declaraciones);
         });
     }
 
@@ -181,31 +111,7 @@ class DeclaracionTributariaController extends Controller
         $this->authorize('create', DeclaracionTributaria::class);
 
         try {
-            $data = $request->validated();
-
-            // Asignar empresa_id del usuario autenticado
-            $data['empresa_id'] = Auth::user()->empresa_id;
-
-            // Asignar estado borrador por defecto si no viene
-            if (!isset($data['estado'])) {
-                $data['estado'] = 'borrador';
-            }
-
-            // Calcular monto a pagar o a favor si no vienen
-            if (!isset($data['monto_a_pagar']) && !isset($data['monto_a_favor'])) {
-                $saldoNeto = ($data['monto_debitos'] ?? 0) - ($data['monto_creditos'] ?? 0);
-
-                if ($saldoNeto > 0) {
-                    $data['monto_a_pagar'] = $saldoNeto;
-                    $data['monto_a_favor'] = 0;
-                } else {
-                    $data['monto_a_pagar'] = 0;
-                    $data['monto_a_favor'] = abs($saldoNeto);
-                }
-            }
-
-            $declaracion = DeclaracionTributaria::create($data);
-            $declaracion->load(['empresa']);
+            $declaracion = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
 
             $this->flushCache();
 
@@ -245,7 +151,7 @@ class DeclaracionTributariaController extends Controller
     public function show(int $id): DeclaracionTributariaResource|JsonResponse
     {
         try {
-            $declaracion = DeclaracionTributaria::with(['empresa'])->findOrFail($id);
+            $declaracion = $this->service->obtener($id);
 
             $this->authorize('view', $declaracion);
 
@@ -255,7 +161,7 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -290,38 +196,11 @@ class DeclaracionTributariaController extends Controller
     public function update(UpdateDeclaracionTributariaRequest $request, int $id): DeclaracionTributariaResource|JsonResponse
     {
         try {
-            $declaracion = DeclaracionTributaria::findOrFail($id);
+            $declaracion = $this->service->obtener($id);
 
             $this->authorize('update', $declaracion);
 
-            // No permitir edición si ya fue aceptada
-            if ($declaracion->fueAceptada()) {
-                return response()->json([
-                    'message' => 'No se puede editar una declaración aceptada por Hacienda'
-                ], 422);
-            }
-
-            $data = $request->validated();
-
-            // Recalcular saldo neto si cambiaron débitos o créditos
-            if ((isset($data['monto_debitos']) || isset($data['monto_creditos'])) &&
-                !isset($data['monto_a_pagar']) && !isset($data['monto_a_favor'])) {
-
-                $debitos = $data['monto_debitos'] ?? $declaracion->monto_debitos;
-                $creditos = $data['monto_creditos'] ?? $declaracion->monto_creditos;
-                $saldoNeto = $debitos - $creditos;
-
-                if ($saldoNeto > 0) {
-                    $data['monto_a_pagar'] = $saldoNeto;
-                    $data['monto_a_favor'] = 0;
-                } else {
-                    $data['monto_a_pagar'] = 0;
-                    $data['monto_a_favor'] = abs($saldoNeto);
-                }
-            }
-
-            $declaracion->update($data);
-            $declaracion->load(['empresa']);
+            $declaracion = $this->service->actualizar($declaracion, $request->validated());
 
             $this->flushCache();
 
@@ -332,7 +211,7 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([
@@ -365,19 +244,11 @@ class DeclaracionTributariaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            $declaracion = DeclaracionTributaria::findOrFail($id);
+            $declaracion = $this->service->obtener($id);
 
             $this->authorize('delete', $declaracion);
 
-            // No permitir eliminación si ya fue aceptada
-            if ($declaracion->fueAceptada()) {
-                return response()->json([
-                    'message' => 'No se puede eliminar una declaración aceptada por Hacienda'
-                ], 422);
-            }
-
-            // Soft delete
-            $declaracion->update(['eliminado' => true]);
+            $this->service->eliminar($declaracion);
 
             $this->flushCache();
 
@@ -389,7 +260,7 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 throw $e;
             }
             return response()->json([

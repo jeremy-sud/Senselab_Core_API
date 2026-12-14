@@ -7,6 +7,7 @@ use App\Http\Requests\StoreDeduccionLegalRequest;
 use App\Http\Requests\UpdateDeduccionLegalRequest;
 use App\Models\DeduccionLegal;
 use App\Http\Resources\DeduccionLegalResource;
+use App\Services\DeduccionLegalService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,11 @@ class DeduccionLegalController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['deducciones-legales', 'nomina', 'catalogos'];
     protected int $cacheTTL = 7200; // 2 horas - catálogo semi-estable
+
+    public function __construct(
+        private readonly DeduccionLegalService $service
+    ) {
+    }
 
     /**
      * Listar deducciones legales
@@ -54,25 +60,12 @@ class DeduccionLegalController extends Controller
             'per_page' => $request->input('per_page', 20)
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = DeduccionLegal::query();
-
-            if ($request->filled('activa')) {
-                $query->where('activa', $request->boolean('activa'));
-            }
-
-            if ($request->filled('tipo')) {
-                $query->porTipo($request->tipo);
-            }
-
-            if ($request->filled('obligatoria')) {
-                $query->where('es_obligatoria', $request->boolean('obligatoria'));
-            }
-
-            $deducciones = $query->orderBy('id')->paginate($request->input('per_page', 20));
-
-            return DeduccionLegalResource::collection($deducciones);
-        });
+        return $this->cacheQueryIfEnabled($cacheKey, fn () => DeduccionLegalResource::collection(
+            $this->service->listar(
+                $request->only(['activa', 'tipo', 'obligatoria']),
+                (int) $request->input('per_page', 20)
+            )
+        ));
     }
 
     /**
@@ -93,7 +86,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('create', DeduccionLegal::class);
 
-        $deduccion = DeduccionLegal::create($request->validated());
+        $deduccion = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -145,7 +138,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('update', $deduccionLegal);
 
-        $deduccionLegal->update($request->validated());
+        $deduccionLegal = $this->service->actualizar($deduccionLegal, $request->validated());
 
         $this->flushCache();
 
@@ -173,7 +166,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('delete', $deduccionLegal);
 
-        $deduccionLegal->update(['eliminado' => true, 'activa' => false]);
+        $this->service->eliminar($deduccionLegal);
 
         $this->flushCache();
 

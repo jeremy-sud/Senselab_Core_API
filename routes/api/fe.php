@@ -25,44 +25,60 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
 
     // ------------------------------------------------------------------------
-    // MÓDULO: COMPROBANTES ELECTRÓNICOS RECIBIDOS
-    // Permisos: facturacion_electronica.*
+    // MÓDULO: COMPROBANTES ELECTRÓNICOS RECIBIDOS (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('comprobantes-recibidos-electronicos', ComprobanteRecibidoElectronicoController::class)
-        ->parameters(['comprobantes-recibidos-electronicos' => 'comprobante'])
-        ->middleware(['permission:ver-facturacion_electronica,facturacion_electronica.crear,facturacion_electronica.actualizar,facturacion_electronica.eliminar']);
-    Route::post('/comprobantes-recibidos-electronicos/{id}/confirmar', [ComprobanteRecibidoElectronicoController::class, 'confirmar'])
-        ->middleware('permission:editar-facturacion_electronica');
-    Route::post('/comprobantes-recibidos-electronicos/{id}/rechazar', [ComprobanteRecibidoElectronicoController::class, 'rechazar'])
-        ->middleware('permission:editar-facturacion_electronica');
     Route::get('/comprobantes-recibidos-electronicos/proveedor/{proveedorId}', [ComprobanteRecibidoElectronicoController::class, 'porProveedor'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::get('/comprobantes-recibidos-electronicos/pendientes/list', [ComprobanteRecibidoElectronicoController::class, 'pendientes'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::get('/comprobantes-recibidos-electronicos/resumen/por-estado', [ComprobanteRecibidoElectronicoController::class, 'resumenPorEstado'])
         ->middleware('permission:ver-facturacion_electronica');
+    Route::get('/comprobantes-recibidos-electronicos', [ComprobanteRecibidoElectronicoController::class, 'index'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::post('/comprobantes-recibidos-electronicos', [ComprobanteRecibidoElectronicoController::class, 'store'])
+        ->middleware('permission:crear-facturacion_electronica');
+    Route::get('/comprobantes-recibidos-electronicos/{comprobante}', [ComprobanteRecibidoElectronicoController::class, 'show'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::put('/comprobantes-recibidos-electronicos/{comprobante}', [ComprobanteRecibidoElectronicoController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::patch('/comprobantes-recibidos-electronicos/{comprobante}', [ComprobanteRecibidoElectronicoController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::delete('/comprobantes-recibidos-electronicos/{comprobante}', [ComprobanteRecibidoElectronicoController::class, 'destroy'])
+        ->middleware('permission:eliminar-facturacion_electronica');
+    Route::post('/comprobantes-recibidos-electronicos/{id}/confirmar', [ComprobanteRecibidoElectronicoController::class, 'confirmar'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::post('/comprobantes-recibidos-electronicos/{id}/rechazar', [ComprobanteRecibidoElectronicoController::class, 'rechazar'])
+        ->middleware('permission:editar-facturacion_electronica');
     Route::put('/comprobantes-recibidos-electronicos/{id}/actualizar-respuesta-hacienda', [ComprobanteRecibidoElectronicoController::class, 'actualizarRespuestaHacienda'])
         ->middleware('permission:editar-facturacion_electronica');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: CONSECUTIVOS DE FACTURACIÓN ELECTRÓNICA
+    // MÓDULO: CONSECUTIVOS DE FACTURACIÓN ELECTRÓNICA (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('consecutivos-fe', ConsecutivoFeController::class)
-        ->parameters(['consecutivos-fe' => 'consecutivoFe'])
-        ->middleware(['permission:ver-facturacion_electronica,facturacion_electronica.crear,facturacion_electronica.actualizar,facturacion_electronica.eliminar']);
-    // Obtener siguiente consecutivo (rate limiting: 30 por minuto)
-    Route::post('/consecutivos-fe/obtener-siguiente', [ConsecutivoFeController::class, 'obtenerSiguiente'])
-        ->middleware(['permission:ver-facturacion_electronica', 'throttle:30,1']);
-    Route::post('/consecutivos-fe/{consecutivoFe}/resetear', [ConsecutivoFeController::class, 'resetear'])
-        ->middleware('permission:editar-facturacion_electronica');
     Route::get('/consecutivos-fe/tipo/{tipoDocumentoDgt}', [ConsecutivoFeController::class, 'porTipoDocumento'])
         ->middleware('permission:ver-facturacion_electronica');
+    Route::get('/consecutivos-fe/resumen/por-estado', [ConsecutivoFeController::class, 'resumenPorEstado'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::post('/consecutivos-fe/obtener-siguiente', [ConsecutivoFeController::class, 'obtenerSiguiente'])
+        ->middleware(['permission:editar-facturacion_electronica', 'throttle:30,1']);
+    Route::get('/consecutivos-fe', [ConsecutivoFeController::class, 'index'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::post('/consecutivos-fe', [ConsecutivoFeController::class, 'store'])
+        ->middleware('permission:crear-facturacion_electronica');
+    Route::get('/consecutivos-fe/{consecutivoFe}', [ConsecutivoFeController::class, 'show'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::put('/consecutivos-fe/{consecutivoFe}', [ConsecutivoFeController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::patch('/consecutivos-fe/{consecutivoFe}', [ConsecutivoFeController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::delete('/consecutivos-fe/{consecutivoFe}', [ConsecutivoFeController::class, 'destroy'])
+        ->middleware('permission:eliminar-facturacion_electronica');
+    Route::post('/consecutivos-fe/{consecutivoFe}/resetear', [ConsecutivoFeController::class, 'resetear'])
+        ->middleware('permission:editar-facturacion_electronica');
     Route::post('/consecutivos-fe/{consecutivoFe}/marcar-agotado', [ConsecutivoFeController::class, 'marcarAgotado'])
         ->middleware('permission:editar-facturacion_electronica');
     Route::post('/consecutivos-fe/{consecutivoFe}/activar', [ConsecutivoFeController::class, 'activar'])
         ->middleware('permission:editar-facturacion_electronica');
-    Route::get('/consecutivos-fe/resumen/por-estado', [ConsecutivoFeController::class, 'resumenPorEstado'])
-        ->middleware('permission:ver-facturacion_electronica');
 
     // ------------------------------------------------------------------------
     // MÓDULO: COMPROBANTES ELECTRÓNICOS (EMISIÓN)
@@ -154,11 +170,31 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/fe-certificados-digitales/{certificado}/desactivar', [FeCertificadoDigitalController::class, 'desactivar'])
         ->middleware('permission:editar-facturacion_electronica');
 
-    // Mensajes Hacienda
-    Route::apiResource('mensajes-hacienda', MensajeHaciendaController::class)
-        ->parameters(['mensajes-hacienda' => 'mensajeHacienda']);
+    // Mensajes Hacienda (RBAC granular — SEC-13)
+    Route::get('/mensajes-hacienda', [MensajeHaciendaController::class, 'index'])
+        ->middleware('permission:ver-mensaje_hacienda');
+    Route::post('/mensajes-hacienda', [MensajeHaciendaController::class, 'store'])
+        ->middleware('permission:crear-mensaje_hacienda');
+    Route::get('/mensajes-hacienda/{mensajeHacienda}', [MensajeHaciendaController::class, 'show'])
+        ->middleware('permission:ver-mensaje_hacienda');
+    Route::put('/mensajes-hacienda/{mensajeHacienda}', [MensajeHaciendaController::class, 'update'])
+        ->middleware('permission:editar-mensaje_hacienda');
+    Route::patch('/mensajes-hacienda/{mensajeHacienda}', [MensajeHaciendaController::class, 'update'])
+        ->middleware('permission:editar-mensaje_hacienda');
+    Route::delete('/mensajes-hacienda/{mensajeHacienda}', [MensajeHaciendaController::class, 'destroy'])
+        ->middleware('permission:eliminar-mensaje_hacienda');
 
-    // Tipos Comprobantes FE
-    Route::apiResource('tipos-comprobantes-fe', TipoComprobanteFeController::class)
-        ->parameters(['tipos-comprobantes-fe' => 'tipoComprobanteFe']);
+    // Tipos Comprobantes FE (RBAC granular — SEC-13)
+    Route::get('/tipos-comprobantes-fe', [TipoComprobanteFeController::class, 'index'])
+        ->middleware('permission:ver-tipo_comprobante_fe');
+    Route::post('/tipos-comprobantes-fe', [TipoComprobanteFeController::class, 'store'])
+        ->middleware('permission:crear-tipo_comprobante_fe');
+    Route::get('/tipos-comprobantes-fe/{tipoComprobanteFe}', [TipoComprobanteFeController::class, 'show'])
+        ->middleware('permission:ver-tipo_comprobante_fe');
+    Route::put('/tipos-comprobantes-fe/{tipoComprobanteFe}', [TipoComprobanteFeController::class, 'update'])
+        ->middleware('permission:editar-tipo_comprobante_fe');
+    Route::patch('/tipos-comprobantes-fe/{tipoComprobanteFe}', [TipoComprobanteFeController::class, 'update'])
+        ->middleware('permission:editar-tipo_comprobante_fe');
+    Route::delete('/tipos-comprobantes-fe/{tipoComprobanteFe}', [TipoComprobanteFeController::class, 'destroy'])
+        ->middleware('permission:eliminar-tipo_comprobante_fe');
 });

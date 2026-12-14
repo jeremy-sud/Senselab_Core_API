@@ -46,43 +46,103 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-proveedores');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: ÓRDENES DE COMPRA (FASE 26.2 — B2B & Kardex)
-    // Rutas estáticas antes del apiResource para evitar colisión con {ordenCompra}
+    // MÓDULO: ÓRDENES DE COMPRA (FASE 26.2 — B2B & Kardex — RBAC granular SEC-13)
+    // Rutas estáticas antes del recurso para evitar colisión con {ordenCompra}
     // ------------------------------------------------------------------------
-    Route::get('/ordenes-compra/proveedor/{proveedorId}', [OrdenCompraController::class, 'porProveedor']);
-    Route::get('/ordenes-compra/pendientes/list', [OrdenCompraController::class, 'pendientes']);
-    Route::apiResource('ordenes-compra', OrdenCompraController::class)
-        ->parameters(['ordenes-compra' => 'ordenCompra']);
-    Route::post('/ordenes-compra/{ordenCompra}/aprobar', [OrdenCompraController::class, 'aprobar']);
-    Route::post('/ordenes-compra/{ordenCompra}/recibir', [OrdenCompraController::class, 'recibir']);
-    Route::post('/ordenes-compra/{ordenCompra}/cancelar', [OrdenCompraController::class, 'cancelar']);
+    Route::get('/ordenes-compra/proveedor/{proveedorId}', [OrdenCompraController::class, 'porProveedor'])
+        ->middleware('permission:ver-ordenes_compra');
+    Route::get('/ordenes-compra/pendientes/list', [OrdenCompraController::class, 'pendientes'])
+        ->middleware('permission:ver-ordenes_compra');
+    Route::get('/ordenes-compra', [OrdenCompraController::class, 'index'])
+        ->middleware('permission:ver-ordenes_compra');
+    Route::post('/ordenes-compra', [OrdenCompraController::class, 'store'])
+        ->middleware('permission:crear-ordenes_compra');
+    Route::get('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'show'])
+        ->middleware('permission:ver-ordenes_compra');
+    Route::put('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'update'])
+        ->middleware('permission:editar-ordenes_compra');
+    Route::patch('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'update'])
+        ->middleware('permission:editar-ordenes_compra');
+    Route::delete('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'destroy'])
+        ->middleware('permission:eliminar-ordenes_compra');
+    Route::post('/ordenes-compra/{ordenCompra}/aprobar', [OrdenCompraController::class, 'aprobar'])
+        ->middleware('permission:editar-ordenes_compra');
+    Route::post('/ordenes-compra/{ordenCompra}/recibir', [OrdenCompraController::class, 'recibir'])
+        ->middleware('permission:editar-ordenes_compra');
+    Route::post('/ordenes-compra/{ordenCompra}/cancelar', [OrdenCompraController::class, 'cancelar'])
+        ->middleware('permission:editar-ordenes_compra');
 
-    // Detalles de Órdenes de Compra
-    Route::get('/ordenes-compra/{ordenCompraId}/detalles', [DetalleOrdenCompraController::class, 'index']);
-    Route::post('/detalles-orden-compra', [DetalleOrdenCompraController::class, 'store']);
-    Route::get('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'show']);
-    Route::put('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'update']);
-    Route::delete('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'destroy']);
+    // Detalles de Órdenes de Compra (RBAC granular — SEC-13)
+    Route::get('/ordenes-compra/{ordenCompraId}/detalles', [DetalleOrdenCompraController::class, 'index'])
+        ->middleware('permission:ver-detalle_ordenes_compra');
+    Route::post('/detalles-orden-compra', [DetalleOrdenCompraController::class, 'store'])
+        ->middleware('permission:crear-detalle_ordenes_compra');
+    Route::get('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'show'])
+        ->middleware('permission:ver-detalle_ordenes_compra');
+    Route::put('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'update'])
+        ->middleware('permission:editar-detalle_ordenes_compra');
+    Route::delete('/detalles-orden-compra/{id}', [DetalleOrdenCompraController::class, 'destroy'])
+        ->middleware('permission:eliminar-detalle_ordenes_compra');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: CUENTAS POR PAGAR
+    // MÓDULO: CUENTAS POR PAGAR (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('cuentas-por-pagar', CuentaPorPagarController::class);
-    Route::get('/cuentas-por-pagar/vencidas/list', [CuentaPorPagarController::class, 'vencidas']);
-    Route::get('/cuentas-por-pagar/resumen/general', [CuentaPorPagarController::class, 'resumen']);
-    Route::get('/cuentas-por-pagar/proveedor/{proveedorId}', [CuentaPorPagarController::class, 'porProveedor']);
-    Route::get('/cuentas-por-pagar/por-vencer/list', [CuentaPorPagarController::class, 'porVencer']);
+    Route::get('/cuentas-por-pagar/vencidas/list', [CuentaPorPagarController::class, 'vencidas'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::get('/cuentas-por-pagar/resumen/general', [CuentaPorPagarController::class, 'resumen'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::get('/cuentas-por-pagar/proveedor/{proveedorId}', [CuentaPorPagarController::class, 'porProveedor'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::get('/cuentas-por-pagar/por-vencer/list', [CuentaPorPagarController::class, 'porVencer'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::get('/cuentas-por-pagar', [CuentaPorPagarController::class, 'index'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::post('/cuentas-por-pagar', [CuentaPorPagarController::class, 'store'])
+        ->middleware('permission:crear-cuentas_por_pagar');
+    Route::get('/cuentas-por-pagar/{cuentas_por_pagar}', [CuentaPorPagarController::class, 'show'])
+        ->middleware('permission:ver-cuentas_por_pagar');
+    Route::put('/cuentas-por-pagar/{cuentas_por_pagar}', [CuentaPorPagarController::class, 'update'])
+        ->middleware('permission:editar-cuentas_por_pagar');
+    Route::patch('/cuentas-por-pagar/{cuentas_por_pagar}', [CuentaPorPagarController::class, 'update'])
+        ->middleware('permission:editar-cuentas_por_pagar');
+    Route::delete('/cuentas-por-pagar/{cuentas_por_pagar}', [CuentaPorPagarController::class, 'destroy'])
+        ->middleware('permission:eliminar-cuentas_por_pagar');
 
-    // Pagos de Cuentas por Pagar
-    Route::apiResource('pagos-cuentas-pagar', PagoCuentaPagarController::class)
-        ->parameters(['pagos-cuentas-pagar' => 'pagoCuentaPagar']);
-    Route::get('/pagos-cuentas-pagar/cuenta/{cuentaId}', [PagoCuentaPagarController::class, 'porCuenta']);
-    Route::get('/pagos-cuentas-pagar/forma-pago/{formaPagoId}', [PagoCuentaPagarController::class, 'porFormaPago']);
-    Route::get('/pagos-cuentas-pagar/resumen/por-fecha', [PagoCuentaPagarController::class, 'resumenPorFecha']);
+    // Pagos de Cuentas por Pagar (RBAC granular — SEC-13)
+    Route::get('/pagos-cuentas-pagar/cuenta/{cuentaId}', [PagoCuentaPagarController::class, 'porCuenta'])
+        ->middleware('permission:ver-pagos_cuentas_pagar');
+    Route::get('/pagos-cuentas-pagar/forma-pago/{formaPagoId}', [PagoCuentaPagarController::class, 'porFormaPago'])
+        ->middleware('permission:ver-pagos_cuentas_pagar');
+    Route::get('/pagos-cuentas-pagar/resumen/por-fecha', [PagoCuentaPagarController::class, 'resumenPorFecha'])
+        ->middleware('permission:ver-pagos_cuentas_pagar');
+    Route::get('/pagos-cuentas-pagar', [PagoCuentaPagarController::class, 'index'])
+        ->middleware('permission:ver-pagos_cuentas_pagar');
+    Route::post('/pagos-cuentas-pagar', [PagoCuentaPagarController::class, 'store'])
+        ->middleware('permission:crear-pagos_cuentas_pagar');
+    Route::get('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'show'])
+        ->middleware('permission:ver-pagos_cuentas_pagar');
+    Route::put('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'update'])
+        ->middleware('permission:editar-pagos_cuentas_pagar');
+    Route::patch('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'update'])
+        ->middleware('permission:editar-pagos_cuentas_pagar');
+    Route::delete('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'destroy'])
+        ->middleware('permission:eliminar-pagos_cuentas_pagar');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: PAGOS GENERAL
+    // MÓDULO: PAGOS GENERAL (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('pagos', PagoController::class);
-    Route::get('/pagos/resumen/por-forma-pago', [PagoController::class, 'resumenPorFormaPago']);
+    Route::get('/pagos/resumen/por-forma-pago', [PagoController::class, 'resumenPorFormaPago'])
+        ->middleware('permission:ver-pago');
+    Route::get('/pagos', [PagoController::class, 'index'])
+        ->middleware('permission:ver-pago');
+    Route::post('/pagos', [PagoController::class, 'store'])
+        ->middleware('permission:crear-pago');
+    Route::get('/pagos/{pago}', [PagoController::class, 'show'])
+        ->middleware('permission:ver-pago');
+    Route::put('/pagos/{pago}', [PagoController::class, 'update'])
+        ->middleware('permission:editar-pago');
+    Route::patch('/pagos/{pago}', [PagoController::class, 'update'])
+        ->middleware('permission:editar-pago');
+    Route::delete('/pagos/{pago}', [PagoController::class, 'destroy'])
+        ->middleware('permission:eliminar-pago');
 });

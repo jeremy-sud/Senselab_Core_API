@@ -232,6 +232,9 @@ abstract class TestCase extends BaseTestCase
      */
     protected function seedPermisos(): void
     {
+        // Sembrar catálogo canónico completo primero para mantener paridad 100% con routes/api/*.php y Policies
+        (new \Database\Seeders\PermisosSeeder())->run();
+
         $permisos = [
             // Empresas
             ['nombre' => 'Ver Empresas', 'slug' => 'ver-empresas', 'modulo' => 'Empresas'],
@@ -623,10 +626,16 @@ abstract class TestCase extends BaseTestCase
         ];
 
         foreach ($permisos as $permiso) {
-            Permiso::firstOrCreate(
-                ['slug' => $permiso['slug']], 
-                $permiso
-            );
+            if (Permiso::where('slug', $permiso['slug'])->exists()) {
+                continue;
+            }
+
+            // Evitar colisión con UNIQUE(nombre) cuando el slug heredado difiere del sembrado por PermisosSeeder
+            if (Permiso::where('nombre', $permiso['nombre'])->exists()) {
+                $permiso['nombre'] .= ' (' . $permiso['slug'] . ')';
+            }
+
+            Permiso::create($permiso);
         }
         
         // Asignar todos los permisos al rol Super Administrador y Administrador en tests base

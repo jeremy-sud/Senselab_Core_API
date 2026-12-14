@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCodigoActividadEconomicaRequest;
 use App\Http\Requests\UpdateCodigoActividadEconomicaRequest;
 use App\Models\CodigoActividadEconomica;
+use App\Services\CodigoActividadEconomicaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,11 @@ class CodigoActividadEconomicaController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['codigos-actividad-economica', 'catalogos', 'hacienda'];
     protected int $cacheTTL = 86400; // 24 horas - catálogo muy estable
+
+    public function __construct(
+        private readonly CodigoActividadEconomicaService $service
+    ) {
+    }
 
     /**
      * Listar códigos de actividad económica
@@ -54,23 +60,10 @@ class CodigoActividadEconomicaController extends Controller
             'per_page' => $request->input('per_page', 20)
         ]);
 
-        $codigos = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = CodigoActividadEconomica::query();
-
-            if ($request->filled('activo')) {
-                $query->where('activo', $request->boolean('activo'));
-            }
-
-            if ($request->filled('categoria')) {
-                $query->porCategoria($request->categoria);
-            }
-
-            if ($request->filled('buscar')) {
-                $query->buscar($request->buscar);
-            }
-
-            return $query->orderBy('id')->paginate($request->input('per_page', 20));
-        });
+        $codigos = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['activo', 'categoria', 'buscar']),
+            (int) $request->input('per_page', 20)
+        ));
 
         return CodigoActividadEconomicaResource::collection($codigos);
     }
@@ -93,7 +86,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('create', CodigoActividadEconomica::class);
 
-        $codigo = CodigoActividadEconomica::create($request->validated());
+        $codigo = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -147,7 +140,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('update', $codigoActividadEconomica);
 
-        $codigoActividadEconomica->update($request->validated());
+        $codigoActividadEconomica = $this->service->actualizar($codigoActividadEconomica, $request->validated());
 
         $this->flushCache();
 
@@ -176,7 +169,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('delete', $codigoActividadEconomica);
 
-        $codigoActividadEconomica->update(['eliminado' => true, 'activo' => false]);
+        $this->service->eliminar($codigoActividadEconomica);
 
         $this->flushCache();
 

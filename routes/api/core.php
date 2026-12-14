@@ -57,25 +57,56 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:eliminar-sucursales');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: USUARIOS
+    // MÓDULO: USUARIOS (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
+    Route::get('/usuarios', [UsuarioController::class, 'index'])
+        ->middleware('permission:ver-usuarios');
     Route::post('/usuarios', [UsuarioController::class, 'store'])
         ->middleware(['permission:crear-usuarios', 'enforce.limits:user']);
-    Route::apiResource('usuarios', UsuarioController::class)->except(['store']);
+    Route::get('/usuarios/{usuario}', [UsuarioController::class, 'show'])
+        ->middleware('permission:ver-usuarios');
+    Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])
+        ->middleware('permission:editar-usuarios');
+    Route::patch('/usuarios/{usuario}', [UsuarioController::class, 'update'])
+        ->middleware('permission:editar-usuarios');
+    Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])
+        ->middleware('permission:eliminar-usuarios');
     Route::post('/usuarios/{usuario}/cambiar-password', [UsuarioController::class, 'cambiarPassword'])
         ->middleware('permission:editar-usuarios');
     Route::post('/usuarios/{usuario}/toggle-activo', [UsuarioController::class, 'toggleActivo'])
         ->middleware('permission:editar-usuarios');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: ROLES Y PERMISOS
+    // MÓDULO: ROLES Y PERMISOS (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('roles', RolController::class);
-    
-    // Ruta específica ANTES del resource para evitar conflicto con {permiso}
+    Route::get('/roles', [RolController::class, 'index'])
+        ->middleware('permission:ver-roles');
+    Route::post('/roles', [RolController::class, 'store'])
+        ->middleware('permission:crear-roles');
+    Route::get('/roles/{role}', [RolController::class, 'show'])
+        ->middleware('permission:ver-roles');
+    Route::put('/roles/{role}', [RolController::class, 'update'])
+        ->middleware('permission:editar-roles');
+    Route::patch('/roles/{role}', [RolController::class, 'update'])
+        ->middleware('permission:editar-roles');
+    Route::delete('/roles/{role}', [RolController::class, 'destroy'])
+        ->middleware('permission:eliminar-roles');
+
+    // Ruta específica ANTES de {permiso} para evitar conflicto
     Route::get('/permisos/grouped', [PermisoController::class, 'grouped'])
         ->middleware('permission:ver-roles');
-    Route::apiResource('permisos', PermisoController::class);
+    Route::get('/permisos', [PermisoController::class, 'index'])
+        ->middleware('permission:ver-permisos');
+    Route::post('/permisos', [PermisoController::class, 'store'])
+        ->middleware('permission:crear-permisos');
+    Route::get('/permisos/{permiso}', [PermisoController::class, 'show'])
+        ->middleware('permission:ver-permisos');
+    Route::put('/permisos/{permiso}', [PermisoController::class, 'update'])
+        ->middleware('permission:editar-permisos');
+    Route::patch('/permisos/{permiso}', [PermisoController::class, 'update'])
+        ->middleware('permission:editar-permisos');
+    Route::delete('/permisos/{permiso}', [PermisoController::class, 'destroy'])
+        ->middleware('permission:eliminar-permisos');
     
     // Asignación de permisos a roles
     Route::get('/roles/{rol}/permisos', [RolPermisoController::class, 'index'])

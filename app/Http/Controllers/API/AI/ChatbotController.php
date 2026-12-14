@@ -7,7 +7,6 @@ use App\Http\Requests\AiChatRequest;
 use App\Services\AI\ChatbotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use OpenApi\Attributes as OA;
 
 /**
@@ -100,10 +99,16 @@ class ChatbotController extends Controller
 
         $validated = $request->validated();
 
+        // Filtrar defensivamente roles del historial a exclusivamente user/assistant (SEC-09)
+        $sanitizedHistory = array_values(array_filter(
+            is_array($validated['history'] ?? null) ? $validated['history'] : [],
+            static fn ($item): bool => is_array($item) && in_array($item['role'] ?? '', ['user', 'assistant'], true)
+        ));
+
         $result = $this->chatbotService->processMessage(
             (string) $validated['message'],
             [
-                'history' => $validated['history'] ?? [],
+                'history' => $sanitizedHistory,
                 'user' => $user ? [
                     'id' => $user->id,
                     'nombre' => $user->nombre,
@@ -312,8 +317,8 @@ class ChatbotController extends Controller
     public function clearHistory(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user) {
-            Cache::forget("ai_chat_history_{$user->empresa_id}_{$user->id}");
+        if ($user && $user->empresa_id) {
+            $this->chatbotService->clearUserHistory((int) $user->empresa_id, (int) $user->id);
         }
 
         return response()->json([

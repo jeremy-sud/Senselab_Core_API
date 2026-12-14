@@ -412,6 +412,16 @@ class VentaService
     }
 
     /**
+     * Actualizar observaciones de una venta.
+     */
+    public function actualizarObservaciones(Venta $venta, string $observaciones): Venta
+    {
+        $venta->update(['observaciones' => $observaciones]);
+
+        return $venta->fresh() ?? $venta;
+    }
+
+    /**
      * Cambiar estado de venta.
      */
     public function cambiarEstado(Venta $venta, string $nuevoEstado): Venta

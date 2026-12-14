@@ -17,7 +17,7 @@ class FeCertificadoDigitalFactory extends Factory
             'nombre' => $this->faker->company . ' - Certificado Digital',
             'tipo' => 'p12',
             'ruta_archivo' => 'certificates/test_cert_' . $this->faker->uuid . '.p12',
-            'password_encrypted' => base64_encode('test_password'),
+            'password_encrypted' => 'test_password',
             'fecha_emision' => now()->subYear(),
             'fecha_vencimiento' => now()->addYear(),
             'numero_serie' => strtoupper($this->faker->bothify('??##??##??##??##')),

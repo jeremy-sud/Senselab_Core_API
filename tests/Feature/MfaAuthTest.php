@@ -206,13 +206,12 @@ class MfaAuthTest extends TestCase
         $this->loginPaso1('setup@test.com')->assertOk()->assertJsonStructure(['token']);
     }
 
-    public function test_setup_acepta_get_por_compatibilidad(): void
+    public function test_setup_rechaza_get_y_exige_post_estricto(): void
     {
         $usuario = $this->createUsuario();
 
         $this->authenticatedJson('GET', '/api/v5/tenant/security/mfa-setup', [], $usuario)
-            ->assertOk()
-            ->assertJsonStructure(['secret', 'otpauth_url']);
+            ->assertStatus(405);
     }
 
     public function test_los_endpoints_mfa_exigen_autenticacion(): void

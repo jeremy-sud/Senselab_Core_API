@@ -140,7 +140,7 @@ class CoreHardeningAndPortalTest extends TestCase
     {
         $userA = $this->createAdminWithPermissions();
         $empresaB = $this->createEmpresa(['nombre' => 'Empresa Aislada B S.A.', 'email' => 'empresa-b@test.com']);
-        $userB = $this->createUsuario(['empresa_id' => $empresaB->id]);
+        $userB = $this->createUsuario(['empresa_id' => $empresaB->id], ['Administrador']);
 
         $created = $this->authenticatedJson('POST', '/api/v5/tenant/webhooks', [
             'name' => 'Hook Real A',

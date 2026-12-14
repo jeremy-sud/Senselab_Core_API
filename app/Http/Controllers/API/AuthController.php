@@ -210,12 +210,7 @@ class AuthController extends Controller
     )]
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
-
-        // Revocar solo si corresponde a un PersonalAccessToken persistido (evita crash con TransientToken SPA)
-        if ($token instanceof PersonalAccessToken) {
-            $token->delete();
-        }
+        $this->authService->logout($request->user());
 
         return response()->json([
             'message' => 'Sesión cerrada exitosamente'

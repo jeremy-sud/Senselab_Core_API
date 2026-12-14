@@ -28,7 +28,21 @@ class StoreCuentaBancariaRequest extends FormRequest
         return [
             'banco' => ['required', 'string', 'max:100'],
             'numero_cuenta' => ['required', 'string', 'max:50'],
-            'iban' => ['nullable', 'string', 'size:22', 'regex:/^CR\d{20}$/', 'unique:cuentas_bancarias,iban'],
+            'iban' => [
+                'nullable',
+                'string',
+                'size:22',
+                'regex:/^CR\d{20}$/',
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (!is_string($value) || trim($value) === '') {
+                        return;
+                    }
+                    $hash = \App\Models\CuentaBancaria::blindHash($value);
+                    if ($hash !== null && \App\Models\CuentaBancaria::withoutGlobalScopes()->where('iban_hash', $hash)->exists()) {
+                        $fail('Este IBAN ya está registrado');
+                    }
+                },
+            ],
             'tipo_cuenta' => ['required', 'in:corriente,ahorros,cliente,colones,dolares'],
             'moneda' => ['required', 'in:CRC,USD,EUR'],
             'saldo_actual' => ['nullable', 'numeric'],

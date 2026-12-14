@@ -443,16 +443,19 @@ class FirmaDigitalService
      */
     protected function desencriptarPassword(): string
     {
-        if (!$this->certificado || !$this->certificado->password_encrypted) {
+        if (!$this->certificado) {
             throw HaciendaException::certificadoPasswordError(
                 'El certificado no tiene contraseña configurada'
             );
         }
 
         try {
-            $password = Crypt::decryptString($this->certificado->password_encrypted);
+            // El cast nativo 'encrypted' en FeCertificadoDigital descifra automáticamente al leer el atributo.
+            $password = (string) ($this->certificado->password_encrypted ?? '');
             if ($password === '') {
-                throw HaciendaException::certificadoPasswordError('La contraseña del certificado está vacía');
+                throw HaciendaException::certificadoPasswordError(
+                    'El certificado no tiene contraseña configurada'
+                );
             }
 
             return $password;

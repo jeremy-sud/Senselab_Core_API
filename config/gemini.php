@@ -19,6 +19,12 @@ return [
     // URL base de la API
     'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
 
+    // Gobernanza y privacidad (SEC-09):
+    // Prohibido usar Gemini Free Tier en producción salvo endpoint corporativo zero-retention.
+    'enterprise_zero_retention' => (bool) env('GEMINI_ENTERPRISE_ZERO_RETENTION', false),
+    'monthly_token_quota' => (int) env('AI_MONTHLY_TOKEN_QUOTA', 500000),
+    'pii_redaction_enabled' => (bool) env('AI_PII_REDACTION_ENABLED', true),
+
     /*
     |--------------------------------------------------------------------------
     | Modelos Disponibles (Gratuitos)

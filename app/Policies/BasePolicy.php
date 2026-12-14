@@ -34,17 +34,22 @@ abstract class BasePolicy
      */
     protected function ownsResource(Usuario $user, Model $model): bool
     {
-        // Si el modelo tiene empresa_id, verificar que coincida
-        if (isset($model->empresa_id)) {
-            return $user->empresa_id === $model->empresa_id;
+        // SEC-21: Comparación estricta con array_key_exists + cast (int) (evita fallos cuando empresa_id es string o null)
+        $attributes = $model->getAttributes();
+        if (array_key_exists('empresa_id', $attributes)) {
+            if ($attributes['empresa_id'] === null || $user->empresa_id === null) {
+                return false;
+            }
+
+            return (int) $user->empresa_id === (int) $attributes['empresa_id'];
         }
-        
+
         // Si el modelo ES una empresa, verificar que sea la suya
         if ($model instanceof \App\Models\Empresa) {
-            return $user->empresa_id === $model->id;
+            return (int) $user->empresa_id === (int) $model->getKey();
         }
-        
-        // Por defecto, permitir (para modelos sin multi-tenancy)
+
+        // Por defecto, permitir (para catálogos globales sin multi-tenancy)
         return true;
     }
 

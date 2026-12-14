@@ -179,7 +179,7 @@ class VentaController extends Controller
             }
 
             if ($request->filled('observaciones')) {
-                $venta->update(['observaciones' => $request->input('observaciones')]);
+                $venta = $this->ventaService->actualizarObservaciones($venta, (string) $request->input('observaciones'));
             }
 
             return response()->json(VentaResource::make($venta->fresh())->resolve());

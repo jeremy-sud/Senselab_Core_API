@@ -181,7 +181,7 @@ class OCRService
         // Buscar proveedor existente por identificación
         if (!empty($data['proveedor']['identificacion'])) {
             $proveedor = \App\Models\Proveedor::where(
-                'num_identificacion',
+                'numero_identificacion',
                 $data['proveedor']['identificacion']
             )->first();
 

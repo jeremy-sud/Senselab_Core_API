@@ -114,4 +114,15 @@ class AuthService
             'permissions' => $usuario->getAllPermissions(),
         ];
     }
+
+    /**
+     * Revoca el PersonalAccessToken actual si el usuario usa autenticación por token Bearer.
+     */
+    public function logout(?Usuario $usuario): void
+    {
+        $token = $usuario?->currentAccessToken();
+        if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $token->delete();
+        }
+    }
 }

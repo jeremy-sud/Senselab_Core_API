@@ -114,9 +114,11 @@ class UsuarioService extends BaseService
     {
         /** @var Usuario $model */
         return DB::transaction(function () use ($model): bool {
-            $model->eliminado = now();
-            $model->activo = 0;
-            $model->save();
+            // SEC-21: `eliminado` es columna booleana (nunca now())
+            $model->forceFill([
+                'eliminado' => true,
+                'activo' => false,
+            ])->save();
             $model->tokens()->delete();
             $model->clearPermissionCache();
 

@@ -6,7 +6,7 @@ use App\Models\InventarioProducto;
 use App\Http\Requests\StoreInventarioProductoRequest;
 use App\Http\Requests\UpdateInventarioProductoRequest;
 use App\Http\Resources\InventarioProductoResource;
-use App\Models\Almacen;
+use App\Services\InventarioProductoService;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +20,11 @@ use OpenApi\Attributes as OA;
 class InventarioProductoController extends Controller
 {
     use HasEmpresaContext;
+
+    public function __construct(
+        private readonly InventarioProductoService $service
+    ) {
+    }
         #[OA\Get(
         path: '/api/inventario-productos',
         summary: 'Listar inventario de productos',
@@ -32,26 +37,11 @@ class InventarioProductoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // Multi-tenancy: uso centralizado del trait
-        $empresaId = $this->getEmpresaId();
-        
-        $query = InventarioProducto::with(['almacen', 'producto'])
-            ->where('eliminado', 0)
-            ->whereHas('almacen', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            });
-
-        if ($request->filled('almacen_id')) {
-            $query->where('almacen_id', $request->almacen_id);
-        }
-
-        if ($request->filled('producto_id')) {
-            $query->where('producto_id', $request->producto_id);
-        }
-
-        $query->orderBy('stock_actual', 'asc');
-
-        $inventarios = $query->paginate($request->get('per_page', 15));
+        $inventarios = $this->service->listar(
+            $this->getEmpresaId(),
+            $request->only(['almacen_id', 'producto_id']),
+            (int) $request->get('per_page', 15)
+        );
 
         return $this->paginatedResponse($inventarios, InventarioProductoResource::class);
     }
@@ -70,7 +60,7 @@ class InventarioProductoController extends Controller
 
     public function store(StoreInventarioProductoRequest $request): JsonResponse
     {
-        $inventario = InventarioProducto::create($request->validated());
+        $inventario = $this->service->crear($request->validated());
 
         return $this->createdResponse(
             new InventarioProductoResource($inventario),
@@ -115,7 +105,7 @@ class InventarioProductoController extends Controller
 
     public function update(UpdateInventarioProductoRequest $request, InventarioProducto $inventarioProducto): JsonResponse
     {
-        $inventarioProducto->update($request->validated());
+        $inventarioProducto = $this->service->actualizar($inventarioProducto, $request->validated());
 
         return $this->successResponse(
             new InventarioProductoResource($inventarioProducto),
@@ -138,7 +128,7 @@ class InventarioProductoController extends Controller
     )]
     public function destroy(InventarioProducto $inventarioProducto): JsonResponse
     {
-        $inventarioProducto->update(['eliminado' => 1, 'activo' => 0]);
+        $this->service->eliminar($inventarioProducto);
 
         return $this->deletedResponse('Inventario de producto eliminado exitosamente');
     }
@@ -158,14 +148,7 @@ class InventarioProductoController extends Controller
     )]
     public function porAlmacen(int $almacenId): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        // Validar que el almacén pertenece a la empresa del usuario
-        Almacen::where('empresa_id', $empresaId)->findOrFail($almacenId);
-
-        $inventarios = InventarioProducto::where('almacen_id', $almacenId)
-            ->where('eliminado', 0)
-            ->get();
+        $inventarios = $this->service->porAlmacen($this->getEmpresaId(), $almacenId);
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -181,14 +164,7 @@ class InventarioProductoController extends Controller
     )]
     public function bajoStockMinimo(): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $inventarios = InventarioProducto::bajoStockMinimo()
-            ->where('eliminado', 0)
-            ->whereHas('almacen', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            })
-            ->get();
+        $inventarios = $this->service->bajoStockMinimo($this->getEmpresaId());
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -204,14 +180,7 @@ class InventarioProductoController extends Controller
     )]
     public function sobreStockMaximo(): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $inventarios = InventarioProducto::sobreStockMaximo()
-            ->where('eliminado', 0)
-            ->whereHas('almacen', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            })
-            ->get();
+        $inventarios = $this->service->sobreStockMaximo($this->getEmpresaId());
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -227,15 +196,7 @@ class InventarioProductoController extends Controller
     )]
     public function resumenPorAlmacen(): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $resumen = InventarioProducto::where('eliminado', 0)
-            ->whereHas('almacen', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            })
-            ->selectRaw('almacen_id, count(*) as total_productos, sum(stock_actual) as stock_total, avg(costo_promedio) as costo_promedio')
-            ->groupBy('almacen_id')
-            ->get();
+        $resumen = $this->service->resumenPorAlmacen($this->getEmpresaId());
 
         return $this->successResponse($resumen);
     }

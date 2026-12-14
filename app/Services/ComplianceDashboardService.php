@@ -282,4 +282,27 @@ class ComplianceDashboardService
 
         return "{$average} días";
     }
+
+    /**
+     * Registra en auditoría la ejecución manual de una política de retención.
+     */
+    public function logManualRetentionExecution(
+        string $policyId,
+        ?\App\Models\Usuario $user,
+        ?string $ipAddress
+    ): void {
+        AuditLog::create([
+            'user_id' => $user !== null ? $user->id : null,
+            'user_email' => $user !== null ? $user->email : null,
+            'user_name' => $user !== null ? ($user->nombre ?? $user->email) : null,
+            'auditable_type' => DataRetentionPolicy::class,
+            'auditable_id' => $policyId,
+            'action' => 'updated',
+            'new_values' => ['last_execution_at' => Carbon::now()],
+            'ip_address' => $ipAddress,
+            'request_method' => 'POST',
+            'request_path' => "api/compliance/retention-policies/{$policyId}/execute",
+            'change_reason' => 'Política de retención ejecutada manualmente por ' . ($user !== null ? $user->email : 'sistema'),
+        ]);
+    }
 }

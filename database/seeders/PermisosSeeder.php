@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 class PermisosSeeder extends Seeder
 {
     /**
-     * Cantidad total de permisos sembrados (89 módulos × 4 CRUD + 22 permisos especiales).
+     * Cantidad total de permisos sembrados (90 módulos × 4 CRUD + 22 permisos especiales).
      */
-    public const TOTAL_PERMISOS = 378;
+    public const TOTAL_PERMISOS = 382;
 
     /**
      * Run the database seeds.
@@ -120,6 +120,9 @@ class PermisosSeeder extends Seeder
             'rutas' => 'Rutas',
             'horario_ruta' => 'Horarios de Ruta',
             'tiquete_detalle' => 'Tiquetes de Transporte',
+
+            // Inteligencia Artificial (SEC-13)
+            'ia' => 'Inteligencia Artificial',
         ];
 
         $acciones = ['ver', 'crear', 'editar', 'eliminar'];
