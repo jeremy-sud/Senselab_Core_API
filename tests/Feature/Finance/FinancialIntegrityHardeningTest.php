@@ -362,7 +362,7 @@ class FinancialIntegrityHardeningTest extends TestCase
             'monto_creditos' => '10000.00',
             'monto_a_pagar' => '0.00',
             'monto_a_favor' => '10000.00',
-            'estado' => 'presentada',
+            'estado' => 'aceptada',
         ]);
 
         // USD FE accepted: $1,000 net + $130 IVA at 510.00000 CRC/USD => base 510,000 + IVA 66,300
@@ -470,10 +470,10 @@ class FinancialIntegrityHardeningTest extends TestCase
         $this->assertEquals(41300.0, $d104['liquidacion']['monto_a_pagar']);
         $this->assertFalse($d104['credito_fiscal']['fuentes']['ordenes_compra_b2b']['incluido']);
 
-        // guardarBorrador() on already 'presentada' period (2026-09) MUST throw 409
+        // guardarBorrador() on already 'aceptada' period (2026-09) MUST throw 409
         try {
             $taxService->generarD104($empresa->id, 2026, 9, guardarBorrador: true);
-            $this->fail('Overwriting presentada D-104 must throw 409.');
+            $this->fail('Overwriting aceptada D-104 must throw 409.');
         } catch (ContabilidadException $e) {
             $this->assertSame(409, $e->getHttpStatusCode());
         }

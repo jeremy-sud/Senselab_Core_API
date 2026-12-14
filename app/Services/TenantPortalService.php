@@ -107,7 +107,7 @@ class TenantPortalService
             return false;
         }
 
-        $webhook->update(['eliminado' => true, 'activo' => false]);
+        $webhook->delete();
 
         return true;
     }

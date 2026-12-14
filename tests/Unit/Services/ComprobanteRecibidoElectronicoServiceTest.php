@@ -141,7 +141,12 @@ class ComprobanteRecibidoElectronicoServiceTest extends TestCase
         $result = $this->service->eliminar($comprobante);
 
         $this->assertTrue($result);
-        $this->assertNull(ComprobanteRecibidoElectronico::withoutGlobalScopes()->find($comprobante->id));
+        // FASE 48 (DB-07): ComprobanteRecibidoElectronico usa HasCustomSoftDeletes (retención fiscal)
+        $this->assertNull(ComprobanteRecibidoElectronico::find($comprobante->id));
+        $trashed = ComprobanteRecibidoElectronico::withoutGlobalScopes()->find($comprobante->id);
+        $this->assertNotNull($trashed);
+        $this->assertTrue((bool) $trashed->eliminado);
+        $this->assertFalse((bool) $trashed->activo);
     }
 
     // ─── pendientes() ───────────────────────────────────────────

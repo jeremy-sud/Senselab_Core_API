@@ -63,7 +63,7 @@ class BusUnidadService extends BaseService
             throw new BusinessException('No se puede eliminar un bus con horarios de ruta activos');
         }
 
-        $model->update(['eliminado' => 1, 'activo' => 0]);
+        $model->delete();
 
         return true;
     }

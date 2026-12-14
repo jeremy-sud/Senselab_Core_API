@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\Hacienda;
 
+use App\Models\Empresa;
 use App\Models\FeOAuthToken;
 use App\Services\Hacienda\OAuthTokenManager;
 use Carbon\Carbon;
@@ -30,9 +31,13 @@ class OAuthTokenManagerTest extends TestCase
 {
     use RefreshDatabase;
 
+    private Empresa $empresa;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->empresa = $this->createEmpresa();
 
         // Configurar credenciales OAuth de prueba
         config([
@@ -52,8 +57,8 @@ class OAuthTokenManagerTest extends TestCase
     #[Test]
     public function puede_obtener_token_existente_valido(): void
     {
-        // Crear token válido en BD
-        $token = FeOAuthToken::create([
+        // Crear token válido en BD (aislado por tenant — FASE 47 DOM-04)
+        $token = FeOAuthToken::createForTenant($this->empresa->id, [
             'ambiente' => 'sandbox',
             'access_token' => 'existing_valid_token_12345',
             'token_type' => 'Bearer',
@@ -63,7 +68,7 @@ class OAuthTokenManagerTest extends TestCase
             'uso_contador' => 0,
         ]);
 
-        $manager = new OAuthTokenManager('sandbox');
+        $manager = new OAuthTokenManager($this->empresa->id, 'sandbox');
 
         // Mock del cliente HTTP para evitar llamadas reales
         $this->mockHttpClient($manager);
@@ -80,8 +85,8 @@ class OAuthTokenManagerTest extends TestCase
     #[Test]
     public function reutiliza_token_valido_existente(): void
     {
-        // Crear token válido
-        $token = FeOAuthToken::create([
+        // Crear token válido (aislado por tenant — FASE 47 DOM-04)
+        $token = FeOAuthToken::createForTenant($this->empresa->id, [
             'ambiente' => 'sandbox',
             'access_token' => 'reusable_token_xyz',
             'token_type' => 'Bearer',
@@ -91,7 +96,7 @@ class OAuthTokenManagerTest extends TestCase
             'uso_contador' => 0,
         ]);
 
-        $manager = new OAuthTokenManager('sandbox');
+        $manager = new OAuthTokenManager($this->empresa->id, 'sandbox');
         $this->mockHttpClient($manager);
 
         // Obtener token múltiples veces
@@ -124,7 +129,7 @@ class OAuthTokenManagerTest extends TestCase
             'scope' => 'openid',
         ];
 
-        $token = FeOAuthToken::create([
+        $token = FeOAuthToken::createForTenant($this->empresa->id, [
             'ambiente' => 'sandbox',
             'access_token' => $tokenData['access_token'],
             'token_type' => $tokenData['token_type'],
@@ -138,11 +143,16 @@ class OAuthTokenManagerTest extends TestCase
 
         $this->assertDatabaseHas('fe_oauth_tokens', [
             'id' => $token->id,
+            'empresa_id' => $this->empresa->id,
             'ambiente' => 'sandbox',
-            'access_token' => 'new_token_from_api',
             'token_type' => 'Bearer',
             'activo' => true,
         ]);
+
+        // FASE 47 (DOM-04): access_token se almacena cifrado en reposo y se descifra vía cast 'encrypted'
+        $rawToken = \Illuminate\Support\Facades\DB::table('fe_oauth_tokens')->where('id', $token->id)->value('access_token');
+        $this->assertNotSame('new_token_from_api', $rawToken);
+        $this->assertSame('new_token_from_api', $token->fresh()?->access_token);
     }
 
     #[Test]
@@ -184,23 +194,23 @@ class OAuthTokenManagerTest extends TestCase
     #[Test]
     public function identifica_tokens_proximos_a_expirar(): void
     {
-        // Token que expira en 4 minutos (< 5 min buffer)
-        $tokenProximoExpirar = FeOAuthToken::create([
+        // FASE 47 (DOM-04): ventana de renovación anticipada <= 45s (tokens Hacienda duran 300s)
+        $tokenProximoExpirar = FeOAuthToken::createForTenant($this->empresa->id, [
             'ambiente' => 'sandbox',
             'access_token' => 'expiring_soon',
             'token_type' => 'Bearer',
-            'expires_in' => 240,
-            'expires_at' => Carbon::now()->addMinutes(4),
+            'expires_in' => 300,
+            'expires_at' => Carbon::now()->addSeconds(30),
             'activo' => true,
         ]);
 
-        // Token que expira en 1 hora
-        $tokenValido = FeOAuthToken::create([
+        // Token recién emitido (240s restantes > 45s) NO debe marcarse como próximo a expirar
+        $tokenValido = FeOAuthToken::createForTenant($this->empresa->id, [
             'ambiente' => 'production',
             'access_token' => 'valid_for_long',
             'token_type' => 'Bearer',
-            'expires_in' => 3600,
-            'expires_at' => Carbon::now()->addHour(),
+            'expires_in' => 300,
+            'expires_at' => Carbon::now()->addMinutes(4),
             'activo' => true,
         ]);
 

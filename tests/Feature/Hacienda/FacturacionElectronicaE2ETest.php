@@ -178,11 +178,11 @@ class FacturacionElectronicaE2ETest extends TestCase
         // Validar estructura de la clave
         $this->assertEquals(50, strlen($clave));
 
-        // Posición 1: País (5 = Costa Rica)
-        $this->assertEquals('5', substr($clave, 0, 1));
+        // Posiciones 1-3: País (506 = Costa Rica — Hacienda v4.4 DOM-01)
+        $this->assertEquals('506', substr($clave, 0, 3));
 
-        // Posiciones 2-9: Fecha (ddmmyyyy)
-        $this->assertEquals('15062025', substr($clave, 1, 8));
+        // Posiciones 4-9: Fecha (dmy = DDMMAA)
+        $this->assertEquals('150625', substr($clave, 3, 6));
 
         // Posiciones 10-21: Cédula (12 dígitos)
         $this->assertEquals('310112345678', substr($clave, 9, 12));

@@ -346,6 +346,7 @@ class ProductionHardeningRegressionTest extends TestCase
             'cliente_id' => $cliente->id,
             'venta_id' => $venta->id,
             'monto_original' => 30000.00,
+            'monto_pagado' => 18000.00,
             'monto_pendiente' => 12000.00,
             'fecha_vencimiento' => now()->subDays(5)->toDateString(),
             'eliminado' => false,

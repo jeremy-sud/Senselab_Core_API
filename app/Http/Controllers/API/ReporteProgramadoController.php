@@ -140,7 +140,7 @@ class ReporteProgramadoController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $reporte = ReporteProgramado::findOrFail($id);
-        $reporte->update(['activo' => false, 'eliminado' => true]);
+        $reporte->delete();
 
         return $this->deletedResponse();
     }

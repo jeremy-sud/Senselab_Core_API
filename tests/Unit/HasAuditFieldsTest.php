@@ -89,9 +89,11 @@ class HasAuditFieldsTest extends TestCase
         $this->assertEquals('productos', $auditoria->tabla);
         $this->assertEquals($producto->id, $auditoria->registro_id);
         
-        // Verificar datos anteriores y nuevos
-        $datosAnteriores = json_decode($auditoria->datos_anteriores, true);
-        $datosNuevos = json_decode($auditoria->datos_nuevos, true);
+        // Verificar datos anteriores y nuevos (cast nativo a array sin doble json_encode — FASE 48 DB-09)
+        $datosAnteriores = $auditoria->datos_anteriores;
+        $datosNuevos = $auditoria->datos_nuevos;
+        $this->assertIsArray($datosAnteriores);
+        $this->assertIsArray($datosNuevos);
         
         $this->assertEquals('Producto Original', $datosAnteriores['nombre']);
         $this->assertEquals('Producto Modificado', $datosNuevos['nombre']);
@@ -200,7 +202,8 @@ class HasAuditFieldsTest extends TestCase
             ->latest('id')
             ->first();
         
-        $datosNuevos = json_decode($auditoria->datos_nuevos, true);
+        $datosNuevos = $auditoria->datos_nuevos;
+        $this->assertIsArray($datosNuevos);
         
         // El password_hash NO debe estar en los datos registrados
         $this->assertArrayNotHasKey('password_hash', $datosNuevos);
@@ -339,8 +342,10 @@ class HasAuditFieldsTest extends TestCase
             ->latest('id')
             ->first();
         
-        $datosAnteriores = json_decode($auditoria->datos_anteriores, true);
-        $datosNuevos = json_decode($auditoria->datos_nuevos, true);
+        $datosAnteriores = $auditoria->datos_anteriores;
+        $datosNuevos = $auditoria->datos_nuevos;
+        $this->assertIsArray($datosAnteriores);
+        $this->assertIsArray($datosNuevos);
         
         // Solo debe tener el campo modificado
         $this->assertArrayHasKey('nombre', $datosAnteriores);

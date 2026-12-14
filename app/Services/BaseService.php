@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -139,7 +140,12 @@ abstract class BaseService
     {
         return DB::transaction(function () use ($model): bool {
             $this->beforeDelete($model);
-            $model->update(['activo' => false, 'eliminado' => true]);
+
+            if (in_array(HasCustomSoftDeletes::class, class_uses_recursive($model), true)) {
+                $model->delete();
+            } else {
+                $model->forceFill(['activo' => false, 'eliminado' => true])->save();
+            }
 
             return true;
         });

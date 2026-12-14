@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Models\Almacen;
 use App\Models\AsientoContable;
 use App\Models\Cliente;
+use App\Models\CuentaContable;
+use App\Models\DetalleAsiento;
 use App\Models\Empresa;
 use App\Models\InventarioProducto;
 use App\Models\Producto;
@@ -177,6 +179,23 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $cliente->id);
 
+        $cuentaDebe = CuentaContable::factory()->create([
+            'empresa_id' => $this->empresa->id,
+            'codigo' => '1101-F30',
+            'nombre' => 'Caja General F30',
+            'permite_movimientos' => true,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+        $cuentaHaber = CuentaContable::factory()->create([
+            'empresa_id' => $this->empresa->id,
+            'codigo' => '4101-F30',
+            'nombre' => 'Ingresos Operativos F30',
+            'permite_movimientos' => true,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+
         $asiento = AsientoContable::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'usuario_id' => $this->admin->id,
@@ -187,6 +206,25 @@ class CoreRoutesAndAiIntegrityTest extends TestCase
             'total_debe' => 10000,
             'total_haber' => 10000,
             'estado' => 'Borrador',
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+
+        DetalleAsiento::create([
+            'asiento_contable_id' => $asiento->id,
+            'cuenta_contable_id' => $cuentaDebe->id,
+            'descripcion' => 'Cargo caja',
+            'debe' => 10000,
+            'haber' => 0,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+        DetalleAsiento::create([
+            'asiento_contable_id' => $asiento->id,
+            'cuenta_contable_id' => $cuentaHaber->id,
+            'descripcion' => 'Abono ingresos',
+            'debe' => 0,
+            'haber' => 10000,
             'activo' => true,
             'eliminado' => false,
         ]);
