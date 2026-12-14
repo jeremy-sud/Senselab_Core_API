@@ -39,17 +39,17 @@ Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('gdpr/requests')->g
 
     // Admin: Aprobar solicitud
     Route::post('/{id}/approve', [GdprController::class, 'approveRequest'])
-        ->middleware('can:approve gdpr requests')
+        ->middleware('permission:aprobar-gdpr')
         ->name('gdpr.requests.approve');
 
     // Admin: Rechazar solicitud
     Route::post('/{id}/reject', [GdprController::class, 'rejectRequest'])
-        ->middleware('can:reject gdpr requests')
+        ->middleware('permission:rechazar-gdpr')
         ->name('gdpr.requests.reject');
 
     // Admin: Ver estadísticas
     Route::get('/admin/stats', [GdprController::class, 'getStats'])
-        ->middleware('can:view gdpr stats')
+        ->middleware('permission:ver-gdpr-estadisticas')
         ->name('gdpr.stats');
 });
 
@@ -57,34 +57,33 @@ Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('gdpr/requests')->g
 Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('compliance')->group(function () {
     // Dashboard principal
     Route::get('/dashboard', [ComplianceDashboardController::class, 'getDashboard'])
-        ->middleware('can:view compliance dashboard')
+        ->middleware('permission:ver-compliance')
         ->name('compliance.dashboard');
 
     // Audit Logs
     Route::get('/audit-logs', [ComplianceDashboardController::class, 'getAuditLogs'])
-        ->middleware('can:view audit logs')
+        ->middleware('permission:ver-audit-logs')
         ->name('compliance.audit-logs');
 
     Route::get('/audit-logs/{id}', [ComplianceDashboardController::class, 'getAuditLogDetail'])
-        ->middleware('can:view audit logs')
+        ->middleware('permission:ver-audit-logs')
         ->name('compliance.audit-logs.detail');
 
     // Retention Policies
     Route::get('/retention-policies', [ComplianceDashboardController::class, 'getRetentionPolicies'])
-        ->middleware('can:view retention policies')
+        ->middleware('permission:ver-retencion')
         ->name('compliance.retention-policies');
 
     Route::get('/retention-policies/{id}', [ComplianceDashboardController::class, 'getRetentionPolicyDetail'])
-        ->middleware('can:view retention policies')
+        ->middleware('permission:ver-retencion')
         ->name('compliance.retention-policies.detail');
 
     Route::post('/retention-policies/{id}/execute', [ComplianceDashboardController::class, 'executeRetentionPolicy'])
-        ->middleware('can:execute retention policies')
-        ->middleware('throttle:5,60')
+        ->middleware(['permission:ejecutar-retencion', 'throttle:5,60'])
         ->name('compliance.retention-policies.execute');
 
     // GDPR Compliance Report
     Route::get('/report/gdpr', [ComplianceDashboardController::class, 'getGdprComplianceReport'])
-        ->middleware('can:view compliance reports')
+        ->middleware('permission:ver-reportes-compliance')
         ->name('compliance.report.gdpr');
 });

@@ -170,9 +170,9 @@ class GdprComplianceService
 
         return $user->hasRole('Super Administrador')
             || $user->hasRole('Administrador')
-            || $user->hasRole('admin')
-            || $user->hasPermission('manage-gdpr-requests')
-            || $user->hasPermission('approve-gdpr-requests');
+            || $user->hasPermission('aprobar-gdpr')
+            || $user->hasPermission('rechazar-gdpr')
+            || $user->hasPermission('ver-gdpr-estadisticas');
     }
 
     /**

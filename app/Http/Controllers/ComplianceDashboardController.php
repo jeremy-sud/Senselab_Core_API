@@ -27,7 +27,7 @@ class ComplianceDashboardController extends Controller
         private readonly ComplianceDashboardService $service,
     ) {
         $this->middleware('auth:sanctum');
-        $this->middleware('can:view compliance dashboard');
+        $this->middleware('permission:ver-compliance');
     }
 
     #[OA\Get(

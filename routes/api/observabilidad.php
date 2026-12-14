@@ -43,9 +43,9 @@ Route::prefix('health')->group(function () {
         ->name('health.details');
 });
 
-// Metrics endpoint (Prometheus format - restringido a red interna, Bearer token o admin)
+// Metrics endpoint (Prometheus format - restringido a red interna, Bearer token o admin; sin throttle:reports para scraping cada 15s)
 Route::get('/metrics', [MetricsController::class, 'index'])
-    ->middleware(['metrics.auth', 'throttle:reports'])
+    ->middleware('metrics.auth')
     ->name('metrics.prometheus');
 
 Route::get('/metrics/health', [MetricsController::class, 'health'])

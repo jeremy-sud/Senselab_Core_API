@@ -1,21 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RequestMetricsMiddleware;
+use App\Services\QueueObservabilityService;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use OpenApi\Attributes as OA;
 
 /**
- * Controller: MetricsController - Métricas de la aplicación en formato Prometheus
+ * Controller: MetricsController - Métricas reales de la aplicación en formato Prometheus (FASE 54 — PERF-11).
  *
- * Proporciona endpoints de métricas y health check para monitoreo.
- * Genera output compatible con Prometheus sin dependencias externas.
- *
- * @package App\Http\Controllers
- * @version 2.3.0
+ * Expone métricas reales de:
+ * - Salud de BD (`SELECT 1`), Redis DB 1 (`cache`) y Storage
+ * - Latencias y conteo por patrón de ruta HTTP (`RequestMetricsMiddleware`)
+ * - Colas del ecosistema y jobs fallidos (`QueueObservabilityService`)
+ * - Memoria, uptime y hit-rate real de Redis DB 1 (`cache`)
  */
 #[OA\Tag(
     name: 'Metrics',
@@ -23,11 +27,15 @@ use OpenApi\Attributes as OA;
 )]
 class MetricsController extends Controller
 {
+    public function __construct(
+        private readonly QueueObservabilityService $queueObservability,
+    ) {}
+
     #[OA\Get(
         path: '/api/metrics',
         operationId: 'getPrometheusMetrics',
         summary: 'Métricas Prometheus',
-        description: 'Expone métricas del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)',
+        description: 'Expone métricas reales del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)',
         security: [['sanctum' => []]],
         tags: ['Metrics'],
         responses: [
@@ -52,8 +60,9 @@ class MetricsController extends Controller
             return response($output)
                 ->header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
                 ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error generando métricas', ['error' => $e->getMessage()]);
+
             return response(config('app.debug') ? 'Error generando métricas: ' . $e->getMessage() : 'Error generando métricas', 500);
         }
     }
@@ -90,86 +99,196 @@ class MetricsController extends Controller
                 'healthy' => $isHealthy,
                 'timestamp' => now()->iso8601Micro(),
             ]))->header('Content-Type', 'application/json')
-              ->setStatusCode($status);
-        } catch (\Exception $e) {
+                ->setStatusCode($status);
+        } catch (\Throwable) {
             return response('0', 500);
         }
     }
 
     /**
-     * Recolectar todas las métricas de la aplicación.
-     *
-     * @return array<int, array{name: string, help: string, type: string, value: float|int, labels: array<string, string>}>
+     * @return array<int, array{name: string, help: string, type: string, samples: array<int, array{labels: array<string, string>, value: float|int}>}>
      */
     private function collectAllMetrics(): array
     {
         $hostname = gethostname() ?: 'unknown';
         $instanceLabels = ['instance' => $hostname];
 
-        return [
+        $metrics = [
             [
                 'name' => 'app_health_check',
                 'help' => 'Sistema está saludable (1=sí, 0=no)',
                 'type' => 'gauge',
-                'value' => $this->checkHealth() ? 1 : 0,
-                'labels' => $instanceLabels,
+                'samples' => [['labels' => $instanceLabels, 'value' => $this->checkHealth() ? 1 : 0]],
             ],
             [
                 'name' => 'app_memory_usage_bytes',
                 'help' => 'Memoria usada por la aplicación en bytes',
                 'type' => 'gauge',
-                'value' => memory_get_usage(true),
-                'labels' => $instanceLabels,
+                'samples' => [['labels' => $instanceLabels, 'value' => memory_get_usage(true)]],
             ],
             [
                 'name' => 'app_memory_peak_bytes',
                 'help' => 'Pico de memoria usada en bytes',
                 'type' => 'gauge',
-                'value' => memory_get_peak_usage(true),
-                'labels' => $instanceLabels,
+                'samples' => [['labels' => $instanceLabels, 'value' => memory_get_peak_usage(true)]],
             ],
             [
                 'name' => 'app_uptime_seconds',
                 'help' => 'Uptime del servidor en segundos',
                 'type' => 'gauge',
-                'value' => $this->getServerUptimeSeconds(),
-                'labels' => $instanceLabels,
+                'samples' => [['labels' => $instanceLabels, 'value' => $this->getServerUptimeSeconds()]],
             ],
             [
                 'name' => 'database_connections_active',
                 'help' => 'Número de conexiones activas a la base de datos',
                 'type' => 'gauge',
-                'value' => $this->getActiveConnectionCount(),
-                'labels' => array_merge($instanceLabels, ['driver' => (string) config('database.default')]),
+                'samples' => [[
+                    'labels' => array_merge($instanceLabels, ['driver' => (string) config('database.default')]),
+                    'value' => $this->getActiveConnectionCount(),
+                ]],
             ],
             [
                 'name' => 'cache_hit_rate_percent',
-                'help' => 'Porcentaje de hits en cache',
+                'help' => 'Porcentaje real de hits en Redis DB 1 (cache)',
                 'type' => 'gauge',
-                'value' => $this->getCacheHitRate(),
-                'labels' => ['driver' => (string) config('cache.default')],
-            ],
-            [
-                'name' => 'database_query_count',
-                'help' => 'Número de queries ejecutados en el request actual',
-                'type' => 'gauge',
-                'value' => count(DB::getQueryLog()),
-                'labels' => $instanceLabels,
+                'samples' => [[
+                    'labels' => ['driver' => (string) config('cache.default'), 'connection' => 'cache'],
+                    'value' => $this->getCacheHitRate(),
+                ]],
             ],
             [
                 'name' => 'php_info',
                 'help' => 'Versión de PHP',
                 'type' => 'gauge',
-                'value' => 1,
-                'labels' => array_merge($instanceLabels, ['version' => PHP_VERSION]),
+                'samples' => [[
+                    'labels' => array_merge($instanceLabels, ['version' => PHP_VERSION]),
+                    'value' => 1,
+                ]],
             ],
         ];
+
+        // Métricas reales de colas asíncronas (QueueObservabilityService — PERF-11)
+        try {
+            $queueState = $this->queueObservability->obtenerEstado(1);
+            $queueSamples = [];
+            $queues = is_array($queueState['queues'] ?? null) ? $queueState['queues'] : [];
+            foreach ($queues as $queueName => $size) {
+                $queueSamples[] = [
+                    'labels' => array_merge($instanceLabels, [
+                        'queue' => (string) $queueName,
+                        'connection' => (string) ($queueState['connection'] ?? 'sync'),
+                    ]),
+                    'value' => (int) $size,
+                ];
+            }
+
+            if ($queueSamples !== []) {
+                $metrics[] = [
+                    'name' => 'queue_pending_jobs',
+                    'help' => 'Jobs pendientes por cola del ecosistema',
+                    'type' => 'gauge',
+                    'samples' => $queueSamples,
+                ];
+            }
+
+            $metrics[] = [
+                'name' => 'queue_failed_jobs_total',
+                'help' => 'Cantidad total de jobs fallidos en failed_jobs',
+                'type' => 'gauge',
+                'samples' => [['labels' => $instanceLabels, 'value' => (int) ($queueState['failed_jobs_count'] ?? 0)]],
+            ];
+        } catch (\Throwable $e) {
+            Log::debug('No se pudieron recolectar métricas de colas', ['error' => $e->getMessage()]);
+        }
+
+        // Métricas reales de latencias y conteo HTTP por patrón de ruta (RequestMetricsMiddleware — PERF-11)
+        $httpSnapshot = RequestMetricsMiddleware::getMetricsSnapshot();
+        $summary = is_array($httpSnapshot['summary'] ?? null) ? $httpSnapshot['summary'] : [];
+        $metrics[] = [
+            'name' => 'http_requests_total',
+            'help' => 'Total de solicitudes HTTP registradas por patrón de ruta',
+            'type' => 'counter',
+            'samples' => $this->buildHttpRequestSamples($httpSnapshot, $instanceLabels),
+        ];
+        $metrics[] = [
+            'name' => 'http_request_duration_avg_ms',
+            'help' => 'Duración promedio en milisegundos por patrón de ruta',
+            'type' => 'gauge',
+            'samples' => $this->buildHttpDurationSamples($httpSnapshot, $instanceLabels),
+        ];
+        $metrics[] = [
+            'name' => 'http_error_rate_percent',
+            'help' => 'Porcentaje global de respuestas HTTP 5xx',
+            'type' => 'gauge',
+            'samples' => [['labels' => $instanceLabels, 'value' => (float) ($summary['error_rate_percent'] ?? 0.0)]],
+        ];
+
+        return $metrics;
     }
 
     /**
-     * Formatear métricas al formato de exposición Prometheus.
-     *
-     * @param array<int, array{name: string, help: string, type: string, value: float|int, labels: array<string, string>}> $metrics
+     * @param array<string, mixed> $snapshot
+     * @param array<string, string> $instanceLabels
+     * @return array<int, array{labels: array<string, string>, value: int}>
+     */
+    private function buildHttpRequestSamples(array $snapshot, array $instanceLabels): array
+    {
+        $endpoints = is_array($snapshot['endpoints'] ?? null) ? $snapshot['endpoints'] : [];
+        if ($endpoints === []) {
+            return [['labels' => array_merge($instanceLabels, ['method' => 'ALL', 'route' => 'none']), 'value' => 0]];
+        }
+
+        $samples = [];
+        foreach ($endpoints as $routeKey => $stats) {
+            [$method, $route] = $this->splitRouteKey((string) $routeKey);
+            $samples[] = [
+                'labels' => array_merge($instanceLabels, ['method' => $method, 'route' => $route]),
+                'value' => (int) ($stats['requests'] ?? 0),
+            ];
+        }
+
+        return $samples;
+    }
+
+    /**
+     * @param array<string, mixed> $snapshot
+     * @param array<string, string> $instanceLabels
+     * @return array<int, array{labels: array<string, string>, value: float}>
+     */
+    private function buildHttpDurationSamples(array $snapshot, array $instanceLabels): array
+    {
+        $endpoints = is_array($snapshot['endpoints'] ?? null) ? $snapshot['endpoints'] : [];
+        if ($endpoints === []) {
+            return [['labels' => array_merge($instanceLabels, ['method' => 'ALL', 'route' => 'none']), 'value' => 0.0]];
+        }
+
+        $samples = [];
+        foreach ($endpoints as $routeKey => $stats) {
+            [$method, $route] = $this->splitRouteKey((string) $routeKey);
+            $samples[] = [
+                'labels' => array_merge($instanceLabels, ['method' => $method, 'route' => $route]),
+                'value' => (float) ($stats['avg_duration_ms'] ?? 0.0),
+            ];
+        }
+
+        return $samples;
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function splitRouteKey(string $routeKey): array
+    {
+        $parts = explode(':', $routeKey, 2);
+        if (count($parts) === 2) {
+            return [$parts[0], $parts[1]];
+        }
+
+        return ['UNKNOWN', $routeKey];
+    }
+
+    /**
+     * @param array<int, array{name: string, help: string, type: string, samples: array<int, array{labels: array<string, string>, value: float|int}>}> $metrics
      */
     private function formatPrometheus(array $metrics): string
     {
@@ -179,29 +298,30 @@ class MetricsController extends Controller
             $output .= "# HELP {$metric['name']} {$metric['help']}\n";
             $output .= "# TYPE {$metric['name']} {$metric['type']}\n";
 
-            $labelParts = [];
-            foreach ($metric['labels'] as $key => $value) {
-                $labelParts[] = "{$key}=\"{$value}\"";
+            foreach ($metric['samples'] as $sample) {
+                $labelParts = [];
+                foreach ($sample['labels'] as $key => $value) {
+                    $escaped = str_replace(['\\', '"', "\n"], ['\\\\', '\\"', '\\n'], $value);
+                    $labelParts[] = "{$key}=\"{$escaped}\"";
+                }
+                $labelString = implode(',', $labelParts);
+                $output .= "{$metric['name']}{{$labelString}} {$sample['value']}\n";
             }
-            $labelString = implode(',', $labelParts);
 
-            $output .= "{$metric['name']}{{$labelString}} {$metric['value']}\n\n";
+            $output .= "\n";
         }
 
         return $output;
     }
 
-    /**
-     * Verificar salud del sistema (BD, cache, storage).
-     */
     private function checkHealth(): bool
     {
         try {
-            DB::connection()->getPdo();
+            DB::select('SELECT 1');
 
-            $cacheDriver = config('cache.default', 'file');
+            $cacheDriver = (string) config('cache.default', 'file');
             if ($cacheDriver === 'redis') {
-                \Illuminate\Support\Facades\Redis::ping();
+                Redis::connection('cache')->ping();
             }
 
             if (!is_writable(storage_path('logs'))) {
@@ -209,48 +329,41 @@ class MetricsController extends Controller
             }
 
             return true;
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             return false;
         }
     }
 
-    /**
-     * Obtener número de conexiones activas a BD.
-     * Usa SHOW STATUS de MySQL o pg_stat_activity de PostgreSQL.
-     */
     private function getActiveConnectionCount(): int
     {
         try {
-            $driver = config('database.default');
+            $driver = (string) config('database.default');
 
             if ($driver === 'mysql') {
                 $result = DB::select("SHOW STATUS WHERE Variable_name = 'Threads_connected'");
+
                 return (int) ($result[0]->Value ?? 1);
             }
 
             if ($driver === 'pgsql') {
                 $result = DB::select('SELECT count(*) as total FROM pg_stat_activity WHERE state IS NOT NULL');
+
                 return (int) ($result[0]->total ?? 1);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::debug('No se pudo obtener conexiones activas de BD', ['error' => $e->getMessage()]);
         }
 
         return 1;
     }
 
-    /**
-     * Obtener cache hit rate real desde Redis INFO stats o devolver N/A.
-     */
     private function getCacheHitRate(): float
     {
         try {
-            $cacheDriver = config('cache.default');
-
-            if ($cacheDriver === 'redis') {
+            if ((string) config('cache.default') === 'redis') {
                 /** @var \Illuminate\Redis\Connections\Connection $connection */
-                $connection = \Illuminate\Support\Facades\Redis::connection();
-                /** @var array<string, string>|string $info */
+                $connection = Redis::connection('cache');
+                /** @var array<string, mixed>|string $info */
                 $info = $connection->command('info', ['stats']);
 
                 if (is_array($info)) {
@@ -261,27 +374,25 @@ class MetricsController extends Controller
                     return $total > 0 ? round(($hits / $total) * 100, 2) : 0.0;
                 }
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::debug('No se pudo obtener cache hit rate', ['error' => $e->getMessage()]);
         }
 
         return 0.0;
     }
 
-    /**
-     * Obtener uptime del servidor en segundos.
-     */
     private function getServerUptimeSeconds(): int
     {
         try {
             if (PHP_OS_FAMILY === 'Linux') {
-                $uptime = file_get_contents('/proc/uptime');
+                $uptime = @file_get_contents('/proc/uptime');
                 if ($uptime !== false) {
                     $parts = explode(' ', trim($uptime));
+
                     return (int) $parts[0];
                 }
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             // Sistema no soporta /proc/uptime
         }
 

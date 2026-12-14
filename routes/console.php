@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use App\Jobs\CleanCacheJob;
 use App\Jobs\DispatchScheduledReportsJob;
+use App\Jobs\ExecuteApprovedGdprRequestsJob;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -90,5 +91,15 @@ Schedule::command('cr:sync-exchange-rate')
     ->dailyAt('06:15')
     ->timezone('America/Costa_Rica')
     ->name('cr:sync-exchange-rate')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// ============================================================================
+// FASE 54 - Ejecución diaria de solicitudes GDPR aprobadas con Legal Hold CNPT
+// ============================================================================
+Schedule::job(new ExecuteApprovedGdprRequestsJob())
+    ->dailyAt('03:30')
+    ->timezone('America/Costa_Rica')
+    ->name('compliance:execute-gdpr-requests')
     ->withoutOverlapping()
     ->onOneServer();

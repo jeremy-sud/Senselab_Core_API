@@ -66,7 +66,12 @@ class SentryService
                 }
             }
 
-            return $hub->captureMessage($message, $level);
+            $normalizedLevel = strtolower(trim($level));
+            $severity = in_array($normalizedLevel, \Sentry\Severity::ALLOWED_SEVERITIES, true)
+                ? new \Sentry\Severity($normalizedLevel)
+                : \Sentry\Severity::info();
+
+            return $hub->captureMessage($message, $severity);
         });
     }
 
