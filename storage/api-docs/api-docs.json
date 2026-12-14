@@ -31509,7 +31509,7 @@
                     "Metrics"
                 ],
                 "summary": "Métricas Prometheus",
-                "description": "Expone métricas del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)",
+                "description": "Expone métricas reales del sistema en formato Prometheus text/plain 0.0.4 (protegido por metrics.auth)",
                 "operationId": "getPrometheusMetrics",
                 "responses": {
                     "200": {

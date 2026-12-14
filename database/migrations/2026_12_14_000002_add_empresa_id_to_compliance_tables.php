@@ -73,17 +73,19 @@ return new class extends Migration
             'audit_logs' => ['fk_audit_logs_empresa_id', 'idx_audit_logs_empresa_created'],
         ];
 
-        $driver = DB::getDriverName();
-
         foreach ($tables as $tableName => [$fkName, $indexName]) {
             if (!Schema::hasTable($tableName) || !Schema::hasColumn($tableName, 'empresa_id')) {
                 continue;
             }
 
-            if ($driver !== 'sqlite') {
+            try {
+                Schema::table($tableName, function (Blueprint $table) use ($fkName): void {
+                    $table->dropForeign($fkName);
+                });
+            } catch (\Throwable) {
                 try {
-                    Schema::table($tableName, function (Blueprint $table) use ($fkName): void {
-                        $table->dropForeign($fkName);
+                    Schema::table($tableName, function (Blueprint $table): void {
+                        $table->dropForeign(['empresa_id']);
                     });
                 } catch (\Throwable) {
                     // FK ya eliminada o inexistente

@@ -63,6 +63,21 @@ class AuditLog extends Model
         'is_archived' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(static function (self $model): void {
+            if ($model->getAttribute('empresa_id') === null && $model->user_id !== null) {
+                $userEmpresaId = Usuario::withoutGlobalScopes()
+                    ->whereKey($model->user_id)
+                    ->value('empresa_id');
+
+                if ($userEmpresaId !== null) {
+                    $model->setAttribute('empresa_id', (int) $userEmpresaId);
+                }
+            }
+        });
+    }
+
     /**
      * Relación: Empresa inquilina propietaria del log de auditoría (SEC-07)
      */

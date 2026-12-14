@@ -55,8 +55,23 @@ return new class extends Migration
                 });
         }
 
-        // 3. Cuentas Bancarias: eliminar índices sobre VARCHAR antes de pasar a TEXT, añadir blind-index y cifrar filas
+        // 3. Cuentas Bancarias: crear índice blind-index que cubra FK empresa_id ANTES de eliminar idx_empresa_numero (MySQL 8 error 1553)
         if (Schema::hasTable('cuentas_bancarias')) {
+            Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                if (!Schema::hasColumn('cuentas_bancarias', 'numero_cuenta_hash')) {
+                    $table->string('numero_cuenta_hash', 64)->nullable()->after('numero_cuenta');
+                }
+                if (!Schema::hasColumn('cuentas_bancarias', 'iban_hash')) {
+                    $table->string('iban_hash', 64)->nullable()->after('iban');
+                }
+            });
+
+            if (!$this->indexExists('cuentas_bancarias', 'idx_cuentas_bancarias_empresa_num_hash')) {
+                Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                    $table->index(['empresa_id', 'numero_cuenta_hash'], 'idx_cuentas_bancarias_empresa_num_hash');
+                });
+            }
+
             $this->dropIndexIfExists('cuentas_bancarias', 'idx_empresa_numero', true);
             $this->dropIndexIfExists('cuentas_bancarias', 'idx_iban', false);
 
@@ -66,12 +81,6 @@ return new class extends Migration
                 }
                 if (Schema::hasColumn('cuentas_bancarias', 'iban')) {
                     $table->text('iban')->nullable()->change();
-                }
-                if (!Schema::hasColumn('cuentas_bancarias', 'numero_cuenta_hash')) {
-                    $table->string('numero_cuenta_hash', 64)->nullable()->after('numero_cuenta');
-                }
-                if (!Schema::hasColumn('cuentas_bancarias', 'iban_hash')) {
-                    $table->string('iban_hash', 64)->nullable()->after('iban');
                 }
             });
 
@@ -112,10 +121,11 @@ return new class extends Migration
                     }
                 });
 
-            Schema::table('cuentas_bancarias', function (Blueprint $table): void {
-                $table->index(['empresa_id', 'numero_cuenta_hash'], 'idx_cuentas_bancarias_empresa_num_hash');
-                $table->unique('iban_hash', 'idx_cuentas_bancarias_iban_hash');
-            });
+            if (!$this->indexExists('cuentas_bancarias', 'idx_cuentas_bancarias_iban_hash')) {
+                Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                    $table->unique('iban_hash', 'idx_cuentas_bancarias_iban_hash');
+                });
+            }
         }
 
         // 4. Certificados FE: cifrar en chunks cualquier password_encrypted heredado sin Crypt
@@ -141,9 +151,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Revertir cuentas_bancarias
+        // Revertir cuentas_bancarias (restaurar idx_empresa_numero ANTES de eliminar idx_cuentas_bancarias_empresa_num_hash por FK InnoDB)
         if (Schema::hasTable('cuentas_bancarias')) {
-            $this->dropIndexIfExists('cuentas_bancarias', 'idx_cuentas_bancarias_empresa_num_hash', false);
             $this->dropIndexIfExists('cuentas_bancarias', 'idx_cuentas_bancarias_iban_hash', true);
 
             DB::table('cuentas_bancarias')
@@ -171,16 +180,30 @@ return new class extends Migration
                 });
 
             Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                $table->string('numero_cuenta', 50)->change();
+                $table->string('iban', 34)->nullable()->change();
+            });
+
+            if (!$this->indexExists('cuentas_bancarias', 'idx_empresa_numero')) {
+                Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                    $table->unique(['empresa_id', 'numero_cuenta'], 'idx_empresa_numero');
+                });
+            }
+            if (!$this->indexExists('cuentas_bancarias', 'idx_iban')) {
+                Schema::table('cuentas_bancarias', function (Blueprint $table): void {
+                    $table->index('iban', 'idx_iban');
+                });
+            }
+
+            $this->dropIndexIfExists('cuentas_bancarias', 'idx_cuentas_bancarias_empresa_num_hash', false);
+
+            Schema::table('cuentas_bancarias', function (Blueprint $table): void {
                 if (Schema::hasColumn('cuentas_bancarias', 'numero_cuenta_hash')) {
                     $table->dropColumn('numero_cuenta_hash');
                 }
                 if (Schema::hasColumn('cuentas_bancarias', 'iban_hash')) {
                     $table->dropColumn('iban_hash');
                 }
-                $table->string('numero_cuenta', 50)->change();
-                $table->string('iban', 34)->nullable()->change();
-                $table->unique(['empresa_id', 'numero_cuenta'], 'idx_empresa_numero');
-                $table->index('iban', 'idx_iban');
             });
         }
 
@@ -233,7 +256,7 @@ return new class extends Migration
         return hash_hmac('sha256', strtoupper(trim($plain)), (string) config('app.key'));
     }
 
-    private function dropIndexIfExists(string $table, string $indexName, bool $isUnique): void
+    private function indexExists(string $table, string $indexName): bool
     {
         $driver = DB::getDriverName();
 
@@ -242,29 +265,37 @@ return new class extends Migration
                 'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ? LIMIT 1',
                 [$table, $indexName]
             );
-            if ($exists === []) {
-                return;
-            }
-        } elseif ($driver === 'pgsql') {
+
+            return $exists !== [];
+        }
+
+        if ($driver === 'pgsql') {
             $exists = DB::select(
                 'SELECT 1 FROM pg_indexes WHERE tablename = ? AND indexname = ? LIMIT 1',
                 [$table, $indexName]
             );
-            if ($exists === []) {
-                return;
-            }
-        } elseif ($driver === 'sqlite') {
+
+            return $exists !== [];
+        }
+
+        if ($driver === 'sqlite') {
             $indexes = DB::select("PRAGMA index_list('{$table}')");
-            $found = false;
             foreach ($indexes as $idx) {
                 if (($idx->name ?? null) === $indexName) {
-                    $found = true;
-                    break;
+                    return true;
                 }
             }
-            if (!$found) {
-                return;
-            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    private function dropIndexIfExists(string $table, string $indexName, bool $isUnique): void
+    {
+        if (!$this->indexExists($table, $indexName)) {
+            return;
         }
 
         Schema::table($table, function (Blueprint $blueprint) use ($indexName, $isUnique): void {
