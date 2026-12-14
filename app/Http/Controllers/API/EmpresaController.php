@@ -90,24 +90,37 @@ class EmpresaController extends Controller
     {
         $this->authorize('viewAny', Empresa::class);
 
-        $cacheKey = $this->generateCacheKey('empresas.index', $request->all());
+        $user = $request->user();
+        $isSuperAdmin = $user !== null && $user->hasRole('Super Administrador');
+        $userEmpresaId = $user !== null ? (int) $user->empresa_id : 0;
 
-        return $this->getCached($cacheKey, function () use ($request) {
-            $perPage = $request->input('per_page', 15);
+        $cacheParams = array_merge($request->all(), [
+            '_scope' => $isSuperAdmin ? 'global' : ('tenant_' . $userEmpresaId),
+        ]);
+        $cacheKey = $this->generateCacheKey('empresas.index', $cacheParams);
+
+        return $this->getCached($cacheKey, function () use ($request, $isSuperAdmin, $userEmpresaId) {
+            $perPage = (int) $request->input('per_page', 15);
 
             $query = Empresa::query();
 
+            // FASE 50 (SEC-10): aislar listado a la empresa del usuario salvo Super Administrador
+            if (!$isSuperAdmin) {
+                $query->where('id', $userEmpresaId);
+            }
+
             if ($request->filled('search')) {
-                $search = $request->search;
-                $query->where(function($q) use ($search) {
-                    $q->where('nombre_comercial', 'like', "%{$search}%")
+                $search = (string) $request->input('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('nombre', 'like', "%{$search}%")
+                      ->orWhere('nombre_comercial', 'like', "%{$search}%")
                       ->orWhere('razon_social', 'like', "%{$search}%")
-                      ->orWhere('identificacion_tributaria', 'like', "%{$search}%");
+                      ->orWhere('num_identificacion_dgt', 'like', "%{$search}%");
                 });
             }
 
-            if ($request->filled('estado')) {
-                $query->where('estado', $request->estado);
+            if ($request->filled('activos')) {
+                $query->where('activo', filter_var($request->input('activos'), FILTER_VALIDATE_BOOL));
             }
 
             $empresas = $query->orderBy('nombre_comercial')->paginate($perPage);

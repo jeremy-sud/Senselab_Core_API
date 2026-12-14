@@ -31,6 +31,9 @@ final class VentaCreateDTO
         public readonly ?string $estado = 'Completada',
         public readonly ?string $observaciones = null,
         public readonly array $detalles = [],
+        public readonly ?int $plazo_credito_dias = null,
+        public readonly string $moneda = 'CRC',
+        public readonly string $tipo_cambio = '1.00000',
     ) {}
 
     /**
@@ -51,6 +54,9 @@ final class VentaCreateDTO
             estado: (string) $request->input('estado', 'Completada'),
             observaciones: $request->input('observaciones') ? trim((string) $request->input('observaciones')) : null,
             detalles: $request->input('detalles', []),
+            plazo_credito_dias: $request->filled('plazo_credito_dias') ? (int) $request->input('plazo_credito_dias') : null,
+            moneda: (string) $request->input('moneda', 'CRC'),
+            tipo_cambio: (string) $request->input('tipo_cambio', '1.00000'),
         );
     }
 
@@ -75,6 +81,8 @@ final class VentaCreateDTO
             'tipo_pago' => $this->tipo_pago,
             'estado' => $this->estado,
             'observaciones' => $this->observaciones,
+            'plazo_credito_dias' => $this->plazo_credito_dias,
+            'moneda' => $this->moneda,
         ];
     }
 
