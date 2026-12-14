@@ -125,7 +125,7 @@ class Usuario extends Authenticatable
         return $this->belongsToMany(Rol::class, 'rol_usuario', 'usuario_id', 'rol_id')
                     ->wherePivot('activo', true)
                     ->wherePivot('eliminado', false)
-                    ->withTimestamps();
+                    ->withTimestamps('creado_en', 'actualizado_en');
     }
 
     /**

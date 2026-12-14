@@ -166,10 +166,11 @@ class XmlComprobanteBuilderTest extends TestCase
         // Verificar namespace para nota crédito
         $this->assertStringContainsString('notaCreditoElectronica', $xml);
         
-        // Verificar información de referencia
+        // Verificar información de referencia (etiquetas oficiales XSD v4.4: TipoDocIR y FechaEmisionIR)
         $this->assertStringContainsString('<InformacionReferencia>', $xml);
-        $this->assertStringContainsString('<TipoDoc>01</TipoDoc>', $xml);
+        $this->assertStringContainsString('<TipoDocIR>01</TipoDocIR>', $xml);
         $this->assertStringContainsString('<Numero>00000000000000000001</Numero>', $xml);
+        $this->assertStringContainsString('<FechaEmisionIR>', $xml);
         $this->assertStringContainsString('<Codigo>01</Codigo>', $xml);
         $this->assertStringContainsString('<Razon>Anulación de factura</Razon>', $xml);
     }
@@ -190,8 +191,8 @@ class XmlComprobanteBuilderTest extends TestCase
 
         $xml = $this->builder->build($comprobante);
 
-        // Verificar formato de 5 decimales
-        $this->assertStringContainsString('<Cantidad>2.50000</Cantidad>', $xml);
+        // Verificar formato oficial XSD v4.4 (Cantidad: 3 decimales; DecimalDineroType: 5 decimales)
+        $this->assertStringContainsString('<Cantidad>2.500</Cantidad>', $xml);
         $this->assertStringContainsString('<PrecioUnitario>1234.56789</PrecioUnitario>', $xml);
         $this->assertStringContainsString('<MontoTotal>3086.42000</MontoTotal>', $xml);
     }
@@ -243,7 +244,7 @@ class XmlComprobanteBuilderTest extends TestCase
         $this->assertStringContainsString('<Impuesto>', $xml);
         $this->assertStringContainsString('<Codigo>01</Codigo>', $xml);
         $this->assertStringContainsString('<CodigoTarifaIVA>08</CodigoTarifaIVA>', $xml);
-        $this->assertStringContainsString('<Tarifa>13.00000</Tarifa>', $xml);
+        $this->assertStringContainsString('<Tarifa>13.00</Tarifa>', $xml);
         $this->assertStringContainsString('<Monto>2600.00000</Monto>', $xml);
     }
 

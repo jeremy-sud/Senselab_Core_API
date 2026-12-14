@@ -2,37 +2,36 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\FirmarHaciendaComprobanteRequest;
 use App\Http\Requests\GenerarHaciendaComprobanteRequest;
 use App\Models\ComprobanteElectronicoFe;
-use App\Models\HaciendaComprobante;
-use App\Services\Hacienda\HaciendaApiClient;
-use App\Services\Hacienda\Xml\FirmaDigitalService;
-use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
-use Illuminate\Http\Request;
+use App\Services\Hacienda\HaciendaWorkflowService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 /**
- * API Controller - Integración con Hacienda Costa Rica
+ * API Controller - Integración con Hacienda Costa Rica v4.4
+ *
+ * Delega 100% de la lógica a HaciendaWorkflowService sobre la tabla canónica
+ * `comprobantes_electronicos_fe` con autorización explícita vía ComprobanteElectronicoFePolicy.
  */
 #[OA\Tag(
     name: 'Hacienda - Facturación Electrónica',
-    description: 'Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4'
+    description: 'Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4 (MH-DGT-RES-0027-2024)'
 )]
-class HaciendaController extends ApiController
+class HaciendaController extends Controller
 {
     public function __construct(
-        protected XmlComprobanteBuilder $xmlBuilder,
-        protected FirmaDigitalService $firmaService,
-        protected HaciendaApiClient $apiClient,
+        protected HaciendaWorkflowService $workflowService,
     ) {}
 
     #[OA\Post(
         path: '/api/v1/hacienda/generar',
         operationId: 'generarComprobanteHacienda',
-        summary: 'Generar comprobante electrónico',
-        description: 'Genera un comprobante electrónico para envío a Hacienda a partir de un comprobante existente',
+        summary: 'Preparar comprobante electrónico para Hacienda v4.4',
+        description: 'Prepara un comprobante electrónico existente (genera clave numérica oficial 506 si aún no posee)',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         requestBody: new OA\RequestBody(
@@ -41,101 +40,78 @@ class HaciendaController extends ApiController
                 required: ['comprobante_id'],
                 properties: [
                     new OA\Property(property: 'comprobante_id', type: 'integer', example: 1),
-                    new OA\Property(property: 'tipo', type: 'string', enum: ['01', '03', '04', '05', '07'], example: '01'),
+                    new OA\Property(property: 'tipo', type: 'string', enum: ['01', '02', '03', '04', '08', '09', '10'], example: '01'),
                 ]
             )
         ),
         responses: [
-            new OA\Response(response: 201, description: 'Comprobante generado exitosamente'),
-            new OA\Response(response: 200, description: 'Comprobante ya existe previamente'),
+            new OA\Response(response: 201, description: 'Comprobante preparado exitosamente'),
+            new OA\Response(response: 200, description: 'Comprobante ya existía preparado'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 422, description: 'Datos de validación inválidos'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
     public function generar(GenerarHaciendaComprobanteRequest $request): JsonResponse
     {
-        try {
-            $validated = $request->validated();
+        $this->authorize('create', ComprobanteElectronicoFe::class);
 
-            $comprobante = ComprobanteElectronicoFe::findOrFail((int) $validated['comprobante_id']);
-            $tipo = (string) ($validated['tipo'] ?? '01');
+        $validated = $request->validated();
+        $result = $this->workflowService->preparar(
+            (int) $validated['comprobante_id'],
+            isset($validated['tipo']) ? (string) $validated['tipo'] : null
+        );
 
-            // Verificar si ya existe en Hacienda
-            $existing = HaciendaComprobante::where('comprobante_id', $comprobante->id)->first();
-            if ($existing) {
-                return $this->success([
-                    'id' => $existing->id,
-                    'clave' => $existing->clave,
-                    'estado' => $existing->estado,
-                    'tipo' => $existing->tipo_comprobante,
-                ], 'Comprobante ya existe', 200);
-            }
+        $comprobante = $result['comprobante'];
 
-            $haciendaComprobante = HaciendaComprobante::create([
-                'comprobante_id' => $comprobante->id,
-                'empresa_id' => $comprobante->empresa_id,
-                'clave' => $comprobante->clave,
-                'tipo_comprobante' => $tipo,
-                'estado' => 'pending',
-            ]);
-
-            return $this->success([
-                'id' => $haciendaComprobante->id,
-                'clave' => $haciendaComprobante->clave,
-                'estado' => $haciendaComprobante->estado,
-                'tipo' => $haciendaComprobante->tipo_comprobante,
-            ], 'Comprobante generado exitosamente', 201);
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse([
+            'id' => $comprobante->id,
+            'clave' => $comprobante->clave,
+            'estado' => $comprobante->estado,
+            'tipo' => $comprobante->tipo_documento,
+        ], $result['created'] ? 'Comprobante generado exitosamente' : 'Comprobante ya existe', $result['created'] ? 201 : 200);
     }
 
     #[OA\Post(
         path: '/api/v1/hacienda/{id}/generar-xml',
         operationId: 'generarXmlHacienda',
-        summary: 'Generar XML del comprobante',
-        description: 'Genera el XML conforme a la especificación DGT v4.4 para un comprobante de Hacienda',
+        summary: 'Generar y validar XML v4.4 del comprobante',
+        description: 'Genera el XML conforme al XSD oficial DGT v4.4 y lo valida localmente antes de almacenarlo',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante electrónico', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'XML generado exitosamente'),
+            new OA\Response(response: 200, description: 'XML v4.4 generado y validado exitosamente'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
+            new OA\Response(response: 422, description: 'El XML no cumple el esquema XSD v4.4'),
         ]
     )]
     public function generarXml(int $id): JsonResponse
     {
-        try {
-            $haciendaComprobante = HaciendaComprobante::findOrFail($id);
-            $comprobante = ComprobanteElectronicoFe::findOrFail($haciendaComprobante->comprobante_id);
+        $comprobante = $this->workflowService->obtener($id);
+        $this->authorize('update', $comprobante);
 
-            $xml = $this->xmlBuilder->build($comprobante);
+        $result = $this->workflowService->generarXml($comprobante);
 
-            $haciendaComprobante->update(['xml_contenido' => $xml]);
-
-            return $this->success([
-                'id' => $haciendaComprobante->id,
-                'xml_preview' => substr($xml, 0, 500) . '...',
-            ], 'XML generado exitosamente');
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse([
+            'id' => $result['comprobante']->id,
+            'xml_preview' => substr($result['xml'], 0, 500) . '...',
+        ], 'XML generado exitosamente');
     }
 
     #[OA\Post(
         path: '/api/v1/hacienda/{id}/firmar',
         operationId: 'firmarComprobanteHacienda',
-        summary: 'Firmar comprobante con certificado digital',
-        description: 'Firma el XML del comprobante con certificado digital XAdES-EPES según norma DGT-R-000-2024',
+        summary: 'Firmar comprobante con certificado digital XAdES-EPES',
+        description: 'Firma el XML v4.4 del comprobante con certificado .p12 según MH-DGT-RES-0027-2024',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante electrónico', schema: new OA\Schema(type: 'integer')),
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -149,267 +125,174 @@ class HaciendaController extends ApiController
         responses: [
             new OA\Response(response: 200, description: 'Comprobante firmado exitosamente'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
             new OA\Response(response: 422, description: 'XML no generado o certificado inválido'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
     public function firmar(int $id, FirmarHaciendaComprobanteRequest $request): JsonResponse
     {
-        try {
-            $certificadoId = (int) $request->validated('certificado_id');
+        $comprobante = $this->workflowService->obtener($id);
+        $this->authorize('update', $comprobante);
 
-            $haciendaComprobante = HaciendaComprobante::findOrFail($id);
+        $firmado = $this->workflowService->firmar($comprobante, (int) $request->validated('certificado_id'));
 
-            if (!$haciendaComprobante->xml_contenido) {
-                return $this->error('El comprobante no tiene XML generado. Llame primero a generar-xml.', 422);
-            }
-
-            $xmlFirmado = $this->firmaService->firmar(
-                $haciendaComprobante->xml_contenido,
-                $certificadoId
-            );
-
-            $haciendaComprobante->markAsSigned();
-            $haciendaComprobante->update(['xml_contenido' => $xmlFirmado]);
-
-            return $this->success([
-                'id' => $haciendaComprobante->id,
-                'estado' => $haciendaComprobante->fresh()->estado,
-            ], 'Comprobante firmado exitosamente');
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse([
+            'id' => $firmado->id,
+            'estado' => $firmado->estado,
+            'firmado' => !empty($firmado->xml_firmado),
+        ], 'Comprobante firmado exitosamente');
     }
 
     #[OA\Post(
         path: '/api/v1/hacienda/{id}/enviar',
         operationId: 'enviarComprobanteHacienda',
-        summary: 'Enviar comprobante a Hacienda',
-        description: 'Envía el comprobante firmado a la API de recepción del Ministerio de Hacienda CR',
+        summary: 'Enviar comprobante firmado a Hacienda',
+        description: 'Envía el comprobante firmado XAdES-EPES al API de recepción del Ministerio de Hacienda CR',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante electrónico', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Comprobante enviado'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
             new OA\Response(response: 422, description: 'Comprobante no está firmado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
     public function enviar(int $id): JsonResponse
     {
-        try {
-            $haciendaComprobante = HaciendaComprobante::findOrFail($id);
+        $comprobante = $this->workflowService->obtener($id);
+        $this->authorize('update', $comprobante);
 
-            if (!$haciendaComprobante->isReadyForSending()) {
-                return $this->error('El comprobante no está listo para envío. Debe estar firmado.', 422);
-            }
+        $result = $this->workflowService->enviar($comprobante);
+        $actualizado = $result['comprobante'];
+        $respuesta = $result['respuesta'];
 
-            $comprobante = ComprobanteElectronicoFe::findOrFail($haciendaComprobante->comprobante_id);
-
-            $resultado = $this->apiClient->enviarComprobante(
-                $haciendaComprobante->clave,
-                base64_encode($haciendaComprobante->xml_contenido),
-                $comprobante->fecha_emision->toIso8601String(),
-                [
-                    'tipoIdentificacion' => $comprobante->empresa->tipo_identificacion ?? '01',
-                    'numeroIdentificacion' => $comprobante->empresa->numero_identificacion ?? '',
-                ],
-                $comprobante->receptor_numero_identificacion ? [
-                    'tipoIdentificacion' => $comprobante->receptor_tipo_identificacion,
-                    'numeroIdentificacion' => $comprobante->receptor_numero_identificacion,
-                ] : null
-            );
-
-            if ($resultado['success'] ?? false) {
-                $haciendaComprobante->markAsSent();
-            } else {
-                $haciendaComprobante->markAsError($resultado['error'] ?? 'Error desconocido');
-            }
-
-            return $this->success([
-                'id' => $haciendaComprobante->id,
-                'clave' => $haciendaComprobante->clave,
-                'estado' => $haciendaComprobante->fresh()->estado,
-                'respuesta' => $resultado,
-            ], $resultado['success'] ? 'Comprobante enviado a Hacienda exitosamente' : 'Error al enviar');
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse([
+            'id' => $actualizado->id,
+            'clave' => $actualizado->clave,
+            'estado' => $actualizado->estado,
+            'respuesta' => $respuesta,
+        ], ($respuesta['success'] ?? false) ? 'Comprobante enviado a Hacienda exitosamente' : 'Error al enviar');
     }
 
     #[OA\Get(
         path: '/api/v1/hacienda/{id}/estado',
         operationId: 'getEstadoHacienda',
         summary: 'Consultar estado en Hacienda',
-        description: 'Consulta el estado actual del comprobante en la API de Hacienda y sincroniza el estado local',
+        description: 'Consulta el estado actual (`ind-estado` y `respuesta-xml`) en la API de Hacienda y sincroniza el comprobante',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante electrónico', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Estado obtenido exitosamente'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
             new OA\Response(response: 422, description: 'No se pudo obtener el estado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
     public function getEstado(int $id): JsonResponse
     {
-        try {
-            $haciendaComprobante = HaciendaComprobante::findOrFail($id);
+        $comprobante = $this->workflowService->obtener($id);
+        $this->authorize('view', $comprobante);
 
-            $status = $this->apiClient->consultarEstado($haciendaComprobante->clave);
+        $result = $this->workflowService->consultarEstado($comprobante);
 
-            if (!$status['success']) {
-                return $this->error('No se pudo obtener el estado', 422);
-            }
-
-            // Sincronizar estado local si cambió
-            $haciendaEstado = $status['data']['ind-estado'] ?? null;
-            if ($haciendaEstado) {
-                $nuevoEstado = match ($haciendaEstado) {
-                    'aceptado' => 'accepted',
-                    'rechazado' => 'rejected',
-                    'recibido', 'procesando' => 'sent',
-                    default => $haciendaComprobante->estado,
-                };
-                if ($nuevoEstado !== $haciendaComprobante->estado) {
-                    $haciendaComprobante->updateEstado($nuevoEstado);
-                }
-            }
-
-            return $this->success($status['data'], 'Estado obtenido exitosamente');
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse($result['data'], 'Estado obtenido exitosamente');
     }
 
     #[OA\Get(
         path: '/api/v1/hacienda/estadisticas/resumen',
         operationId: 'estadisticasHacienda',
         summary: 'Estadísticas de comprobantes Hacienda',
-        description: 'Obtiene estadísticas de comprobantes enviados a Hacienda agrupados por estado',
+        description: 'Obtiene estadísticas de comprobantes electrónicos del tenant agrupados por estado',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         responses: [
             new OA\Response(response: 200, description: 'Estadísticas obtenidas'),
             new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
         ]
     )]
     public function estadisticas(): JsonResponse
     {
-        try {
-            $stats = [
-                'total' => HaciendaComprobante::count(),
-                'pending' => HaciendaComprobante::pending()->count(),
-                'signed' => HaciendaComprobante::signed()->count(),
-                'sent' => HaciendaComprobante::sent()->count(),
-                'accepted' => HaciendaComprobante::accepted()->count(),
-                'rejected' => HaciendaComprobante::rejected()->count(),
-            ];
+        $this->authorize('viewAny', ComprobanteElectronicoFe::class);
 
-            return $this->success($stats, 'Estadísticas de comprobantes');
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse($this->workflowService->estadisticas(), 'Estadísticas de comprobantes');
     }
 
     #[OA\Get(
         path: '/api/v1/hacienda',
         operationId: 'indexHacienda',
         summary: 'Listar comprobantes Hacienda',
-        description: 'Lista comprobantes enviados a Hacienda con filtros por estado, tipo, empresa y clave',
+        description: 'Lista comprobantes electrónicos del tenant actual con filtros por estado, tipo v4.4 y clave',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'estado', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'signed', 'sent', 'accepted', 'rejected', 'error'])),
-            new OA\Parameter(name: 'tipo', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['01', '03', '04', '05', '07'])),
-            new OA\Parameter(name: 'empresa_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'estado', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['pendiente', 'enviando', 'recibido', 'procesando', 'aceptado', 'rechazado', 'error'])),
+            new OA\Parameter(name: 'tipo', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['01', '02', '03', '04', '08', '09', '10'])),
             new OA\Parameter(name: 'clave', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Listado paginado de comprobantes'),
             new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
         ]
     )]
     public function index(Request $request): JsonResponse
     {
-        try {
-            // Lista comprobantes con filtros comunes (estado, tipo, empresa,
-            // clave) y paginación. Devuelve recursos paginados para uso
-            // eficiente en UI.
-            $query = HaciendaComprobante::with('comprobante', 'empresa');
+        $this->authorize('viewAny', ComprobanteElectronicoFe::class);
 
-            // Filtros
-            if ($request->has('estado')) {
-                $query->where('estado', $request->input('estado'));
-            }
+        $comprobantes = $this->workflowService->listar(
+            $request->only(['estado', 'tipo', 'clave']),
+            (int) $request->input('per_page', 15)
+        );
 
-            if ($request->has('tipo')) {
-                $query->where('tipo_comprobante', $request->input('tipo'));
-            }
-
-            if ($request->has('empresa_id')) {
-                $query->where('empresa_id', $request->input('empresa_id'));
-            }
-
-            if ($request->has('clave')) {
-                $query->where('clave', $request->input('clave'));
-            }
-
-            $haciendaComprobantes = $query->paginate($request->input('per_page', 15));
-
-            return $this->success($haciendaComprobantes);
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        return $this->successResponse($comprobantes);
     }
 
     #[OA\Get(
         path: '/api/v1/hacienda/{id}',
         operationId: 'showHacienda',
         summary: 'Detalle de comprobante Hacienda',
-        description: 'Obtiene los detalles completos de un comprobante, incluyendo la respuesta de Hacienda',
+        description: 'Obtiene el detalle del comprobante electrónico y la respuesta de Hacienda',
         security: [['sanctum' => []]],
         tags: ['Hacienda - Facturación Electrónica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante Hacienda', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'id', in: 'path', required: true, description: 'ID del comprobante electrónico', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Detalle del comprobante'),
             new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permiso'),
             new OA\Response(response: 404, description: 'Comprobante no encontrado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function show(HaciendaComprobante $haciendaComprobante): JsonResponse
+    public function show(int $id): JsonResponse
     {
-        try {
-            // Detalle conciso del comprobante para vistas de administrador
-            // o conciliación. Decodifica la respuesta de Hacienda para
-            // facilitar inspección desde el cliente.
-            return $this->success([
-                'id' => $haciendaComprobante->id,
-                'comprobante_id' => $haciendaComprobante->comprobante_id,
-                'empresa_id' => $haciendaComprobante->empresa_id,
-                'clave' => $haciendaComprobante->clave,
-                'tipo_comprobante' => $haciendaComprobante->tipo_comprobante,
-                'estado' => $haciendaComprobante->estado,
-                'created_at' => $haciendaComprobante->created_at?->toIso8601String(),
-                'respuesta_hacienda' => $haciendaComprobante->respuesta_hacienda ? json_decode($haciendaComprobante->respuesta_hacienda) : null,
-            ]);
-        } catch (\Exception $e) {
-            return $this->error(config('app.debug') ? $e->getMessage() : 'Error interno del servidor', 500);
-        }
+        $comprobante = $this->workflowService->obtener($id);
+        $this->authorize('view', $comprobante);
+
+        return $this->successResponse([
+            'id' => $comprobante->id,
+            'empresa_id' => $comprobante->empresa_id,
+            'venta_id' => $comprobante->venta_id,
+            'clave' => $comprobante->clave,
+            'consecutivo' => $comprobante->consecutivo,
+            'tipo_documento' => $comprobante->tipo_documento,
+            'estado' => $comprobante->estado,
+            'fecha_emision' => $comprobante->fecha_emision->toIso8601String(),
+            'fecha_respuesta' => $comprobante->fecha_respuesta?->toIso8601String(),
+            'mensaje_hacienda' => $comprobante->mensaje_hacienda,
+            'codigo_respuesta_hacienda' => $comprobante->codigo_respuesta_hacienda,
+            'created_at' => $comprobante->created_at?->toIso8601String(),
+        ]);
     }
 }

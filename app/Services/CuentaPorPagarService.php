@@ -45,8 +45,10 @@ class CuentaPorPagarService
             $query->where('fecha_emision', '<=', $filtros['fecha_hasta']);
         }
 
-        $sortBy = $filtros['sort_by'] ?? 'fecha_vencimiento';
-        $sortOrder = $filtros['sort_order'] ?? 'asc';
+        $allowedSorts = ['id', 'numero_documento_proveedor', 'fecha_emision', 'fecha_vencimiento', 'fecha_recepcion_documento', 'monto_original', 'monto_pagado', 'monto_pendiente', 'estado', 'creado_en'];
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_vencimiento';
+        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_vencimiento';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
 
         return $query->orderBy($sortBy, $sortOrder)->paginate($perPage);
     }
@@ -63,7 +65,11 @@ class CuentaPorPagarService
             $data['fecha_recepcion_documento'] = now()->toDateString();
         }
 
-        $data['monto_pendiente'] = $data['monto_original'] - ($data['monto_pagado'] ?? 0);
+        $montoOriginal = number_format((float) ($data['monto_original'] ?? 0), 2, '.', '');
+        $montoPagado = number_format((float) ($data['monto_pagado'] ?? 0), 2, '.', '');
+        $data['monto_original'] = $montoOriginal;
+        $data['monto_pagado'] = $montoPagado;
+        $data['monto_pendiente'] = bcsub($montoOriginal, $montoPagado, 2);
 
         $cuenta = CuentaPorPagar::create($data);
         $cuenta->load(['proveedor', 'ordenCompra', 'empresa']);
@@ -94,6 +100,9 @@ class CuentaPorPagarService
      */
     public function actualizar(CuentaPorPagar $cuenta, array $data): CuentaPorPagar
     {
+        // FASE 49: Los saldos financieros solo se mutan vía pagos atómicos, nunca por edición directa
+        unset($data['monto_original'], $data['monto_pagado'], $data['monto_pendiente']);
+
         $cuenta->update($data);
         $cuenta->load(['proveedor', 'ordenCompra', 'empresa']);
         return $cuenta;

@@ -162,14 +162,14 @@ class BusUnidadController extends Controller
      * @return BusUnidadResource
      */
     #[OA\Get(
-        path: "/api/buses-unidades/{id}",
+        path: '/api/buses-unidades/{buses_unidade}',
         summary: "Obtener bus",
         description: "Obtiene el detalle de un bus con su modelo y horarios de ruta asociados.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'buses_unidade',
                 in: "path",
                 description: "ID del bus",
                 required: true,
@@ -199,14 +199,14 @@ class BusUnidadController extends Controller
      * @return BusUnidadResource
      */
     #[OA\Put(
-        path: "/api/buses-unidades/{id}",
+        path: '/api/buses-unidades/{buses_unidade}',
         summary: "Actualizar bus",
         description: "Actualiza la información de un bus existente (placa, modelo, capacidad, identificador).",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'buses_unidade',
                 in: "path",
                 description: "ID del bus",
                 required: true,
@@ -254,14 +254,14 @@ class BusUnidadController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: "/api/buses-unidades/{id}",
+        path: '/api/buses-unidades/{buses_unidade}',
         summary: "Eliminar bus",
         description: "Elimina lógicamente un bus. No permite eliminar buses con horarios de ruta activos (no finalizados).",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'buses_unidade',
                 in: "path",
                 description: "ID del bus",
                 required: true,
@@ -303,7 +303,7 @@ class BusUnidadController extends Controller
      * @return AnonymousResourceCollection
      */
     #[OA\Get(
-        path: "/api/buses-unidades/disponibles",
+        path: '/api/buses-unidades/disponibles/list',
         summary: "Listar buses disponibles",
         description: "Obtiene la lista de buses activos que no están actualmente en viaje. Útil para asignar a nuevos horarios.",
         security: [["sanctum" => []]],
@@ -342,28 +342,6 @@ class BusUnidadController extends Controller
      * @param Request $request
      * @return JsonResponse
      */
-    #[OA\Get(
-        path: "/api/buses-unidades/resumen-flota",
-        summary: "Resumen de flota",
-        description: "Obtiene estadísticas agregadas de la flota: total de buses, activos, en viaje y capacidad total.",
-        security: [["sanctum" => []]],
-        tags: ["Transporte"],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Resumen obtenido exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "total_buses", type: "integer", example: 12),
-                        new OA\Property(property: "buses_activos", type: "integer", example: 10),
-                        new OA\Property(property: "buses_en_viaje", type: "integer", example: 3),
-                        new OA\Property(property: "capacidad_total", type: "integer", example: 480)
-                    ]
-                )
-            ),
-            new OA\Response(response: 401, description: "No autenticado")
-        ]
-    )]
     public function resumenEstado(Request $request): JsonResponse
     {
         return response()->json($this->service->resumenFlota($this->getEmpresaId()));
@@ -377,7 +355,7 @@ class BusUnidadController extends Controller
      * @return AnonymousResourceCollection
      */
     #[OA\Get(
-        path: "/api/buses-unidades/modelo/{modeloId}",
+        path: '/api/buses-unidades/por-modelo/{modeloId}',
         summary: "Buses por modelo",
         description: "Obtiene todos los buses de un modelo específico.",
         security: [["sanctum" => []]],

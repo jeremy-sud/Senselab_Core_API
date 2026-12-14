@@ -1,24 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
-use App\DTOs\API\ReportFilterDTO;
-use App\Mail\ReporteProgramadoMail;
 use App\Models\ReporteProgramado;
-use App\Services\ReportExportService;
-use App\Services\ReportingService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
-class DispatchScheduledReportsJob implements ShouldQueue
+/**
+ * Job orquestador de reportes programados (FASE 51 — fan-out 1 job por reporte).
+ *
+ * Implementa NotTenantAware para ejecución desde scheduler sin contexto HTTP;
+ * delega cada reporte individual a SendSingleScheduledReportJob aislando fallos
+ * y evitando timeouts monolíticos en la cola 'reports'.
+ */
+class DispatchScheduledReportsJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 3;
-    public int $timeout = 600;
+
+    public int $maxExceptions = 2;
+
+    public int $timeout = 120;
+
     /** @var array<int, int> */
     public array $backoff = [60, 120, 300];
 
@@ -27,81 +35,26 @@ class DispatchScheduledReportsJob implements ShouldQueue
         $this->onQueue('reports');
     }
 
-    public function handle(ReportingService $reportingService, ReportExportService $exportService): void
+    public function handle(): void
     {
-        $reportes = ReporteProgramado::pendientesEjecucion()->get();
+        $dispatched = 0;
 
-        foreach ($reportes as $reporte) {
-            try {
-                $this->procesarReporte($reporte, $reportingService, $exportService);
-            } catch (\Throwable $e) {
-                Log::error('DispatchScheduledReportsJob: Error procesando reporte', [
-                    'reporte_id' => $reporte->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-    }
+        ReporteProgramado::withoutGlobalScopes()
+            ->pendientesEjecucion()
+            ->select(['id', 'empresa_id'])
+            ->chunkById(100, function ($reportes) use (&$dispatched): void {
+                foreach ($reportes as $reporte) {
+                    SendSingleScheduledReportJob::dispatch(
+                        (int) $reporte->id,
+                        (int) $reporte->empresa_id,
+                    );
+                    $dispatched++;
+                }
+            });
 
-    private function procesarReporte(
-        ReporteProgramado $reporte,
-        ReportingService $reportingService,
-        ReportExportService $exportService,
-    ): void {
-        /** @var array<string, mixed> $filtrosConfig */
-        $filtrosConfig = $reporte->filtros ?? [];
-
-        $filtro = new ReportFilterDTO(
-            empresaId: (int) $reporte->empresa_id,
-            tipoReporte: $reporte->tipo_reporte,
-            fechaInicio: (string) ($filtrosConfig['fecha_inicio'] ?? now()->startOfMonth()->toDateString()),
-            fechaFin: (string) ($filtrosConfig['fecha_fin'] ?? now()->toDateString()),
-            sucursalId: isset($filtrosConfig['sucursal_id']) ? (int) $filtrosConfig['sucursal_id'] : null,
-            moneda: (string) ($filtrosConfig['moneda'] ?? 'CRC'),
-            formato: $reporte->formato,
-        );
-
-        $data = $reportingService->generar($filtro);
-        $filename = $exportService->exportar($data, $filtro->tipoReporte, $filtro->formato);
-        $filePath = Storage::disk('local')->path("reports/{$filename}");
-
-        /** @var string[] $destinatarios */
-        $destinatarios = $reporte->destinatarios;
-
-        foreach ($destinatarios as $email) {
-            Mail::to($email)->send(new ReporteProgramadoMail(
-                nombreReporte: $reporte->nombre,
-                tipoReporte: $reporte->tipo_reporte,
-                filePath: $filePath,
-                fileName: $filename,
-            ));
-        }
-
-        // Clean up file after sending
-        Storage::disk('local')->delete("reports/{$filename}");
-
-        // Update execution timestamps
-        $reporte->update([
-            'ultima_ejecucion' => now(),
-            'proxima_ejecucion' => $this->calcularProximaEjecucion($reporte),
+        Log::info('DispatchScheduledReportsJob: Fan-out completado', [
+            'reportes_despachados' => $dispatched,
         ]);
-
-        Log::info('DispatchScheduledReportsJob: Reporte enviado', [
-            'reporte_id' => $reporte->id,
-            'destinatarios' => count($destinatarios),
-        ]);
-    }
-
-    private function calcularProximaEjecucion(ReporteProgramado $reporte): \Carbon\Carbon
-    {
-        $hora = $reporte->hora_envio ?? '07:00';
-
-        return match ($reporte->frecuencia) {
-            'diario' => now()->addDay()->setTimeFromTimeString($hora),
-            'semanal' => now()->addWeek()->setTimeFromTimeString($hora),
-            'mensual' => now()->addMonth()->setTimeFromTimeString($hora),
-            default => now()->addDay()->setTimeFromTimeString($hora),
-        };
     }
 
     public function failed(\Throwable $exception): void

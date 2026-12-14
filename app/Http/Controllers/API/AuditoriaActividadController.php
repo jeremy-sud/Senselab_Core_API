@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditoriaActividad;
+use App\Services\AuditoriaActividadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Traits\HasCacheableQueries;
@@ -19,8 +20,9 @@ class AuditoriaActividadController extends Controller
     protected array $cacheTags = ['auditoria_actividades', 'auditoria'];
     protected int $cacheTTL = 1800; // 30 minutos
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly AuditoriaActividadService $service
+    ) {
         $this->middleware('auth:sanctum');
     }
 
@@ -97,35 +99,10 @@ class AuditoriaActividadController extends Controller
         $cacheKey = $this->generateCacheKey('auditoria_actividades.index', $request->all());
 
         return $this->getCached($cacheKey, function () use ($request) {
-            $perPage = $request->input('per_page', 15);
-
-            $query = AuditoriaActividad::with(['usuario', 'empresa']);
-
-            // Filtros
-            if ($request->filled('usuario_id')) {
-                $query->porUsuario($request->usuario_id);
-            }
-
-            if ($request->filled('accion')) {
-                $query->accion($request->accion);
-            }
-
-            if ($request->filled('tabla')) {
-                $query->tabla($request->tabla);
-            }
-
-            if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
-                $query->entreFechas($request->fecha_inicio, $request->fecha_fin);
-            }
-
-            // Ordenar por más recientes primero
-            $auditorias = $query->orderBy('id', 'desc')->paginate($perPage);
-
-            // Incluir cambios calculados
-            $auditorias->getCollection()->transform(function ($auditoria) {
-                $auditoria->cambios = $auditoria->cambios;
-                return $auditoria;
-            });
+            $auditorias = $this->service->listar(
+                $request->only(['usuario_id', 'accion', 'tabla', 'fecha_inicio', 'fecha_fin']),
+                (int) $request->input('per_page', 15)
+            );
 
             return AuditoriaActividadResource::collection($auditorias);
         });
@@ -158,17 +135,12 @@ class AuditoriaActividadController extends Controller
     )]
     public function show(string $id): AuditoriaActividadResource
     {
-        $auditoria = AuditoriaActividad::with(['usuario', 'empresa'])->findOrFail($id);
+        $auditoria = $this->service->obtener($id);
         $this->authorize('view', $auditoria);
 
         $cacheKey = $this->generateCacheKey("auditoria_actividades.show.{$id}");
 
-        return $this->getCached($cacheKey, function () use ($auditoria) {
-            // Incluir cambios calculados
-            $auditoria->cambios = $auditoria->cambios;
-
-            return new AuditoriaActividadResource($auditoria);
-        });
+        return $this->getCached($cacheKey, fn () => new AuditoriaActividadResource($auditoria));
     }
 
     /**
@@ -207,37 +179,10 @@ class AuditoriaActividadController extends Controller
     {
         $this->authorize('viewAny', AuditoriaActividad::class);
 
-        $query = AuditoriaActividad::query();
-
-        if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
-            $query->entreFechas($request->fecha_inicio, $request->fecha_fin);
-        }
-
-        $estadisticas = [
-            'total_actividades' => $query->count(),
-            'por_accion' => $query->selectRaw('accion, COUNT(*) as total')
-                ->groupBy('accion')
-                ->pluck('total', 'accion'),
-            'por_tabla' => $query->selectRaw('tabla, COUNT(*) as total')
-                ->groupBy('tabla')
-                ->orderByDesc('total')
-                ->limit(10)
-                ->pluck('total', 'tabla'),
-            // @phpstan-ignore-next-line
-            'usuarios_mas_activos' => $query->with('usuario')
-                ->selectRaw('usuario_id, COUNT(*) as total')
-                ->groupBy('usuario_id')
-                ->orderByDesc('total')
-                ->limit(10)
-                ->get()
-                // @phpstan-ignore-next-line
-                ->map(function (\App\Models\AuditoriaActividad $item) {
-                    return [
-                        'usuario' => $item->usuario ? $item->usuario->nombre : 'Usuario eliminado',
-                        'total' => $item->total
-                    ];
-                }),
-        ];
+        $estadisticas = $this->service->estadisticas(
+            $request->filled('fecha_inicio') ? (string) $request->fecha_inicio : null,
+            $request->filled('fecha_fin') ? (string) $request->fecha_fin : null
+        );
 
         return new JsonResponse(['data' => $estadisticas]);
     }
@@ -296,40 +241,9 @@ class AuditoriaActividadController extends Controller
     {
         $this->authorize('viewAny', AuditoriaActividad::class);
 
-        $query = AuditoriaActividad::with(['usuario', 'empresa']);
-
-        // Aplicar filtros
-        if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
-            $query->entreFechas($request->fecha_inicio, $request->fecha_fin);
-        }
-
-        if ($request->filled('usuario_id')) {
-            $query->porUsuario($request->usuario_id);
-        }
-
-        if ($request->filled('tabla')) {
-            $query->tabla($request->tabla);
-        }
-
-        $auditorias = $query->orderBy('creado_en', 'desc')->get();
-
-        // Generar CSV
-        $csv = "ID,Fecha,Usuario,Empresa,Acción,Tabla,Registro ID,IP,User Agent\n";
-
-        foreach ($auditorias as $auditoria) {
-            $csv .= sprintf(
-                "%d,%s,%s,%s,%s,%s,%s,%s,%s\n",
-                $auditoria->id,
-                ($auditoria->creado_en ?? now())->format('Y-m-d H:i:s'),
-                $auditoria->usuario ? $auditoria->usuario->nombre : 'N/A',
-                $auditoria->empresa ? $auditoria->empresa->nombre : 'N/A',
-                $auditoria->accion,
-                $auditoria->tabla,
-                $auditoria->registro_id ?? 'N/A',
-                $auditoria->ip_address ?? 'N/A',
-                str_replace(',', ';', $auditoria->user_agent ?? 'N/A')
-            );
-        }
+        $csv = $this->service->exportarCsv(
+            $request->only(['fecha_inicio', 'fecha_fin', 'usuario_id', 'tabla'])
+        );
 
         $filename = 'auditoria_actividades_' . now()->format('Y-m-d_His') . '.csv';
 

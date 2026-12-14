@@ -147,14 +147,14 @@ class CajaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/cajas/{id}',
+        path: '/api/cajas/{caja}',
         summary: 'Obtener caja específica',
         description: 'Obtiene los detalles de una caja',
         security: [['sanctum' => []]],
         tags: ['Cajas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'caja',
                 description: 'ID de la caja',
                 in: 'path',
                 required: true,
@@ -184,14 +184,14 @@ class CajaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/cajas/{id}',
+        path: '/api/cajas/{caja}',
         summary: 'Actualizar caja',
         description: 'Actualiza información de una caja',
         security: [['sanctum' => []]],
         tags: ['Cajas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'caja',
                 description: 'ID de la caja',
                 in: 'path',
                 required: true,
@@ -231,14 +231,14 @@ class CajaController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/cajas/{id}',
+        path: '/api/cajas/{caja}',
         summary: 'Eliminar caja',
         description: 'Elimina (soft delete) una caja',
         security: [['sanctum' => []]],
         tags: ['Cajas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'caja',
                 description: 'ID de la caja',
                 in: 'path',
                 required: true,

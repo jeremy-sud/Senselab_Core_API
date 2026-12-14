@@ -134,14 +134,14 @@ class MarcaController extends Controller
      * Mostrar una marca específica
      */
     #[OA\Get(
-        path: "/api/marcas/{id}",
+        path: '/api/marcas/{marca}',
         summary: "Obtener marca de producto",
         description: "Obtiene los detalles de una marca de producto específica.",
         security: [["sanctum" => []]],
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'marca',
                 in: "path",
                 description: "ID de la marca",
                 required: true,
@@ -177,7 +177,7 @@ class MarcaController extends Controller
      * Actualizar una marca existente
      */
     #[OA\Put(
-        path: "/api/marcas/{id}",
+        path: '/api/marcas/{marca}',
         summary: "Actualizar marca de producto",
         description: "Actualiza los datos de una marca de producto existente. El nombre debe ser único.",
         security: [["sanctum" => []]],
@@ -193,7 +193,7 @@ class MarcaController extends Controller
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'marca',
                 in: "path",
                 description: "ID de la marca a actualizar",
                 required: true,
@@ -237,14 +237,14 @@ class MarcaController extends Controller
      * Eliminar una marca (soft delete)
      */
     #[OA\Delete(
-        path: "/api/marcas/{id}",
+        path: '/api/marcas/{marca}',
         summary: "Eliminar marca de producto",
         description: "Realiza un soft delete de la marca especificada.",
         security: [["sanctum" => []]],
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'marca',
                 in: "path",
                 description: "ID de la marca a eliminar",
                 required: true,
@@ -284,7 +284,7 @@ class MarcaController extends Controller
 
         return response()->json([
             'message' => 'Marca eliminada exitosamente',
-            'data' => new MarcaResource($marca->fresh())
+            'data' => new MarcaResource($marca)
         ], 200);
     }
 }

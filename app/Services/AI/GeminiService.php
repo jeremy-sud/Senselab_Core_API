@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AI;
 
+use App\Exceptions\DomainException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -29,12 +30,18 @@ class GeminiService implements AIServiceInterface
      * @var array<string, mixed>
      */
     protected array $config = [];
+    protected AiPiiRedactor $piiRedactor;
+    protected AiQuotaGuardService $quotaGuard;
 
-    public function __construct()
-    {
-        $this->apiKey = config('gemini.api_key', '');
-        $this->baseUrl = config('gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
+    public function __construct(
+        ?AiPiiRedactor $piiRedactor = null,
+        ?AiQuotaGuardService $quotaGuard = null
+    ) {
+        $this->apiKey = (string) config('gemini.api_key', '');
+        $this->baseUrl = (string) config('gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
         $this->config = config('gemini') ?? [];
+        $this->piiRedactor = $piiRedactor ?? app(AiPiiRedactor::class);
+        $this->quotaGuard = $quotaGuard ?? app(AiQuotaGuardService::class);
     }
 
     /**
@@ -50,24 +57,34 @@ class GeminiService implements AIServiceInterface
      */
     public function chat(string $message, array $context = [], array $options = []): array
     {
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $this->quotaGuard->assertAllowed(
+            $empresaId,
+            'gemini',
+            (int) ($options['max_tokens'] ?? config('gemini.generation.max_output_tokens', 2048))
+        );
+
         if (!$this->isConfigured()) {
             return [
                 'success' => false,
-                'error' => 'Gemini API key no configurada. Obtener gratis en: https://aistudio.google.com/',
+                'error' => 'Gemini API key no configurada.',
             ];
         }
 
-        $model = $options['model'] ?? config('gemini.chatbot.model', 'gemini-2.0-flash');
-        
+        $model = $options['model'] ?? config('gemini.chatbot.model', 'gemini-2.5-flash');
+        $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
+
         try {
             // Construir historial de conversación
             $contents = [];
-            
-            // Agregar contexto del sistema como primer mensaje
-            if (!empty($context['system_prompt'])) {
+
+            // Aceptar tanto system_prompt (canónico) como system (alias legado)
+            $systemPrompt = $context['system_prompt'] ?? $context['system'] ?? null;
+            if (is_string($systemPrompt) && $systemPrompt !== '') {
+                $safeSystem = $redactPii ? $this->piiRedactor->redactText($systemPrompt) : $systemPrompt;
                 $contents[] = [
                     'role' => 'user',
-                    'parts' => [['text' => "Instrucciones del sistema: " . $context['system_prompt']]],
+                    'parts' => [['text' => 'Instrucciones del sistema: ' . $safeSystem]],
                 ];
                 $contents[] = [
                     'role' => 'model',
@@ -75,9 +92,9 @@ class GeminiService implements AIServiceInterface
                 ];
             }
 
-            // Agregar historial de conversación
-            if (!empty($context['history'])) {
-                foreach ($context['history'] as $msg) {
+            // Sanitizar historial estrictamente a user/assistant
+            if (!empty($context['history']) && is_array($context['history'])) {
+                foreach ($this->piiRedactor->sanitizeHistory($context['history'], $redactPii) as $msg) {
                     $role = $msg['role'] === 'assistant' ? 'model' : 'user';
                     $contents[] = [
                         'role' => $role,
@@ -86,10 +103,11 @@ class GeminiService implements AIServiceInterface
                 }
             }
 
-            // Agregar mensaje actual
+            // Agregar mensaje actual (redactando PII si corresponde)
+            $safeMessage = $redactPii ? $this->piiRedactor->redactText($message) : $message;
             $contents[] = [
                 'role' => 'user',
-                'parts' => [['text' => $message]],
+                'parts' => [['text' => $safeMessage]],
             ];
 
             $response = $this->makeRequest($model, [
@@ -104,26 +122,32 @@ class GeminiService implements AIServiceInterface
             ]);
 
             if (!$response->successful()) {
+                $this->quotaGuard->recordFailure('gemini');
                 return $this->handleError($response);
             }
 
             $data = $response->json();
-            $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
+            $text = (string) ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
+            $totalTokens = (int) ($data['usageMetadata']['totalTokenCount'] ?? 0);
+            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'gemini');
 
             return [
                 'success' => true,
                 'content' => $text,
+                'message' => $text,
                 'model' => $model,
                 'provider' => 'gemini',
                 'usage' => [
                     'prompt_tokens' => $data['usageMetadata']['promptTokenCount'] ?? 0,
                     'completion_tokens' => $data['usageMetadata']['candidatesTokenCount'] ?? 0,
-                    'total_tokens' => $data['usageMetadata']['totalTokenCount'] ?? 0,
+                    'total_tokens' => $totalTokens,
                 ],
-                'cost' => 0.00, // ¡GRATIS!
+                'cost' => 0.00,
             ];
-
+        } catch (DomainException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('gemini');
             Log::error('Gemini chat error', ['error' => $e->getMessage()]);
             return [
                 'success' => false,
@@ -138,6 +162,9 @@ class GeminiService implements AIServiceInterface
      */
     public function analyzeImage(string $imagePath, string $prompt, array $options = []): array
     {
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $this->quotaGuard->assertAllowed($empresaId, 'gemini', 2048);
+
         if (!$this->isConfigured()) {
             return [
                 'success' => false,
@@ -145,7 +172,7 @@ class GeminiService implements AIServiceInterface
             ];
         }
 
-        $model = $options['model'] ?? config('gemini.ocr.model', 'gemini-1.5-flash');
+        $model = $options['model'] ?? config('gemini.ocr.model', 'gemini-2.5-flash');
 
         // Validar y leer imagen confinada antes de invocar la API (propaga InvalidArgumentException en SSRF/LFI)
         $imageData = $this->prepareImageData($imagePath);
@@ -157,11 +184,14 @@ class GeminiService implements AIServiceInterface
         }
 
         try {
+            $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
+            $safePrompt = $redactPii ? $this->piiRedactor->redactText($prompt) : $prompt;
+
             $response = $this->makeRequest($model, [
                 'contents' => [
                     [
                         'parts' => [
-                            ['text' => $prompt],
+                            ['text' => $safePrompt],
                             [
                                 'inlineData' => [
                                     'mimeType' => $imageData['mime_type'],
@@ -178,21 +208,27 @@ class GeminiService implements AIServiceInterface
             ]);
 
             if (!$response->successful()) {
+                $this->quotaGuard->recordFailure('gemini');
                 return $this->handleError($response);
             }
 
             $data = $response->json();
-            $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
+            $text = (string) ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
+            $totalTokens = (int) ($data['usageMetadata']['totalTokenCount'] ?? 1000);
+            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'gemini');
 
             return [
                 'success' => true,
                 'content' => $text,
+                'message' => $text,
                 'model' => $model,
                 'provider' => 'gemini',
                 'cost' => 0.00,
             ];
-
+        } catch (DomainException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('gemini');
             Log::error('Gemini vision error', ['error' => $e->getMessage()]);
             return [
                 'success' => false,

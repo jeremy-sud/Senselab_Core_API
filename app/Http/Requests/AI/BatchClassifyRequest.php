@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\AI;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -8,21 +10,24 @@ class BatchClassifyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('use-ai-classification') ?? true;
+        return $this->user() !== null;
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'products' => 'required|array|min:1|max:50',
-            'products.*.description' => 'required|string|min:3|max:500',
-            'products.*.id' => 'nullable|string|max:50',
+            'products' => ['required', 'array', 'min:1', 'max:50'],
+            'products.*.description' => ['required', 'string', 'min:3', 'max:500'],
+            'products.*.id' => ['nullable', 'string', 'max:50'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

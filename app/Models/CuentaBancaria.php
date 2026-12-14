@@ -23,6 +23,8 @@ class CuentaBancaria extends Model
     /** @use HasFactory<\Database\Factories\CuentaBancariaFactory> */
     use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
 
+    public const ACTIVE_COLUMN = 'activa';
+
     protected $table = 'cuentas_bancarias';
     public $timestamps = true;
 
@@ -47,6 +49,8 @@ class CuentaBancaria extends Model
     ];
 
     protected $casts = [
+        'numero_cuenta' => 'encrypted',
+        'iban' => 'encrypted',
         'saldo_actual' => 'decimal:2',
         'activa' => 'boolean',
         'es_principal' => 'boolean',
@@ -57,7 +61,33 @@ class CuentaBancaria extends Model
 
     protected $hidden = [
         'numero_cuenta', // Ocultar por seguridad
+        'numero_cuenta_hash',
+        'iban_hash',
     ];
+
+    /**
+     * Genera blind-index HMAC-SHA256 determinístico para búsquedas y unicidad sobre campos cifrados.
+     */
+    public static function blindHash(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        return hash_hmac('sha256', strtoupper(trim($value)), (string) config('app.key'));
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(static function (self $cuenta): void {
+            $cuenta->attributes['numero_cuenta_hash'] = self::blindHash(
+                is_string($cuenta->numero_cuenta) ? $cuenta->numero_cuenta : null
+            );
+            $cuenta->attributes['iban_hash'] = self::blindHash(
+                is_string($cuenta->iban) ? $cuenta->iban : null
+            );
+        });
+    }
 
     /* --------------------- Relaciones --------------------- */
 

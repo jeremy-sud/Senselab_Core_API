@@ -135,14 +135,14 @@ class UnidadMedidaController extends Controller
      * Mostrar una unidad de medida específica
      */
     #[OA\Get(
-        path: "/api/unidades-medida/{id}",
+        path: '/api/unidades-medida/{unidadMedida}',
         summary: "Obtener unidad de medida",
         description: "Obtiene los detalles de una unidad de medida específica.",
         security: [["sanctum" => []]],
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'unidadMedida',
                 in: "path",
                 description: "ID de la unidad de medida",
                 required: true,
@@ -178,7 +178,7 @@ class UnidadMedidaController extends Controller
      * Actualizar una unidad de medida existente
      */
     #[OA\Put(
-        path: "/api/unidades-medida/{id}",
+        path: '/api/unidades-medida/{unidadMedida}',
         summary: "Actualizar unidad de medida",
         description: "Actualiza los datos de una unidad de medida existente.",
         security: [["sanctum" => []]],
@@ -195,7 +195,7 @@ class UnidadMedidaController extends Controller
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'unidadMedida',
                 in: "path",
                 description: "ID de la unidad a actualizar",
                 required: true,
@@ -239,14 +239,14 @@ class UnidadMedidaController extends Controller
      * Eliminar una unidad de medida (soft delete)
      */
     #[OA\Delete(
-        path: "/api/unidades-medida/{id}",
+        path: '/api/unidades-medida/{unidadMedida}',
         summary: "Eliminar unidad de medida",
         description: "Realiza un soft delete de la unidad de medida especificada.",
         security: [["sanctum" => []]],
         tags: ["Catálogos de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'unidadMedida',
                 in: "path",
                 description: "ID de la unidad a eliminar",
                 required: true,
@@ -286,7 +286,7 @@ class UnidadMedidaController extends Controller
 
         return response()->json([
             'message' => 'Unidad de medida eliminada exitosamente',
-            'data' => new UnidadMedidaResource($unidad->fresh())
+            'data' => new UnidadMedidaResource($unidad)
         ], 200);
     }
 }

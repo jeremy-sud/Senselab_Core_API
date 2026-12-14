@@ -123,6 +123,9 @@ class OrdenCompraController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear orden de compra',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
@@ -135,12 +138,12 @@ class OrdenCompraController extends Controller
      * Detalles completos de una orden
      */
     #[OA\Get(
-        path: '/api/ordenes-compra/{id}',
+        path: '/api/ordenes-compra/{ordenCompra}',
         summary: 'Obtener orden de compra',
         description: 'Detalles completos de una orden con líneas, pagos y entradas de inventario',
         security: [['sanctum' => []]],
         tags: ['Órdenes de Compra'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Orden encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -159,11 +162,11 @@ class OrdenCompraController extends Controller
      * Actualizar una orden de compra
      */
     #[OA\Put(
-        path: '/api/ordenes-compra/{id}',
+        path: '/api/ordenes-compra/{ordenCompra}',
         summary: 'Actualizar orden de compra',
         security: [['sanctum' => []]],
         tags: ['Órdenes de Compra'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateOrdenCompraRequest $request, int $id): OrdenCompraResource
@@ -182,12 +185,12 @@ class OrdenCompraController extends Controller
      * Eliminar orden de compra (solo en borrador)
      */
     #[OA\Delete(
-        path: '/api/ordenes-compra/{id}',
+        path: '/api/ordenes-compra/{ordenCompra}',
         summary: 'Eliminar orden de compra',
         description: 'Soft delete. Solo permite eliminar en estado borrador',
         security: [['sanctum' => []]],
         tags: ['Órdenes de Compra'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'ordenCompra', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminada'),
             new OA\Response(response: 422, description: 'Solo se pueden eliminar en estado borrador')

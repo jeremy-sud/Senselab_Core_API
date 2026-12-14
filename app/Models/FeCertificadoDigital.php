@@ -49,6 +49,7 @@ class FeCertificadoDigital extends Model
      * Atributos que deben ser casteados a tipos nativos.
      */
     protected $casts = [
+        'password_encrypted' => 'encrypted',
         'fecha_emision' => 'date',
         'fecha_vencimiento' => 'date',
         'activo' => 'boolean',

@@ -39,6 +39,7 @@ class Empresa extends Tenant
         'prefijo_orden_compra',
         'moneda_defecto',
         'regimen_tributario_id',
+        'ai_data_processing_consent',
         'activo',
     ];
 
@@ -48,6 +49,7 @@ class Empresa extends Tenant
     ];
 
     protected $casts = [
+        'ai_data_processing_consent' => 'boolean',
         'activo' => 'boolean',
         'eliminado' => 'boolean',
         'creado_en' => 'datetime',

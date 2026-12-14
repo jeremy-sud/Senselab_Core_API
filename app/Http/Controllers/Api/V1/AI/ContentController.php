@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\AI;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AI\GenerateAiReportRequest;
+use App\Http\Requests\AI\GenerateCustomContentRequest;
+use App\Http\Requests\AI\GenerateInvoiceEmailRequest;
+use App\Http\Requests\AI\GeneratePaymentReminderRequest;
+use App\Http\Requests\AI\GenerateThankYouEmailRequest;
+use App\Services\AI\ContentContextService;
 use App\Services\AI\ContentGeneratorService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -19,7 +22,8 @@ use OpenApi\Attributes as OA;
 class ContentController extends Controller
 {
     public function __construct(
-        private ContentGeneratorService $contentService
+        private ContentGeneratorService $contentService,
+        private ContentContextService $contextService
     ) {}
 
     #[OA\Post(
@@ -48,69 +52,33 @@ class ContentController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function generatePaymentReminder(Request $request): JsonResponse
+    public function generatePaymentReminder(GeneratePaymentReminderRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'cliente_id' => 'required|integer|exists:clientes,id',
-            'factura_ids' => 'nullable|array',
-            'factura_ids.*' => 'integer|exists:facturas,id',
-            'tone' => 'nullable|in:friendly,formal,urgent',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
+            $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
-            // Obtener información de la empresa
-            $empresa = DB::table('empresas')->where('id', $empresaId)->first();
-            $this->contentService->setEmpresa([
-                'nombre' => $empresa->nombre ?? 'Empresa',
-                'telefono' => $empresa->telefono ?? '',
-                'email' => $empresa->email ?? '',
-            ]);
+            $documentoIds = $validated['cuenta_cobrar_ids']
+                ?? $validated['venta_ids']
+                ?? $validated['factura_ids']
+                ?? null;
 
-            // Obtener datos de cuentas por cobrar del cliente
-            $clienteId = $request->input('cliente_id');
-            $cliente = DB::table('clientes')->where('id', $clienteId)->first();
+            $cuentaCobrar = $this->contextService->getPendingReceivableContext(
+                $empresaId,
+                (int) $validated['cliente_id'],
+                is_array($documentoIds) ? array_map('intval', $documentoIds) : null
+            );
 
-            // Buscar facturas pendientes
-            $query = DB::table('facturas')
-                ->where('empresa_id', $empresaId)
-                ->where('cliente_id', $clienteId)
-                ->where('estado', 'pendiente');
-
-            if ($request->has('factura_ids') && !empty($request->input('factura_ids'))) {
-                $query->whereIn('id', $request->input('factura_ids'));
-            }
-
-            $factura = $query->first();
-
-            if (!$factura) {
+            if ($cuentaCobrar === null) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No se encontraron facturas pendientes para este cliente',
+                    'message' => 'No se encontraron facturas o cuentas por cobrar pendientes para este cliente',
                 ], 404);
             }
 
-            // Preparar datos para el servicio
-            $cuentaCobrar = [
-                'cliente_nombre' => $cliente->nombre ?? 'Cliente',
-                'cliente_email' => $cliente->email ?? '',
-                'numero_factura' => $factura->numero ?? 'N/A',
-                'saldo_pendiente' => $factura->total ?? 0,
-                'fecha_vencimiento' => $factura->fecha_vencimiento ?? now()->format('Y-m-d'),
-                'dias_mora' => 0,
-            ];
-
-            // Mapear tono a tipo
-            $tone = $request->input('tone', 'friendly');
+            $tone = (string) ($validated['tone'] ?? 'friendly');
             $tipo = match ($tone) {
                 'urgent' => 'cobro_urgente',
                 'formal' => 'recordatorio_formal',
@@ -124,6 +92,9 @@ class ContentController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al generar recordatorio de pago',
@@ -156,36 +127,24 @@ class ContentController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function generateThankYouEmail(Request $request): JsonResponse
+    public function generateThankYouEmail(GenerateThankYouEmailRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'cliente_id' => 'required|integer|exists:clientes,id',
-            'context' => 'nullable|in:payment,purchase,loyalty,referral',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
+            $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
-            $empresa = DB::table('empresas')->where('id', $empresaId)->first();
-            $this->contentService->setEmpresa([
-                'nombre' => $empresa->nombre ?? 'Empresa',
-                'telefono' => $empresa->telefono ?? '',
-            ]);
+            $cliente = $this->contextService->getClienteContext($empresaId, (int) $validated['cliente_id']);
+            if ($cliente === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cliente no encontrado',
+                ], 404);
+            }
 
-            $clienteId = $request->input('cliente_id');
-            $cliente = DB::table('clientes')->where('id', $clienteId)->first();
-
-            // Usar WhatsApp message como agradecimiento
             $cuentaCobrar = [
-                'cliente_nombre' => $cliente->nombre ?? 'Cliente',
+                'cliente_nombre' => $cliente['nombre'],
                 'numero_factura' => 'Agradecimiento',
                 'saldo_pendiente' => 0,
                 'dias_mora' => 0,
@@ -198,6 +157,9 @@ class ContentController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al generar email de agradecimiento',
@@ -231,58 +193,23 @@ class ContentController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function generateInvoiceEmail(Request $request): JsonResponse
+    public function generateInvoiceEmail(GenerateInvoiceEmailRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'factura_id' => 'required|integer|exists:facturas,id',
-            'include_details' => 'nullable|boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $facturaId = $request->input('factura_id');
+            $empresaId = (int) $request->user()->empresa_id;
+            $documentId = (int) ($validated['venta_id'] ?? $validated['factura_id']);
 
-            $empresa = DB::table('empresas')->where('id', $empresaId)->first();
-            $this->contentService->setEmpresa([
-                'nombre' => $empresa->nombre ?? 'Empresa',
-                'cedula' => $empresa->cedula ?? '',
-                'telefono' => $empresa->telefono ?? '',
-                'email' => $empresa->email ?? '',
-                'direccion' => $empresa->direccion ?? '',
-            ]);
+            $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
+            $cuentaCobrar = $this->contextService->getInvoiceDocumentContext($empresaId, $documentId);
 
-            $factura = DB::table('facturas')
-                ->where('id', $facturaId)
-                ->where('empresa_id', $empresaId)
-                ->first();
-
-            if (!$factura) {
+            if ($cuentaCobrar === null) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Factura no encontrada',
                 ], 404);
             }
-
-            $cliente = DB::table('clientes')->where('id', $factura->cliente_id)->first();
-
-            $cuentaCobrar = [
-                'cliente_nombre' => $cliente->nombre ?? 'Cliente',
-                'cliente_cedula' => $cliente->cedula ?? '',
-                'numero_factura' => $factura->numero ?? 'N/A',
-                'fecha_emision' => $factura->fecha ?? now()->format('Y-m-d'),
-                'fecha_vencimiento' => $factura->fecha_vencimiento ?? now()->format('Y-m-d'),
-                'monto_original' => $factura->total ?? 0,
-                'saldo_pendiente' => $factura->total ?? 0,
-                'dias_mora' => 0,
-            ];
 
             $result = $this->contentService->generateFormalLetter($cuentaCobrar);
 
@@ -291,6 +218,9 @@ class ContentController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al generar email de factura',
@@ -324,36 +254,20 @@ class ContentController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function generateReport(Request $request): JsonResponse
+    public function generateReport(GenerateAiReportRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'report_type' => 'nullable|in:sales,financial,inventory,general',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $reportType = $request->input('report_type', 'general');
+            $empresaId = (int) $request->user()->empresa_id;
+            $reportType = (string) ($validated['report_type'] ?? 'general');
 
-            $empresa = DB::table('empresas')->where('id', $empresaId)->first();
-            $this->contentService->setEmpresa([
-                'nombre' => $empresa->nombre ?? 'Empresa',
-            ]);
+            $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
-            // Generar notificación de tipo reporte
             $datos = [
                 'tipo_reporte' => $reportType,
-                'fecha_inicio' => $request->input('start_date'),
-                'fecha_fin' => $request->input('end_date'),
+                'fecha_inicio' => $validated['start_date'],
+                'fecha_fin' => $validated['end_date'],
                 'monto' => 0,
             ];
 
@@ -365,12 +279,15 @@ class ContentController extends Controller
                 'meta' => [
                     'generated_at' => now()->toIso8601String(),
                     'period' => [
-                        'start' => $request->input('start_date'),
-                        'end' => $request->input('end_date'),
+                        'start' => $validated['start_date'],
+                        'end' => $validated['end_date'],
                     ],
                 ],
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al generar reporte',
@@ -404,44 +321,26 @@ class ContentController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function generateCustomContent(Request $request): JsonResponse
+    public function generateCustomContent(GenerateCustomContentRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'prompt' => 'required|string|max:1000',
-            'producto_id' => 'nullable|integer|exists:productos,id',
-            'type' => 'nullable|in:email,sms,social,notification,product',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $type = $request->input('type', 'product');
+            $empresaId = (int) $request->user()->empresa_id;
+            $type = (string) ($validated['type'] ?? 'product');
 
-            $empresa = DB::table('empresas')->where('id', $empresaId)->first();
-            $this->contentService->setEmpresa([
-                'nombre' => $empresa->nombre ?? 'Empresa',
-            ]);
+            $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
-            if ($type === 'product' && $request->has('producto_id')) {
-                $producto = DB::table('productos')
-                    ->where('id', $request->input('producto_id'))
-                    ->where('empresa_id', $empresaId)
-                    ->first();
+            if ($type === 'product' && isset($validated['producto_id'])) {
+                $producto = $this->contextService->getProductContext($empresaId, (int) $validated['producto_id']);
 
-                if ($producto) {
+                if ($producto !== null) {
                     $result = $this->contentService->generateProductDescription([
-                        'nombre' => $producto->nombre ?? 'Producto',
-                        'categoria' => $producto->categoria ?? 'General',
-                        'caracteristicas' => $producto->descripcion ?? '',
-                        'precio' => $producto->precio ?? 0,
-                        'id' => $producto->id,
+                        'nombre' => $producto['nombre'],
+                        'categoria' => $producto['categoria'],
+                        'caracteristicas' => $producto['descripcion'],
+                        'precio' => $producto['precio_venta'],
+                        'id' => $producto['id'],
                     ]);
 
                     return response()->json([
@@ -451,9 +350,8 @@ class ContentController extends Controller
                 }
             }
 
-            // Fallback: generar notificación genérica
             $result = $this->contentService->generateNotification('meta_alcanzada', [
-                'prompt' => $request->input('prompt'),
+                'prompt' => (string) $validated['prompt'],
                 'monto' => 0,
             ]);
 
@@ -462,6 +360,9 @@ class ContentController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al generar contenido personalizado',

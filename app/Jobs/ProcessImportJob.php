@@ -1,81 +1,101 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use App\Models\Cliente;
+use App\Models\Empresa;
+use App\Models\Producto;
+use App\Models\Proveedor;
+use App\Models\Usuario;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use App\Models\Producto;
-use App\Models\Cliente;
-use App\Models\Proveedor;
-use App\Models\Empresa;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para procesar importaciones CSV/Excel de forma asíncrona
- * Sprint 8.4 - Queue Jobs
+ * Job para procesar importaciones CSV de forma asíncrona en streaming por chunks (FASE 51 — PERF-03).
+ *
+ * - Implementa NotTenantAware con binding explícito de tenant en try/finally.
+ * - Lectura en streaming con fgetcsv() (sin cargar el archivo entero en RAM).
+ * - Transacciones acotadas en chunks de 500 filas con upsert idempotente por clave natural.
  */
-class ProcessImportJob implements ShouldQueue
+class ProcessImportJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 3;
+
+    public int $maxExceptions = 2;
+
     public int $timeout = 600; // 10 minutos
+
     /** @var array<int, int> */
     public array $backoff = [120, 300, 600];
 
+    private const int CHUNK_SIZE = 500;
+
     /**
-     * Create a new job instance.
-     */
-    /**
-     * @param string $filePath Ruta al archivo CSV/Excel
+     * @param string $filePath Ruta relativa al archivo CSV en disco compartido
      * @param string $importType Tipo de importación (productos|clientes|proveedores)
      */
     public function __construct(
         public string $filePath,
         public string $importType,
         public int $empresaId,
-        public ?int $userId = null
+        public ?int $userId = null,
+        public ?string $disk = null,
     ) {
         $this->onQueue('imports');
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
+        $empresa = Empresa::findOrFail($this->empresaId);
+        $empresa->makeCurrent();
+        $diskName = $this->resolveStorageDisk();
+
         try {
-            Log::info('ProcessImportJob: Iniciando importación', [
+            Log::info('ProcessImportJob: Iniciando importación en streaming', [
                 'file_path' => $this->filePath,
+                'disk' => $diskName,
                 'import_type' => $this->importType,
                 'empresa_id' => $this->empresaId,
                 'user_id' => $this->userId,
             ]);
 
-            $empresa = Empresa::findOrFail($this->empresaId);
-            $fileContent = Storage::disk('local')->get($this->filePath);
-            
-            // Procesar según tipo de importación
-            $result = match($this->importType) {
-                'productos' => $this->importProductos($fileContent, $empresa),
-                'clientes' => $this->importClientes($fileContent, $empresa),
-                'proveedores' => $this->importProveedores($fileContent, $empresa),
-                default => throw new \InvalidArgumentException("Tipo de importación no soportado: {$this->importType}")
-            };
+            if (! in_array($this->importType, ['productos', 'clientes', 'proveedores'], true)) {
+                throw new \InvalidArgumentException("Tipo de importación no soportado: {$this->importType}");
+            }
+
+            $stream = Storage::disk($diskName)->readStream($this->filePath);
+            if (! is_resource($stream)) {
+                throw new \RuntimeException("No se pudo abrir el stream de importación: {$this->filePath}");
+            }
+
+            try {
+                $result = $this->processCsvStream($stream, $empresa);
+            } finally {
+                fclose($stream);
+            }
 
             Log::info('ProcessImportJob: Importación completada', [
+                'empresa_id' => $this->empresaId,
+                'import_type' => $this->importType,
                 'imported' => $result['imported'],
-                'errors' => $result['errors'],
+                'errors' => count($result['errors']),
                 'total' => $result['total'],
             ]);
 
-            // Limpiar archivo temporal
-            Storage::disk('local')->delete($this->filePath);
+            Storage::disk($diskName)->delete($this->filePath);
 
             if ($this->userId) {
-                $user = \App\Models\Usuario::find($this->userId);
+                $user = Usuario::withoutGlobalScopes()
+                    ->where('empresa_id', $this->empresaId)
+                    ->find($this->userId);
                 if ($user && $user->email) {
                     dispatch(new SendEmailJob(
                         to: $user->email,
@@ -86,189 +106,255 @@ class ProcessImportJob implements ShouldQueue
                             'import_type' => $this->importType,
                             'total' => $result['total'],
                             'imported' => $result['imported'],
-                            'errors' => $result['errors']
+                            'errors' => $result['errors'],
                         ]
                     ));
                 }
             }
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('ProcessImportJob: Error procesando importación', [
+                'empresa_id' => $this->empresaId,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
             throw $e;
+        } finally {
+            Empresa::forgetCurrent();
         }
     }
 
     /**
-     * @return array{imported:int,errors:array<int,string>,total:int}
+     * Procesa un stream CSV con fgetcsv() en chunks de 500 filas con commit independiente por chunk.
+     *
+     * @param resource $stream
+     * @return array{imported: int, errors: array<int, string>, total: int}
      */
-    protected function importProductos(string $csvContent, Empresa $empresa): array
+    protected function processCsvStream($stream, Empresa $empresa): array
     {
-        $lines = explode("\n", $csvContent);
-        $headers = str_getcsv(array_shift($lines));
-        
+        $rawHeaders = fgetcsv($stream, 0, ',', '"', '\\');
+        if (! is_array($rawHeaders) || $rawHeaders === []) {
+            return ['imported' => 0, 'errors' => ['Archivo CSV vacío o sin encabezados'], 'total' => 0];
+        }
+
+        // Eliminar BOM UTF-8 si está presente en el primer encabezado
+        $headers = array_map(
+            static fn (?string $header): string => trim(ltrim((string) $header, "\xEF\xBB\xBF")),
+            $rawHeaders
+        );
+
         $imported = 0;
+        $total = 0;
+        /** @var array<int, string> $errors */
         $errors = [];
+        /** @var array<int, array{line: int, row: array<string, string>}> $chunk */
+        $chunk = [];
+        $lineNumber = 1;
 
-        DB::beginTransaction();
-        try {
-            foreach ($lines as $index => $line) {
-                if (empty(trim($line))) continue;
+        while (($data = fgetcsv($stream, 0, ',', '"', '\\')) !== false) {
+            $lineNumber++;
 
-                $data = str_getcsv($line);
-                $row = array_combine($headers, $data);
-
-                try {
-                    Producto::withoutGlobalScopes()->forceCreate([
-                        'empresa_id' => $empresa->id,
-                        'codigo' => $row['codigo'] ?? null,
-                        'nombre' => $row['nombre'],
-                        'descripcion' => $row['descripcion'] ?? null,
-                        'precio_compra' => $row['precio_compra'] ?? 0,
-                        'precio_venta' => $row['precio_venta'],
-                        'activo' => true,
-                        'eliminado' => false,
-                    ]);
-                    $imported++;
-                } catch (\Exception $e) {
-                    $errors[] = "Línea " . ($index + 2) . ": " . $e->getMessage();
-                }
+            // Saltar líneas vacías
+            if ($data === [null] || (count($data) === 1 && trim((string) $data[0]) === '')) {
+                continue;
             }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
+
+            $total++;
+
+            if (count($headers) !== count($data)) {
+                $errors[] = "Línea {$lineNumber}: Número de columnas incorrecto";
+                continue;
+            }
+
+            /** @var array<string, string> $row */
+            $row = array_combine($headers, array_map(static fn (?string $v): string => trim((string) $v), $data));
+            $chunk[] = ['line' => $lineNumber, 'row' => $row];
+
+            if (count($chunk) >= self::CHUNK_SIZE) {
+                $this->flushChunk($chunk, $empresa, $imported, $errors);
+                $chunk = [];
+            }
+        }
+
+        if ($chunk !== []) {
+            $this->flushChunk($chunk, $empresa, $imported, $errors);
         }
 
         return [
             'imported' => $imported,
             'errors' => $errors,
-            'total' => count($lines),
+            'total' => $total,
         ];
     }
 
     /**
-     * @return array{imported:int,errors:array<int,string>,total:int}
+     * @param array<int, array{line: int, row: array<string, string>}> $chunk
+     * @param array<int, string> $errors
      */
-    protected function importClientes(string $csvContent, Empresa $empresa): array
+    private function flushChunk(array $chunk, Empresa $empresa, int &$imported, array &$errors): void
     {
-        $lines = explode("\n", $csvContent);
-        $headers = str_getcsv(array_shift($lines));
-        
-        $imported = 0;
-        $errors = [];
-
-        DB::beginTransaction();
-        try {
-            foreach ($lines as $index => $line) {
-                if (empty(trim($line))) continue;
-
-                $data = str_getcsv($line);
-                if (count($headers) !== count($data)) {
-                    $errors[] = "Línea " . ($index + 2) . ": Número de columnas incorrecto";
-                    continue;
-                }
-                $row = array_combine($headers, $data);
+        DB::transaction(function () use ($chunk, $empresa, &$imported, &$errors): void {
+            foreach ($chunk as $entry) {
+                $line = $entry['line'];
+                $row = $entry['row'];
 
                 try {
-                    Cliente::withoutGlobalScopes()->forceCreate([
-                        'empresa_id' => $empresa->id,
-                        'tipo_identificacion' => $row['tipo_identificacion'] ?? '01',
-                        'identificacion' => $row['identificacion'],
-                        'nombre' => $row['nombre'],
-                        'correo' => $row['correo'] ?? null,
-                        'telefono' => $row['telefono'] ?? null,
-                        'activo' => true,
-                        'eliminado' => false,
-                    ]);
+                    match ($this->importType) {
+                        'productos' => $this->upsertProducto($row, $empresa),
+                        'clientes' => $this->upsertCliente($row, $empresa),
+                        'proveedores' => $this->upsertProveedor($row, $empresa),
+                        default => throw new \InvalidArgumentException("Tipo no soportado: {$this->importType}"),
+                    };
                     $imported++;
-                } catch (\Exception $e) {
-                    $errors[] = "Línea " . ($index + 2) . ": " . $e->getMessage();
+                } catch (\Throwable $e) {
+                    $errors[] = "Línea {$line}: " . $e->getMessage();
                 }
             }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
-
-        return [
-            'imported' => $imported,
-            'errors' => $errors,
-            'total' => count($lines),
-        ];
+        });
     }
 
     /**
-     * @return array{imported:int,errors:array<int,string>,total:int}
+     * @param array<string, string> $row
      */
-    protected function importProveedores(string $csvContent, Empresa $empresa): array
+    private function upsertProducto(array $row, Empresa $empresa): void
     {
-        $lines = explode("\n", $csvContent);
-        $headers = str_getcsv(array_shift($lines));
-        
-        $imported = 0;
-        $errors = [];
-
-        DB::beginTransaction();
-        try {
-            foreach ($lines as $index => $line) {
-                if (empty(trim($line))) continue;
-
-                $data = str_getcsv($line);
-                if (count($headers) !== count($data)) {
-                    $errors[] = "Línea " . ($index + 2) . ": Número de columnas incorrecto";
-                    continue;
-                }
-                $row = array_combine($headers, $data);
-
-                try {
-                    Proveedor::withoutGlobalScopes()->forceCreate([
-                        'empresa_id' => $empresa->id,
-                        'tipo_identificacion' => $row['tipo_identificacion'] ?? '01',
-                        'identificacion' => $row['identificacion'],
-                        'nombre' => $row['nombre'],
-                        'correo' => $row['correo'] ?? null,
-                        'telefono' => $row['telefono'] ?? null,
-                        'activo' => true,
-                        'eliminado' => false,
-                    ]);
-                    $imported++;
-                } catch (\Exception $e) {
-                    $errors[] = "Línea " . ($index + 2) . ": " . $e->getMessage();
-                }
-            }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
+        $nombre = $row['nombre'] ?? '';
+        if ($nombre === '') {
+            throw new \InvalidArgumentException('El campo nombre es obligatorio');
         }
 
-        return [
-            'imported' => $imported,
-            'errors' => $errors,
-            'total' => count($lines),
+        $codigo = ($row['codigo'] ?? '') !== '' ? $row['codigo'] : null;
+
+        $attributes = [
+            'empresa_id' => $empresa->id,
+            'codigo' => $codigo,
+            'nombre' => $nombre,
+            'descripcion' => ($row['descripcion'] ?? '') !== '' ? $row['descripcion'] : null,
+            'precio_compra' => is_numeric($row['precio_compra'] ?? null) ? $row['precio_compra'] : '0.0000',
+            'precio_venta' => is_numeric($row['precio_venta'] ?? null) ? $row['precio_venta'] : '0.00',
+            'activo' => true,
+            'eliminado' => false,
         ];
+
+        if ($codigo !== null) {
+            $existing = Producto::withoutGlobalScopes()
+                ->where('empresa_id', $empresa->id)
+                ->where('codigo', $codigo)
+                ->where('eliminado', false)
+                ->first();
+
+            if ($existing !== null) {
+                $existing->forceFill($attributes)->save();
+
+                return;
+            }
+        }
+
+        Producto::withoutGlobalScopes()->forceCreate($attributes);
     }
 
     /**
-     * Handle a job failure.
+     * @param array<string, string> $row
      */
+    private function upsertCliente(array $row, Empresa $empresa): void
+    {
+        $identificacion = $row['numero_identificacion'] ?? $row['identificacion'] ?? '';
+        $nombre = $row['nombre'] ?? '';
+        if ($identificacion === '' || $nombre === '') {
+            throw new \InvalidArgumentException('Los campos numero_identificacion y nombre son obligatorios');
+        }
+
+        $attributes = [
+            'empresa_id' => $empresa->id,
+            'tipo_identificacion' => ($row['tipo_identificacion'] ?? '') !== '' ? $row['tipo_identificacion'] : '01',
+            'numero_identificacion' => $identificacion,
+            'nombre' => $nombre,
+            'email' => ($row['email'] ?? $row['correo'] ?? '') !== '' ? ($row['email'] ?? $row['correo']) : null,
+            'telefono' => ($row['telefono'] ?? '') !== '' ? $row['telefono'] : null,
+            'activo' => true,
+            'eliminado' => false,
+        ];
+
+        $existing = Cliente::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('numero_identificacion', $identificacion)
+            ->where('eliminado', false)
+            ->first();
+
+        if ($existing !== null) {
+            $existing->forceFill($attributes)->save();
+
+            return;
+        }
+
+        Cliente::withoutGlobalScopes()->forceCreate($attributes);
+    }
+
+    /**
+     * @param array<string, string> $row
+     */
+    private function upsertProveedor(array $row, Empresa $empresa): void
+    {
+        $identificacion = $row['numero_identificacion'] ?? $row['identificacion'] ?? '';
+        $nombre = $row['nombre'] ?? '';
+        if ($identificacion === '' || $nombre === '') {
+            throw new \InvalidArgumentException('Los campos numero_identificacion y nombre son obligatorios');
+        }
+
+        $attributes = [
+            'empresa_id' => $empresa->id,
+            'tipo_identificacion' => ($row['tipo_identificacion'] ?? '') !== '' ? $row['tipo_identificacion'] : '01',
+            'numero_identificacion' => $identificacion,
+            'nombre' => $nombre,
+            'email' => ($row['email'] ?? $row['correo'] ?? '') !== '' ? ($row['email'] ?? $row['correo']) : null,
+            'telefono' => ($row['telefono'] ?? '') !== '' ? $row['telefono'] : null,
+            'activo' => true,
+            'eliminado' => false,
+        ];
+
+        $existing = Proveedor::withoutGlobalScopes()
+            ->where('empresa_id', $empresa->id)
+            ->where('numero_identificacion', $identificacion)
+            ->where('eliminado', false)
+            ->first();
+
+        if ($existing !== null) {
+            $existing->forceFill($attributes)->save();
+
+            return;
+        }
+
+        Proveedor::withoutGlobalScopes()->forceCreate($attributes);
+    }
+
+    private function resolveStorageDisk(): string
+    {
+        if ($this->disk !== null && $this->disk !== '') {
+            return $this->disk;
+        }
+
+        $preferred = (string) config('filesystems.exports_disk', 'private');
+        if (Storage::disk($preferred)->exists($this->filePath)) {
+            return $preferred;
+        }
+
+        return 'local';
+    }
+
     public function failed(\Throwable $exception): void
     {
         Log::error('ProcessImportJob: Job failed permanently', [
             'file_path' => $this->filePath,
             'import_type' => $this->importType,
+            'empresa_id' => $this->empresaId,
             'error' => $exception->getMessage(),
         ]);
 
-        // Limpiar archivo temporal
-        Storage::disk('local')->delete($this->filePath);
+        Storage::disk($this->resolveStorageDisk())->delete($this->filePath);
 
         if ($this->userId) {
-            $user = \App\Models\Usuario::find($this->userId);
+            $user = Usuario::withoutGlobalScopes()
+                ->where('empresa_id', $this->empresaId)
+                ->find($this->userId);
             if ($user && $user->email) {
                 dispatch(new SendEmailJob(
                     to: $user->email,
@@ -277,7 +363,7 @@ class ProcessImportJob implements ShouldQueue
                     data: [
                         'user_name' => $user->nombre,
                         'import_type' => $this->importType,
-                        'error_message' => 'Ocurrió un error al procesar el archivo. Por favor, verifique el formato e intente nuevamente.'
+                        'error_message' => 'Ocurrió un error al procesar el archivo. Por favor, verifique el formato e intente nuevamente.',
                     ]
                 ));
             }

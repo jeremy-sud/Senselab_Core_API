@@ -47,13 +47,18 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - CACHE_DRIVER=redis
+      - REDIS_QUEUE_HOST=${REDIS_QUEUE_HOST:-redis-queue}
+      - REDIS_QUEUE_PORT=${REDIS_QUEUE_PORT:-6379}
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
+      - CACHE_STORE=redis
       - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
     depends_on:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      redis-queue:
         condition: service_healthy
     networks:
       - senselab_network
@@ -69,8 +74,8 @@ services:
     container_name: senselab_mysql
     restart: unless-stopped
     ports:
-      - "3306:3306"
-      - "33061:3306"
+      - "127.0.0.1:3306:3306"
+      - "127.0.0.1:33061:3306"
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
       MYSQL_DATABASE: ${DB_DATABASE:-api_db}
@@ -90,21 +95,52 @@ services:
       retries: 5
     command: --default-authentication-plugin=mysql_native_password
 
-  # Redis - Cache y Sesiones
+  # Redis Cache - Cache y Sesiones (allkeys-lru, loopback local)
   redis:
     image: redis:7-alpine
     container_name: senselab_redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
-      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf
-    command: redis-server /usr/local/etc/redis/redis.conf
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: >
+      sh -c 'if [ -n "$$REDIS_PASSWORD" ]; then
+        exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD";
+      else
+        exec redis-server /usr/local/etc/redis/redis.conf --protected-mode no;
+      fi'
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     networks:
       - senselab_network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" ping; else redis-cli ping; fi"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Queue - Colas dedicadas (noeviction + AOF, solo red interna — FASE 51 PERF-06)
+  redis-queue:
+    image: redis:7-alpine
+    container_name: senselab_redis_queue
+    restart: unless-stopped
+    volumes:
+      - redis_queue_data:/data
+      - ./docker/redis/redis-queue.conf:/usr/local/etc/redis/redis-queue.conf:ro
+    command: >
+      sh -c 'if [ -n "$$REDIS_QUEUE_PASSWORD" ]; then
+        exec redis-server /usr/local/etc/redis/redis-queue.conf --requirepass "$$REDIS_QUEUE_PASSWORD";
+      else
+        exec redis-server /usr/local/etc/redis/redis-queue.conf --protected-mode no;
+      fi'
+    environment:
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
+    networks:
+      - senselab_network
+    healthcheck:
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_QUEUE_PASSWORD\" ]; then redis-cli -a \"$$REDIS_QUEUE_PASSWORD\" ping; else redis-cli ping; fi"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -142,12 +178,12 @@ services:
     profiles:
       - development
 
-  # Queue Worker - Procesamiento multi-cola priorizado (Producción)
+  # Queue Worker Fast - Colas interactivas/críticas (Hacienda, Webhooks, Emails)
   queue:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: senselab_queue
+    container_name: senselab_queue_fast
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
@@ -161,15 +197,59 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
       - CACHE_STORE=redis
-      - CACHE_DRIVER=redis
       - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
-    command: php artisan queue:work --queue=hacienda,webhooks,emails,reports,imports,maintenance,default --tries=3 --backoff=10,30,90 --timeout=120 --sleep=3 --max-jobs=500 --max-time=3600
+    command: php artisan queue:work redis --queue=hacienda,webhooks,emails,default --tries=3 --backoff=10,30,90 --timeout=120 --sleep=2 --max-jobs=500 --max-time=3600
     depends_on:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+    networks:
+      - senselab_network
+    profiles:
+      - production
+
+  # Queue Worker Heavy - Colas largas (Reportes, Importaciones, Mantenimiento)
+  queue-heavy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: senselab_queue_heavy
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html:delegated
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-api_db}
+      - DB_USERNAME=${DB_USERNAME:-senselab_user}
+      - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan queue:work redis --queue=reports,imports,maintenance --tries=3 --backoff=60,120,300 --timeout=600 --sleep=3 --max-jobs=200 --max-time=3600
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-queue:
         condition: service_healthy
     networks:
       - senselab_network
@@ -195,8 +275,11 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
       - CACHE_STORE=redis
-      - CACHE_DRIVER=redis
       - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
     command: php artisan schedule:work
@@ -204,6 +287,8 @@ services:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      redis-queue:
         condition: service_healthy
     networks:
       - senselab_network
@@ -223,6 +308,8 @@ volumes:
   mysql_data:
     driver: local
   redis_data:
+    driver: local
+  redis_queue_data:
     driver: local
   nginx_logs:
     driver: local

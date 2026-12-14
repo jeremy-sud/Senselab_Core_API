@@ -57,6 +57,11 @@ class FeCertificadoDigitalService extends BaseService
      */
     protected function beforeCreate(array &$data): void
     {
+        if (isset($data['password_archivo']) && !isset($data['password_encrypted'])) {
+            $data['password_encrypted'] = $data['password_archivo'];
+            unset($data['password_archivo']);
+        }
+
         if ($data['activo'] ?? false) {
             FeCertificadoDigital::where('empresa_id', $data['empresa_id'])
                 ->where('ambiente', $data['ambiente'])
@@ -72,6 +77,11 @@ class FeCertificadoDigitalService extends BaseService
      */
     protected function beforeUpdate(Model $model, array &$data): void
     {
+        if (isset($data['password_archivo']) && !isset($data['password_encrypted'])) {
+            $data['password_encrypted'] = $data['password_archivo'];
+            unset($data['password_archivo']);
+        }
+
         /** @var FeCertificadoDigital $model */
         if (($data['activo'] ?? false) && !$model->activo) {
             FeCertificadoDigital::where('empresa_id', $model->empresa_id)

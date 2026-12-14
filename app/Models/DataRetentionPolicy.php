@@ -1,24 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
+use App\Exceptions\BusinessException;
+use App\Support\Compliance\StatutoryRetentionRegistry;
+use App\Traits\BelongsToTenant;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Carbon\Carbon;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
- * Modelo DataRetentionPolicy - Políticas de Retención de Datos
+ * Modelo DataRetentionPolicy - Políticas de Retención de Datos (FASE 54 — DOM-16 / SEC-18).
  *
- * Define políticas de retención automática para cumplimiento regulatorio.
- * Implementa anonimización, eliminación o archivado automático después de período.
+ * - Aislado por tenant mediante BelongsToTenant (`empresa_id` excluido de `$fillable`).
+ * - Protegido por StatutoryRetentionRegistry (Legal Hold CNPT Costa Rica 5–10 años; prohíbe `hard_delete` fiscal).
+ * - Lista blanca estática de tablas, columnas y operadores SQL (cierra SQLi).
+ * - Anonimización por fila con entropía CSPRNG (`bin2hex(random_bytes(8))`) y archivado cifrado real.
  *
  * @package App\Models
- * @version 1.0.0 - FASE 3 Compliance
  */
 class DataRetentionPolicy extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'data_retention_policies';
+
+    /**
+     * Operadores SQL estrictamente permitidos para condiciones de retención.
+     *
+     * @var list<string>
+     */
+    public const array ALLOWED_OPERATORS = [
+        '=',
+        '!=',
+        '<',
+        '>',
+        '<=',
+        '>=',
+        '<>',
+        'like',
+        'not like',
+        'is null',
+        'is not null',
+    ];
 
     protected $fillable = [
         'name',
@@ -54,13 +87,22 @@ class DataRetentionPolicy extends Model
         'updated_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(static function (self $policy): void {
+            $policy->validatePolicyRules();
+        });
+    }
+
     // ════════════════════════════════════════════════════════════════
     // RELACIONES
     // ════════════════════════════════════════════════════════════════
 
-    /**
-     * Usuario que creó la política
-     */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class, 'empresa_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'created_by');
@@ -70,91 +112,105 @@ class DataRetentionPolicy extends Model
     // SCOPES
     // ════════════════════════════════════════════════════════════════
 
-    /**
-     * Scope: Políticas activas
-     */
-    public function scopeActive(Builder $query): Builder{
+    public function scopeActive(Builder $query): Builder
+    {
         return $query->where('enabled', true);
     }
 
-    /**
-     * Scope: Políticas con ejecución automática
-     */
-    public function scopeAutoExecute(Builder $query): Builder{
+    public function scopeAutoExecute(Builder $query): Builder
+    {
         return $query->where('auto_execute', true)
-                     ->where('enabled', true);
+            ->where('enabled', true);
     }
 
-    /**
-     * Scope: Por nombre de tabla
-     */
-    public function scopeForTable(Builder $query, string $table): Builder{
+    public function scopeForTable(Builder $query, string $table): Builder
+    {
         return $query->where('table_name', $table);
     }
 
-    /**
-     * Scope: Políticas que no se han ejecutado
-     */
-    public function scopeNeverExecuted(Builder $query): Builder{
+    public function scopeNeverExecuted(Builder $query): Builder
+    {
         return $query->whereNull('last_execution_at');
     }
 
-    /**
-     * Scope: Políticas con errores
-     */
-    public function scopeWithErrors(Builder $query): Builder{
+    public function scopeWithErrors(Builder $query): Builder
+    {
         return $query->whereNotNull('last_error');
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // VALIDACIÓN DE SEGURIDAD Y LEGAL HOLD CNPT
+    // ════════════════════════════════════════════════════════════════
+
+    /**
+     * Valida lista blanca de tabla, piso CNPT (1,826 días / no hard_delete),
+     * identificadores de columna y operadores permitidos (cierra SQLi).
+     *
+     * @throws BusinessException
+     */
+    public function validatePolicyRules(): void
+    {
+        StatutoryRetentionRegistry::assertPolicyAllowed(
+            (string) $this->table_name,
+            (int) $this->retention_days,
+            (string) $this->action_on_expiry
+        );
+
+        if (is_array($this->conditions)) {
+            foreach ($this->conditions as $condition) {
+                if (!is_array($condition)) {
+                    throw BusinessException::withCode('Condición de retención mal formada.', 'INVALID_RETENTION_CONDITION', 422);
+                }
+
+                $field = is_string($condition['field'] ?? null) ? trim($condition['field']) : '';
+                if (!$this->isSafeIdentifier($field)) {
+                    throw BusinessException::withCode(
+                        "Nombre de columna inválido en condición de retención: '{$field}'.",
+                        'INVALID_RETENTION_COLUMN',
+                        422
+                    );
+                }
+
+                $operator = strtolower(trim((string) ($condition['operator'] ?? '=')));
+                if (!in_array($operator, self::ALLOWED_OPERATORS, true)) {
+                    throw BusinessException::withCode(
+                        "Operador SQL no permitido en política de retención: '{$operator}'.",
+                        'INVALID_RETENTION_OPERATOR',
+                        422
+                    );
+                }
+            }
+        }
+
+        if (is_array($this->anonymize_columns)) {
+            foreach ($this->anonymize_columns as $column) {
+                if (!is_string($column) || !$this->isSafeIdentifier($column)) {
+                    throw BusinessException::withCode(
+                        'Columna de anonimización inválida en política de retención.',
+                        'INVALID_ANONYMIZE_COLUMN',
+                        422
+                    );
+                }
+            }
+        }
     }
 
     // ════════════════════════════════════════════════════════════════
     // MÉTODOS DE NEGOCIO
     // ════════════════════════════════════════════════════════════════
 
-    /**
-     * Operadores SQL permitidos para condiciones de retención.
-     */
-    private const ALLOWED_OPERATORS = ['=', '!=', '<', '>', '<=', '>=', '<>', 'like', 'not like'];
-
-    /**
-     * Obtener cantidad de registros que cumplen condiciones.
-     *
-     * Usa query builder con parameter binding para prevenir SQL injection.
-     */
     public function getAffectedRecordsCount(): int
     {
         try {
-            $query = \DB::table($this->table_name);
-
-            if ($this->conditions) {
-                foreach ($this->conditions as $condition) {
-                    $operator = strtolower(trim($condition['operator'] ?? '='));
-                    if (!in_array($operator, self::ALLOWED_OPERATORS, true)) {
-                        return 0;
-                    }
-                    $query->where(
-                        $condition['field'],
-                        $operator,
-                        $condition['value']
-                    );
-                }
-            }
-
-            $retentionDate = Carbon::now()->subDays($this->retention_days)->toDateString();
-            $query->where('created_at', '<=', $retentionDate);
-
-            return $query->count();
-        } catch (\Exception $e) {
+            return $this->buildScopedQuery()->count();
+        } catch (\Throwable) {
             return 0;
         }
     }
 
     /**
-     * Ejecutar política de retención
-     */
-    /**
-     * @return array<string, mixed>
-     */
-    /**
+     * Ejecutar política de retención respetando estrictamente Legal Hold CNPT y lista blanca SQL.
+     *
      * @return array<string, mixed>
      */
     public function execute(): array
@@ -163,188 +219,316 @@ class DataRetentionPolicy extends Model
             return ['success' => false, 'message' => 'Política deshabilitada'];
         }
 
+        // Defensa en profundidad: revalidar CNPT + whitelist antes de ejecutar cualquier DML
+        $this->validatePolicyRules();
+
         try {
             $affectedCount = $this->getAffectedRecordsCount();
 
             if ($affectedCount === 0) {
+                $this->recordSuccessfulExecution(0);
+
                 return ['success' => true, 'affected' => 0, 'message' => 'Sin registros que procesar'];
             }
 
-            // Ejecutar acción según configuración
             $result = match ($this->action_on_expiry) {
                 'hard_delete' => $this->executeHardDelete(),
                 'soft_delete' => $this->executeSoftDelete(),
                 'archive' => $this->executeArchive(),
                 'anonymize' => $this->executeAnonymize(),
-                default => ['success' => false, 'message' => 'Acción desconocida'],
+                default => ['success' => false, 'error' => 'Acción desconocida'],
             };
 
-            if ($result['success']) {
-                $this->recordSuccessfulExecution($affectedCount);
+            if (!empty($result['success'])) {
+                $this->recordSuccessfulExecution((int) ($result['affected'] ?? $affectedCount));
             } else {
-                $this->recordFailedExecution($result['error'] ?? 'Error desconocido');
+                $this->recordFailedExecution((string) ($result['error'] ?? 'Error desconocido'));
             }
 
             return $result;
-        } catch (\Exception $e) {
+        } catch (BusinessException $e) {
             $this->recordFailedExecution($e->getMessage());
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->recordFailedExecution($e->getMessage());
+
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
 
-    /**
-     * Ejecutar eliminación permanente
-     */
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @return array<string, mixed>
      */
     protected function executeHardDelete(): array
     {
-        try {
-            $query = \DB::table($this->table_name);
+        // Doble barrera CNPT: jamás ejecutar hard_delete sobre tablas fiscales/auditoría
+        StatutoryRetentionRegistry::assertPolicyAllowed(
+            (string) $this->table_name,
+            (int) $this->retention_days,
+            'hard_delete'
+        );
 
-            if ($this->conditions) {
-                foreach ($this->conditions as $condition) {
-                    $query->where(
-                        $condition['field'],
-                        $condition['operator'],
-                        $condition['value']
-                    );
+        $deleted = 0;
+        $hasId = Schema::hasColumn($this->table_name, 'id');
+
+        if ($hasId) {
+            do {
+                $ids = $this->buildScopedQuery()
+                    ->orderBy('id')
+                    ->limit(1000)
+                    ->pluck('id')
+                    ->all();
+
+                if ($ids === []) {
+                    break;
                 }
-            }
 
-            $retentionDate = Carbon::now()->subDays($this->retention_days)->toDateString();
-            $query->where('created_at', '<=', $retentionDate);
-
-            $affected = $query->delete();
-
-            return [
-                'success' => true,
-                'action' => 'hard_delete',
-                'affected' => $affected,
-                'message' => "Eliminados {$affected} registros de {$this->table_name}",
-            ];
-        } catch (\Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+                $deleted += DB::table($this->table_name)->whereIn('id', $ids)->delete();
+            } while (count($ids) === 1000);
+        } else {
+            $deleted = $this->buildScopedQuery()->delete();
         }
+
+        return [
+            'success' => true,
+            'action' => 'hard_delete',
+            'affected' => $deleted,
+            'message' => "Eliminados {$deleted} registros de {$this->table_name}",
+        ];
     }
 
-    /**
-     * Ejecutar soft delete (si existe)
-     */
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @return array<string, mixed>
      */
     protected function executeSoftDelete(): array
     {
-        try {
-            $query = \DB::table($this->table_name);
+        $query = $this->buildScopedQuery();
 
-            if ($this->conditions) {
-                foreach ($this->conditions as $condition) {
-                    $query->where(
-                        $condition['field'],
-                        $condition['operator'],
-                        $condition['value']
-                    );
-                }
+        if (Schema::hasColumn($this->table_name, 'deleted_at')) {
+            $affected = $query->whereNull('deleted_at')->update(['deleted_at' => Carbon::now()]);
+        } elseif (Schema::hasColumn($this->table_name, 'eliminado')) {
+            $updates = ['eliminado' => true];
+            if (Schema::hasColumn($this->table_name, 'activo')) {
+                $updates['activo'] = false;
             }
-
-            $retentionDate = Carbon::now()->subDays($this->retention_days)->toDateString();
-            $query->where('created_at', '<=', $retentionDate)
-                  ->whereNull('deleted_at');
-
-            $affected = $query->update(['deleted_at' => Carbon::now()]);
-
-            return [
-                'success' => true,
-                'action' => 'soft_delete',
-                'affected' => $affected,
-                'message' => "Soft-deleted {$affected} registros de {$this->table_name}",
-            ];
-        } catch (\Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+            $affected = $query->where('eliminado', false)->update($updates);
+        } else {
+            return ['success' => false, 'error' => "La tabla {$this->table_name} no soporta soft_delete"];
         }
-    }
 
-    /**
-     * Ejecutar archivado
-     */
-    /**
-     * @return array<string, mixed>
-     */
-    /**
-     * @return array<string, mixed>
-     */
-    protected function executeArchive(): array
-    {
-        // Implementar archivado a otro servidor/storage
         return [
             'success' => true,
-            'action' => 'archive',
-            'affected' => 0,
-            'message' => 'Archivado pendiente de implementación',
+            'action' => 'soft_delete',
+            'affected' => $affected,
+            'message' => "Soft-deleted {$affected} registros de {$this->table_name}",
         ];
     }
 
     /**
-     * Ejecutar anonimización
-     */
-    /**
+     * Archivado cifrado real en disco privado (Regla 4 — Zero Placeholders).
+     *
      * @return array<string, mixed>
      */
+    protected function executeArchive(): array
+    {
+        $query = $this->buildScopedQuery();
+        if (Schema::hasColumn($this->table_name, 'is_archived')) {
+            $query->where('is_archived', false);
+        }
+
+        $rows = $query->limit(5000)->get();
+        if ($rows->isEmpty()) {
+            return [
+                'success' => true,
+                'action' => 'archive',
+                'affected' => 0,
+                'message' => 'Sin registros pendientes de archivado',
+            ];
+        }
+
+        $empresaSegment = $this->empresa_id !== null ? 'empresa_' . (int) $this->empresa_id : 'global';
+        $safeSubdir = $this->sanitizeArchiveSubdir($this->archive_location);
+        $timestamp = Carbon::now()->format('Ymd_His');
+        $nonce = bin2hex(random_bytes(4));
+        $relativePath = trim("archives/retention/{$safeSubdir}/{$empresaSegment}/{$this->table_name}_{$timestamp}_{$nonce}.json.enc", '/');
+
+        $payload = json_encode([
+            'policy_id' => $this->id,
+            'policy_name' => $this->name,
+            'empresa_id' => $this->empresa_id,
+            'table_name' => $this->table_name,
+            'archived_at' => Carbon::now()->toIso8601String(),
+            'record_count' => $rows->count(),
+            'records' => $rows->all(),
+        ], JSON_THROW_ON_ERROR);
+
+        $diskName = config('filesystems.disks.private') !== null ? 'private' : 'local';
+        Storage::disk($diskName)->put($relativePath, Crypt::encryptString($payload));
+
+        $ids = $rows->pluck('id')->filter()->all();
+        if ($ids !== [] && Schema::hasColumn($this->table_name, 'is_archived')) {
+            $archiveUpdate = ['is_archived' => true];
+            if (Schema::hasColumn($this->table_name, 'archived_at')) {
+                $archiveUpdate['archived_at'] = Carbon::now();
+            }
+            DB::table($this->table_name)->whereIn('id', $ids)->update($archiveUpdate);
+        }
+
+        return [
+            'success' => true,
+            'action' => 'archive',
+            'affected' => $rows->count(),
+            'archive_disk' => $diskName,
+            'archive_path' => $relativePath,
+            'message' => "Archivados y cifrados {$rows->count()} registros de {$this->table_name} en {$relativePath}",
+        ];
+    }
+
     /**
+     * Anonimización CSPRNG por fila (sin MD5 determinístico ni DB::raw inseguro).
+     *
      * @return array<string, mixed>
      */
     protected function executeAnonymize(): array
     {
-        try {
-            if (!$this->anonymize_columns) {
-                return ['success' => false, 'error' => 'Sin columnas de anonimización configuradas'];
-            }
-
-            $query = \DB::table($this->table_name);
-
-            if ($this->conditions) {
-                foreach ($this->conditions as $condition) {
-                    $query->where(
-                        $condition['field'],
-                        $condition['operator'],
-                        $condition['value']
-                    );
-                }
-            }
-
-            $retentionDate = Carbon::now()->subDays($this->retention_days)->toDateString();
-            $query->where('created_at', '<=', $retentionDate);
-
-            $updates = [];
-            foreach ($this->anonymize_columns as $column) {
-                $updates[$column] = \DB::raw("CONCAT('anon_', SUBSTR(MD5(id), 1, 8))");
-            }
-
-            $affected = $query->update($updates);
-
-            return [
-                'success' => true,
-                'action' => 'anonymize',
-                'affected' => $affected,
-                'message' => "Anonimizados {$affected} registros de {$this->table_name}",
-            ];
-        } catch (\Exception $e) {
-            return ['success' => false, 'error' => $e->getMessage()];
+        if (!is_array($this->anonymize_columns) || $this->anonymize_columns === []) {
+            return ['success' => false, 'error' => 'Sin columnas de anonimización configuradas'];
         }
+
+        $validColumns = [];
+        foreach ($this->anonymize_columns as $column) {
+            if (!is_string($column) || !$this->isSafeIdentifier($column) || !Schema::hasColumn($this->table_name, $column)) {
+                throw BusinessException::withCode(
+                    "Columna de anonimización no existe o no es válida en {$this->table_name}.",
+                    'INVALID_ANONYMIZE_COLUMN',
+                    422
+                );
+            }
+            $validColumns[] = $column;
+        }
+
+        $affected = 0;
+
+        $this->buildScopedQuery()
+            ->select(['id'])
+            ->orderBy('id')
+            ->chunkById(200, function ($rows) use ($validColumns, &$affected): void {
+                foreach ($rows as $row) {
+                    $updates = [];
+                    foreach ($validColumns as $column) {
+                        $token = bin2hex(random_bytes(8));
+                        $updates[$column] = str_contains(strtolower($column), 'email')
+                            ? "anon_{$token}@redacted.local"
+                            : "anon_{$token}";
+                    }
+
+                    $affected += DB::table($this->table_name)
+                        ->where('id', $row->id)
+                        ->update($updates);
+                }
+            });
+
+        return [
+            'success' => true,
+            'action' => 'anonymize',
+            'affected' => $affected,
+            'message' => "Anonimizados {$affected} registros de {$this->table_name} con seudónimos CSPRNG",
+        ];
     }
 
     /**
-     * Registrar ejecución exitosa
+     * Construye la consulta validada (allowlist de tabla/columnas/operadores + tenant scope + corte de fecha).
+     *
+     * @throws BusinessException
      */
+    protected function buildScopedQuery(): QueryBuilder
+    {
+        $table = strtolower(trim((string) $this->table_name));
+        if (!StatutoryRetentionRegistry::isAllowedPolicyTable($table) || !Schema::hasTable($table)) {
+            throw BusinessException::withCode(
+                "Tabla '{$table}' no permitida o inexistente para política de retención.",
+                'RETENTION_TABLE_NOT_ALLOWED',
+                422
+            );
+        }
+
+        $query = DB::table($table);
+
+        // Aislamiento multi-inquilino obligatorio si la tabla posee empresa_id
+        if ($this->empresa_id !== null && Schema::hasColumn($table, 'empresa_id')) {
+            $query->where('empresa_id', (int) $this->empresa_id);
+        }
+
+        if (is_array($this->conditions)) {
+            foreach ($this->conditions as $condition) {
+                if (!is_array($condition)) {
+                    throw BusinessException::withCode('Condición de retención inválida.', 'INVALID_RETENTION_CONDITION', 422);
+                }
+
+                $field = is_string($condition['field'] ?? null) ? trim($condition['field']) : '';
+                if (!$this->isSafeIdentifier($field) || !Schema::hasColumn($table, $field)) {
+                    throw BusinessException::withCode(
+                        "Columna '{$field}' inválida o inexistente en tabla '{$table}'.",
+                        'INVALID_RETENTION_COLUMN',
+                        422
+                    );
+                }
+
+                $operator = strtolower(trim((string) ($condition['operator'] ?? '=')));
+                if (!in_array($operator, self::ALLOWED_OPERATORS, true)) {
+                    throw BusinessException::withCode(
+                        "Operador SQL no permitido: '{$operator}'.",
+                        'INVALID_RETENTION_OPERATOR',
+                        422
+                    );
+                }
+
+                if ($operator === 'is null') {
+                    $query->whereNull($field);
+                } elseif ($operator === 'is not null') {
+                    $query->whereNotNull($field);
+                } else {
+                    $query->where($field, $operator, $condition['value'] ?? null);
+                }
+            }
+        }
+
+        $dateColumn = $this->resolveDateColumn($table);
+        if ($dateColumn !== null) {
+            $retentionCutoff = Carbon::now()->subDays((int) $this->retention_days);
+            $query->where($dateColumn, '<=', $retentionCutoff);
+        }
+
+        return $query;
+    }
+
+    private function resolveDateColumn(string $table): ?string
+    {
+        foreach (['created_at', 'creado_en', 'fecha_hora', 'fecha_emision'] as $candidate) {
+            if (Schema::hasColumn($table, $candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function isSafeIdentifier(string $identifier): bool
+    {
+        return $identifier !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $identifier) === 1;
+    }
+
+    private function sanitizeArchiveSubdir(?string $location): string
+    {
+        if (!is_string($location) || trim($location) === '') {
+            return 'default';
+        }
+
+        $sanitized = preg_replace('/[^a-zA-Z0-9_-]/', '_', basename(trim($location)));
+
+        return is_string($sanitized) && $sanitized !== '' ? $sanitized : 'default';
+    }
+
     protected function recordSuccessfulExecution(int $affectedRows): void
     {
         $this->update([
@@ -353,13 +537,9 @@ class DataRetentionPolicy extends Model
             'last_error' => null,
         ]);
 
-        // Crear registro de auditoría
-        \Log::info("Política de retención '{$this->name}' ejecutada: {$affectedRows} registros procesados");
+        Log::info("Política de retención '{$this->name}' ejecutada: {$affectedRows} registros procesados");
     }
 
-    /**
-     * Registrar ejecución fallida
-     */
     protected function recordFailedExecution(string $error): void
     {
         $this->update([
@@ -367,15 +547,9 @@ class DataRetentionPolicy extends Model
             'last_error' => $error,
         ]);
 
-        \Log::error("Política de retención '{$this->name}' falló: {$error}");
+        Log::error("Política de retención '{$this->name}' falló: {$error}");
     }
 
-    /**
-     * Obtener configuración JSON de La política
-     */
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @return array<string, mixed>
      */
@@ -384,6 +558,8 @@ class DataRetentionPolicy extends Model
         return [
             'name' => $this->name,
             'table' => $this->table_name,
+            'statutory_legal_hold' => StatutoryRetentionRegistry::isStatutoryTable((string) $this->table_name),
+            'min_statutory_days' => StatutoryRetentionRegistry::minRetentionDays((string) $this->table_name),
             'retention' => [
                 'days' => $this->retention_days,
                 'period' => $this->retention_period,

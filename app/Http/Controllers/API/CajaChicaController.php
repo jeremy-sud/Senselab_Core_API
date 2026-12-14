@@ -148,14 +148,14 @@ class CajaChicaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/caja-chica/{id}',
+        path: '/api/caja-chica/{cajaChica}',
         summary: 'Obtener fondo específico',
         description: 'Obtiene los detalles de un fondo de caja chica',
         security: [['sanctum' => []]],
         tags: ['Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cajaChica',
                 description: 'ID del fondo',
                 in: 'path',
                 required: true,
@@ -185,14 +185,14 @@ class CajaChicaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/caja-chica/{id}',
+        path: '/api/caja-chica/{cajaChica}',
         summary: 'Actualizar fondo',
         description: 'Actualiza información de un fondo',
         security: [['sanctum' => []]],
         tags: ['Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cajaChica',
                 description: 'ID del fondo',
                 in: 'path',
                 required: true,
@@ -232,14 +232,14 @@ class CajaChicaController extends Controller
      * Cerrar fondo de caja chica
      */
     #[OA\Post(
-        path: '/api/caja-chica/{id}/cerrar',
+        path: '/api/caja-chica/{cajaChica}/cerrar',
         summary: 'Cerrar fondo',
         description: 'Cierra un fondo de caja chica',
         security: [['sanctum' => []]],
         tags: ['Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cajaChica',
                 description: 'ID del fondo',
                 in: 'path',
                 required: true,
@@ -269,14 +269,14 @@ class CajaChicaController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/caja-chica/{id}',
+        path: '/api/caja-chica/{cajaChica}',
         summary: 'Eliminar fondo',
         description: 'Elimina (soft delete) un fondo',
         security: [['sanctum' => []]],
         tags: ['Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cajaChica',
                 description: 'ID del fondo',
                 in: 'path',
                 required: true,

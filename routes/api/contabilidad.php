@@ -26,11 +26,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
 
     // ------------------------------------------------------------------------
-    // MÓDULO: CUENTAS CONTABLES
-    // Permisos: cuentas_contables.leer, cuentas_contables.crear, etc.
+    // MÓDULO: CUENTAS CONTABLES (RBAC granular por verbo HTTP — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('cuentas-contables', CuentaContableController::class)
-        ->middleware(['permission:ver-cuentas_contables,cuentas_contables.crear,cuentas_contables.actualizar,cuentas_contables.eliminar']);
     Route::get('/cuentas-contables/arbol/completo', [CuentaContableController::class, 'arbol'])
         ->middleware('permission:ver-cuentas_contables');
     Route::get('/cuentas-contables/tipo/{tipoCuentaId}', [CuentaContableController::class, 'porTipo'])
@@ -41,19 +38,55 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-cuentas_contables');
     Route::get('/cuentas-contables/movimientos/list', [CuentaContableController::class, 'paraMovimientos'])
         ->middleware('permission:ver-cuentas_contables');
+    Route::get('/cuentas-contables', [CuentaContableController::class, 'index'])
+        ->middleware('permission:ver-cuentas_contables');
+    Route::post('/cuentas-contables', [CuentaContableController::class, 'store'])
+        ->middleware('permission:crear-cuentas_contables');
+    Route::get('/cuentas-contables/{cuentas_contable}', [CuentaContableController::class, 'show'])
+        ->middleware('permission:ver-cuentas_contables');
+    Route::put('/cuentas-contables/{cuentas_contable}', [CuentaContableController::class, 'update'])
+        ->middleware('permission:editar-cuentas_contables');
+    Route::patch('/cuentas-contables/{cuentas_contable}', [CuentaContableController::class, 'update'])
+        ->middleware('permission:editar-cuentas_contables');
+    Route::delete('/cuentas-contables/{cuentas_contable}', [CuentaContableController::class, 'destroy'])
+        ->middleware('permission:eliminar-cuentas_contables');
 
     // Tipos de Cuentas Contables
-    Route::apiResource('tipos-cuentas', TipoCuentaController::class);
-    Route::get('/tipos-cuentas/naturaleza/{naturaleza}', [TipoCuentaController::class, 'porNaturaleza']);
-    Route::get('/tipos-cuentas/activos/list', [TipoCuentaController::class, 'activos']);
+    Route::get('/tipos-cuentas/naturaleza/{naturaleza}', [TipoCuentaController::class, 'porNaturaleza'])
+        ->middleware('permission:ver-tipo_cuenta');
+    Route::get('/tipos-cuentas/activos/list', [TipoCuentaController::class, 'activos'])
+        ->middleware('permission:ver-tipo_cuenta');
+    Route::get('/tipos-cuentas', [TipoCuentaController::class, 'index'])
+        ->middleware('permission:ver-tipo_cuenta');
+    Route::post('/tipos-cuentas', [TipoCuentaController::class, 'store'])
+        ->middleware('permission:crear-tipo_cuenta');
+    Route::get('/tipos-cuentas/{tipos_cuenta}', [TipoCuentaController::class, 'show'])
+        ->middleware('permission:ver-tipo_cuenta');
+    Route::put('/tipos-cuentas/{tipos_cuenta}', [TipoCuentaController::class, 'update'])
+        ->middleware('permission:editar-tipo_cuenta');
+    Route::patch('/tipos-cuentas/{tipos_cuenta}', [TipoCuentaController::class, 'update'])
+        ->middleware('permission:editar-tipo_cuenta');
+    Route::delete('/tipos-cuentas/{tipos_cuenta}', [TipoCuentaController::class, 'destroy'])
+        ->middleware('permission:eliminar-tipo_cuenta');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: ASIENTOS CONTABLES
-    // Permisos: asientos_contables.*
+    // MÓDULO: ASIENTOS CONTABLES (RBAC granular por verbo HTTP — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('asientos-contables', AsientoContableController::class)
-        ->middleware(['permission:ver-asientos_contables,asientos_contables.crear,asientos_contables.actualizar,asientos_contables.eliminar']);
+    Route::get('/asientos-contables', [AsientoContableController::class, 'index'])
+        ->middleware('permission:ver-asientos_contables');
+    Route::post('/asientos-contables', [AsientoContableController::class, 'store'])
+        ->middleware('permission:crear-asientos_contables');
+    Route::get('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'show'])
+        ->middleware('permission:ver-asientos_contables');
+    Route::put('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'update'])
+        ->middleware('permission:editar-asientos_contables');
+    Route::patch('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'update'])
+        ->middleware('permission:editar-asientos_contables');
+    Route::delete('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'destroy'])
+        ->middleware('permission:eliminar-asientos_contables');
     Route::post('/asientos-contables/{id}/mayorizar', [AsientoContableController::class, 'mayorizar'])
+        ->middleware('permission:editar-asientos_contables');
+    Route::post('/asientos-contables/{id}/reversar', [AsientoContableController::class, 'reversar'])
         ->middleware('permission:editar-asientos_contables');
     Route::get('/asientos-contables/{id}/validar', [AsientoContableController::class, 'validar'])
         ->middleware('permission:ver-asientos_contables');
@@ -71,20 +104,40 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware(['permission:ver-asientos_contables', 'throttle:reports']);
 
     // ------------------------------------------------------------------------
-    // MÓDULO: PRESUPUESTOS FINANCIEROS
+    // MÓDULO: PRESUPUESTOS FINANCIEROS (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
-    Route::apiResource('presupuestos', PresupuestoController::class);
-    Route::post('/presupuestos/{id}/activar', [PresupuestoController::class, 'activar']);
-    Route::post('/presupuestos/{id}/finalizar', [PresupuestoController::class, 'finalizar']);
-    Route::get('/presupuestos/activos/list', [PresupuestoController::class, 'activos']);
-    Route::get('/presupuestos/{id}/resumen', [PresupuestoController::class, 'resumen']);
+    Route::get('/presupuestos/activos/list', [PresupuestoController::class, 'activos'])
+        ->middleware('permission:ver-presupuesto');
+    Route::get('/presupuestos', [PresupuestoController::class, 'index'])
+        ->middleware('permission:ver-presupuesto');
+    Route::post('/presupuestos', [PresupuestoController::class, 'store'])
+        ->middleware('permission:crear-presupuesto');
+    Route::get('/presupuestos/{presupuesto}', [PresupuestoController::class, 'show'])
+        ->middleware('permission:ver-presupuesto');
+    Route::put('/presupuestos/{presupuesto}', [PresupuestoController::class, 'update'])
+        ->middleware('permission:editar-presupuesto');
+    Route::patch('/presupuestos/{presupuesto}', [PresupuestoController::class, 'update'])
+        ->middleware('permission:editar-presupuesto');
+    Route::delete('/presupuestos/{presupuesto}', [PresupuestoController::class, 'destroy'])
+        ->middleware('permission:eliminar-presupuesto');
+    Route::post('/presupuestos/{id}/activar', [PresupuestoController::class, 'activar'])
+        ->middleware('permission:editar-presupuesto');
+    Route::post('/presupuestos/{id}/finalizar', [PresupuestoController::class, 'finalizar'])
+        ->middleware('permission:editar-presupuesto');
+    Route::get('/presupuestos/{id}/resumen', [PresupuestoController::class, 'resumen'])
+        ->middleware('permission:ver-presupuesto');
 
     // Detalle de Presupuestos
-    Route::get('/presupuestos/{presupuestoId}/detalles', [DetallePresupuestoController::class, 'index']);
-    Route::post('/detalles-presupuestos', [DetallePresupuestoController::class, 'store']);
-    Route::get('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'show']);
-    Route::put('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'update']);
-    Route::delete('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'destroy']);
+    Route::get('/presupuestos/{presupuestoId}/detalles', [DetallePresupuestoController::class, 'index'])
+        ->middleware('permission:ver-detalle_presupuesto');
+    Route::post('/detalles-presupuestos', [DetallePresupuestoController::class, 'store'])
+        ->middleware('permission:crear-detalle_presupuesto');
+    Route::get('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'show'])
+        ->middleware('permission:ver-detalle_presupuesto');
+    Route::put('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'update'])
+        ->middleware('permission:editar-detalle_presupuesto');
+    Route::delete('/detalles-presupuestos/{id}', [DetallePresupuestoController::class, 'destroy'])
+        ->middleware('permission:eliminar-detalle_presupuesto');
 
     // ------------------------------------------------------------------------
     // MÓDULO: TIPOS DE CAMBIO

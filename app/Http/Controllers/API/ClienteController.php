@@ -213,14 +213,14 @@ class ClienteController extends Controller
      * @return ClienteResource
      */
     #[OA\Get(
-        path: '/api/clientes/{id}',
+        path: '/api/clientes/{cliente}',
         summary: 'Obtener un cliente específico',
         description: 'Obtiene los detalles de un cliente por su ID, incluyendo sus últimas 10 ventas y cuentas por cobrar pendientes',
         security: [['sanctum' => []]],
         tags: ['Clientes'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cliente',
                 description: 'ID del cliente',
                 in: 'path',
                 required: true,
@@ -273,14 +273,14 @@ class ClienteController extends Controller
      * @return ClienteResource
      */
     #[OA\Put(
-        path: '/api/clientes/{id}',
+        path: '/api/clientes/{cliente}',
         summary: 'Actualizar un cliente',
         description: 'Actualiza la información de un cliente existente',
         security: [['sanctum' => []]],
         tags: ['Clientes'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cliente',
                 description: 'ID del cliente',
                 in: 'path',
                 required: true,
@@ -368,14 +368,14 @@ class ClienteController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
     #[OA\Delete(
-        path: '/api/clientes/{id}',
+        path: '/api/clientes/{cliente}',
         summary: 'Eliminar un cliente',
         description: 'Realiza un soft delete del cliente, marcándolo como inactivo y eliminado',
         security: [['sanctum' => []]],
         tags: ['Clientes'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'cliente',
                 description: 'ID del cliente',
                 in: 'path',
                 required: true,

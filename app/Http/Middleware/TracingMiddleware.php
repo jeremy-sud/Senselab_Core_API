@@ -102,6 +102,14 @@ class TracingMiddleware
     }
 
     /**
+     * Limpia el contexto compartido de logs al terminar el request (FASE 54 — DT-11 / FrankenPHP safe).
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        Log::flushSharedContext();
+    }
+
+    /**
      * Genera un Trace ID único (32 caracteres hex, compatible con W3C Trace Context).
      */
     private function generateTraceId(): string
@@ -148,9 +156,13 @@ class TracingMiddleware
     ): void {
         $logLevel = $this->determineLogLevel($response->getStatusCode(), $responseTimeMs);
 
+        $user = $request->user() ?? auth('sanctum')->user();
+
         Log::log($logLevel, 'Request completed', [
             'method' => $request->method(),
-            'path' => $request->path(),
+            'route' => $request->route()?->uri() ?? $request->path(),
+            'user_id' => $user?->getAuthIdentifier(),
+            'empresa_id' => $user !== null && isset($user->empresa_id) ? (int) $user->empresa_id : null,
             'status_code' => $response->getStatusCode(),
             'response_time_ms' => round($responseTimeMs, 2),
             'memory_peak_mb' => round(memory_get_peak_usage(true) / 1024 / 1024, 2),

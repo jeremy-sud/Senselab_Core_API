@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateConfiguracionRequest;
 use App\Http\Requests\ActualizarMultiplesConfiguracionesRequest;
 use App\Http\Resources\ConfiguracionResource;
 use App\Models\Configuracion;
+use App\Services\ConfiguracionService;
 use App\Traits\HasCacheableQueries;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,11 @@ class ConfiguracionController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['configuraciones', 'settings'];
     protected int $cacheTTL = 7200; // 2 horas (cambia poco)
+
+    public function __construct(
+        private readonly ConfiguracionService $service
+    ) {
+    }
     /**
      * Listar configuraciones de la empresa
      */
@@ -51,11 +57,7 @@ class ConfiguracionController extends Controller
 
         $configuraciones = $this->cacheQueryIfEnabled(
             $this->getCacheKey('index', ['empresa_id' => $empresaId]),
-            function() use ($empresaId) {
-                return Configuracion::where('empresa_id', $empresaId)
-                    ->orderBy('clave', 'asc')
-                    ->get();
-            }
+            fn () => $this->service->listarPorEmpresa($empresaId)
         );
 
         return ConfiguracionResource::collection($configuraciones)
@@ -90,15 +92,7 @@ class ConfiguracionController extends Controller
     public function store(StoreConfiguracionRequest $request): ConfiguracionResource
     {
         $this->authorize('create', Configuracion::class);
-        $empresaId = $this->getEmpresaId();
-
-        $configuracion = Configuracion::create([
-            'empresa_id' => $empresaId,
-            'clave' => $request->clave,
-            'valor' => $request->valor,
-            'tipo_dato' => $request->tipo_dato,
-            'descripcion' => $request->descripcion
-        ]);
+        $configuracion = $this->service->crear($this->getEmpresaId(), $request->validated());
 
         $this->flushCache();
 
@@ -113,11 +107,11 @@ class ConfiguracionController extends Controller
      * Mostrar configuración específica
      */
     #[OA\Get(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Obtener configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -125,9 +119,7 @@ class ConfiguracionController extends Controller
     )]
     public function show(Request $request, int $id): ConfiguracionResource
     {
-        $empresaId = $this->getEmpresaId();
-
-        $configuracion = Configuracion::where('empresa_id', $empresaId)->findOrFail($id);
+        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('view', $configuracion);
 
@@ -139,22 +131,20 @@ class ConfiguracionController extends Controller
      * Actualizar configuración
      */
     #[OA\Put(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Actualizar configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateConfiguracionRequest $request, int $id): ConfiguracionResource
     {
-        $empresaId = $this->getEmpresaId();
-
-        $configuracion = Configuracion::where('empresa_id', $empresaId)->findOrFail($id);
+        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('update', $configuracion);
 
-        $configuracion->update($request->only([
+        $configuracion = $this->service->actualizar($configuracion, $request->only([
             'clave',
             'valor',
             'tipo_dato',
@@ -174,22 +164,20 @@ class ConfiguracionController extends Controller
      * Eliminar configuración
      */
     #[OA\Delete(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Eliminar configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Eliminada')]
     )]
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $configuracion = Configuracion::where('empresa_id', $empresaId)->findOrFail($id);
+        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('delete', $configuracion);
 
-        $configuracion->delete();
+        $this->service->eliminar($configuracion);
 
         $this->flushCache();
 
@@ -216,11 +204,7 @@ class ConfiguracionController extends Controller
     )]
     public function porClave(Request $request, string $clave): ConfiguracionResource|JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $configuracion = Configuracion::where('empresa_id', $empresaId)
-            ->where('clave', $clave)
-            ->first();
+        $configuracion = $this->service->porClave($this->getEmpresaId(), $clave);
 
         if (!$configuracion) {
             return response()->json([
@@ -259,13 +243,9 @@ class ConfiguracionController extends Controller
     )]
     public function obtenerValor(Request $request, string $clave): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $valorTipado = $this->service->obtenerValorTipado($this->getEmpresaId(), $clave);
 
-        $configuracion = Configuracion::where('empresa_id', $empresaId)
-            ->where('clave', $clave)
-            ->first();
-
-        if (!$configuracion) {
+        if ($valorTipado === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Configuración no encontrada',
@@ -273,32 +253,16 @@ class ConfiguracionController extends Controller
             ], 404);
         }
 
-        // Convertir valor según tipo_dato
-        $valor = $configuracion->valor;
-        switch ($configuracion->tipo_dato) {
-            case 'numero':
-                $valor = is_numeric($valor) ? (float) $valor : $valor;
-                break;
-            case 'booleano':
-                $valor = filter_var($valor, FILTER_VALIDATE_BOOLEAN);
-                break;
-            case 'json':
-                $valor = json_decode($valor, true);
-                break;
-        }
-
         return response()->json([
             'success' => true,
-            'clave' => $configuracion->clave,
-            'valor' => $valor,
-            'tipo_dato' => $configuracion->tipo_dato
+            ...$valorTipado,
         ]);
     }
 
     /**
      * Actualizar múltiples configuraciones
      */
-    #[OA\Post(
+    #[OA\Put(
         path: '/api/configuraciones/actualizar-multiples',
         summary: 'Actualizar en lote',
         description: 'Actualiza múltiples configuraciones en una sola petición',
@@ -342,22 +306,10 @@ class ConfiguracionController extends Controller
     )]
     public function actualizarMultiples(ActualizarMultiplesConfiguracionesRequest $request): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-        $actualizadas = 0;
-
-        foreach ($request->configuraciones as $config) {
-            Configuracion::updateOrCreate(
-                [
-                    'empresa_id' => $empresaId,
-                    'clave' => $config['clave'],
-                ],
-                [
-                    'valor' => $config['valor'],
-                    'tipo_dato' => 'string'
-                ]
-            );
-            $actualizadas++;
-        }
+        $actualizadas = $this->service->actualizarMultiples(
+            $this->getEmpresaId(),
+            (array) $request->configuraciones
+        );
 
         $this->flushCache();
 

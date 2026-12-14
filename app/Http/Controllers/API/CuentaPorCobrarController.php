@@ -119,12 +119,12 @@ class CuentaPorCobrarController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-cobrar/{id}',
+        path: '/api/cuentas-por-cobrar/{cuentaPorCobrar}',
         summary: 'Obtener cuenta por cobrar',
         description: 'Detalles completos con cliente, venta y pagos',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Cobrar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentaPorCobrar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Cuenta encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -147,11 +147,11 @@ class CuentaPorCobrarController extends Controller
      * @return JsonResponse
      */
     #[OA\Put(
-        path: '/api/cuentas-por-cobrar/{id}',
+        path: '/api/cuentas-por-cobrar/{cuentaPorCobrar}',
         summary: 'Actualizar cuenta por cobrar',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Cobrar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentaPorCobrar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateCuentaPorCobrarRequest $request, int $id): CuentaPorCobrarResource|JsonResponse
@@ -176,12 +176,12 @@ class CuentaPorCobrarController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: '/api/cuentas-por-cobrar/{id}',
+        path: '/api/cuentas-por-cobrar/{cuentaPorCobrar}',
         summary: 'Eliminar cuenta por cobrar',
         description: 'Soft delete. Valida que no tenga pagos registrados',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Cobrar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentaPorCobrar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminada'),
             new OA\Response(response: 422, description: 'No se puede eliminar con pagos registrados')
@@ -207,7 +207,7 @@ class CuentaPorCobrarController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-cobrar/vencidas',
+        path: '/api/cuentas-por-cobrar/vencidas/list',
         summary: 'Listar cuentas vencidas',
         description: 'Obtiene cuentas con fecha_vencimiento pasada y estado Pendiente/Pagada Parcialmente',
         security: [['sanctum' => []]],
@@ -241,13 +241,46 @@ class CuentaPorCobrarController extends Controller
     }
 
     /**
+     * Obtener cuentas por cobrar próximas a vencer en los próximos N días (FASE 52).
+     */
+    #[OA\Get(
+        path: '/api/cuentas-por-cobrar/por-vencer/list',
+        summary: 'Listar cuentas por cobrar próximas a vencer',
+        description: 'Retorna cuentas pendientes o parcialmente pagadas cuya fecha_vencimiento cae dentro de los próximos N días (por defecto 7).',
+        security: [['sanctum' => []]],
+        tags: ['Cuentas por Cobrar'],
+        parameters: [
+            new OA\Parameter(name: 'dias', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 7, minimum: 1, maximum: 365)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Listado de cuentas por vencer'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function porVencer(Request $request): JsonResponse
+    {
+        $dias = (int) $request->query('dias', '7');
+        $data = $this->service->porVencer($this->getEmpresaId(), $dias);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'dias_ventana' => $data['dias_ventana'],
+                'total_por_vencer' => $data['total_por_vencer'],
+                'cantidad_por_vencer' => $data['cantidad_por_vencer'],
+                'cuentas' => CuentaPorCobrarResource::collection($data['cuentas']),
+            ],
+        ]);
+    }
+
+    /**
      * Obtener resumen de cuentas por cobrar por estado
      *
      * @param Request $request
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-cobrar/resumen',
+        path: '/api/cuentas-por-cobrar/resumen/por-estado',
         summary: 'Resumen de cuentas por cobrar',
         description: 'Totales agregados por estado para dashboard',
         security: [['sanctum' => []]],

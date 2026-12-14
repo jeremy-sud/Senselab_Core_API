@@ -6,16 +6,17 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para enviar emails de forma asíncrona
- * Sprint 8.4 - Queue Jobs
+ * Job para enviar emails de forma asíncrona (FASE 51 — NotTenantAware).
  */
-class SendEmailJob implements ShouldQueue
+class SendEmailJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 5;
+    public int $maxExceptions = 3;
     public int $timeout = 60;
     /** @var array<int, int> */
     public array $backoff = [30, 60, 120, 300, 600];

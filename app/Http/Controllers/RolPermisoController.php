@@ -29,7 +29,7 @@ class RolPermisoController extends Controller
      * Display a listing of the resource.
      */
         #[OA\Get(
-        path: '/api/rol-permiso',
+        path: '/api/roles/{rol}/permisos',
         summary: 'Listar permisos de roles',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
@@ -63,7 +63,7 @@ class RolPermisoController extends Controller
      * Store a newly created resource in storage.
      */
         #[OA\Post(
-        path: '/api/rol-permiso',
+        path: '/api/roles/{rol}/permisos',
         summary: 'Asignar permiso a rol',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
@@ -96,19 +96,6 @@ class RolPermisoController extends Controller
     /**
      * Display the specified resource.
      */
-    #[OA\Get(
-        path: '/api/rol-permiso/{id}',
-        summary: 'Obtener relación rol-permiso',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-        ]
-    )]
     public function show(RolPermiso $rolPermiso): JsonResponse
     {
         $this->authorize('view', $rolPermiso);
@@ -122,19 +109,6 @@ class RolPermisoController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    #[OA\Put(
-        path: '/api/rol-permiso/{id}',
-        summary: 'Actualizar relación rol-permiso',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-        ]
-    )]
     public function update(UpdateRolPermisoRequest $request, RolPermiso $rolPermiso): JsonResponse
     {
         $this->authorize('update', $rolPermiso);
@@ -153,7 +127,7 @@ class RolPermisoController extends Controller
      * Soporta ambos modos: por RolPermiso ID o por rol_id + permiso_id
      */
         #[OA\Delete(
-        path: '/api/rol-permiso/{id}',
+        path: '/api/roles/{rol}/permisos/{permiso}',
         summary: 'Quitar permiso de rol',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
@@ -188,16 +162,6 @@ class RolPermisoController extends Controller
     /**
      * Asignar múltiples permisos a un rol.
      */
-    #[OA\Post(
-        path: '/api/rol-permiso/asignar-permisos',
-        summary: 'Asignar múltiples permisos a un rol',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        responses: [
-            new OA\Response(response: 201, description: 'Permisos asignados'),
-            new OA\Response(response: 422, description: 'Error de validación'),
-        ]
-    )]
     public function asignarPermisos(AsignarPermisosRequest $request): JsonResponse
     {
         $this->authorize('assignPermissions', RolPermiso::class);
@@ -217,16 +181,6 @@ class RolPermisoController extends Controller
     /**
      * Remover múltiples permisos de un rol.
      */
-    #[OA\Post(
-        path: '/api/rol-permiso/remover-permisos',
-        summary: 'Remover múltiples permisos de un rol',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        responses: [
-            new OA\Response(response: 200, description: 'Permisos removidos'),
-            new OA\Response(response: 422, description: 'Error de validación'),
-        ]
-    )]
     public function removerPermisos(RemoverPermisosRequest $request): JsonResponse
     {
         $this->authorize('assignPermissions', RolPermiso::class);
@@ -242,18 +196,6 @@ class RolPermisoController extends Controller
     /**
      * Obtener todos los permisos de un rol.
      */
-    #[OA\Get(
-        path: '/api/rol-permiso/permisos-por-rol/{rolId}',
-        summary: 'Obtener todos los permisos de un rol',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        parameters: [
-            new OA\Parameter(name: 'rolId', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-        ]
-    )]
     public function permisosPorRol(int $rolId): JsonResponse
     {
         $this->authorize('viewAny', RolPermiso::class);
@@ -267,18 +209,6 @@ class RolPermisoController extends Controller
     /**
      * Obtener todos los roles que tienen un permiso específico.
      */
-    #[OA\Get(
-        path: '/api/rol-permiso/roles-por-permiso/{permisoId}',
-        summary: 'Obtener todos los roles que tienen un permiso',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        parameters: [
-            new OA\Parameter(name: 'permisoId', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-        ]
-    )]
     public function rolesPorPermiso(int $permisoId): JsonResponse
     {
         $this->authorize('viewAny', RolPermiso::class);
@@ -292,16 +222,6 @@ class RolPermisoController extends Controller
     /**
      * Sincronizar permisos de un rol (reemplaza todos los existentes).
      */
-    #[OA\Post(
-        path: '/api/rol-permiso/sincronizar-permisos',
-        summary: 'Sincronizar permisos de un rol',
-        security: [['sanctum' => []]],
-        tags: ['Rol-Permiso'],
-        responses: [
-            new OA\Response(response: 200, description: 'Permisos sincronizados'),
-            new OA\Response(response: 422, description: 'Error de validación'),
-        ]
-    )]
     public function sincronizarPermisos(SincronizarPermisosRequest $request): JsonResponse
     {
         $this->authorize('syncPermissions', RolPermiso::class);

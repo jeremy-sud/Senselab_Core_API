@@ -82,7 +82,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/comprobantes-recibidos-electronicos/{id}',
+        path: '/api/comprobantes-recibidos-electronicos/{comprobante}',
         summary: 'Obtener comprobante electrónico',
         description: 'Detalle completo de un comprobante con proveedor e inventario',
         security: [['sanctum' => []]],
@@ -106,7 +106,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/comprobantes-recibidos-electronicos/{id}',
+        path: '/api/comprobantes-recibidos-electronicos/{comprobante}',
         summary: 'Actualizar comprobante electrónico',
         description: 'Actualiza datos del comprobante. No permite modificar comprobantes confirmados',
         security: [['sanctum' => []]],
@@ -137,7 +137,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/comprobantes-recibidos-electronicos/{id}',
+        path: '/api/comprobantes-recibidos-electronicos/{comprobante}',
         summary: 'Eliminar comprobante electrónico',
         description: 'Elimina comprobante. No permite eliminar comprobantes confirmados',
         security: [['sanctum' => []]],
@@ -256,18 +256,6 @@ class ComprobanteRecibidoElectronicoController extends Controller
             ->additional(['success' => true]);
     }
 
-    #[OA\Get(
-        path: '/api/comprobantes-recibidos-electronicos/resumen/por-estado',
-        summary: 'Resumen por estado de Hacienda',
-        description: 'Estadísticas agrupadas por estado de respuesta de Hacienda',
-        security: [['sanctum' => []]],
-        tags: ['Facturación Electrónica'],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 403, description: 'No autorizado')
-        ]
-    )]
     public function resumenPorProveedor(): JsonResponse
     {
         $resumen = $this->service->resumenPorEstadoHacienda($this->getEmpresaId());
@@ -301,6 +289,17 @@ class ComprobanteRecibidoElectronicoController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: '/api/comprobantes-recibidos-electronicos/resumen/por-estado',
+        summary: 'Resumen de comprobantes recibidos por estado',
+        security: [['sanctum' => []]],
+        tags: ['Facturación Electrónica'],
+        responses: [
+            new OA\Response(response: 200, description: 'Resumen agrupado por estado de validación'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'No autorizado'),
+        ]
+    )]
     public function resumenPorEstado(): JsonResponse
     {
         return $this->resumenPorProveedor();

@@ -35,7 +35,7 @@ class MensajeHaciendaController extends Controller
      * Display a listing of the resource.
      */
         #[OA\Get(
-        path: '/api/mensaje-hacienda',
+        path: '/api/mensajes-hacienda',
         summary: 'Listar mensajes de hacienda',
         security: [['sanctum' => []]],
         tags: ['Mensajes Hacienda'],
@@ -68,7 +68,7 @@ class MensajeHaciendaController extends Controller
      * Store a newly created resource in storage.
      */
         #[OA\Post(
-        path: '/api/mensaje-hacienda',
+        path: '/api/mensajes-hacienda',
         summary: 'Crear mensaje de hacienda',
         security: [['sanctum' => []]],
         tags: ['Mensajes Hacienda'],
@@ -103,12 +103,12 @@ class MensajeHaciendaController extends Controller
      * Display the specified resource.
      */
         #[OA\Get(
-        path: '/api/mensaje-hacienda/{id}',
+        path: '/api/mensajes-hacienda/{mensajeHacienda}',
         summary: 'Obtener mensaje de hacienda',
         security: [['sanctum' => []]],
         tags: ['Mensajes Hacienda'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'mensajeHacienda', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'mensaje de hacienda encontrado'),
@@ -129,12 +129,12 @@ class MensajeHaciendaController extends Controller
      * Update the specified resource in storage.
      */
         #[OA\Put(
-        path: '/api/mensaje-hacienda/{id}',
+        path: '/api/mensajes-hacienda/{mensajeHacienda}',
         summary: 'Actualizar mensaje de hacienda',
         security: [['sanctum' => []]],
         tags: ['Mensajes Hacienda'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'mensajeHacienda', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'mensaje de hacienda actualizado'),
@@ -159,12 +159,12 @@ class MensajeHaciendaController extends Controller
      * Remove the specified resource from storage.
      */
         #[OA\Delete(
-        path: '/api/mensaje-hacienda/{id}',
+        path: '/api/mensajes-hacienda/{mensajeHacienda}',
         summary: 'Eliminar mensaje de hacienda',
         security: [['sanctum' => []]],
         tags: ['Mensajes Hacienda'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'mensajeHacienda', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'mensaje de hacienda eliminado'),

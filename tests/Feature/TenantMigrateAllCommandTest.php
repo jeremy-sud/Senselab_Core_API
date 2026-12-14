@@ -36,8 +36,24 @@ class TenantMigrateAllCommandTest extends TestCase
     }
 
     #[Test]
+    public function test_blocks_parallel_migrations_on_shared_database()
+    {
+        config(['multitenancy.switch_tenant_tasks' => []]);
+
+        $this->artisan('tenant:migrate-all', [
+            '--parallel' => true,
+            '--threads' => 2,
+            '--force' => true,
+        ])
+            ->expectsOutputToContain('Parallel tenant migrations are disabled')
+            ->assertExitCode(1);
+    }
+
+    #[Test]
     public function test_can_run_migrations_in_parallel_mode()
     {
+        config(['multitenancy.switch_tenant_tasks' => [\Spatie\Multitenancy\Tasks\SwitchTenantDatabaseTask::class]]);
+
         $this->artisan('tenant:migrate-all', [
             '--parallel' => true,
             '--threads' => 2,

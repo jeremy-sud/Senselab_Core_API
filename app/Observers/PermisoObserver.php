@@ -69,10 +69,12 @@ class PermisoObserver
      */
     protected function clearRelatedCache(Permiso $permiso): void
     {
-        // Limpiar cache de todos los roles que tienen este permiso
-        $roles = $permiso->roles;
-        foreach ($roles as $rol) {
-            $this->permissionService->clearRolePermissionCache($rol);
-        }
+        // FASE 51 (PERF-04): invalidar caché de cada rol y de todos los usuarios asignados por chunks
+        $permiso->roles()->select('roles.id')->chunkById(100, function ($roles): void {
+            foreach ($roles as $rol) {
+                $this->permissionService->clearRolePermissionCache($rol);
+                $this->permissionService->clearCacheForUsersWithRole($rol);
+            }
+        });
     }
 }

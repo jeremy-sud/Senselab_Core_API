@@ -46,8 +46,10 @@ class CuentaPorCobrarService
             $query->where('fecha_emision', '<=', $filtros['fecha_hasta']);
         }
 
-        $sortBy = $filtros['sort_by'] ?? 'fecha_vencimiento';
-        $sortOrder = $filtros['sort_order'] ?? 'asc';
+        $allowedSorts = ['id', 'numero_documento', 'fecha_emision', 'fecha_vencimiento', 'monto_original', 'monto_pagado', 'monto_pendiente', 'estado', 'creado_en'];
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_vencimiento';
+        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_vencimiento';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
 
         return $query->orderBy($sortBy, $sortOrder)->paginate($perPage);
     }
@@ -60,7 +62,11 @@ class CuentaPorCobrarService
      */
     public function crear(array $data): CuentaPorCobrar
     {
-        $data['monto_pendiente'] = $data['monto_original'] - ($data['monto_pagado'] ?? 0);
+        $montoOriginal = number_format((float) ($data['monto_original'] ?? 0), 2, '.', '');
+        $montoPagado = number_format((float) ($data['monto_pagado'] ?? 0), 2, '.', '');
+        $data['monto_original'] = $montoOriginal;
+        $data['monto_pagado'] = $montoPagado;
+        $data['monto_pendiente'] = bcsub($montoOriginal, $montoPagado, 2);
 
         $cuenta = CuentaPorCobrar::create($data);
         $cuenta->load(['cliente', 'venta', 'empresa']);
@@ -91,6 +97,9 @@ class CuentaPorCobrarService
      */
     public function actualizar(CuentaPorCobrar $cuenta, array $data): CuentaPorCobrar
     {
+        // FASE 49: Los saldos financieros solo se mutan vía pagos atómicos, nunca por edición directa
+        unset($data['monto_original'], $data['monto_pagado'], $data['monto_pendiente']);
+
         $cuenta->update($data);
         $cuenta->load(['cliente', 'venta', 'empresa']);
         return $cuenta;
@@ -132,6 +141,38 @@ class CuentaPorCobrarService
         return [
             'total_vencido' => $cuentas->sum('monto_pendiente'),
             'cantidad_vencidas' => $cuentas->count(),
+            'cuentas' => $cuentas,
+        ];
+    }
+
+    /**
+     * Obtener cuentas por vencer en los próximos N días (FASE 52 — API-01).
+     *
+     * @return array<string, mixed>
+     */
+    public function porVencer(int $empresaId, int $dias = 7): array
+    {
+        $diasSeguro = max(1, min(365, $dias));
+        $hoy = now()->toDateString();
+        $limite = now()->addDays($diasSeguro)->toDateString();
+
+        $cuentas = CuentaPorCobrar::where('empresa_id', $empresaId)
+            ->where('eliminado', 0)
+            ->whereIn('estado', ['Pendiente', 'Pagada Parcialmente'])
+            ->whereBetween('fecha_vencimiento', [$hoy, $limite])
+            ->with(['cliente'])
+            ->orderBy('fecha_vencimiento')
+            ->get();
+
+        $totalPorVencer = '0.00';
+        foreach ($cuentas as $cuenta) {
+            $totalPorVencer = bcadd($totalPorVencer, number_format((float) $cuenta->monto_pendiente, 2, '.', ''), 2);
+        }
+
+        return [
+            'dias_ventana' => $diasSeguro,
+            'total_por_vencer' => (float) $totalPorVencer,
+            'cantidad_por_vencer' => $cuentas->count(),
             'cuentas' => $cuentas,
         ];
     }

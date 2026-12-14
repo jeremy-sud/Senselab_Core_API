@@ -35,7 +35,6 @@ class ReporteProgramado extends Model
         'ultima_ejecucion',
         'proxima_ejecucion',
         'activo',
-        'eliminado',
     ];
 
     protected $casts = [

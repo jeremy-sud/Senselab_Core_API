@@ -10,8 +10,21 @@ namespace App\Exceptions;
  */
 class BusinessException extends DomainException
 {
-    public function __construct(string $message = 'Operación no permitida por reglas de negocio', int $code = 0, ?\Throwable $previous = null)
+    public function __construct(
+        string $message = 'Operación no permitida por reglas de negocio',
+        int $code = 0,
+        ?\Throwable $previous = null,
+        int $httpStatusCode = 422,
+        ?string $errorCode = null
+    ) {
+        parent::__construct($message, $httpStatusCode, $code, $previous, $errorCode);
+    }
+
+    /**
+     * Crea una excepción de regla de negocio con código de error tipado y código HTTP específico.
+     */
+    public static function withCode(string $message, string $errorCode, int $httpStatusCode = 422): self
     {
-        parent::__construct($message, 422, $code, $previous);
+        return new self($message, 0, null, $httpStatusCode, $errorCode);
     }
 }

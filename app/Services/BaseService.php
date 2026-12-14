@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -37,6 +38,9 @@ abstract class BaseService
 
     /** @var string Dirección de ordenamiento por defecto */
     protected string $defaultOrderDirection = 'asc';
+
+    /** @var string[] Campos permitidos para ordenamiento (anti-SQLi SEC-15) */
+    protected array $sortableFields = [];
 
     // ─── CRUD ────────────────────────────────────────────────────
 
@@ -139,7 +143,12 @@ abstract class BaseService
     {
         return DB::transaction(function () use ($model): bool {
             $this->beforeDelete($model);
-            $model->update(['activo' => false, 'eliminado' => true]);
+
+            if (in_array(HasCustomSoftDeletes::class, class_uses_recursive($model), true)) {
+                $model->delete();
+            } else {
+                $model->forceFill(['activo' => false, 'eliminado' => true])->save();
+            }
 
             return true;
         });
@@ -248,15 +257,61 @@ abstract class BaseService
     }
 
     /**
+     * Aplica ordenamiento seguro mediante whitelist de columnas permitidas (SEC-15).
+     * Bloquea columnas ocultas, expresiones SQL y selectores JSON (`->`).
+     *
      * @param Builder<TModel> $query
      * @param array<string, mixed> $filtros
      */
     protected function applyOrdering(Builder $query, array $filtros): void
     {
-        $sortBy = $filtros['sort_by'] ?? $this->defaultOrderBy;
-        $sortDir = $filtros['sort_order'] ?? $this->defaultOrderDirection;
+        $requested = isset($filtros['sort_by']) && is_string($filtros['sort_by'])
+            ? trim($filtros['sort_by'])
+            : $this->defaultOrderBy;
+
+        $allowed = $this->getAllowedSortableFields();
+        $sortBy = (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $requested) === 1 && in_array($requested, $allowed, true))
+            ? $requested
+            : $this->defaultOrderBy;
+
+        $rawDir = isset($filtros['sort_order']) && is_string($filtros['sort_order'])
+            ? strtolower(trim($filtros['sort_order']))
+            : strtolower($this->defaultOrderDirection);
+        $sortDir = in_array($rawDir, ['asc', 'desc'], true) ? $rawDir : $this->defaultOrderDirection;
 
         $query->orderBy($sortBy, $sortDir);
+    }
+
+    /**
+     * Resuelve las columnas permitidas para ordenamiento, excluyendo atributos sensibles ($hidden).
+     *
+     * @return array<int, string>
+     */
+    protected function getAllowedSortableFields(): array
+    {
+        if (!empty($this->sortableFields)) {
+            return $this->sortableFields;
+        }
+
+        /** @var Model $instance */
+        $instance = new ($this->modelClass)();
+        $hidden = $instance->getHidden();
+
+        $candidates = array_merge(
+            ['id', $this->defaultOrderBy, 'creado_en', 'actualizado_en', 'created_at', 'updated_at'],
+            $this->searchFields,
+            $instance->getFillable()
+        );
+
+        return array_values(array_unique(array_filter(
+            $candidates,
+            static fn ($col): bool => is_string($col)
+                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $col) === 1
+                && !in_array($col, $hidden, true)
+                && !str_contains($col, 'password')
+                && !str_contains($col, 'secret')
+                && !str_contains($col, 'token')
+        )));
     }
 
     /**

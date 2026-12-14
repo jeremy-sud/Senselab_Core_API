@@ -80,46 +80,117 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::delete('/categorias-productos/{categoriaProducto}', [CategoriaProductoController::class, 'destroy'])
         ->middleware('permission:eliminar-categorias_producto');
 
-    // Marcas
-    Route::apiResource('marcas', MarcaController::class)
+    // Marcas (RBAC granular — SEC-13)
+    Route::get('/marcas', [MarcaController::class, 'index'])
         ->middleware('permission:ver-catalogos');
+    Route::post('/marcas', [MarcaController::class, 'store'])
+        ->middleware('permission:crear-catalogos');
+    Route::get('/marcas/{marca}', [MarcaController::class, 'show'])
+        ->middleware('permission:ver-catalogos');
+    Route::put('/marcas/{marca}', [MarcaController::class, 'update'])
+        ->middleware('permission:editar-catalogos');
+    Route::patch('/marcas/{marca}', [MarcaController::class, 'update'])
+        ->middleware('permission:editar-catalogos');
+    Route::delete('/marcas/{marca}', [MarcaController::class, 'destroy'])
+        ->middleware('permission:eliminar-catalogos');
 
-    // Unidades de Medida
-    Route::apiResource('unidades-medida', UnidadMedidaController::class)
-        ->parameters(['unidades-medida' => 'unidadMedida'])
+    // Unidades de Medida (RBAC granular — SEC-13)
+    Route::get('/unidades-medida', [UnidadMedidaController::class, 'index'])
         ->middleware('permission:ver-catalogos');
+    Route::post('/unidades-medida', [UnidadMedidaController::class, 'store'])
+        ->middleware('permission:crear-catalogos');
+    Route::get('/unidades-medida/{unidadMedida}', [UnidadMedidaController::class, 'show'])
+        ->middleware('permission:ver-catalogos');
+    Route::put('/unidades-medida/{unidadMedida}', [UnidadMedidaController::class, 'update'])
+        ->middleware('permission:editar-catalogos');
+    Route::patch('/unidades-medida/{unidadMedida}', [UnidadMedidaController::class, 'update'])
+        ->middleware('permission:editar-catalogos');
+    Route::delete('/unidades-medida/{unidadMedida}', [UnidadMedidaController::class, 'destroy'])
+        ->middleware('permission:eliminar-catalogos');
 
     // ------------------------------------------------------------------------
-    // MÓDULO: INVENTARIO - Entradas/Salidas
+    // MÓDULO: INVENTARIO - Entradas/Salidas (RBAC granular — SEC-13)
     // ------------------------------------------------------------------------
 
     // Entradas de Inventario
-    Route::apiResource('entradas-inventario', EntradaInventarioController::class);
-    Route::post('/entradas-inventario/{id}/procesar', [EntradaInventarioController::class, 'procesar']);
-    Route::post('/entradas-inventario/{id}/cancelar', [EntradaInventarioController::class, 'cancelar']);
-    Route::get('/entradas-inventario/proveedor/{proveedorId}', [EntradaInventarioController::class, 'porProveedor']);
-    Route::get('/entradas-inventario/almacen/{almacenId}', [EntradaInventarioController::class, 'porAlmacen']);
-    Route::get('/entradas-inventario/resumen/por-tipo', [EntradaInventarioController::class, 'resumenPorTipo']);
-    Route::get('/entradas-inventario/pendientes/list', [EntradaInventarioController::class, 'pendientes']);
+    Route::get('/entradas-inventario/proveedor/{proveedorId}', [EntradaInventarioController::class, 'porProveedor'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::get('/entradas-inventario/almacen/{almacenId}', [EntradaInventarioController::class, 'porAlmacen'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::get('/entradas-inventario/resumen/por-tipo', [EntradaInventarioController::class, 'resumenPorTipo'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::get('/entradas-inventario/pendientes/list', [EntradaInventarioController::class, 'pendientes'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::get('/entradas-inventario', [EntradaInventarioController::class, 'index'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::post('/entradas-inventario', [EntradaInventarioController::class, 'store'])
+        ->middleware('permission:crear-entrada_inventario');
+    Route::get('/entradas-inventario/{entradas_inventario}', [EntradaInventarioController::class, 'show'])
+        ->middleware('permission:ver-entrada_inventario');
+    Route::put('/entradas-inventario/{entradas_inventario}', [EntradaInventarioController::class, 'update'])
+        ->middleware('permission:editar-entrada_inventario');
+    Route::patch('/entradas-inventario/{entradas_inventario}', [EntradaInventarioController::class, 'update'])
+        ->middleware('permission:editar-entrada_inventario');
+    Route::delete('/entradas-inventario/{entradas_inventario}', [EntradaInventarioController::class, 'destroy'])
+        ->middleware('permission:eliminar-entrada_inventario');
+    Route::post('/entradas-inventario/{id}/procesar', [EntradaInventarioController::class, 'procesar'])
+        ->middleware('permission:editar-entrada_inventario');
+    Route::post('/entradas-inventario/{id}/cancelar', [EntradaInventarioController::class, 'cancelar'])
+        ->middleware('permission:editar-entrada_inventario');
 
     // Detalles de Entradas
-    Route::get('/entradas-inventario/{entradaId}/detalles', [DetalleEntradaInventarioController::class, 'index']);
-    Route::apiResource('detalles-entradas-inventario', DetalleEntradaInventarioController::class)
-        ->except(['index']);
+    Route::get('/entradas-inventario/{entradaId}/detalles', [DetalleEntradaInventarioController::class, 'index'])
+        ->middleware('permission:ver-detalle_entrada_inventario');
+    Route::post('/detalles-entradas-inventario', [DetalleEntradaInventarioController::class, 'store'])
+        ->middleware('permission:crear-detalle_entrada_inventario');
+    Route::get('/detalles-entradas-inventario/{detalles_entradas_inventario}', [DetalleEntradaInventarioController::class, 'show'])
+        ->middleware('permission:ver-detalle_entrada_inventario');
+    Route::put('/detalles-entradas-inventario/{detalles_entradas_inventario}', [DetalleEntradaInventarioController::class, 'update'])
+        ->middleware('permission:editar-detalle_entrada_inventario');
+    Route::patch('/detalles-entradas-inventario/{detalles_entradas_inventario}', [DetalleEntradaInventarioController::class, 'update'])
+        ->middleware('permission:editar-detalle_entrada_inventario');
+    Route::delete('/detalles-entradas-inventario/{detalles_entradas_inventario}', [DetalleEntradaInventarioController::class, 'destroy'])
+        ->middleware('permission:eliminar-detalle_entrada_inventario');
 
     // Salidas de Inventario
-    Route::apiResource('salidas-inventario', SalidaInventarioController::class);
-    Route::post('/salidas-inventario/{id}/procesar', [SalidaInventarioController::class, 'procesar']);
-    Route::post('/salidas-inventario/{id}/cancelar', [SalidaInventarioController::class, 'cancelar']);
-    Route::get('/salidas-inventario/cliente/{clienteId}', [SalidaInventarioController::class, 'porCliente']);
-    Route::get('/salidas-inventario/almacen/{almacenId}', [SalidaInventarioController::class, 'porAlmacen']);
-    Route::get('/salidas-inventario/resumen/por-tipo', [SalidaInventarioController::class, 'resumenPorTipo']);
-    Route::get('/salidas-inventario/pendientes/list', [SalidaInventarioController::class, 'pendientes']);
+    Route::get('/salidas-inventario/cliente/{clienteId}', [SalidaInventarioController::class, 'porCliente'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::get('/salidas-inventario/almacen/{almacenId}', [SalidaInventarioController::class, 'porAlmacen'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::get('/salidas-inventario/resumen/por-tipo', [SalidaInventarioController::class, 'resumenPorTipo'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::get('/salidas-inventario/pendientes/list', [SalidaInventarioController::class, 'pendientes'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::get('/salidas-inventario', [SalidaInventarioController::class, 'index'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::post('/salidas-inventario', [SalidaInventarioController::class, 'store'])
+        ->middleware('permission:crear-salida_inventario');
+    Route::get('/salidas-inventario/{salidas_inventario}', [SalidaInventarioController::class, 'show'])
+        ->middleware('permission:ver-salida_inventario');
+    Route::put('/salidas-inventario/{salidas_inventario}', [SalidaInventarioController::class, 'update'])
+        ->middleware('permission:editar-salida_inventario');
+    Route::patch('/salidas-inventario/{salidas_inventario}', [SalidaInventarioController::class, 'update'])
+        ->middleware('permission:editar-salida_inventario');
+    Route::delete('/salidas-inventario/{salidas_inventario}', [SalidaInventarioController::class, 'destroy'])
+        ->middleware('permission:eliminar-salida_inventario');
+    Route::post('/salidas-inventario/{id}/procesar', [SalidaInventarioController::class, 'procesar'])
+        ->middleware('permission:editar-salida_inventario');
+    Route::post('/salidas-inventario/{id}/cancelar', [SalidaInventarioController::class, 'cancelar'])
+        ->middleware('permission:editar-salida_inventario');
 
     // Detalles de Salidas
-    Route::get('/salidas-inventario/{salidaId}/detalles', [DetalleSalidaInventarioController::class, 'index']);
-    Route::apiResource('detalles-salidas-inventario', DetalleSalidaInventarioController::class)
-        ->except(['index']);
+    Route::get('/salidas-inventario/{salidaId}/detalles', [DetalleSalidaInventarioController::class, 'index'])
+        ->middleware('permission:ver-detalle_salida_inventario');
+    Route::post('/detalles-salidas-inventario', [DetalleSalidaInventarioController::class, 'store'])
+        ->middleware('permission:crear-detalle_salida_inventario');
+    Route::get('/detalles-salidas-inventario/{detalles_salidas_inventario}', [DetalleSalidaInventarioController::class, 'show'])
+        ->middleware('permission:ver-detalle_salida_inventario');
+    Route::put('/detalles-salidas-inventario/{detalles_salidas_inventario}', [DetalleSalidaInventarioController::class, 'update'])
+        ->middleware('permission:editar-detalle_salida_inventario');
+    Route::patch('/detalles-salidas-inventario/{detalles_salidas_inventario}', [DetalleSalidaInventarioController::class, 'update'])
+        ->middleware('permission:editar-detalle_salida_inventario');
+    Route::delete('/detalles-salidas-inventario/{detalles_salidas_inventario}', [DetalleSalidaInventarioController::class, 'destroy'])
+        ->middleware('permission:eliminar-detalle_salida_inventario');
 
     // Inventario de Productos (Stock — protegido por permisos RBAC)
     Route::get('/inventario-productos/almacen/{almacenId}', [InventarioProductoController::class, 'porAlmacen'])
@@ -147,15 +218,23 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/inventario/kardex/{productoId}', [\App\Http\Controllers\API\OrdenCompraController::class, 'kardexProducto'])
         ->middleware('permission:ver-productos');
 
-    // Legacy Inventario Controller
+    // Legacy Inventario Controller (RBAC granular — SEC-13)
     Route::prefix('inventario')->group(function () {
-        Route::get('/entradas', [InventarioController::class, 'indexEntradas']);
-        Route::post('/entradas', [InventarioController::class, 'storeEntrada']);
-        Route::get('/entradas/{id}', [InventarioController::class, 'showEntrada']);
-        Route::post('/entradas/{id}/cancelar', [InventarioController::class, 'cancelarEntrada']);
-        Route::get('/salidas', [InventarioController::class, 'indexSalidas']);
-        Route::post('/salidas', [InventarioController::class, 'storeSalida']);
-        Route::get('/salidas/{id}', [InventarioController::class, 'showSalida']);
-        Route::post('/salidas/{id}/cancelar', [InventarioController::class, 'cancelarSalida']);
+        Route::get('/entradas', [InventarioController::class, 'indexEntradas'])
+            ->middleware('permission:ver-inventario');
+        Route::post('/entradas', [InventarioController::class, 'storeEntrada'])
+            ->middleware('permission:crear-inventario');
+        Route::get('/entradas/{id}', [InventarioController::class, 'showEntrada'])
+            ->middleware('permission:ver-inventario');
+        Route::post('/entradas/{id}/cancelar', [InventarioController::class, 'cancelarEntrada'])
+            ->middleware('permission:editar-inventario');
+        Route::get('/salidas', [InventarioController::class, 'indexSalidas'])
+            ->middleware('permission:ver-inventario');
+        Route::post('/salidas', [InventarioController::class, 'storeSalida'])
+            ->middleware('permission:crear-inventario');
+        Route::get('/salidas/{id}', [InventarioController::class, 'showSalida'])
+            ->middleware('permission:ver-inventario');
+        Route::post('/salidas/{id}/cancelar', [InventarioController::class, 'cancelarSalida'])
+            ->middleware('permission:editar-inventario');
     });
 });

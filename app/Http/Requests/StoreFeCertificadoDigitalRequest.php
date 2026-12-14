@@ -12,7 +12,7 @@ class StoreFeCertificadoDigitalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return Auth::check() && Auth::user()->hasPermissionTo('crear-facturacion_electronica');
+        return Auth::check() && Auth::user()->hasPermission('crear-facturacion_electronica');
     }
 
     /**

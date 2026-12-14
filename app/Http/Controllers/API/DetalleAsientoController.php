@@ -7,6 +7,7 @@ use App\Http\Resources\DetalleAsientoResource;
 use App\Http\Requests\LibroMayorRequest;
 use App\Http\Requests\BalanceComprobacionRequest;
 use App\Models\DetalleAsiento;
+use App\Services\DetalleAsientoService;
 use App\Traits\HasCacheableQueries;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,11 @@ class DetalleAsientoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['detalles-asientos', 'contabilidad', 'asientos-contables'];
     protected int $cacheTTL = 3600; // 1h - accounting movements stable
+
+    public function __construct(
+        private readonly DetalleAsientoService $service
+    ) {
+    }
     /**
      * Listar todos los detalles de asientos de la empresa autenticada
      *
@@ -38,7 +44,7 @@ class DetalleAsientoController extends Controller
      * @return AnonymousResourceCollection
      */
     #[OA\Get(
-        path: "/api/detalles-asientos",
+        path: '/api/detalle-asientos',
         summary: "Listar detalles de asientos contables",
         description: "Obtiene los movimientos individuales (debe/haber) de los asientos contables. Permite filtrar por asiento, cuenta, tipo de movimiento.",
         security: [["sanctum" => []]],
@@ -130,44 +136,12 @@ class DetalleAsientoController extends Controller
             'per_page' => $request->get('per_page', 15)
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request, $empresaId) {
-            $query = DetalleAsiento::whereHas('asientoContable', function ($q) use ($empresaId) {
-                    $q->where('empresa_id', $empresaId);
-                })
-                ->where('eliminado', 0)
-                ->with(['asientoContable', 'cuentaContable']);
-
-            // Filtro por asiento contable
-            if ($request->filled('asiento_contable_id')) {
-                $query->where('asiento_contable_id', $request->asiento_contable_id);
-            }
-
-            // Filtro por cuenta contable
-            if ($request->filled('cuenta_contable_id')) {
-                $query->where('cuenta_contable_id', $request->cuenta_contable_id);
-            }
-
-            // Filtro solo movimientos al debe
-            if ($request->filled('solo_debe') && $request->solo_debe == 1) {
-                $query->where('debe', '>', 0);
-            }
-
-            // Filtro solo movimientos al haber
-            if ($request->filled('solo_haber') && $request->solo_haber == 1) {
-                $query->where('haber', '>', 0);
-            }
-
-            // Ordenamiento (whitelist segura + mapeo legacy created_at -> creado_en)
-            $requestedSort = (string) $request->get('sort_by', 'creado_en');
-            if ($requestedSort === 'created_at') {
-                $requestedSort = 'creado_en';
-            }
-            $allowedSorts = ['id', 'asiento_contable_id', 'cuenta_contable_id', 'debe', 'haber', 'creado_en', 'actualizado_en'];
-            $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'creado_en';
-            $sortOrder = strtolower((string) $request->get('sort_order', 'desc')) === 'asc' ? 'asc' : 'desc';
-            $query->orderBy($sortBy, $sortOrder);
-
-            $detalles = $query->paginate($request->get('per_page', 15));
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($request, $empresaId) {
+            $detalles = $this->service->listar(
+                $empresaId,
+                $request->only(['asiento_contable_id', 'cuenta_contable_id', 'solo_debe', 'solo_haber', 'sort_by', 'sort_order']),
+                (int) $request->get('per_page', 15)
+            );
 
             return DetalleAsientoResource::collection($detalles);
         });
@@ -181,7 +155,7 @@ class DetalleAsientoController extends Controller
      * @return DetalleAsientoResource
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/{id}",
+        path: '/api/detalle-asientos/{id}',
         summary: "Obtener detalle de asiento",
         description: "Obtiene información completa de un movimiento específico (debe/haber) de un asiento contable.",
         security: [["sanctum" => []]],
@@ -212,15 +186,7 @@ class DetalleAsientoController extends Controller
     )]
     public function show(int $id, Request $request): DetalleAsientoResource
     {
-        $empresaId = $this->getEmpresaId();
-
-        $detalle = DetalleAsiento::whereHas('asientoContable', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            })
-            ->where('id', $id)
-            ->where('eliminado', 0)
-            ->with(['asientoContable', 'cuentaContable'])
-            ->firstOrFail();
+        $detalle = $this->service->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('view', $detalle);
 
@@ -235,7 +201,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/cuenta/{cuentaContableId}",
+        path: '/api/detalle-asientos/cuenta/{cuentaContableId}',
         summary: "Movimientos por cuenta contable",
         description: "Obtiene todos los movimientos (debe/haber) de una cuenta contable específica. Solo incluye asientos mayorizados. Calcula totales y saldo.",
         security: [["sanctum" => []]],
@@ -288,36 +254,20 @@ class DetalleAsientoController extends Controller
     )]
     public function porCuenta(int $cuentaContableId, Request $request): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $query = DetalleAsiento::whereHas('asientoContable', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId)
-                  ->where('estado', 'Mayorizado'); // Solo asientos mayorizados
-            })
-            ->where('cuenta_contable_id', $cuentaContableId)
-            ->where('eliminado', 0)
-            ->with(['asientoContable', 'cuentaContable']);
-
-        // Filtro por rango de fechas
-        if ($request->filled('desde') && $request->filled('hasta')) {
-            $query->whereHas('asientoContable', function ($q) use ($request) {
-                $q->whereBetween('fecha', [$request->desde, $request->hasta]);
-            });
-        }
-
-        $detalles = $query->orderBy('creado_en', 'desc')->get();
-
-        $totalDebe = $detalles->sum('debe');
-        $totalHaber = $detalles->sum('haber');
-        $saldo = $totalDebe - $totalHaber;
+        $resultado = $this->service->porCuenta(
+            $this->getEmpresaId(),
+            $cuentaContableId,
+            $request->filled('desde') ? (string) $request->desde : null,
+            $request->filled('hasta') ? (string) $request->hasta : null
+        );
 
         return response()->json([
             'success' => true,
             'data' => [
-                'movimientos' => DetalleAsientoResource::collection($detalles),
-                'total_debe' => $totalDebe,
-                'total_haber' => $totalHaber,
-                'saldo' => $saldo
+                'movimientos' => DetalleAsientoResource::collection($resultado['movimientos']),
+                'total_debe' => $resultado['total_debe'],
+                'total_haber' => $resultado['total_haber'],
+                'saldo' => $resultado['saldo'],
             ]
         ]);
     }
@@ -329,7 +279,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/libro-mayor",
+        path: '/api/detalle-asientos/reportes/libro-mayor',
         summary: "Libro mayor analítico",
         description: "Genera el libro mayor analítico agrupando todos los movimientos por cuenta contable. Solo incluye asientos mayorizados. Calcula debe, haber y saldo por cada cuenta.",
         security: [["sanctum" => []]],
@@ -381,34 +331,20 @@ class DetalleAsientoController extends Controller
     )]
     public function libroMayor(LibroMayorRequest $request): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $cuentas = $this->service->libroMayor(
+            $this->getEmpresaId(),
+            $request->filled('desde') ? (string) $request->desde : null,
+            $request->filled('hasta') ? (string) $request->hasta : null
+        );
 
-        $query = DetalleAsiento::whereHas('asientoContable', function ($q) use ($empresaId, $request) {
-                $q->where('empresa_id', $empresaId)
-                  ->where('estado', 'Mayorizado');
-
-                if ($request->filled('desde') && $request->filled('hasta')) {
-                    $q->whereBetween('fecha', [$request->desde, $request->hasta]);
-                }
-            })
-            ->where('eliminado', 0)
-            ->with(['asientoContable', 'cuentaContable'])
-            ->orderBy('cuenta_contable_id')
-            ->orderBy('creado_en')
-            ->get();
-
-        // Agrupar por cuenta contable
-        $libroMayor = $query->groupBy('cuenta_contable_id')->map(function ($detalles) {
-            $totalDebe = $detalles->sum('debe');
-            $totalHaber = $detalles->sum('haber');
-
+        $libroMayor = $cuentas->map(static function (array $item): array {
             return [
-                'cuenta_contable' => $detalles->first()->cuentaContable,
-                'movimientos' => DetalleAsientoResource::collection($detalles),
-                'total_debe' => $totalDebe,
-                'total_haber' => $totalHaber,
-                'saldo' => $totalDebe - $totalHaber,
-                'cantidad_movimientos' => $detalles->count()
+                'cuenta_contable' => $item['cuenta_contable'],
+                'movimientos' => DetalleAsientoResource::collection($item['detalles']),
+                'total_debe' => $item['total_debe'],
+                'total_haber' => $item['total_haber'],
+                'saldo' => $item['saldo'],
+                'cantidad_movimientos' => $item['cantidad_movimientos'],
             ];
         })->values();
 
@@ -425,7 +361,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/balance-comprobacion",
+        path: '/api/detalle-asientos/reportes/balance-comprobacion',
         summary: "Balance de comprobación",
         description: "Genera el balance de comprobación mostrando sumas y saldos de todas las cuentas. Solo incluye asientos mayorizados. Verifica que debe = haber.",
         security: [["sanctum" => []]],
@@ -492,48 +428,15 @@ class DetalleAsientoController extends Controller
     )]
     public function balanceComprobacion(BalanceComprobacionRequest $request): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
-
-        $query = DetalleAsiento::whereHas('asientoContable', function ($q) use ($empresaId, $request) {
-                $q->where('empresa_id', $empresaId)
-                  ->where('estado', 'Mayorizado');
-
-                if ($request->filled('desde') && $request->filled('hasta')) {
-                    $q->whereBetween('fecha', [$request->desde, $request->hasta]);
-                }
-            })
-            ->where('eliminado', 0)
-            ->selectRaw('cuenta_contable_id, SUM(debe) as total_debe, SUM(haber) as total_haber')
-            ->groupBy('cuenta_contable_id')
-            ->with('cuentaContable.tipoCuenta')
-            ->get();
-
-        // @phpstan-ignore-next-line
-        $balance = $query->map(function (\App\Models\DetalleAsiento $item) {
-            $saldo = $item->total_debe - $item->total_haber;
-
-            return [
-                'cuenta_contable' => $item->cuentaContable,
-                'total_debe' => $item->total_debe,
-                'total_haber' => $item->total_haber,
-                'saldo_deudor' => $saldo > 0 ? $saldo : 0,
-                'saldo_acreedor' => $saldo < 0 ? abs($saldo) : 0
-            ];
-        });
-
-        $totales = [
-            'total_debe' => $query->sum('total_debe'),
-            'total_haber' => $query->sum('total_haber'),
-            'total_saldos_deudores' => $balance->sum('saldo_deudor'),
-            'total_saldos_acreedores' => $balance->sum('saldo_acreedor')
-        ];
+        $data = $this->service->balanceComprobacion(
+            $this->getEmpresaId(),
+            $request->filled('desde') ? (string) $request->desde : null,
+            $request->filled('hasta') ? (string) $request->hasta : null
+        );
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'balance' => $balance,
-                'totales' => $totales
-            ]
+            'data' => $data,
         ]);
     }
 }

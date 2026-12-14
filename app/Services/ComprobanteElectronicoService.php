@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\DTOs\API\ComprobanteElectronicoCreateDTO;
 use App\Events\FacturaEmitidaEvent;
+use App\Exceptions\HaciendaException;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Models\ComprobanteElectronicoFe;
 use App\Models\FeLineaDetalle;
@@ -83,8 +84,10 @@ class ComprobanteElectronicoService
             $query->where('receptor_numero_identificacion', $filtros['receptor_numero_identificacion']);
         }
 
-        $sortBy = $filtros['sort_by'] ?? 'fecha_emision';
-        $sortOrder = $filtros['sort_order'] ?? 'desc';
+        $allowedSorts = ['id', 'clave', 'consecutivo', 'tipo_documento', 'fecha_emision', 'estado', 'total_comprobante', 'creado_en'];
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_emision';
+        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_emision';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortOrder);
 
         return $query->paginate($perPage);
@@ -184,7 +187,9 @@ class ComprobanteElectronicoService
                 ]);
             }
 
-            EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId);
+            DB::afterCommit(static function () use ($comprobante, $certificadoId, $empresaId): void {
+                EnviarComprobanteJob::dispatch($comprobante->id, $certificadoId, $empresaId);
+            });
 
             Log::info('Comprobante electrónico creado', [
                 'comprobante_id' => $comprobante->id,
@@ -198,9 +203,9 @@ class ComprobanteElectronicoService
     }
 
     /**
-     * Anular comprobante creando nota crédito
+     * Anular comprobante creando nota crédito (idempotente bajo lockForUpdate, referencia por clave de 50 dígitos)
      *
-     * @param ComprobanteElectronicoFe $comprobanteOriginal (con relaciones cargadas: empresa, lineasDetalle.impuestos, lineasDetalle.descuentos)
+     * @param ComprobanteElectronicoFe $comprobanteOriginal
      * @param string $razonAnulacion
      * @param int $certificadoId
      * @return ComprobanteElectronicoFe
@@ -208,53 +213,84 @@ class ComprobanteElectronicoService
     public function anular(ComprobanteElectronicoFe $comprobanteOriginal, string $razonAnulacion, int $certificadoId): ComprobanteElectronicoFe
     {
         return DB::transaction(function () use ($comprobanteOriginal, $razonAnulacion, $certificadoId) {
-            $consecutivo = $this->generarConsecutivo('03', $comprobanteOriginal->empresa_id);
+            // Bloquear comprobante original para prevenir emisión concurrente de Notas de Crédito duplicadas
+            $lockedOriginal = ComprobanteElectronicoFe::withoutGlobalScopes()
+                ->where('id', $comprobanteOriginal->id)
+                ->where('empresa_id', $comprobanteOriginal->empresa_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedOriginal->loadMissing(['empresa', 'lineasDetalle.impuestos', 'lineasDetalle.descuentos']);
+
+            $yaExisteNc = FeInformacionReferencia::query()
+                ->where('numero', $lockedOriginal->clave)
+                ->where('codigo', '01')
+                ->whereHas('comprobante', function ($q) use ($lockedOriginal): void {
+                    $q->withoutGlobalScopes()
+                        ->where('empresa_id', $lockedOriginal->empresa_id)
+                        ->where('tipo_documento', '03')
+                        ->where('estado', '!=', 'rechazado');
+                })
+                ->exists();
+
+            if ($yaExisteNc) {
+                throw HaciendaException::comprobanteYaAnulado((int) $lockedOriginal->id);
+            }
+
+            $consecutivoData = app(ConsecutivoFeService::class)->obtenerSiguiente((int) $lockedOriginal->empresa_id, [
+                'tipo_comprobante' => '03',
+                'auto_crear' => true,
+            ]);
+            $consecutivo = (string) $consecutivoData['consecutivo_completo'];
+
             $fechaEmision = Carbon::now();
             $generador = new ClaveNumericaGenerator();
             $clave = $generador->generar(
                 $fechaEmision,
-                $comprobanteOriginal->empresa->num_identificacion_dgt,
+                (string) $lockedOriginal->empresa->num_identificacion_dgt,
                 $consecutivo,
                 '1'
             );
 
+            // Según XSD v4.4, InformacionReferencia.Numero debe contener la CLAVE de 50 dígitos del documento anulado
             $notaCredito = ComprobanteElectronicoFe::withoutGlobalScopes()->forceCreate([
-                'empresa_id' => $comprobanteOriginal->empresa_id,
+                'empresa_id' => $lockedOriginal->empresa_id,
+                'venta_id' => $lockedOriginal->venta_id,
                 'tipo_documento' => '03',
                 'clave' => $clave,
                 'consecutivo' => $consecutivo,
                 'fecha_emision' => $fechaEmision,
-                'condicion_venta' => $comprobanteOriginal->condicion_venta,
-                'condicion_venta_otros' => $comprobanteOriginal->condicion_venta_otros,
-                'medio_pago' => $comprobanteOriginal->medio_pago,
-                'receptor_nombre' => $comprobanteOriginal->receptor_nombre,
-                'receptor_nombre_comercial' => $comprobanteOriginal->receptor_nombre_comercial,
-                'receptor_tipo_identificacion' => $comprobanteOriginal->receptor_tipo_identificacion,
-                'receptor_numero_identificacion' => $comprobanteOriginal->receptor_numero_identificacion,
-                'receptor_email' => $comprobanteOriginal->receptor_email,
-                'receptor_telefono_codigo_pais' => $comprobanteOriginal->receptor_telefono_codigo_pais,
-                'receptor_telefono_numero' => $comprobanteOriginal->receptor_telefono_numero,
-                'receptor_provincia' => $comprobanteOriginal->receptor_provincia,
-                'receptor_canton' => $comprobanteOriginal->receptor_canton,
-                'receptor_distrito' => $comprobanteOriginal->receptor_distrito,
-                'receptor_barrio' => $comprobanteOriginal->receptor_barrio,
-                'receptor_otras_senas' => $comprobanteOriginal->receptor_otras_senas,
-                'receptor_otras_senas_extranjero' => $comprobanteOriginal->receptor_otras_senas_extranjero,
-                'moneda' => $comprobanteOriginal->moneda,
-                'tipo_cambio' => $comprobanteOriginal->tipo_cambio,
-                'total_venta' => $comprobanteOriginal->total_venta,
-                'total_descuentos' => $comprobanteOriginal->total_descuentos,
-                'total_venta_neta' => $comprobanteOriginal->total_venta_neta,
-                'total_impuesto' => $comprobanteOriginal->total_impuesto,
-                'total_comprobante' => $comprobanteOriginal->total_comprobante,
-                'total_gravado' => $comprobanteOriginal->total_gravado,
-                'total_exento' => $comprobanteOriginal->total_exento,
+                'condicion_venta' => $lockedOriginal->condicion_venta,
+                'condicion_venta_otros' => $lockedOriginal->condicion_venta_otros,
+                'medio_pago' => $lockedOriginal->medio_pago,
+                'receptor_nombre' => $lockedOriginal->receptor_nombre,
+                'receptor_nombre_comercial' => $lockedOriginal->receptor_nombre_comercial,
+                'receptor_tipo_identificacion' => $lockedOriginal->receptor_tipo_identificacion,
+                'receptor_numero_identificacion' => $lockedOriginal->receptor_numero_identificacion,
+                'receptor_email' => $lockedOriginal->receptor_email,
+                'receptor_telefono_codigo_pais' => $lockedOriginal->receptor_telefono_codigo_pais,
+                'receptor_telefono_numero' => $lockedOriginal->receptor_telefono_numero,
+                'receptor_provincia' => $lockedOriginal->receptor_provincia,
+                'receptor_canton' => $lockedOriginal->receptor_canton,
+                'receptor_distrito' => $lockedOriginal->receptor_distrito,
+                'receptor_barrio' => $lockedOriginal->receptor_barrio,
+                'receptor_otras_senas' => $lockedOriginal->receptor_otras_senas,
+                'receptor_otras_senas_extranjero' => $lockedOriginal->receptor_otras_senas_extranjero,
+                'moneda' => $lockedOriginal->moneda,
+                'tipo_cambio' => $lockedOriginal->tipo_cambio,
+                'total_venta' => $lockedOriginal->total_venta,
+                'total_descuentos' => $lockedOriginal->total_descuentos,
+                'total_venta_neta' => $lockedOriginal->total_venta_neta,
+                'total_impuesto' => $lockedOriginal->total_impuesto,
+                'total_comprobante' => $lockedOriginal->total_comprobante,
+                'total_gravado' => $lockedOriginal->total_gravado,
+                'total_exento' => $lockedOriginal->total_exento,
                 'estado' => 'pendiente',
                 'metadata' => [
                     'documento_referencia' => [
-                        'tipo_documento' => $comprobanteOriginal->tipo_documento,
-                        'numero' => $comprobanteOriginal->consecutivo,
-                        'fecha_emision' => $comprobanteOriginal->fecha_emision->format('Y-m-d\TH:i:sP'),
+                        'tipo_documento' => $lockedOriginal->tipo_documento,
+                        'numero' => $lockedOriginal->clave,
+                        'fecha_emision' => $lockedOriginal->fecha_emision->format('Y-m-d\TH:i:sP'),
                         'codigo' => '01',
                         'razon' => $razonAnulacion,
                     ],
@@ -263,20 +299,24 @@ class ComprobanteElectronicoService
 
             FeInformacionReferencia::create([
                 'comprobante_id' => $notaCredito->id,
-                'tipo_doc' => $comprobanteOriginal->tipo_documento,
-                'numero' => $comprobanteOriginal->consecutivo,
-                'fecha_emision' => $comprobanteOriginal->fecha_emision->format('Y-m-d\TH:i:sP'),
+                'tipo_doc' => $lockedOriginal->tipo_documento,
+                'numero' => $lockedOriginal->clave,
+                'fecha_emision' => $lockedOriginal->fecha_emision->format('Y-m-d\TH:i:sP'),
                 'codigo' => '01',
                 'razon' => $razonAnulacion,
             ]);
 
-            $this->copiarLineasDetalle($comprobanteOriginal, $notaCredito);
+            $this->copiarLineasDetalle($lockedOriginal, $notaCredito);
 
-            EnviarComprobanteJob::dispatch($notaCredito->id, $certificadoId);
+            $empresaId = (int) $lockedOriginal->empresa_id;
+            DB::afterCommit(static function () use ($notaCredito, $certificadoId, $empresaId): void {
+                EnviarComprobanteJob::dispatch($notaCredito->id, $certificadoId, $empresaId);
+            });
 
             Log::info('Nota crédito creada para anulación', [
-                'comprobante_original_id' => $comprobanteOriginal->id,
+                'comprobante_original_id' => $lockedOriginal->id,
                 'nota_credito_id' => $notaCredito->id,
+                'clave_referencia' => $lockedOriginal->clave,
             ]);
 
             return $notaCredito->load('lineasDetalle');
@@ -328,12 +368,14 @@ class ComprobanteElectronicoService
 
         $estadosEmision = ['aceptado', 'emitido', 'enviado'];
         if (in_array($nuevoEstado, $estadosEmision, true) && !in_array($estadoAnterior, $estadosEmision, true)) {
-            FacturaEmitidaEvent::dispatch($comprobante->empresa_id, [
+            FacturaEmitidaEvent::dispatch((int) $comprobante->empresa_id, [
                 'comprobante_id' => $comprobante->id,
-                'clave_numerica' => $comprobante->clave_numerica ?? null,
-                'tipo_comprobante' => $comprobante->tipo_comprobante ?? null,
+                'clave' => $comprobante->clave,
+                'clave_numerica' => $comprobante->clave,
+                'tipo_documento' => $comprobante->tipo_documento,
+                'tipo_comprobante' => $comprobante->tipo_documento,
                 'estado' => $nuevoEstado,
-                'venta_id' => $comprobante->venta_id ?? null,
+                'venta_id' => $comprobante->venta_id,
             ]);
         }
 
@@ -341,29 +383,13 @@ class ComprobanteElectronicoService
     }
 
     /**
-     * Validar clave numérica
+     * Validar clave numérica oficial de 50 dígitos (país 506 + fecha ddmmyy)
      */
     public function validarClaveNumerica(string $clave): bool
     {
-        return strlen($clave) === 50;
-    }
+        $resultado = (new ClaveNumericaGenerator())->validar($clave);
 
-    /**
-     * Generar consecutivo automático
-     */
-    public function generarConsecutivo(string $tipoDocumento, int $empresaId): string
-    {
-        $ultimoConsecutivo = ComprobanteElectronicoFe::where('empresa_id', $empresaId)
-            ->where('tipo_documento', $tipoDocumento)
-            ->orderBy('id', 'desc')
-            ->value('consecutivo');
-
-        if (!$ultimoConsecutivo) {
-            return '00000000000000000001';
-        }
-
-        $numero = intval($ultimoConsecutivo) + 1;
-        return str_pad((string) $numero, 20, '0', STR_PAD_LEFT);
+        return is_array($resultado) ? (bool) ($resultado['valido'] ?? false) : (bool) $resultado;
     }
 
     /**
@@ -664,5 +690,24 @@ class ComprobanteElectronicoService
             'exoneracion' => $exoneracion,
             'fuente' => $consulta['fuente'] ?? 'Ministerio de Hacienda CR (/fe/ex)',
         ];
+    }
+
+    /**
+     * Reinicia un comprobante en estado rechazado/error y despacha su reenvío a Hacienda.
+     */
+    public function reenviar(ComprobanteElectronicoFe $comprobante, int $certificadoId): ComprobanteElectronicoFe
+    {
+        $comprobante->update([
+            'estado' => 'pendiente',
+            'ultimo_error' => null,
+        ]);
+
+        \App\Jobs\Hacienda\EnviarComprobanteJob::dispatch(
+            (int) $comprobante->id,
+            $certificadoId,
+            (int) $comprobante->empresa_id
+        );
+
+        return $comprobante;
     }
 }

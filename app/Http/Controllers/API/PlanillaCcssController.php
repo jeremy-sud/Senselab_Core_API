@@ -32,7 +32,7 @@ class PlanillaCcssController extends Controller
      * Display a listing of the resource.
      */
         #[OA\Get(
-        path: '/api/planilla-ccss',
+        path: '/api/planillas-ccss',
         summary: 'Listar planillas CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
@@ -65,7 +65,7 @@ class PlanillaCcssController extends Controller
      * Store a newly created resource in storage.
      */
         #[OA\Post(
-        path: '/api/planilla-ccss',
+        path: '/api/planillas-ccss',
         summary: 'Crear planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
@@ -95,12 +95,12 @@ class PlanillaCcssController extends Controller
      * Display the specified resource.
      */
         #[OA\Get(
-        path: '/api/planilla-ccss/{id}',
+        path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Obtener planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'planilla CCSS encontrado'),
@@ -121,12 +121,12 @@ class PlanillaCcssController extends Controller
      * Update the specified resource in storage.
      */
         #[OA\Put(
-        path: '/api/planilla-ccss/{id}',
+        path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Actualizar planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'planilla CCSS actualizado'),
@@ -153,12 +153,12 @@ class PlanillaCcssController extends Controller
      * Remove the specified resource from storage.
      */
         #[OA\Delete(
-        path: '/api/planilla-ccss/{id}',
+        path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Eliminar planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'planilla CCSS eliminado'),

@@ -8,7 +8,7 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./:/var/www/html:delegated
-      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini:ro
     environment:
       - APP_ENV=staging
       - APP_DEBUG=false
@@ -19,9 +19,13 @@ services:
       - DB_DATABASE=${DB_DATABASE:-api_db}
       - DB_USERNAME=${DB_USERNAME:-senselab_user}
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
-      - REDIS_HOST=redis
+      - REDIS_HOST=redis-cache
       - REDIS_PORT=6379
-      - CACHE_DRIVER=redis
+      - REDIS_PASSWORD=${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD required}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:?REDIS_QUEUE_PASSWORD required}
+      - CACHE_STORE=redis
       - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
     networks:
@@ -29,7 +33,9 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      redis:
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "php-fpm -t"]
@@ -42,11 +48,11 @@ services:
     container_name: senselab_nginx_staging
     restart: unless-stopped
     ports:
-      - "${NGINX_PORT:-8080}:80"
+      - "127.0.0.1:${NGINX_PORT:-8080}:80"
     volumes:
       - ./:/var/www/html:delegated
-      - ./docker/nginx/staging.conf:/etc/nginx/conf.d/default.conf
-      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./docker/nginx/staging.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
       - senselab-staging
     depends_on:
@@ -64,34 +70,168 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-api_db}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-senselab_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
       MYSQL_USER: ${DB_USERNAME:-senselab_user}
     volumes:
       - senselab-mysql-staging-data:/var/lib/mysql
-      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf:ro
     networks:
       - senselab-staging
     command: --default-authentication-plugin=mysql_native_password
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_password}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  redis:
+  # Redis Cache (allkeys-lru + requirepass, red interna únicamente)
+  redis-cache:
     image: redis:7-alpine
-    container_name: senselab_redis_staging
+    container_name: senselab_redis_cache_staging
     restart: unless-stopped
     volumes:
-      - redis_staging_data:/data
+      - redis_staging_cache_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD required}"]
     networks:
       - senselab-staging
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_CACHE_PASSWORD}\" ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Redis Queue (noeviction + AOF + requirepass, red interna únicamente)
+  redis-queue:
+    image: redis:7-alpine
+    container_name: senselab_redis_queue_staging
+    restart: unless-stopped
+    volumes:
+      - redis_staging_queue_data:/data
+      - ./docker/redis/redis-queue.conf:/usr/local/etc/redis/redis-queue.conf:ro
+    command: ["redis-server", "/usr/local/etc/redis/redis-queue.conf", "--requirepass", "${REDIS_QUEUE_PASSWORD:?REDIS_QUEUE_PASSWORD required}"]
+    networks:
+      - senselab-staging
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_QUEUE_PASSWORD}\" ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Worker dedicado para colas rápidas (Hacienda, Webhooks, Emails)
+  queue-fast:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: senselab_queue_fast_staging
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html:delegated
+    environment:
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-api_db}
+      - DB_USERNAME=${DB_USERNAME:-senselab_user}
+      - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
+      - REDIS_HOST=redis-cache
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD required}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:?REDIS_QUEUE_PASSWORD required}
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan queue:work redis --queue=hacienda,webhooks,emails,default --tries=3 --backoff=10,30,90 --timeout=120 --sleep=2 --max-jobs=500 --max-time=3600
+    networks:
+      - senselab-staging
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+
+  # Worker dedicado para colas pesadas (Reportes, Importaciones, Mantenimiento)
+  queue-heavy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: senselab_queue_heavy_staging
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html:delegated
+    environment:
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-api_db}
+      - DB_USERNAME=${DB_USERNAME:-senselab_user}
+      - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
+      - REDIS_HOST=redis-cache
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD required}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:?REDIS_QUEUE_PASSWORD required}
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan queue:work redis --queue=reports,imports,maintenance --tries=3 --backoff=60,120,300 --timeout=600 --sleep=3 --max-jobs=200 --max-time=3600
+    networks:
+      - senselab-staging
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+
+  # Scheduler único (tareas marcadas con onOneServer)
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: senselab_scheduler_staging
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html:delegated
+    environment:
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-api_db}
+      - DB_USERNAME=${DB_USERNAME:-senselab_user}
+      - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
+      - REDIS_HOST=redis-cache
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_CACHE_PASSWORD:?REDIS_CACHE_PASSWORD required}
+      - REDIS_QUEUE_HOST=redis-queue
+      - REDIS_QUEUE_PORT=6379
+      - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:?REDIS_QUEUE_PASSWORD required}
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
+      - QUEUE_CONNECTION=redis
+    command: php artisan schedule:work
+    networks:
+      - senselab-staging
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
 
 networks:
   senselab-staging:
@@ -100,5 +240,7 @@ networks:
 volumes:
   senselab-mysql-staging-data:
     driver: local
-  redis_staging_data:
+  redis_staging_cache_data:
+    driver: local
+  redis_staging_queue_data:
     driver: local

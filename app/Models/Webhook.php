@@ -39,13 +39,13 @@ class Webhook extends Model
         'timeout_segundos',
         'max_reintentos',
         'activo',
-        'eliminado',
     ];
 
     /**
      * @var array<string, string>
      */
     protected $casts = [
+        'secret' => 'encrypted',
         'eventos' => 'array',
         'timeout_segundos' => 'integer',
         'max_reintentos' => 'integer',

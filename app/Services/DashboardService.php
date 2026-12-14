@@ -8,6 +8,7 @@ use App\Models\InventarioProducto;
 use App\Models\NominaEmpleado;
 use App\Models\PeriodoNomina;
 use App\Models\Venta;
+use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Support\Facades\Cache;
 
 class DashboardService
@@ -19,7 +20,8 @@ class DashboardService
      */
     public function obtenerKpis(int $empresaId, ?int $sucursalId = null): array
     {
-        $cacheKey = "dashboard:{$empresaId}:" . ($sucursalId ?? 'all');
+        $version = TenantCacheVersion::version($empresaId, 'dashboard');
+        $cacheKey = "dashboard:{$empresaId}:v{$version}:" . ($sucursalId ?? 'all');
 
         /** @var array<string, mixed> */
         return Cache::remember($cacheKey, 900, function () use ($empresaId, $sucursalId): array {
@@ -39,7 +41,7 @@ class DashboardService
      */
     public function invalidarCache(int $empresaId): void
     {
-        Cache::forget("dashboard:{$empresaId}:all");
+        TenantCacheVersion::bump($empresaId, 'dashboard');
     }
 
     /**

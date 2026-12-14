@@ -27,7 +27,7 @@ class ComplianceDashboardController extends Controller
         private readonly ComplianceDashboardService $service,
     ) {
         $this->middleware('auth:sanctum');
-        $this->middleware('can:view compliance dashboard');
+        $this->middleware('permission:ver-compliance');
     }
 
     #[OA\Get(
@@ -55,6 +55,9 @@ class ComplianceDashboardController extends Controller
                 'timestamp' => Carbon::now()->toIso8601String(),
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => config('app.debug') ? 'Error obteniendo dashboard: ' . $e->getMessage() : 'Error obteniendo dashboard',
@@ -107,6 +110,9 @@ class ComplianceDashboardController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => config('app.debug') ? 'Error obteniendo logs: ' . $e->getMessage() : 'Error obteniendo logs',
@@ -139,6 +145,9 @@ class ComplianceDashboardController extends Controller
                 'data' => $this->service->getAuditLogDetail($id),
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json(['error' => 'Log no encontrado'], 404);
         }
     }
@@ -174,6 +183,9 @@ class ComplianceDashboardController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => config('app.debug') ? 'Error obteniendo políticas: ' . $e->getMessage() : 'Error obteniendo políticas',
@@ -206,6 +218,9 @@ class ComplianceDashboardController extends Controller
                 'data' => $this->service->getRetentionPolicyDetail($id),
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json(['error' => 'Política no encontrada'], 404);
         }
     }
@@ -232,21 +247,7 @@ class ComplianceDashboardController extends Controller
     {
         try {
             $result = $this->service->executeRetentionPolicy($id);
-
-            // Registrar en auditoría
-            AuditLog::create([
-                'user_id' => Auth::id(),
-                'user_email' => Auth::user()->email,
-                'user_name' => Auth::user()->name,
-                'auditable_type' => DataRetentionPolicy::class,
-                'auditable_id' => $id,
-                'action' => 'updated',
-                'new_values' => ['last_execution_at' => Carbon::now()],
-                'ip_address' => $request->ip(),
-                'request_method' => 'POST',
-                'request_path' => "api/compliance/retention-policies/{$id}/execute",
-                'change_reason' => "Política de retención ejecutada manualmente por {$request->user()->email}",
-            ]);
+            $this->service->logManualRetentionExecution($id, $request->user(), $request->ip());
 
             return response()->json([
                 'success' => $result['success'],
@@ -262,6 +263,9 @@ class ComplianceDashboardController extends Controller
                 'message' => $e->getMessage(),
             ], 400);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => config('app.debug') ? 'Error ejecutando política: ' . $e->getMessage() : 'Error ejecutando política',
@@ -300,6 +304,9 @@ class ComplianceDashboardController extends Controller
                 'report' => $report,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => config('app.debug') ? 'Error generando reporte: ' . $e->getMessage() : 'Error generando reporte',

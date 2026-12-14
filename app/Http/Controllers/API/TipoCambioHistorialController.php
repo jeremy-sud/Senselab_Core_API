@@ -164,14 +164,14 @@ class TipoCambioHistorialController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/tipos-cambio-historial/{id}',
+        path: '/api/tipos-cambio-historial/{tipoCambioHistorial}',
         summary: 'Obtener tipo de cambio específico',
         description: 'Obtiene un registro específico del historial',
         security: [['sanctum' => []]],
         tags: ['Tipos Cambio Historial'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'tipoCambioHistorial',
                 description: 'ID del registro',
                 in: 'path',
                 required: true,
@@ -201,7 +201,7 @@ class TipoCambioHistorialController extends Controller
      * Obtener tipo de cambio por fecha específica
      */
     #[OA\Get(
-        path: '/api/tipos-cambio-historial/por-fecha',
+        path: '/api/tipos-cambio/fecha/{fecha}',
         summary: 'Obtener tipo de cambio por fecha',
         description: 'Obtiene el tipo de cambio para una fecha y monedas específicas',
         security: [['sanctum' => []]],
@@ -259,14 +259,14 @@ class TipoCambioHistorialController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/tipos-cambio-historial/{id}',
+        path: '/api/tipos-cambio-historial/{tipoCambioHistorial}',
         summary: 'Actualizar tipo de cambio',
         description: 'Actualiza las tasas de un tipo de cambio existente',
         security: [['sanctum' => []]],
         tags: ['Tipos Cambio Historial'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'tipoCambioHistorial',
                 description: 'ID del registro',
                 in: 'path',
                 required: true,
@@ -308,14 +308,14 @@ class TipoCambioHistorialController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/tipos-cambio-historial/{id}',
+        path: '/api/tipos-cambio-historial/{tipoCambioHistorial}',
         summary: 'Eliminar tipo de cambio',
         description: 'Elimina un registro del historial',
         security: [['sanctum' => []]],
         tags: ['Tipos Cambio Historial'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'tipoCambioHistorial',
                 description: 'ID del registro',
                 in: 'path',
                 required: true,

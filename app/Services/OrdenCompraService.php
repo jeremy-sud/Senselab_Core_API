@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\CompraException;
+use App\Exceptions\ContabilidadException;
 use App\Models\Almacen;
 use App\Models\AsientoContable;
 use App\Models\CuentaContable;
@@ -22,14 +25,14 @@ use Illuminate\Validation\ValidationException;
 /**
  * OrdenCompraService - Servicio de Gestión de Órdenes de Compra B2B & Kardex
  *
- * Encapsula la lógica de negocio para órdenes de compra:
- * - CRUD operations con transacciones
- * - Generación automática de número de orden y cálculo de totales
- * - Flujo de aprobación, cancelación y recepción física (parcial o total)
- * - Actualización de Kardex (`inventario_productos`) con Costo Promedio Ponderado
- * - Generación automática de `CuentaPorPagar` y `AsientoContable` en partida doble
- *
- * FASE 8 + FASE 26.2 (Compras B2B & Kardex)
+ * Endurecido en FASE 50 (DOM-10):
+ * - Bloquea secuencia de `numero_orden` por empresa bajo `lockForUpdate()`.
+ * - Bloquea `OrdenCompra` e `InventarioProducto` ordenados por `producto_id ASC` en `recibir()`.
+ * - Agrupa y suma ítems duplicados por `producto_id` validando `cantidad_recibida > 0` y `<= pendiente` (422).
+ * - Restringe `Producto::withoutGlobalScopes()->update()` al mismo `empresa_id`.
+ * - Aritmética 100% `bcmath` en `crear()`, `recibir()` y `obtenerKardexProducto()`.
+ * - Exige cuenta contable explícita de IVA Crédito Fiscal (no capitaliza IVA en inventario) y mayoriza el asiento (`Mayorizado`).
+ * - Inicializa replay de Kardex en `0.0000` y pondera costo promedio por stock entre almacenes.
  */
 class OrdenCompraService
 {
@@ -41,7 +44,7 @@ class OrdenCompraService
     }
 
     /**
-     * Listar órdenes de compra con filtros opcionales
+     * Listar órdenes de compra con filtros opcionales.
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
@@ -75,9 +78,7 @@ class OrdenCompraService
     }
 
     /**
-     * Crear una nueva orden de compra con detalles
-     *
-     * Genera número de orden automáticamente y calcula totales.
+     * Crear una nueva orden de compra con detalles calculados en bcmath.
      *
      * @param array<string, mixed> $data
      * @param array<int, array<string, mixed>> $detalles
@@ -85,37 +86,49 @@ class OrdenCompraService
      */
     public function crear(array $data, array $detalles): OrdenCompra
     {
-        return DB::transaction(function () use ($data, $detalles) {
-            $data['numero_orden'] = $this->generarNumeroOrden($data['empresa_id']);
-            $data['subtotal'] = $data['subtotal'] ?? 0;
-            $data['impuesto_total'] = $data['impuesto_total'] ?? 0;
-            $data['total_orden'] = $data['total_orden'] ?? 0;
+        return DB::transaction(function () use ($data, $detalles): OrdenCompra {
+            $empresaId = (int) $data['empresa_id'];
+            $data['numero_orden'] = $this->generarNumeroOrden($empresaId);
+            $data['subtotal'] = '0.00';
+            $data['impuesto_total'] = '0.00';
+            $data['total_orden'] = '0.00';
 
             $orden = OrdenCompra::createWithTenant($data);
 
-            $montoSubtotal = 0.0;
-            $montoImpuestos = 0.0;
+            $montoSubtotal = '0.00';
+            $montoImpuestos = '0.00';
             $linea = 1;
 
             foreach ($detalles as $detalle) {
-                $cantidad = (float) $detalle['cantidad'];
-                $precioUnitario = (float) $detalle['precio_unitario'];
-                $porcentajeImpuesto = (float) ($detalle['porcentaje_impuesto'] ?? 0);
+                $cantidadStr = $this->normalizarDecimal($detalle['cantidad'] ?? 0, 4);
+                $precioStr = $this->normalizarDecimal($detalle['precio_unitario'] ?? 0, 4);
+                $pctImpuestoStr = $this->normalizarDecimal($detalle['porcentaje_impuesto'] ?? 0, 4);
 
-                $subtotalLinea = round($cantidad * $precioUnitario, 2);
-                $montoImpuesto = round($subtotalLinea * ($porcentajeImpuesto / 100), 2);
-                $totalLinea = round($subtotalLinea + $montoImpuesto, 2);
+                if (bccomp($cantidadStr, '0.0000', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'detalles' => ['La cantidad ordenada debe ser mayor a cero.'],
+                    ]);
+                }
+                if (bccomp($precioStr, '0.0000', 4) < 0) {
+                    throw ValidationException::withMessages([
+                        'detalles' => ['El precio unitario no puede ser negativo.'],
+                    ]);
+                }
 
-                $montoSubtotal += $subtotalLinea;
-                $montoImpuestos += $montoImpuesto;
+                $subtotalLinea = $this->bcRound(bcmul($cantidadStr, $precioStr, 6), 2);
+                $montoImpuesto = $this->bcRound(bcdiv(bcmul($subtotalLinea, $pctImpuestoStr, 6), '100', 6), 2);
+                $totalLinea = bcadd($subtotalLinea, $montoImpuesto, 2);
+
+                $montoSubtotal = bcadd($montoSubtotal, $subtotalLinea, 2);
+                $montoImpuestos = bcadd($montoImpuestos, $montoImpuesto, 2);
 
                 DetalleOrdenCompra::create([
                     'orden_compra_id' => $orden->id,
                     'producto_id' => $detalle['producto_id'],
                     'numero_linea' => $detalle['numero_linea'] ?? $linea,
-                    'cantidad' => $cantidad,
-                    'precio_unitario' => $precioUnitario,
-                    'porcentaje_impuesto' => $porcentajeImpuesto,
+                    'cantidad' => $this->bcRound($cantidadStr, 2),
+                    'precio_unitario' => $this->bcRound($precioStr, 2),
+                    'porcentaje_impuesto' => $this->bcRound($pctImpuestoStr, 2),
                     'monto_impuesto' => $montoImpuesto,
                     'subtotal_linea' => $subtotalLinea,
                     'total_linea' => $totalLinea,
@@ -124,10 +137,12 @@ class OrdenCompraService
                 $linea++;
             }
 
+            $totalOrden = bcadd($montoSubtotal, $montoImpuestos, 2);
+
             $orden->update([
-                'subtotal' => round($montoSubtotal, 2),
-                'impuesto_total' => round($montoImpuestos, 2),
-                'total_orden' => round($montoSubtotal + $montoImpuestos, 2),
+                'subtotal' => $montoSubtotal,
+                'impuesto_total' => $montoImpuestos,
+                'total_orden' => $totalOrden,
             ]);
 
             return $orden->load(['proveedor', 'detalles.producto']);
@@ -135,7 +150,7 @@ class OrdenCompraService
     }
 
     /**
-     * Obtener orden de compra por ID con relaciones completas
+     * Obtener orden de compra por ID con relaciones completas.
      */
     public function obtener(int $id): OrdenCompra
     {
@@ -155,7 +170,7 @@ class OrdenCompraService
     }
 
     /**
-     * Actualizar una orden de compra existente
+     * Actualizar una orden de compra existente.
      *
      * @param array<string, mixed> $data
      */
@@ -167,9 +182,7 @@ class OrdenCompraService
     }
 
     /**
-     * Eliminar una orden de compra (soft delete)
-     *
-     * Solo permite eliminar órdenes en estado 'borrador'.
+     * Eliminar una orden de compra (soft delete). Solo permite estado 'borrador'.
      *
      * @throws ValidationException
      */
@@ -181,7 +194,7 @@ class OrdenCompraService
             ]);
         }
 
-        return DB::transaction(function () use ($orden) {
+        return DB::transaction(function () use ($orden): bool {
             $orden->detalles()->delete();
 
             $orden->update([
@@ -198,19 +211,27 @@ class OrdenCompraService
      */
     public function aprobar(OrdenCompra $orden): OrdenCompra
     {
-        $estadoActual = strtolower((string) $orden->estado);
+        return DB::transaction(static function () use ($orden): OrdenCompra {
+            /** @var OrdenCompra $locked */
+            $locked = OrdenCompra::withoutGlobalScopes()
+                ->whereKey($orden->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (in_array($estadoActual, ['confirmada', 'aprobada'], true)) {
-            throw CompraException::ordenYaAprobada((int) $orden->id);
-        }
+            $estadoActual = strtolower((string) $locked->estado);
 
-        if (! in_array($estadoActual, ['borrador', 'enviada', 'pendiente'], true)) {
-            throw CompraException::estadoInvalidoParaAprobar((int) $orden->id, (string) $orden->estado);
-        }
+            if (in_array($estadoActual, ['confirmada', 'aprobada'], true)) {
+                throw CompraException::ordenYaAprobada((int) $locked->id);
+            }
 
-        $orden->update(['estado' => 'confirmada']);
+            if (! in_array($estadoActual, ['borrador', 'enviada', 'pendiente'], true)) {
+                throw CompraException::estadoInvalidoParaAprobar((int) $locked->id, (string) $locked->estado);
+            }
 
-        return $orden->fresh(['proveedor', 'detalles.producto', 'empresa']) ?? $orden;
+            $locked->update(['estado' => 'confirmada']);
+
+            return $locked->fresh(['proveedor', 'detalles.producto', 'empresa']) ?? $locked;
+        });
     }
 
     /**
@@ -218,39 +239,40 @@ class OrdenCompraService
      */
     public function cancelar(OrdenCompra $orden, ?string $motivo = null): OrdenCompra
     {
-        $estadoActual = strtolower((string) $orden->estado);
+        return DB::transaction(static function () use ($orden, $motivo): OrdenCompra {
+            /** @var OrdenCompra $locked */
+            $locked = OrdenCompra::withoutGlobalScopes()
+                ->whereKey($orden->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($estadoActual === 'cancelada') {
-            throw CompraException::ordenYaAnulada((int) $orden->id);
-        }
+            $estadoActual = strtolower((string) $locked->estado);
 
-        if (in_array($estadoActual, ['recibida_parcial', 'recibida_completa'], true)) {
-            throw CompraException::estadoInvalidoParaCancelar((int) $orden->id, (string) $orden->estado);
-        }
+            if ($estadoActual === 'cancelada') {
+                throw CompraException::ordenYaAnulada((int) $locked->id);
+            }
 
-        $observaciones = trim((string) ($orden->observaciones ?? ''));
-        if ($motivo !== null && trim($motivo) !== '') {
-            $nota = '[Cancelada]: ' . trim($motivo);
-            $observaciones = $observaciones !== '' ? ($observaciones . "\n" . $nota) : $nota;
-        }
+            if (in_array($estadoActual, ['recibida_parcial', 'recibida_completa'], true)) {
+                throw CompraException::estadoInvalidoParaCancelar((int) $locked->id, (string) $locked->estado);
+            }
 
-        $orden->update([
-            'estado' => 'cancelada',
-            'observaciones' => $observaciones !== '' ? $observaciones : null,
-        ]);
+            $observaciones = trim((string) ($locked->observaciones ?? ''));
+            if ($motivo !== null && trim($motivo) !== '') {
+                $nota = '[Cancelada]: ' . trim($motivo);
+                $observaciones = $observaciones !== '' ? ($observaciones . "\n" . $nota) : $nota;
+            }
 
-        return $orden->fresh(['proveedor', 'detalles.producto']) ?? $orden;
+            $locked->update([
+                'estado' => 'cancelada',
+                'observaciones' => $observaciones !== '' ? $observaciones : null,
+            ]);
+
+            return $locked->fresh(['proveedor', 'detalles.producto']) ?? $locked;
+        });
     }
 
     /**
-     * Recepción física (parcial o total) de una Orden de Compra B2B.
-     *
-     * Ejecuta atómicamente:
-     * 1. Registro de `EntradaInventario` + `DetalleEntradaInventario`.
-     * 2. Actualización de `InventarioProducto` (Kardex) con Costo Promedio Ponderado exacto y `Producto::precio_compra`.
-     * 3. Actualización del estado de la orden (`recibida_parcial` o `recibida_completa`).
-     * 4. Generación automática de `CuentaPorPagar` (opcional, por defecto activa).
-     * 5. Generación automática de `AsientoContable` en partida doble (si existen cuentas contables configuradas).
+     * Recepción física (parcial o total) atómica de una Orden de Compra B2B.
      *
      * @param array<string, mixed> $payload
      * @return array{
@@ -263,60 +285,80 @@ class OrdenCompraService
      */
     public function recibir(OrdenCompra $orden, array $payload): array
     {
-        $estadoActual = strtolower((string) $orden->estado);
-        if (! in_array($estadoActual, ['confirmada', 'aprobada', 'enviada', 'recibida_parcial', 'pendiente'], true)) {
-            throw CompraException::estadoInvalidoParaRecibir((int) $orden->id, (string) $orden->estado);
-        }
-
-        $empresaId = (int) $orden->empresa_id;
         $almacenId = (int) $payload['almacen_id'];
 
-        $almacen = Almacen::withoutGlobalScopes()
-            ->where('id', $almacenId)
-            ->where('empresa_id', $empresaId)
-            ->where('eliminado', false)
-            ->first();
+        return DB::transaction(function () use ($orden, $payload, $almacenId): array {
+            /** @var OrdenCompra $lockedOrden */
+            $lockedOrden = OrdenCompra::withoutGlobalScopes()
+                ->whereKey($orden->getKey())
+                ->where('eliminado', false)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (! $almacen) {
-            throw CompraException::almacenNoPerteneceAEmpresa($almacenId);
-        }
+            $estadoActual = strtolower((string) $lockedOrden->estado);
+            if (! in_array($estadoActual, ['confirmada', 'aprobada', 'enviada', 'recibida_parcial', 'pendiente'], true)) {
+                throw CompraException::estadoInvalidoParaRecibir((int) $lockedOrden->id, (string) $lockedOrden->estado);
+            }
 
-        $orden->load(['detalles.producto', 'proveedor']);
-        if ($orden->detalles->isEmpty()) {
-            throw CompraException::sinItemsParaRecibir((int) $orden->id);
-        }
+            $empresaId = (int) $lockedOrden->empresa_id;
 
-        return DB::transaction(function () use ($orden, $payload, $empresaId, $almacenId): array {
+            $almacen = Almacen::withoutGlobalScopes()
+                ->where('id', $almacenId)
+                ->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
+                ->first();
+
+            if (! $almacen) {
+                throw CompraException::almacenNoPerteneceAEmpresa($almacenId);
+            }
+
+            $lockedOrden->load(['detalles.producto', 'proveedor']);
+            if ($lockedOrden->detalles->isEmpty()) {
+                throw CompraException::sinItemsParaRecibir((int) $lockedOrden->id);
+            }
+
             $fechaRecepcion = isset($payload['fecha_recepcion']) && is_string($payload['fecha_recepcion'])
                 ? Carbon::parse($payload['fecha_recepcion'])
                 : now();
             $documentoRef = isset($payload['documento_referencia']) && is_string($payload['documento_referencia']) && trim($payload['documento_referencia']) !== ''
                 ? trim($payload['documento_referencia'])
-                : $orden->numero_orden;
+                : (string) $lockedOrden->numero_orden;
             $diasCredito = (int) ($payload['dias_credito'] ?? 30);
             $generarCxp = (bool) ($payload['generar_cuenta_por_pagar'] ?? true);
             $generarAsiento = (bool) ($payload['generar_asiento_contable'] ?? true);
 
-            // Calcular cantidades ya recibidas previamente para esta orden
-            $yaRecibidoPorProducto = $this->obtenerCantidadesRecibidasPorProducto((int) $orden->id);
+            // Cantidades ya recibidas previamente bajo el lock de la orden
+            $yaRecibidoPorProducto = $this->obtenerCantidadesRecibidasPorProducto((int) $lockedOrden->id);
 
             /** @var array<int, DetalleOrdenCompra> $detallesPorProducto */
             $detallesPorProducto = [];
-            foreach ($orden->detalles as $det) {
-                $detallesPorProducto[(int) $det->producto_id] = $det;
+            /** @var array<int, string> $ordenadoPorProducto */
+            $ordenadoPorProducto = [];
+            foreach ($lockedOrden->detalles as $det) {
+                $pid = (int) $det->producto_id;
+                $detallesPorProducto[$pid] = $det;
+                $ordenadoPorProducto[$pid] = bcadd(
+                    $ordenadoPorProducto[$pid] ?? '0.0000',
+                    $this->normalizarDecimal($det->cantidad, 4),
+                    4
+                );
             }
 
-            // Construir lista de líneas a recibir (parcial explícita o 100% pendiente)
+            // Resolver y validar líneas a recibir (agregando producto_id duplicados en items)
             $lineasARecibir = $this->resolverLineasARecibir(
-                $orden,
+                $lockedOrden,
                 $detallesPorProducto,
+                $ordenadoPorProducto,
                 $yaRecibidoPorProducto,
                 isset($payload['items']) && is_array($payload['items']) ? $payload['items'] : null
             );
 
             if ($lineasARecibir === []) {
-                throw CompraException::sinItemsParaRecibir((int) $orden->id);
+                throw CompraException::sinItemsParaRecibir((int) $lockedOrden->id);
             }
+
+            // Ordenar por producto_id ASC antes de adquirir locks sobre InventarioProducto (anti-deadlock)
+            usort($lineasARecibir, static fn (array $a, array $b): int => $a['producto_id'] <=> $b['producto_id']);
 
             // 1. Crear cabecera de EntradaInventario
             $entrada = EntradaInventario::withoutGlobalScopes()->forceCreate([
@@ -324,13 +366,13 @@ class OrdenCompraService
                 'almacen_id' => $almacenId,
                 'fecha_entrada' => $fechaRecepcion,
                 'tipo_entrada' => 'Compra',
-                'orden_compra_id' => $orden->id,
-                'proveedor_id' => $orden->proveedor_id,
+                'orden_compra_id' => $lockedOrden->id,
+                'proveedor_id' => $lockedOrden->proveedor_id,
                 'documento_referencia' => $documentoRef,
                 'estado' => 'Procesada',
-                'monto_total' => 0,
-                'observaciones' => $payload['observaciones'] ?? ("Recepción física de Orden de Compra {$orden->numero_orden}"),
-                'descripcion' => "Ingreso por Compra B2B {$orden->numero_orden}",
+                'monto_total' => '0.00',
+                'observaciones' => $payload['observaciones'] ?? ("Recepción física de Orden de Compra {$lockedOrden->numero_orden}"),
+                'descripcion' => "Ingreso por Compra B2B {$lockedOrden->numero_orden}",
                 'activo' => true,
                 'eliminado' => false,
             ]);
@@ -341,105 +383,99 @@ class OrdenCompraService
             $kardexUpdates = [];
             $numeroLinea = 1;
 
-            // 2. Registrar detalles, actualizar stock y recalcular Costo Promedio Ponderado
+            // 2. Registrar detalles, actualizar stock bajo lock y recalcular Costo Promedio Ponderado (4 dec)
             foreach ($lineasARecibir as $linea) {
-                $productoId = (int) $linea['producto_id'];
-                $cantidadStr = number_format((float) $linea['cantidad_recibida'], 4, '.', '');
-                $costoUnitarioStr = number_format((float) $linea['costo_unitario'], 4, '.', '');
-                $pctImpuestoStr = number_format((float) $linea['porcentaje_impuesto'], 4, '.', '');
+                $productoId = $linea['producto_id'];
+                $cantidadStr = $linea['cantidad_recibida'];
+                $costoUnitarioStr = $linea['costo_unitario'];
+                $pctImpuestoStr = $linea['porcentaje_impuesto'];
 
-                $subtotalLineaStr = bcmul($cantidadStr, $costoUnitarioStr, 4);
-                $impuestoLineaStr = bcdiv(bcmul($subtotalLineaStr, $pctImpuestoStr, 4), '100', 4);
-                $totalLineaStr = bcadd($subtotalLineaStr, $impuestoLineaStr, 4);
+                $subtotalLineaStr = $this->bcRound(bcmul($cantidadStr, $costoUnitarioStr, 6), 2);
+                $impuestoLineaStr = $this->bcRound(bcdiv(bcmul($subtotalLineaStr, $pctImpuestoStr, 6), '100', 6), 2);
+                $totalLineaStr = bcadd($subtotalLineaStr, $impuestoLineaStr, 2);
 
-                $subtotalRecepcion = bcadd($subtotalRecepcion, $subtotalLineaStr, 4);
-                $impuestoRecepcion = bcadd($impuestoRecepcion, $impuestoLineaStr, 4);
-                $totalRecepcion = bcadd($totalRecepcion, $totalLineaStr, 4);
+                $subtotalRecepcion = bcadd($subtotalRecepcion, $subtotalLineaStr, 2);
+                $impuestoRecepcion = bcadd($impuestoRecepcion, $impuestoLineaStr, 2);
+                $totalRecepcion = bcadd($totalRecepcion, $totalLineaStr, 2);
 
                 DetalleEntradaInventario::create([
                     'entrada_inventario_id' => $entrada->id,
                     'producto_id' => $productoId,
                     'numero_linea' => $numeroLinea++,
-                    'cantidad' => round((float) $cantidadStr, 2),
-                    'costo_unitario' => round((float) $costoUnitarioStr, 2),
-                    'subtotal' => round((float) $subtotalLineaStr, 2),
-                    'porcentaje_impuesto' => round((float) $pctImpuestoStr, 2),
-                    'monto_impuesto' => round((float) $impuestoLineaStr, 2),
-                    'total_linea' => round((float) $totalLineaStr, 2),
+                    'cantidad' => $this->bcRound($cantidadStr, 2),
+                    'costo_unitario' => $this->bcRound($costoUnitarioStr, 2),
+                    'subtotal' => $subtotalLineaStr,
+                    'porcentaje_impuesto' => $this->bcRound($pctImpuestoStr, 2),
+                    'monto_impuesto' => $impuestoLineaStr,
+                    'total_linea' => $totalLineaStr,
                     'lote' => $linea['lote'],
                     'fecha_vencimiento' => $linea['fecha_vencimiento'],
-                    'observaciones' => "OC {$orden->numero_orden}",
+                    'observaciones' => "OC {$lockedOrden->numero_orden}",
                     'activo' => true,
                     'eliminado' => false,
                 ]);
 
                 $kardexUpdates[] = $this->actualizarKardexYCostoPromedio(
+                    $empresaId,
                     $almacenId,
                     $productoId,
                     $cantidadStr,
                     $costoUnitarioStr
                 );
 
-                $yaRecibidoPorProducto[$productoId] = ($yaRecibidoPorProducto[$productoId] ?? 0.0) + (float) $cantidadStr;
+                $yaRecibidoPorProducto[$productoId] = bcadd($yaRecibidoPorProducto[$productoId] ?? '0.0000', $cantidadStr, 4);
             }
 
-            $totalRecepcionFloat = round((float) $totalRecepcion, 2);
-            $subtotalRecepcionFloat = round((float) $subtotalRecepcion, 2);
-            $impuestoRecepcionFloat = round((float) $impuestoRecepcion, 2);
+            $entrada->update(['monto_total' => $totalRecepcion]);
 
-            $entrada->update(['monto_total' => $totalRecepcionFloat]);
-
-            // 3. Determinar si la orden quedó recibida parcial o completamente
+            // 3. Determinar estado final (parcial o completa) en bcmath
             $completa = true;
-            foreach ($orden->detalles as $det) {
-                $ordenado = (float) $det->cantidad;
-                $acumulado = (float) ($yaRecibidoPorProducto[(int) $det->producto_id] ?? 0.0);
-                if ($acumulado + 0.0001 < $ordenado) {
+            foreach ($ordenadoPorProducto as $pid => $ordenadoStr) {
+                $acumuladoStr = $yaRecibidoPorProducto[$pid] ?? '0.0000';
+                if (bccomp($acumuladoStr, $ordenadoStr, 4) < 0) {
                     $completa = false;
                     break;
                 }
             }
 
-            $orden->update([
+            $lockedOrden->update([
                 'estado' => $completa ? 'recibida_completa' : 'recibida_parcial',
             ]);
 
             // 4. Generar Cuenta por Pagar (pasivo con proveedor)
             $cuentaPorPagar = null;
-            if ($generarCxp && $totalRecepcionFloat > 0) {
-                $cuentaPorPagar = CuentaPorPagar::create([
-                    'empresa_id' => $empresaId,
-                    'proveedor_id' => $orden->proveedor_id,
-                    'orden_compra_id' => $orden->id,
+            if ($generarCxp && bccomp($totalRecepcion, '0.00', 2) > 0) {
+                $cuentaPorPagar = CuentaPorPagar::createForTenant($empresaId, [
+                    'proveedor_id' => $lockedOrden->proveedor_id,
+                    'orden_compra_id' => $lockedOrden->id,
                     'numero_documento' => $documentoRef . '-E' . $entrada->id,
                     'fecha_emision' => $fechaRecepcion->toDateString(),
                     'fecha_vencimiento' => $fechaRecepcion->copy()->addDays($diasCredito)->toDateString(),
-                    'moneda' => $orden->moneda ?? 'CRC',
-                    'monto_original' => $totalRecepcionFloat,
-                    'monto_pagado' => 0.00,
-                    'monto_pendiente' => $totalRecepcionFloat,
+                    'moneda' => $lockedOrden->moneda ?? 'CRC',
+                    'monto_original' => $totalRecepcion,
+                    'monto_pagado' => '0.00',
+                    'monto_pendiente' => $totalRecepcion,
                     'estado' => 'Pendiente',
-                    'observaciones' => "Pasivo generado automáticamente por recepción de OC {$orden->numero_orden} (Entrada #{$entrada->id})",
+                    'observaciones' => "Pasivo generado automáticamente por recepción de OC {$lockedOrden->numero_orden} (Entrada #{$entrada->id})",
                     'activo' => true,
-                    'eliminado' => false,
                 ]);
             }
 
-            // 5. Generar Asiento Contable en partida doble si existen cuentas configuradas
+            // 5. Generar y mayorizar Asiento Contable en partida doble (exige cuenta explícita de IVA)
             $asientoContable = null;
-            if ($generarAsiento && $totalRecepcionFloat > 0) {
+            if ($generarAsiento && bccomp($totalRecepcion, '0.00', 2) > 0) {
                 $asientoContable = $this->generarAsientoRecepcionCompra(
-                    $orden,
+                    $lockedOrden,
                     $entrada,
-                    $subtotalRecepcionFloat,
-                    $impuestoRecepcionFloat,
-                    $totalRecepcionFloat,
+                    $subtotalRecepcion,
+                    $impuestoRecepcion,
+                    $totalRecepcion,
                     $fechaRecepcion
                 );
             }
 
             return [
-                'orden' => $orden->fresh(['proveedor', 'detalles.producto', 'entradasInventario', 'cuentasPorPagar']) ?? $orden,
+                'orden' => $lockedOrden->fresh(['proveedor', 'detalles.producto', 'entradasInventario', 'cuentasPorPagar']) ?? $lockedOrden,
                 'entrada_inventario' => $entrada->fresh(['almacen', 'proveedor', 'detalles.producto']) ?? $entrada,
                 'cuenta_por_pagar' => $cuentaPorPagar,
                 'asiento_contable' => $asientoContable,
@@ -477,7 +513,8 @@ class OrdenCompraService
     }
 
     /**
-     * Construye el Kardex valorizado cronológico de un producto (entradas + salidas + saldo).
+     * Construye el Kardex valorizado cronológico de un producto en bcmath puro
+     * iniciando en 0.0000 y ponderando costo promedio por stock entre almacenes.
      *
      * @return array<string, mixed>
      */
@@ -491,7 +528,7 @@ class OrdenCompraService
             ->with(['entradaInventario.almacen'])
             ->where('producto_id', $productoId)
             ->where('eliminado', false)
-            ->whereHas('entradaInventario', function ($q) use ($empresaId, $almacenId): void {
+            ->whereHas('entradaInventario', static function ($q) use ($empresaId, $almacenId): void {
                 $q->withoutGlobalScopes()
                     ->where('empresa_id', $empresaId)
                     ->where('eliminado', false)
@@ -505,7 +542,7 @@ class OrdenCompraService
             ->with(['salidaInventario.almacen'])
             ->where('producto_id', $productoId)
             ->where('eliminado', false)
-            ->whereHas('salidaInventario', function ($q) use ($empresaId, $almacenId): void {
+            ->whereHas('salidaInventario', static function ($q) use ($empresaId, $almacenId): void {
                 $q->withoutGlobalScopes()
                     ->where('empresa_id', $empresaId)
                     ->where('eliminado', false)
@@ -520,58 +557,81 @@ class OrdenCompraService
         foreach ($entradasQuery->get() as $det) {
             /** @var EntradaInventario|null $entrada */
             $entrada = $det->entradaInventario;
+            $cantStr = $this->normalizarDecimal($det->cantidad, 4);
+            $costoStr = $this->normalizarDecimal($det->costo_unitario ?? 0, 4);
+            $totalStr = $this->normalizarDecimal($det->total_linea ?? bcmul($cantStr, $costoStr, 4), 2);
+            $rawFechaEnt = $entrada?->getRawOriginal('fecha_entrada');
+
             $movimientos[] = [
-                'fecha' => $entrada?->fecha_entrada?->toISOString() ?? now()->toISOString(),
+                'fecha' => $rawFechaEnt !== null ? Carbon::parse((string) $rawFechaEnt)->toISOString() : now()->toISOString(),
                 'tipo' => 'ENTRADA',
                 'subtipo' => $entrada->tipo_entrada ?? 'Compra',
                 'referencia' => $entrada->documento_referencia ?? ('ENT-' . ($entrada->id ?? '')),
                 'almacen_id' => $entrada?->almacen_id,
-                'cantidad_entrada' => (float) $det->cantidad,
-                'cantidad_salida' => 0.0,
-                'costo_unitario' => (float) $det->costo_unitario,
-                'total_linea' => (float) $det->total_linea,
+                'cantidad_entrada' => $cantStr,
+                'cantidad_salida' => '0.0000',
+                'costo_unitario' => $costoStr,
+                'total_linea' => $totalStr,
             ];
         }
 
         foreach ($salidasQuery->get() as $det) {
             $salida = $det->salidaInventario;
-            $cantidad = (float) ($det->cantidad ?? 0);
-            $precioUnitario = (float) ($det->precio_unitario ?? $det->costo_unitario ?? $producto->precio_compra ?? 0);
+            $cantStr = $this->normalizarDecimal($det->cantidad ?? 0, 4);
+            $precioStr = $this->normalizarDecimal($det->precio_unitario ?? $det->costo_unitario ?? 0, 4);
+            $totalStr = $this->bcRound(bcmul($cantStr, $precioStr, 6), 2);
+            $rawFechaSal = $salida?->getRawOriginal('fecha_salida');
+
             $movimientos[] = [
-                'fecha' => $salida && $salida->fecha_salida ? Carbon::parse($salida->fecha_salida)->toISOString() : now()->toISOString(),
+                'fecha' => $rawFechaSal !== null ? Carbon::parse((string) $rawFechaSal)->toISOString() : now()->toISOString(),
                 'tipo' => 'SALIDA',
                 'subtipo' => $salida->tipo_salida ?? 'Venta',
                 'referencia' => $salida->documento_referencia ?? ('SAL-' . ($salida->id ?? '')),
                 'almacen_id' => $salida->almacen_id ?? null,
-                'cantidad_entrada' => 0.0,
-                'cantidad_salida' => $cantidad,
-                'costo_unitario' => $precioUnitario,
-                'total_linea' => round($cantidad * $precioUnitario, 2),
+                'cantidad_entrada' => '0.0000',
+                'cantidad_salida' => $cantStr,
+                'costo_unitario' => $precioStr,
+                'total_linea' => $totalStr,
             ];
         }
 
         usort($movimientos, static fn (array $a, array $b): int => strcmp((string) $a['fecha'], (string) $b['fecha']));
 
-        $saldoCantidad = 0.0;
-        $costoPromedioActual = (float) ($producto->precio_compra ?? 0);
-        foreach ($movimientos as &$mov) {
+        // Iniciar replay del Kardex estrictamente en 0.0000 (sin contaminar con precio_compra actual)
+        $saldoCantidad = '0.0000';
+        $costoPromedioActual = '0.0000';
+        $movimientosFormateados = [];
+
+        foreach ($movimientos as $mov) {
             if ($mov['tipo'] === 'ENTRADA') {
-                $nuevoStock = $saldoCantidad + $mov['cantidad_entrada'];
-                if ($nuevoStock > 0) {
-                    $costoPromedioActual = round(
-                        (($saldoCantidad * $costoPromedioActual) + ($mov['cantidad_entrada'] * $mov['costo_unitario'])) / $nuevoStock,
-                        2
-                    );
+                $nuevoStock = bcadd($saldoCantidad, $mov['cantidad_entrada'], 4);
+                if (bccomp($nuevoStock, '0.0000', 4) > 0) {
+                    $valorPrevio = bcmul($saldoCantidad, $costoPromedioActual, 8);
+                    $valorEntrante = bcmul($mov['cantidad_entrada'], $mov['costo_unitario'], 8);
+                    $costoPromedioActual = bcdiv(bcadd($valorPrevio, $valorEntrante, 8), $nuevoStock, 4);
                 }
-                $saldoCantidad = round($nuevoStock, 2);
+                $saldoCantidad = $nuevoStock;
             } else {
-                $saldoCantidad = round($saldoCantidad - $mov['cantidad_salida'], 2);
+                $saldoCantidad = bcsub($saldoCantidad, $mov['cantidad_salida'], 4);
             }
-            $mov['saldo_cantidad'] = $saldoCantidad;
-            $mov['costo_promedio_resultante'] = $costoPromedioActual;
-            $mov['saldo_valorizado'] = round($saldoCantidad * $costoPromedioActual, 2);
+
+            $saldoValorizado = $this->bcRound(bcmul($saldoCantidad, $costoPromedioActual, 8), 2);
+
+            $movimientosFormateados[] = [
+                'fecha' => $mov['fecha'],
+                'tipo' => $mov['tipo'],
+                'subtipo' => $mov['subtipo'],
+                'referencia' => $mov['referencia'],
+                'almacen_id' => $mov['almacen_id'],
+                'cantidad_entrada' => (float) $this->bcRound($mov['cantidad_entrada'], 2),
+                'cantidad_salida' => (float) $this->bcRound($mov['cantidad_salida'], 2),
+                'costo_unitario' => (float) $this->bcRound($mov['costo_unitario'], 4),
+                'total_linea' => (float) $mov['total_linea'],
+                'saldo_cantidad' => (float) $this->bcRound($saldoCantidad, 2),
+                'costo_promedio_resultante' => (float) $this->bcRound($costoPromedioActual, 4),
+                'saldo_valorizado' => (float) $saldoValorizado,
+            ];
         }
-        unset($mov);
 
         $stockActualDb = InventarioProducto::query()
             ->where('producto_id', $productoId)
@@ -580,26 +640,38 @@ class OrdenCompraService
             ->whereHas('almacen', static fn ($q) => $q->withoutGlobalScopes()->where('empresa_id', $empresaId))
             ->get();
 
+        // Ponderar costo promedio por stock real entre almacenes (no promedio simple avg)
+        $stockTotalDb = '0.0000';
+        $valorTotalDb = '0.00000000';
+        foreach ($stockActualDb as $invRow) {
+            $s = $this->normalizarDecimal($invRow->stock_actual, 4);
+            $c = $this->normalizarDecimal($invRow->costo_promedio, 4);
+            $stockTotalDb = bcadd($stockTotalDb, $s, 4);
+            $valorTotalDb = bcadd($valorTotalDb, bcmul($s, $c, 8), 8);
+        }
+
+        $costoPonderadoResumen = bccomp($stockTotalDb, '0.0000', 4) > 0
+            ? bcdiv($valorTotalDb, $stockTotalDb, 4)
+            : $costoPromedioActual;
+
         return [
             'producto' => [
                 'id' => $producto->id,
                 'codigo' => $producto->codigo,
                 'nombre' => $producto->nombre,
-                'precio_compra_promedio' => (float) $producto->precio_compra,
+                'precio_compra_promedio' => (float) $this->bcRound($this->normalizarDecimal($producto->precio_compra ?? 0, 4), 4),
             ],
             'resumen' => [
-                'stock_actual' => round((float) $stockActualDb->sum('stock_actual'), 2),
-                'costo_promedio' => $stockActualDb->isNotEmpty()
-                    ? round((float) $stockActualDb->avg('costo_promedio'), 2)
-                    : $costoPromedioActual,
-                'total_movimientos' => count($movimientos),
+                'stock_actual' => (float) $this->bcRound($stockTotalDb, 2),
+                'costo_promedio' => (float) $this->bcRound($costoPonderadoResumen, 4),
+                'total_movimientos' => count($movimientosFormateados),
             ],
-            'movimientos' => $movimientos,
+            'movimientos' => $movimientosFormateados,
         ];
     }
 
     /**
-     * @return array<int, float>
+     * @return array<int, string>
      */
     private function obtenerCantidadesRecibidasPorProducto(int $ordenCompraId): array
     {
@@ -617,36 +689,41 @@ class OrdenCompraService
 
         $result = [];
         foreach ($rows as $row) {
-            $result[(int) $row->getAttribute('producto_id')] = (float) $row->getAttribute('total_recibido');
+            $result[(int) $row->getAttribute('producto_id')] = $this->normalizarDecimal($row->getAttribute('total_recibido') ?? 0, 4);
         }
 
         return $result;
     }
 
     /**
+     * Resuelve y valida líneas a recibir, agregando `producto_id` duplicados para impedir
+     * sobre-recepciones fragmentadas y validando cantidades > 0 en bcmath.
+     *
      * @param array<int, DetalleOrdenCompra> $detallesPorProducto
-     * @param array<int, float> $yaRecibidoPorProducto
+     * @param array<int, string> $ordenadoPorProducto
+     * @param array<int, string> $yaRecibidoPorProducto
      * @param array<int, array<string, mixed>>|null $itemsSolicitados
-     * @return list<array{producto_id: int, cantidad_recibida: float, costo_unitario: float, porcentaje_impuesto: float, lote: string|null, fecha_vencimiento: string|null}>
+     * @return list<array{producto_id: int, cantidad_recibida: string, costo_unitario: string, porcentaje_impuesto: string, lote: string|null, fecha_vencimiento: string|null}>
      */
     private function resolverLineasARecibir(
         OrdenCompra $orden,
         array $detallesPorProducto,
+        array $ordenadoPorProducto,
         array $yaRecibidoPorProducto,
         ?array $itemsSolicitados
     ): array {
         $lineas = [];
 
         if ($itemsSolicitados === null) {
-            foreach ($orden->detalles as $det) {
-                $productoId = (int) $det->producto_id;
-                $pendiente = round((float) $det->cantidad - ($yaRecibidoPorProducto[$productoId] ?? 0.0), 4);
-                if ($pendiente > 0.0001) {
+            foreach ($ordenadoPorProducto as $productoId => $ordenadoStr) {
+                $det = $detallesPorProducto[$productoId];
+                $pendiente = bcsub($ordenadoStr, $yaRecibidoPorProducto[$productoId] ?? '0.0000', 4);
+                if (bccomp($pendiente, '0.0000', 4) > 0) {
                     $lineas[] = [
                         'producto_id' => $productoId,
                         'cantidad_recibida' => $pendiente,
-                        'costo_unitario' => (float) $det->precio_unitario,
-                        'porcentaje_impuesto' => (float) ($det->porcentaje_impuesto ?? 0),
+                        'costo_unitario' => $this->normalizarDecimal($det->precio_unitario, 4),
+                        'porcentaje_impuesto' => $this->normalizarDecimal($det->porcentaje_impuesto ?? 0, 4),
                         'lote' => null,
                         'fecha_vencimiento' => null,
                     ];
@@ -656,27 +733,64 @@ class OrdenCompraService
             return $lineas;
         }
 
+        // Acumular cantidades solicitadas por producto_id para detectar sobre-recepción con ítems duplicados
+        /** @var array<int, string> $acumuladoSolicitado */
+        $acumuladoSolicitado = [];
+
         foreach ($itemsSolicitados as $item) {
-            $productoId = (int) $item['producto_id'];
+            $productoId = (int) ($item['producto_id'] ?? 0);
             if (! isset($detallesPorProducto[$productoId])) {
                 throw ValidationException::withMessages([
                     'items' => "El producto #{$productoId} no pertenece a la orden de compra #{$orden->id}.",
                 ]);
             }
 
-            $det = $detallesPorProducto[$productoId];
-            $pendiente = round((float) $det->cantidad - ($yaRecibidoPorProducto[$productoId] ?? 0.0), 4);
-            $cantidadRecibida = (float) $item['cantidad_recibida'];
+            $cantidadRecibida = $this->normalizarDecimal($item['cantidad_recibida'] ?? 0, 4);
+            if (bccomp($cantidadRecibida, '0.0000', 4) <= 0) {
+                throw ValidationException::withMessages([
+                    'items' => "La cantidad recibida para el producto #{$productoId} debe ser mayor a cero.",
+                ]);
+            }
 
-            if ($cantidadRecibida > $pendiente + 0.0001) {
-                throw CompraException::cantidadRecibidaExcedeOrdenada($productoId, $cantidadRecibida, max($pendiente, 0.0));
+            $det = $detallesPorProducto[$productoId];
+            $costoUnitario = isset($item['costo_unitario'])
+                ? $this->normalizarDecimal($item['costo_unitario'], 4)
+                : $this->normalizarDecimal($det->precio_unitario, 4);
+
+            if (bccomp($costoUnitario, '0.0000', 4) < 0) {
+                throw ValidationException::withMessages([
+                    'items' => "El costo unitario para el producto #{$productoId} no puede ser negativo.",
+                ]);
+            }
+
+            $acumuladoSolicitado[$productoId] = bcadd(
+                $acumuladoSolicitado[$productoId] ?? '0.0000',
+                $cantidadRecibida,
+                4
+            );
+
+            $pendiente = bcsub(
+                $ordenadoPorProducto[$productoId],
+                $yaRecibidoPorProducto[$productoId] ?? '0.0000',
+                4
+            );
+            if (bccomp($pendiente, '0.0000', 4) < 0) {
+                $pendiente = '0.0000';
+            }
+
+            if (bccomp($acumuladoSolicitado[$productoId], $pendiente, 4) > 0) {
+                throw CompraException::cantidadRecibidaExcedeOrdenada(
+                    $productoId,
+                    (float) $acumuladoSolicitado[$productoId],
+                    (float) $pendiente
+                );
             }
 
             $lineas[] = [
                 'producto_id' => $productoId,
                 'cantidad_recibida' => $cantidadRecibida,
-                'costo_unitario' => isset($item['costo_unitario']) ? (float) $item['costo_unitario'] : (float) $det->precio_unitario,
-                'porcentaje_impuesto' => (float) ($det->porcentaje_impuesto ?? 0),
+                'costo_unitario' => $costoUnitario,
+                'porcentaje_impuesto' => $this->normalizarDecimal($det->porcentaje_impuesto ?? 0, 4),
                 'lote' => isset($item['lote']) ? (string) $item['lote'] : null,
                 'fecha_vencimiento' => isset($item['fecha_vencimiento']) ? (string) $item['fecha_vencimiento'] : null,
             ];
@@ -686,11 +800,12 @@ class OrdenCompraService
     }
 
     /**
-     * Actualiza stock y recalcula el Costo Promedio Ponderado exacto con bcmath.
+     * Actualiza stock bajo `lockForUpdate()` y recalcula el Costo Promedio Ponderado a 4 decimales en bcmath.
      *
      * @return array<string, mixed>
      */
     private function actualizarKardexYCostoPromedio(
+        int $empresaId,
         int $almacenId,
         int $productoId,
         string $cantidadEntrante,
@@ -699,28 +814,28 @@ class OrdenCompraService
         $inventario = InventarioProducto::query()
             ->where('almacen_id', $almacenId)
             ->where('producto_id', $productoId)
+            ->lockForUpdate()
             ->first();
 
-        $stockAnterior = $inventario ? number_format((float) $inventario->stock_actual, 4, '.', '') : '0.0000';
-        $costoAnterior = $inventario ? number_format((float) $inventario->costo_promedio, 4, '.', '') : '0.0000';
+        $stockAnterior = $inventario !== null ? $this->normalizarDecimal($inventario->stock_actual, 4) : '0.0000';
+        $costoAnterior = $inventario !== null ? $this->normalizarDecimal($inventario->costo_promedio, 4) : '0.0000';
 
         $nuevoStock = bcadd($stockAnterior, $cantidadEntrante, 4);
 
-        if (bccomp($nuevoStock, '0', 4) > 0) {
-            $valorAnterior = bcmul($stockAnterior, $costoAnterior, 6);
-            $valorEntrante = bcmul($cantidadEntrante, $costoUnitarioEntrante, 6);
-            $nuevoCostoPromedio = bcdiv(bcadd($valorAnterior, $valorEntrante, 6), $nuevoStock, 4);
+        if (bccomp($nuevoStock, '0.0000', 4) > 0) {
+            $valorAnterior = bcmul($stockAnterior, $costoAnterior, 8);
+            $valorEntrante = bcmul($cantidadEntrante, $costoUnitarioEntrante, 8);
+            $nuevoCostoPromedio = bcdiv(bcadd($valorAnterior, $valorEntrante, 8), $nuevoStock, 4);
         } else {
             $nuevoCostoPromedio = $costoUnitarioEntrante;
         }
 
-        $stockFinal = round((float) $nuevoStock, 2);
-        $costoPromedioFinal = round((float) $nuevoCostoPromedio, 2);
+        $stockFinalStr = $this->bcRound($nuevoStock, 2);
 
-        if ($inventario) {
+        if ($inventario !== null) {
             $inventario->update([
-                'stock_actual' => $stockFinal,
-                'costo_promedio' => $costoPromedioFinal,
+                'stock_actual' => $stockFinalStr,
+                'costo_promedio' => $nuevoCostoPromedio,
                 'activo' => true,
                 'eliminado' => false,
             ]);
@@ -728,41 +843,43 @@ class OrdenCompraService
             InventarioProducto::create([
                 'almacen_id' => $almacenId,
                 'producto_id' => $productoId,
-                'stock_actual' => $stockFinal,
-                'costo_promedio' => $costoPromedioFinal,
-                'stock_minimo' => 0,
-                'stock_maximo' => 0,
+                'stock_actual' => $stockFinalStr,
+                'costo_promedio' => $nuevoCostoPromedio,
+                'stock_minimo' => '0.00',
+                'stock_maximo' => '0.00',
                 'activo' => true,
                 'eliminado' => false,
             ]);
         }
 
-        // Sincronizar costo promedio en el catálogo del producto
+        // Sincronizar costo promedio en el catálogo del producto aislado al tenant
         Producto::withoutGlobalScopes()
             ->where('id', $productoId)
-            ->update(['precio_compra' => $costoPromedioFinal]);
+            ->where('empresa_id', $empresaId)
+            ->update(['precio_compra' => $nuevoCostoPromedio]);
 
         return [
             'producto_id' => $productoId,
             'almacen_id' => $almacenId,
-            'stock_anterior' => round((float) $stockAnterior, 2),
-            'cantidad_recibida' => round((float) $cantidadEntrante, 2),
-            'stock_actual' => $stockFinal,
-            'costo_promedio_anterior' => round((float) $costoAnterior, 2),
-            'costo_unitario_recepcion' => round((float) $costoUnitarioEntrante, 2),
-            'costo_promedio_actual' => $costoPromedioFinal,
+            'stock_anterior' => (float) $this->bcRound($stockAnterior, 2),
+            'cantidad_recibida' => (float) $this->bcRound($cantidadEntrante, 2),
+            'stock_actual' => (float) $stockFinalStr,
+            'costo_promedio_anterior' => (float) $this->bcRound($costoAnterior, 4),
+            'costo_unitario_recepcion' => (float) $this->bcRound($costoUnitarioEntrante, 4),
+            'costo_promedio_actual' => (float) $this->bcRound($nuevoCostoPromedio, 4),
         ];
     }
 
     /**
-     * Genera asiento contable balanceado en partida doble si la empresa tiene catálogo configurado.
+     * Genera y mayoriza el asiento contable balanceado en partida doble.
+     * Exige cuenta contable explícita de IVA cuando existe impuesto (no capitaliza IVA en inventario).
      */
     private function generarAsientoRecepcionCompra(
         OrdenCompra $orden,
         EntradaInventario $entrada,
-        float $subtotal,
-        float $impuesto,
-        float $total,
+        string $subtotal,
+        string $impuesto,
+        string $total,
         Carbon $fecha
     ): ?AsientoContable {
         $empresaId = (int) $orden->empresa_id;
@@ -771,6 +888,7 @@ class OrdenCompraService
             ->where('empresa_id', $empresaId)
             ->where('eliminado', false)
             ->where('activo', true)
+            ->where('permite_movimientos', true)
             ->where(static function ($q): void {
                 $q->where('codigo', 'like', '1.1.04%')
                     ->orWhere('codigo', 'like', '1104%')
@@ -782,6 +900,7 @@ class OrdenCompraService
             ->where('empresa_id', $empresaId)
             ->where('eliminado', false)
             ->where('activo', true)
+            ->where('permite_movimientos', true)
             ->where(static function ($q): void {
                 $q->where('codigo', 'like', '2.1.01%')
                     ->orWhere('codigo', 'like', '2101%')
@@ -794,12 +913,15 @@ class OrdenCompraService
             return null;
         }
 
-        $cuentaIva = null;
-        if ($impuesto > 0) {
+        $tieneImpuesto = bccomp($impuesto, '0.00', 2) > 0;
+        $detallesAsiento = [];
+
+        if ($tieneImpuesto) {
             $cuentaIva = CuentaContable::withoutGlobalScopes()
                 ->where('empresa_id', $empresaId)
                 ->where('eliminado', false)
                 ->where('activo', true)
+                ->where('permite_movimientos', true)
                 ->where(static function ($q): void {
                     $q->where('codigo', 'like', '1.1.05%')
                         ->orWhere('codigo', 'like', '1105%')
@@ -807,65 +929,94 @@ class OrdenCompraService
                         ->orWhereRaw('LOWER(nombre) LIKE ?', ['%impuesto%']);
                 })
                 ->first();
-        }
 
-        $detallesAsiento = [];
-        if ($impuesto > 0 && $cuentaIva) {
+            if (! $cuentaIva) {
+                throw new ContabilidadException(
+                    "No existe una cuenta contable de IVA Crédito Fiscal activa para registrar la recepción con impuestos de la OC {$orden->numero_orden}. No se permite capitalizar el IVA al inventario.",
+                    422
+                );
+            }
+
             $detallesAsiento[] = [
                 'cuenta_contable_id' => $cuentaInventario->id,
                 'debe' => $subtotal,
-                'haber' => 0.00,
+                'haber' => '0.00',
                 'descripcion' => "Ingreso a inventario por OC {$orden->numero_orden}",
             ];
             $detallesAsiento[] = [
                 'cuenta_contable_id' => $cuentaIva->id,
                 'debe' => $impuesto,
-                'haber' => 0.00,
+                'haber' => '0.00',
                 'descripcion' => "IVA crédito fiscal OC {$orden->numero_orden}",
             ];
         } else {
-            // Si no existe cuenta de IVA separada, imputar el total al inventario manteniendo balance exacto
             $detallesAsiento[] = [
                 'cuenta_contable_id' => $cuentaInventario->id,
                 'debe' => $total,
-                'haber' => 0.00,
-                'descripcion' => "Ingreso a inventario (total) por OC {$orden->numero_orden}",
+                'haber' => '0.00',
+                'descripcion' => "Ingreso a inventario por OC {$orden->numero_orden}",
             ];
         }
 
         $detallesAsiento[] = [
             'cuenta_contable_id' => $cuentaCxp->id,
-            'debe' => 0.00,
+            'debe' => '0.00',
             'haber' => $total,
             'descripcion' => "Cuenta por pagar proveedor OC {$orden->numero_orden}",
         ];
 
-        return $this->asientoContableService->crear([
+        $asiento = $this->asientoContableService->crear([
             'empresa_id' => $empresaId,
             'fecha_asiento' => $fecha->toDateString(),
             'tipo_asiento' => 'Automático',
             'origen' => 'Compra',
             'documento_origen_id' => $entrada->id,
             'concepto' => "Recepción de compra B2B {$orden->numero_orden} (Entrada #{$entrada->id})",
-            'estado' => 'Confirmado',
             'usuario_id' => auth('sanctum')->id() ?? $orden->usuario_id,
             'activo' => true,
-            'eliminado' => false,
             'detalles' => $detallesAsiento,
         ]);
+
+        return $this->asientoContableService->mayorizar($asiento);
     }
 
     /**
-     * Generar número de orden único por empresa
+     * Generar número de orden único por empresa bajo lockForUpdate().
      */
     private function generarNumeroOrden(int $empresaId): string
     {
-        $ultimaOrden = OrdenCompra::where('empresa_id', $empresaId)
-            ->orderBy('id', 'desc')
+        // Serializar generación de secuencia por inquilino
+        DB::table('empresas')->where('id', $empresaId)->lockForUpdate()->first();
+
+        $ultimaOrden = OrdenCompra::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->orderByDesc('id')
+            ->lockForUpdate()
             ->first();
 
-        $numero = $ultimaOrden ? (int) substr($ultimaOrden->numero_orden, -6) + 1 : 1;
+        $numero = $ultimaOrden !== null ? (int) substr((string) $ultimaOrden->numero_orden, -6) + 1 : 1;
 
         return 'OC-' . str_pad((string) $numero, 6, '0', STR_PAD_LEFT);
+    }
+
+    private function normalizarDecimal(mixed $valor, int $scale = 4): string
+    {
+        if (is_string($valor) && is_numeric(trim($valor))) {
+            return bcadd(trim($valor), '0', $scale);
+        }
+
+        return number_format((float) $valor, $scale, '.', '');
+    }
+
+    private function bcRound(string $number, int $precision = 2): string
+    {
+        $neg = str_starts_with($number, '-');
+        $abs = $neg ? substr($number, 1) : $number;
+        $half = '0.' . str_repeat('0', $precision) . '5';
+        $rounded = bcadd($abs, $half, $precision);
+
+        return ($neg && bccomp($rounded, '0.' . str_repeat('0', $precision), $precision) > 0)
+            ? '-' . $rounded
+            : $rounded;
     }
 }

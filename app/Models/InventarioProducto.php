@@ -35,7 +35,7 @@ class InventarioProducto extends Model
 
     protected $casts = [
         'stock_actual' => 'decimal:2',
-        'costo_promedio' => 'decimal:2',
+        'costo_promedio' => 'decimal:4',
         'stock_minimo' => 'decimal:2',
         'stock_maximo' => 'decimal:2',
         'activo' => 'boolean',

@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCargoRequest;
 use App\Http\Requests\UpdateCargoRequest;
 use App\Http\Resources\CargoResource;
 use App\Models\Cargo;
+use App\Services\CargoService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,11 @@ class CargoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['cargos', 'catalogos'];
     protected int $cacheTTL = 3600; // 1 hora - catálogo estable
+
+    public function __construct(
+        private readonly CargoService $service
+    ) {
+    }
 
     /**
      * Listar todos los cargos
@@ -73,15 +79,10 @@ class CargoController extends Controller
             'activo' => $request->input('activo')
         ]);
 
-        $cargos = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = Cargo::query();
-
-            if ($request->has('activo')) {
-                $query->where('activo', $request->boolean('activo'));
-            }
-
-            return $query->get();
-        });
+        $cargos = $this->cacheQueryIfEnabled(
+            $cacheKey,
+            fn () => $this->service->listar($request->has('activo') ? $request->boolean('activo') : null)
+        );
 
         return CargoResource::collection($cargos);
     }
@@ -126,7 +127,7 @@ class CargoController extends Controller
     public function store(StoreCargoRequest $request): CargoResource
     {
         $this->authorize('create', Cargo::class);
-        $cargo = Cargo::create($request->validated());
+        $cargo = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -139,14 +140,14 @@ class CargoController extends Controller
      * GET /api/cargos/{id}
      */
     #[OA\Get(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Obtener un cargo específico",
         description: "Obtiene los detalles de un cargo específico, incluyendo la lista de empleados asignados.",
         security: [["sanctum" => []]],
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo",
                 required: true,
@@ -171,7 +172,7 @@ class CargoController extends Controller
     )]
     public function show(int $id): CargoResource
     {
-        $cargo = Cargo::with('empleados')->findOrFail($id);
+        $cargo = $this->service->obtener($id);
 
         $this->authorize('view', $cargo);
 
@@ -184,7 +185,7 @@ class CargoController extends Controller
      * PUT/PATCH /api/cargos/{id}
      */
     #[OA\Put(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Actualizar un cargo existente",
         description: "Actualiza los datos de un cargo existente. El nombre debe ser único.",
         security: [["sanctum" => []]],
@@ -200,7 +201,7 @@ class CargoController extends Controller
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo a actualizar",
                 required: true,
@@ -229,11 +230,11 @@ class CargoController extends Controller
     )]
     public function update(UpdateCargoRequest $request, int $id): CargoResource
     {
-        $cargo = Cargo::findOrFail($id);
+        $cargo = $this->service->obtenerPorId($id);
 
         $this->authorize('update', $cargo);
 
-        $cargo->update($request->validated());
+        $cargo = $this->service->actualizar($cargo, $request->validated());
 
         $this->flushCache();
 
@@ -246,14 +247,14 @@ class CargoController extends Controller
      * DELETE /api/cargos/{id}
      */
     #[OA\Delete(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Eliminar un cargo",
         description: "Realiza un soft delete del cargo especificado. No permite eliminar cargos que tengan empleados asignados.",
         security: [["sanctum" => []]],
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo a eliminar",
                 required: true,
@@ -287,20 +288,11 @@ class CargoController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $cargo = Cargo::findOrFail($id);
+        $cargo = $this->service->obtenerPorId($id);
 
         $this->authorize('delete', $cargo);
 
-        // Validar que no tenga empleados asignados
-        if ($cargo->empleados()->count() > 0) {
-            return response()->json([
-                'message' => 'No se puede eliminar el cargo porque tiene empleados asignados'
-            ], 422);
-        }
-
-        $cargo->eliminado = now();
-        $cargo->activo = 0;
-        $cargo->save();
+        $cargo = $this->service->eliminar($cargo);
 
         $this->flushCache();
 

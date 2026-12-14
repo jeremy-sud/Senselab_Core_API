@@ -37,9 +37,14 @@ class CuentaBancariaTest extends TestCase
             ->assertJsonPath('data.iban', 'CR12345678901234567890')
             ->assertJsonPath('data.moneda', 'CRC');
 
+        // SEC-16: IBAN almacenado cifrado en reposo (blind-index iban_hash en BD, descifrado transparente en Eloquent)
         $this->assertDatabaseHas('cuentas_bancarias', [
-            'iban' => 'CR12345678901234567890',
+            'iban_hash' => CuentaBancaria::blindHash('CR12345678901234567890'),
         ]);
+        $rawRow = \Illuminate\Support\Facades\DB::table('cuentas_bancarias')->first();
+        $this->assertNotNull($rawRow);
+        $this->assertNotSame('CR12345678901234567890', $rawRow->iban);
+        $this->assertSame('CR12345678901234567890', CuentaBancaria::withoutGlobalScopes()->first()?->iban);
     }
 
     /**

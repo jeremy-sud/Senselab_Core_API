@@ -6,6 +6,7 @@ use App\Models\EntidadEtiqueta;
 use App\Http\Requests\StoreEntidadEtiquetaRequest;
 use App\Http\Requests\UpdateEntidadEtiquetaRequest;
 use App\Http\Resources\EntidadEtiquetaResource;
+use App\Services\EntidadEtiquetaService;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -24,11 +25,16 @@ use OpenApi\Attributes as OA;
 class EntidadEtiquetaController extends Controller
 {
     use HasEmpresaContext;
+
+    public function __construct(
+        private readonly EntidadEtiquetaService $service
+    ) {
+    }
     /**
      * Display a listing of the resource.
      */
         #[OA\Get(
-        path: '/api/entidad-etiqueta',
+        path: '/api/entidad-etiquetas',
         summary: 'Listar relaciones entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -39,29 +45,11 @@ class EntidadEtiquetaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // Multi-tenancy: uso centralizado del trait
-        $empresaId = $this->getEmpresaId();
-        
-        $query = EntidadEtiqueta::where('eliminado', 0)
-            ->with('etiqueta')
-            ->whereHas('etiqueta', function ($q) use ($empresaId) {
-                $q->where('empresa_id', $empresaId);
-            });
-
-        // Filtros
-        if ($request->filled('etiqueta_id')) {
-            $query->where('etiqueta_id', $request->etiqueta_id);
-        }
-
-        if ($request->filled('entidad_tipo')) {
-            $query->where('entidad_tipo', $request->entidad_tipo);
-        }
-
-        if ($request->filled('entidad_id')) {
-            $query->where('entidad_id', $request->entidad_id);
-        }
-
-        $entidadEtiquetas = $query->paginate($request->get('per_page', 15));
+        $entidadEtiquetas = $this->service->listar(
+            $this->getEmpresaId(),
+            $request->only(['etiqueta_id', 'entidad_tipo', 'entidad_id']),
+            (int) $request->get('per_page', 15)
+        );
 
         return response()->json([
             'success' => true,
@@ -79,7 +67,7 @@ class EntidadEtiquetaController extends Controller
      * Store a newly created resource in storage.
      */
         #[OA\Post(
-        path: '/api/entidad-etiqueta',
+        path: '/api/entidad-etiquetas',
         summary: 'Crear relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -91,25 +79,11 @@ class EntidadEtiquetaController extends Controller
 
     public function store(StoreEntidadEtiquetaRequest $request): JsonResponse
     {
-        // Verificar que no exista ya la relación
-        $existente = EntidadEtiqueta::where('etiqueta_id', $request->etiqueta_id)
-            ->where('entidad_tipo', $request->entidad_tipo)
-            ->where('entidad_id', $request->entidad_id)
-            ->where('eliminado', 0)
-            ->first();
-
-        if ($existente) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Esta etiqueta ya está asignada a esta entidad'
-            ], 422);
-        }
-
-        $entidadEtiqueta = EntidadEtiqueta::create([
-            'etiqueta_id' => $request->etiqueta_id,
-            'entidad_tipo' => $request->entidad_tipo,
-            'entidad_id' => $request->entidad_id,
-        ]);
+        $entidadEtiqueta = $this->service->crear(
+            (int) $request->etiqueta_id,
+            (string) $request->entidad_tipo,
+            (int) $request->entidad_id
+        );
 
         return response()->json([
             'success' => true,
@@ -122,12 +96,12 @@ class EntidadEtiquetaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Obtener relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -146,12 +120,12 @@ class EntidadEtiquetaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Actualizar relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -160,7 +134,7 @@ class EntidadEtiquetaController extends Controller
     )]
     public function update(UpdateEntidadEtiquetaRequest $request, EntidadEtiqueta $entidadEtiqueta): JsonResponse
     {
-        $entidadEtiqueta->update($request->validated());
+        $entidadEtiqueta = $this->service->actualizar($entidadEtiqueta, $request->validated());
 
         return response()->json([
             'success' => true,
@@ -173,12 +147,12 @@ class EntidadEtiquetaController extends Controller
      * Remove the specified resource from storage.
      */
         #[OA\Delete(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Eliminar relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -188,8 +162,7 @@ class EntidadEtiquetaController extends Controller
 
     public function destroy(EntidadEtiqueta $entidadEtiqueta): JsonResponse
     {
-        // Soft delete
-        $entidadEtiqueta->update(['eliminado' => 1, 'activo' => 0]);
+        $this->service->eliminar($entidadEtiqueta);
 
         return response()->json([
             'success' => true,
@@ -201,7 +174,7 @@ class EntidadEtiquetaController extends Controller
      * Asignar múltiples etiquetas a una entidad.
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/asignar-multiples',
+        path: '/api/entidad-etiquetas/asignar-multiples',
         summary: 'Asignar múltiples etiquetas a una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -212,35 +185,20 @@ class EntidadEtiquetaController extends Controller
     )]
     public function asignarMultiples(AsignarEtiquetasMultiplesRequest $request): JsonResponse
     {
+        $result = $this->service->asignarMultiples(
+            array_map('intval', (array) $request->etiqueta_ids),
+            (string) $request->entidad_tipo,
+            (int) $request->entidad_id
+        );
 
-        $asignadas = [];
-        $yaExistentes = [];
-
-        foreach ($request->etiqueta_ids as $etiquetaId) {
-            $existente = EntidadEtiqueta::where('etiqueta_id', $etiquetaId)
-                ->where('entidad_tipo', $request->entidad_tipo)
-                ->where('entidad_id', $request->entidad_id)
-                ->where('eliminado', 0)
-                ->first();
-
-            if ($existente) {
-                $yaExistentes[] = $etiquetaId;
-            } else {
-                $entidadEtiqueta = EntidadEtiqueta::create([
-                    'etiqueta_id' => $etiquetaId,
-                    'entidad_tipo' => $request->entidad_tipo,
-                    'entidad_id' => $request->entidad_id,
-                ]);
-                $asignadas[] = new EntidadEtiquetaResource($entidadEtiqueta);
-            }
-        }
+        $asignadas = array_map(static fn (EntidadEtiqueta $item): EntidadEtiquetaResource => new EntidadEtiquetaResource($item), $result['asignadas']);
 
         return response()->json([
             'success' => true,
             'message' => count($asignadas) . ' etiqueta(s) asignada(s) exitosamente',
             'data' => [
                 'asignadas' => $asignadas,
-                'ya_existentes' => $yaExistentes,
+                'ya_existentes' => $result['ya_existentes'],
             ]
         ], 201);
     }
@@ -249,7 +207,7 @@ class EntidadEtiquetaController extends Controller
      * Remover múltiples etiquetas de una entidad.
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/remover-multiples',
+        path: '/api/entidad-etiquetas/remover-multiples',
         summary: 'Remover múltiples etiquetas de una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -260,12 +218,11 @@ class EntidadEtiquetaController extends Controller
     )]
     public function removerMultiples(RemoverEtiquetasMultiplesRequest $request): JsonResponse
     {
-
-        $removidas = EntidadEtiqueta::whereIn('etiqueta_id', $request->etiqueta_ids)
-            ->where('entidad_tipo', $request->entidad_tipo)
-            ->where('entidad_id', $request->entidad_id)
-            ->where('eliminado', 0)
-            ->update(['eliminado' => 1, 'activo' => 0]);
+        $removidas = $this->service->removerMultiples(
+            array_map('intval', (array) $request->etiqueta_ids),
+            (string) $request->entidad_tipo,
+            (int) $request->entidad_id
+        );
 
         return response()->json([
             'success' => true,
@@ -277,7 +234,7 @@ class EntidadEtiquetaController extends Controller
      * Obtener todas las etiquetas de una entidad.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/por-entidad',
+        path: '/api/entidad-etiquetas/por-entidad',
         summary: 'Obtener etiquetas de una entidad por tipo',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -287,12 +244,11 @@ class EntidadEtiquetaController extends Controller
     )]
     public function porEntidad(BuscarEntidadPorTipoRequest $request): JsonResponse
     {
-
-        $etiquetas = EntidadEtiqueta::where('entidad_tipo', $request->entidad_tipo)
-            ->where('entidad_id', $request->entidad_id)
-            ->where('eliminado', 0)
-            ->with('etiqueta')
-            ->get();
+        $etiquetas = $this->service->porEntidad(
+            $this->getEmpresaId(),
+            (string) $request->entidad_tipo,
+            (int) $request->entidad_id
+        );
 
         return response()->json([
             'success' => true,
@@ -304,7 +260,7 @@ class EntidadEtiquetaController extends Controller
      * Obtener todas las entidades de una etiqueta.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/por-etiqueta/{etiquetaId}',
+        path: '/api/entidad-etiquetas/por-etiqueta/{etiquetaId}',
         summary: 'Obtener entidades de una etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -317,15 +273,11 @@ class EntidadEtiquetaController extends Controller
     )]
     public function porEtiqueta(PorEtiquetaRequest $request, int $etiquetaId): JsonResponse
     {
-
-        $query = EntidadEtiqueta::where('etiqueta_id', $etiquetaId)
-            ->where('eliminado', 0);
-
-        if ($request->filled('entidad_tipo')) {
-            $query->where('entidad_tipo', $request->entidad_tipo);
-        }
-
-        $entidades = $query->get();
+        $entidades = $this->service->porEtiqueta(
+            $this->getEmpresaId(),
+            $etiquetaId,
+            $request->filled('entidad_tipo') ? (string) $request->entidad_tipo : null
+        );
 
         return response()->json([
             'success' => true,
@@ -337,7 +289,7 @@ class EntidadEtiquetaController extends Controller
      * Sincronizar etiquetas de una entidad (reemplaza todas las existentes).
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/sincronizar',
+        path: '/api/entidad-etiquetas/sincronizar',
         summary: 'Sincronizar etiquetas de una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -348,27 +300,16 @@ class EntidadEtiquetaController extends Controller
     )]
     public function sincronizar(SincronizarEtiquetasRequest $request): JsonResponse
     {
-        // Remover todas las etiquetas actuales
-        EntidadEtiqueta::where('entidad_tipo', $request->entidad_tipo)
-            ->where('entidad_id', $request->entidad_id)
-            ->where('eliminado', 0)
-            ->update(['eliminado' => 1, 'activo' => 0]);
-
-        // Asignar las nuevas etiquetas
-        $nuevasEtiquetas = [];
-        foreach ($request->etiqueta_ids as $etiquetaId) {
-            $entidadEtiqueta = EntidadEtiqueta::create([
-                'etiqueta_id' => $etiquetaId,
-                'entidad_tipo' => $request->entidad_tipo,
-                'entidad_id' => $request->entidad_id,
-            ]);
-            $nuevasEtiquetas[] = new EntidadEtiquetaResource($entidadEtiqueta);
-        }
+        $nuevas = $this->service->sincronizar(
+            array_map('intval', (array) $request->etiqueta_ids),
+            (string) $request->entidad_tipo,
+            (int) $request->entidad_id
+        );
 
         return response()->json([
             'success' => true,
             'message' => 'Etiquetas sincronizadas exitosamente',
-            'data' => $nuevasEtiquetas
+            'data' => array_map(static fn (EntidadEtiqueta $item): EntidadEtiquetaResource => new EntidadEtiquetaResource($item), $nuevas)
         ]);
     }
 }

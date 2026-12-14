@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TenantUsage extends Model
 {
+    /** @use HasFactory<\Database\Factories\TenantUsageFactory> */
+    use HasFactory;
     protected $table = 'tenant_usages';
 
     public const CREATED_AT = 'creado_en';

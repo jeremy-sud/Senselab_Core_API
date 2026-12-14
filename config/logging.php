@@ -20,6 +20,8 @@ return [
 
     'default' => env('LOG_CHANNEL', 'stack'),
 
+    'request_channel' => env('LOG_REQUEST_CHANNEL'),
+
     /*
     |--------------------------------------------------------------------------
     | Deprecations Log Channel
@@ -102,6 +104,20 @@ return [
                 'stream' => 'php://stderr',
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        /**
+         * Canal JSON estructurado hacia php://stderr para contenedores/Kubernetes (FASE 54 — DT-11).
+         */
+        'stderr_json' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_REQUEST_LEVEL', env('LOG_LEVEL', 'info')),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'formatter' => \Monolog\Formatter\JsonFormatter::class,
             'processors' => [PsrLogMessageProcessor::class],
         ],
 

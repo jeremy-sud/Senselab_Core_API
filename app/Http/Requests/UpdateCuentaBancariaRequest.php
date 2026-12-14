@@ -28,14 +28,36 @@ class UpdateCuentaBancariaRequest extends FormRequest
      */
     public function rules(): array
     {
-        $id = $this->route('cuenta_bancaria');
+        $routeParam = $this->route('cuenta_bancaria') ?? $this->route('cuentaBancaria');
+        $id = $routeParam instanceof \App\Models\CuentaBancaria ? $routeParam->id : $routeParam;
         $authUser = $this->user();
         $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
 
         return [
             'banco' => ['sometimes', 'string', 'max:100'],
             'numero_cuenta' => ['sometimes', 'string', 'max:50'],
-            'iban' => ['nullable', 'string', 'size:22', 'regex:/^CR\d{20}$/', 'unique:cuentas_bancarias,iban,' . $id],
+            'iban' => [
+                'nullable',
+                'string',
+                'size:22',
+                'regex:/^CR\d{20}$/',
+                static function (string $attribute, mixed $value, \Closure $fail) use ($id): void {
+                    if (!is_string($value) || trim($value) === '') {
+                        return;
+                    }
+                    $resolvedId = is_numeric($id) ? (int) $id : ($id instanceof \Illuminate\Database\Eloquent\Model ? (int) $id->getKey() : null);
+                    $hash = \App\Models\CuentaBancaria::blindHash($value);
+                    if ($hash !== null) {
+                        $exists = \App\Models\CuentaBancaria::withoutGlobalScopes()
+                            ->where('iban_hash', $hash)
+                            ->when($resolvedId !== null, static fn ($q) => $q->where('id', '!=', $resolvedId))
+                            ->exists();
+                        if ($exists) {
+                            $fail('Este IBAN ya está registrado');
+                        }
+                    }
+                },
+            ],
             'tipo_cuenta' => ['sometimes', 'in:corriente,ahorros,cliente,colones,dolares'],
             'moneda' => ['sometimes', 'in:CRC,USD,EUR'],
             'saldo_actual' => ['nullable', 'numeric'],

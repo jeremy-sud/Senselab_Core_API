@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    // Master toggle for Sentry reporting (FASE 54 — DT-8)
+    'enabled' => (bool) env('SENTRY_ENABLED', !empty(env('SENTRY_LARAVEL_DSN'))),
+
     // The DSN (Data Source Name) of the Sentry project
     'dsn' => env('SENTRY_LARAVEL_DSN'),
 

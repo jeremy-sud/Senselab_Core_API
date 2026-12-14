@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasCustomSoftDeletes;
 use App\Traits\HasAuditFields;
-use App\Traits\HasActiveScope;
 /** @use HasFactory<\Database\Factories\MovimientoBancarioFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class MovimientoBancario extends Model
 {
     /** @use HasFactory<\Database\Factories\MovimientoBancarioFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
 
     protected $table = 'movimientos_bancarios';
     public $timestamps = true;

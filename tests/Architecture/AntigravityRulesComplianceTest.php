@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Architecture;
+
+use PHPUnit\Framework\Attributes\Test;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use Tests\TestCase;
+
+/**
+ * Guardián arquitectónico automatizado de las Reglas Antigravity (FASE 53 — API-03 / SEC-13 / SEC-16).
+ *
+ * Impide cualquier regresión hacia controladores gordos, lógica SQL/transaccional
+ * en capa HTTP, traits muertos de cifrado o rutas RBAC con operadores OR-coma / dot-notation.
+ */
+class AntigravityRulesComplianceTest extends TestCase
+{
+    #[Test]
+    public function controllers_comply_strictly_with_rule_2_service_layer(): void
+    {
+        $controllersDir = base_path('app/Http/Controllers');
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($controllersDir));
+        $violations = [];
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $relativePath = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+            $code = (string) file_get_contents($file->getPathname());
+            $tokens = token_get_all($code);
+
+            // Reconstruir fuente sin comentarios ni docblocks para evitar falsos positivos
+            $stripped = '';
+            foreach ($tokens as $token) {
+                if (is_array($token)) {
+                    if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                        $stripped .= str_repeat("\n", substr_count($token[1], "\n"));
+                        continue;
+                    }
+                    $stripped .= $token[1];
+                } else {
+                    $stripped .= $token;
+                }
+            }
+
+            $forbiddenPatterns = [
+                'Validator::make(' => '/\bValidator::make\s*\(/',
+                '$request->validate(' => '/\$[A-Za-z_][A-Za-z0-9_]*->validate\s*\(/',
+                'DB::table(' => '/\bDB::table\s*\(/',
+                'DB::transaction(' => '/\bDB::transaction\s*\(/',
+                'DB::beginTransaction(' => '/\bDB::beginTransaction\s*\(/',
+                'Model::create(' => '/::create\s*\(/',
+                'Model::forceCreate(' => '/::forceCreate\s*\(/',
+                'Model::firstOrCreate(' => '/::firstOrCreate\s*\(/',
+                'Model::updateOrCreate(' => '/::updateOrCreate\s*\(/',
+                '->save(' => '/->save\s*\(/',
+                '->update(' => '/->update\s*\(/',
+                '->delete(' => '/->delete\s*\(/',
+                '->forceDelete(' => '/->forceDelete\s*\(/',
+            ];
+
+            foreach ($forbiddenPatterns as $label => $pattern) {
+                if (preg_match_all($pattern, $stripped, $matches, PREG_OFFSET_CAPTURE)) {
+                    foreach ($matches[0] as $match) {
+                        $line = substr_count(substr($stripped, 0, (int) $match[1]), "\n") + 1;
+                        $violations[] = "{$relativePath}:{$line} usa patrón prohibido [{$label}]";
+                    }
+                }
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $violations,
+            "Se detectaron violaciones a la Regla 2 (Service Layer) en controladores:\n" . implode("\n", $violations)
+        );
+    }
+
+    #[Test]
+    public function routes_enforce_granular_canonical_rbac_without_or_comma_or_api_resource(): void
+    {
+        $routeFiles = glob(base_path('routes/api/*.php')) ?: [];
+        $this->assertNotEmpty($routeFiles);
+
+        $violations = [];
+        foreach ($routeFiles as $file) {
+            $basename = basename($file);
+            $content = (string) file_get_contents($file);
+
+            if (preg_match_all("/permission:[^'\"\]]*,/", $content, $matches)) {
+                $violations[] = "{$basename}: contiene middleware permission con lista OR-coma ({$matches[0][0]})";
+            }
+
+            if (preg_match_all("/permission:[^'\"\]]*\./", $content, $matches)) {
+                $violations[] = "{$basename}: contiene middleware permission con dot-notation heredada ({$matches[0][0]})";
+            }
+
+            if (preg_match_all('/Route::apiResource\s*\(/', $content, $matches)) {
+                $violations[] = "{$basename}: contiene Route::apiResource sin desglose granular por verbo HTTP";
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $violations,
+            "Se detectaron violaciones RBAC en routes/api/*.php:\n" . implode("\n", $violations)
+        );
+    }
+
+    #[Test]
+    public function dead_encryption_traits_remain_removed_and_native_encrypted_casts_active(): void
+    {
+        $this->assertFileDoesNotExist(base_path('app/Traits/EncryptsAttributes.php'));
+        $this->assertFileDoesNotExist(base_path('app/Traits/HasEncryptedAttributes.php'));
+
+        $this->assertSame('encrypted', (new \App\Models\Webhook())->getCasts()['secret'] ?? null);
+        $this->assertSame('encrypted', (new \App\Models\CuentaBancaria())->getCasts()['numero_cuenta'] ?? null);
+        $this->assertSame('encrypted', (new \App\Models\CuentaBancaria())->getCasts()['iban'] ?? null);
+        $this->assertSame('encrypted', (new \App\Models\FeCertificadoDigital())->getCasts()['password_encrypted'] ?? null);
+        $this->assertSame('encrypted', (new \App\Models\FeOAuthToken())->getCasts()['access_token'] ?? null);
+        $this->assertSame('encrypted', (new \App\Models\FeOAuthToken())->getCasts()['refresh_token'] ?? null);
+    }
+}

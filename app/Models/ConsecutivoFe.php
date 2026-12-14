@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\ConsecutivoFeFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ConsecutivoFe extends Model
 {
     /** @use HasFactory<\Database\Factories\ConsecutivoFeFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -41,6 +42,7 @@ class ConsecutivoFe extends Model
     const TIPO_TIQUETE_ELECTRONICO = '04';
     const TIPO_FACTURA_COMPRA = '08';
     const TIPO_FACTURA_EXPORTACION = '09';
+    const TIPO_RECIBO_PAGO = '10';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -55,7 +57,8 @@ class ConsecutivoFe extends Model
         'fecha_resolucion',
         'numero_resolucion',
         'activo',
-        'eliminado'
+        'estado',
+        'eliminado',
     ];
 
     /**
@@ -175,6 +178,7 @@ class ConsecutivoFe extends Model
             self::TIPO_TIQUETE_ELECTRONICO => 'Tiquete Electrónico',
             self::TIPO_FACTURA_COMPRA => 'Factura de Compra',
             self::TIPO_FACTURA_EXPORTACION => 'Factura de Exportación',
+            self::TIPO_RECIBO_PAGO => 'Recibo Electrónico de Pago',
             default => 'Desconocido'
         };
     }

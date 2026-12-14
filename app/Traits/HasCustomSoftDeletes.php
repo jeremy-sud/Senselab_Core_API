@@ -2,95 +2,150 @@
 
 namespace App\Traits;
 
+use App\Scopes\CustomSoftDeletingScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Trait HasCustomSoftDeletes
+ * Trait HasCustomSoftDeletes (Endurecido en FASE 48 — DB-09)
  *
- * Implementa soft deletes usando el campo 'eliminado' existente en lugar de 'deleted_at'.
- * Proporciona métodos similares a SoftDeletes de Laravel pero adaptado a la BD existente.
+ * Implementa soft-deletes reales sobre la columna booleana `eliminado` mediante
+ * `CustomSoftDeletingScope` + macros de Builder (`onDelete`, `withTrashed`, `onlyTrashed`,
+ * `withoutTrashed`, `restore`, `forceDelete`):
+ * - `Model::where(...)->delete()` ejecuta soft-delete (NO hard-delete)
+ * - `deleted_by` se persiste en BD cuando existe la columna
+ * - `restore()` restablece `eliminado = false`, `activo = true` y `$this->exists = true`
  *
- * @package App\Traits
+ * @method static Builder<static> withTrashed(bool $withTrashed = true)
+ * @method static Builder<static> onlyTrashed()
+ * @method static Builder<static> withoutTrashed()
  */
 trait HasCustomSoftDeletes
 {
+    /**
+     * Indica si el modelo está ejecutando un forceDelete físico.
+     */
+    protected bool $forceDeleting = false;
+
     /**
      * Boot the soft deleting trait for a model.
      */
     protected static function bootHasCustomSoftDeletes(): void
     {
-        static::addGlobalScope('notDeleted', function (Builder $builder) {
-            $builder->where($builder->getModel()->getTable() . '.eliminado', false);
-        });
+        static::addGlobalScope(new CustomSoftDeletingScope());
     }
 
     /**
-     * Force a hard delete on a soft deleted model.
-     *
-     * @return bool|null
+     * Force a physical hard delete on a model instance.
      */
     public function forceDelete(): ?bool
     {
-        return $this->newQueryWithoutScopes()->where($this->getKeyName(), $this->getKey())->forceDelete();
+        if (is_null($this->getKeyName())) {
+            throw new \RuntimeException('No primary key defined on model.');
+        }
+
+        if ($this->fireModelEvent('forceDeleting') === false) {
+            return false;
+        }
+
+        $this->forceDeleting = true;
+
+        try {
+            $deleted = $this->newQueryWithoutScopes()
+                ->where($this->getKeyName(), $this->getKey())
+                ->toBase()
+                ->delete();
+
+            $this->exists = false;
+            $this->fireModelEvent('forceDeleted', false);
+
+            return $deleted > 0;
+        } finally {
+            $this->forceDeleting = false;
+        }
     }
 
     /**
-     * Perform the actual delete query on this model instance.
-     *
-     * @return void
+     * Perform the actual soft-delete query on this model instance.
      */
     protected function runSoftDelete(): void
     {
         $query = $this->newQueryWithoutScopes()->where($this->getKeyName(), $this->getKey());
 
-        $this->{$this->getDeletedAtColumn()} = true;
+        $deletedColumn = $this->getDeletedAtColumn();
+        $this->{$deletedColumn} = true;
 
         $updateData = [
-            $this->getDeletedAtColumn() => true,
+            $deletedColumn => true,
         ];
 
-        // Si el modelo tiene el campo 'activo', también lo desactivamos
-        if ($this->isFillable('activo') || in_array('activo', $this->fillable)) {
-            $this->activo = false;
-            $updateData['activo'] = false;
+        if ($this->supportsActiveColumn()) {
+            $activeColumn = method_exists($this, 'getActiveColumn') ? $this->getActiveColumn() : 'activo';
+            $this->{$activeColumn} = false;
+            $updateData[$activeColumn] = false;
         }
 
-        if (method_exists($this, 'getDeletedByColumn') && Auth::check()) {
-            $this->{$this->getDeletedByColumn()} = Auth::id();
+        if ($this->supportsDeletedByColumn() && Auth::check()) {
+            $deletedByColumn = $this->getDeletedByColumn();
+            $this->{$deletedByColumn} = Auth::id();
+            $updateData[$deletedByColumn] = Auth::id();
+        }
+
+        if ($this->usesTimestamps() && $this->getUpdatedAtColumn() !== null) {
+            $time = $this->freshTimestamp();
+            $this->setUpdatedAt($time);
+            $updateData[$this->getUpdatedAtColumn()] = $this->fromDateTime($time);
         }
 
         $query->update($updateData);
 
+        $this->syncOriginalAttributes(array_keys($updateData));
         $this->fireModelEvent('trashed', false);
     }
 
     /**
-     * Restore a soft-deleted model instance.
-     *
-     * @return bool
+     * Restore a soft-deleted model instance (restablece eliminado=false, activo=true y exists=true).
      */
     public function restore(): bool
     {
-        // Si el modelo no está eliminado, no hacer nada
-        if (!$this->{$this->getDeletedAtColumn()}) {
+        $deletedColumn = $this->getDeletedAtColumn();
+
+        if (!$this->{$deletedColumn}) {
+            $this->exists = true;
             return true;
         }
 
-        $this->{$this->getDeletedAtColumn()} = false;
-
-        // Disparar evento de restauración
         if ($this->fireModelEvent('restoring') === false) {
             return false;
         }
 
-        // Usar query update en lugar de save() para evitar problemas con exists
-        $query = $this->newQueryWithoutScopes()->where($this->getKeyName(), $this->getKey());
-        $result = $query->update([
-            $this->getDeletedAtColumn() => false,
-        ]);
+        $updateData = [
+            $deletedColumn => false,
+        ];
+        $this->{$deletedColumn} = false;
 
-        // Sincronizar el modelo con los cambios
+        if ($this->supportsActiveColumn()) {
+            $activeColumn = method_exists($this, 'getActiveColumn') ? $this->getActiveColumn() : 'activo';
+            $this->{$activeColumn} = true;
+            $updateData[$activeColumn] = true;
+        }
+
+        if ($this->supportsDeletedByColumn()) {
+            $deletedByColumn = $this->getDeletedByColumn();
+            $this->{$deletedByColumn} = null;
+            $updateData[$deletedByColumn] = null;
+        }
+
+        if ($this->usesTimestamps() && $this->getUpdatedAtColumn() !== null) {
+            $time = $this->freshTimestamp();
+            $this->setUpdatedAt($time);
+            $updateData[$this->getUpdatedAtColumn()] = $this->fromDateTime($time);
+        }
+
+        $query = $this->newQueryWithoutScopes()->where($this->getKeyName(), $this->getKey());
+        $result = $query->update($updateData);
+
+        $this->exists = true;
         $this->syncOriginal();
 
         $this->fireModelEvent('restored', false);
@@ -100,8 +155,6 @@ trait HasCustomSoftDeletes
 
     /**
      * Determine if the model instance has been soft-deleted.
-     * 
-     * @return bool
      */
     public function trashed(): bool
     {
@@ -109,9 +162,7 @@ trait HasCustomSoftDeletes
     }
 
     /**
-     * Get the name of the "deleted at" column.
-     * 
-     * @return string
+     * Get the name of the soft-delete boolean column.
      */
     public function getDeletedAtColumn(): string
     {
@@ -119,40 +170,65 @@ trait HasCustomSoftDeletes
     }
 
     /**
-     * Get a new query builder that includes soft deleted models.
-     *
-     * @return Builder
+     * Get the qualified name of the soft-delete column.
      */
-    public static function withTrashed(): Builder
+    public function getQualifiedDeletedAtColumn(): string
     {
-        return static::query()->withoutGlobalScope('notDeleted');
+        return $this->qualifyColumn($this->getDeletedAtColumn());
     }
 
     /**
-     * Get a new query builder that only includes soft deleted models.
-     *
-     * @return Builder
+     * Get the name of the deleted_by column.
      */
-    public static function onlyTrashed(): Builder
+    public function getDeletedByColumn(): string
     {
-        return static::query()->withoutGlobalScope('notDeleted')->where('eliminado', true);
+        return 'deleted_by';
+    }
+
+    /**
+     * Determina si el modelo cuenta con columna activo/activa.
+     */
+    public function supportsActiveColumn(): bool
+    {
+        $activeColumn = method_exists($this, 'getActiveColumn') ? $this->getActiveColumn() : 'activo';
+
+        return in_array($activeColumn, $this->getFillable(), true)
+            || array_key_exists($activeColumn, $this->attributes);
+    }
+
+    /**
+     * Determina si el modelo cuenta con columna deleted_by.
+     */
+    public function supportsDeletedByColumn(): bool
+    {
+        $col = $this->getDeletedByColumn();
+
+        return in_array($col, $this->getFillable(), true)
+            || array_key_exists($col, $this->attributes);
     }
 
     /**
      * Determine if the model is currently force deleting.
-     *
-     * @return bool
      */
     public function isForceDeleting(): bool
     {
-        return $this->forceDeleting ?? false;
+        return $this->forceDeleting;
+    }
+
+    /**
+     * Register a "trashed" model event callback with the dispatcher.
+     *
+     * @param \Closure|string $callback
+     */
+    public static function trashedEvent($callback): void
+    {
+        static::registerModelEvent('trashed', $callback);
     }
 
     /**
      * Register a "restoring" model event callback with the dispatcher.
      *
-     * @param  \Closure|string  $callback
-     * @return void
+     * @param \Closure|string $callback
      */
     public static function restoring($callback): void
     {
@@ -162,8 +238,7 @@ trait HasCustomSoftDeletes
     /**
      * Register a "restored" model event callback with the dispatcher.
      *
-     * @param  \Closure|string  $callback
-     * @return void
+     * @param \Closure|string $callback
      */
     public static function restored($callback): void
     {
@@ -171,15 +246,13 @@ trait HasCustomSoftDeletes
     }
 
     /**
-     * Perform the actual delete query on this model instance.
-     * Override the default delete to use soft delete.
-     *
-     * @return bool|null
+     * Override default delete to execute soft-delete (preserves `$this->exists = true` semantics
+     * during restore, and marks `$this->exists = false` only after soft-deleting).
      */
     public function delete(): ?bool
     {
         if (is_null($this->getKeyName())) {
-            throw new \Exception('No primary key defined on model.');
+            throw new \RuntimeException('No primary key defined on model.');
         }
 
         if (!$this->exists) {

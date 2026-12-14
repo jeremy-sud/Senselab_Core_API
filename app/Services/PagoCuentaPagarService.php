@@ -43,31 +43,140 @@ class PagoCuentaPagarService extends BaseService
      */
     public function crear(array $data): Model
     {
-        return DB::transaction(function () use ($data) {
-            $cuenta = CuentaPorPagar::findOrFail($data['cuenta_por_pagar_id']);
-            $saldoPendiente = $cuenta->monto_original - $cuenta->monto_pagado;
+        $montoPago = $this->normalizarDecimal($data['monto_pago'] ?? 0);
+        if (bccomp($montoPago, '0.00', 2) <= 0) {
+            throw new BusinessException('El monto del pago debe ser mayor a cero.');
+        }
+        $data['monto_pago'] = $montoPago;
 
-            if ($data['monto_pago'] > $saldoPendiente) {
+        return DB::transaction(function () use ($data, $montoPago) {
+            /** @var CuentaPorPagar $cuenta */
+            $cuenta = CuentaPorPagar::whereKey((int) $data['cuenta_por_pagar_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($cuenta->estado === 'Anulada') {
+                throw new BusinessException('No se pueden registrar pagos sobre una cuenta por pagar anulada.');
+            }
+
+            $montoOriginal = $this->normalizarDecimal($cuenta->monto_original);
+            $pagadoActual = $this->normalizarDecimal($cuenta->monto_pagado);
+            $saldoPendiente = bcsub($montoOriginal, $pagadoActual, 2);
+
+            if (bccomp($montoPago, $saldoPendiente, 2) > 0) {
                 throw new BusinessException("El monto del pago excede el saldo pendiente ({$saldoPendiente})");
             }
 
             /** @var PagoCuentaPagar $pago */
             $pago = PagoCuentaPagar::create($data);
 
-            $cuenta->increment('monto_pagado', $data['monto_pago']);
+            $nuevoPagado = bcadd($pagadoActual, $montoPago, 2);
+            $nuevoPendiente = bcsub($montoOriginal, $nuevoPagado, 2);
+
+            $cuenta->update([
+                'monto_pagado' => $nuevoPagado,
+                'monto_pendiente' => $nuevoPendiente,
+                'estado' => $this->resolverEstadoCuenta($montoOriginal, $nuevoPagado, $cuenta->fecha_vencimiento),
+            ]);
 
             return $pago->load($this->getRelationsForDetail());
         });
     }
 
+    /**
+     * @param PagoCuentaPagar $model
+     * @param array<string, mixed> $data
+     * @return PagoCuentaPagar
+     */
+    public function actualizar(Model $model, array $data): Model
+    {
+        return DB::transaction(function () use ($model, $data) {
+            /** @var PagoCuentaPagar $locked */
+            $locked = PagoCuentaPagar::where('eliminado', false)
+                ->lockForUpdate()
+                ->findOrFail($model->getKey());
+
+            unset($data['cuenta_por_pagar_id']);
+
+            if (array_key_exists('monto_pago', $data)) {
+                $nuevoMonto = $this->normalizarDecimal($data['monto_pago']);
+                if (bccomp($nuevoMonto, '0.00', 2) <= 0) {
+                    throw new BusinessException('El monto del pago debe ser mayor a cero.');
+                }
+                $data['monto_pago'] = $nuevoMonto;
+
+                $montoAnterior = $this->normalizarDecimal($locked->monto_pago);
+                $delta = bcsub($nuevoMonto, $montoAnterior, 2);
+
+                if (bccomp($delta, '0.00', 2) !== 0) {
+                    /** @var CuentaPorPagar $cuenta */
+                    $cuenta = CuentaPorPagar::whereKey($locked->cuenta_por_pagar_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $montoOriginal = $this->normalizarDecimal($cuenta->monto_original);
+                    $pagadoActual = $this->normalizarDecimal($cuenta->monto_pagado);
+                    $pendienteActual = bcsub($montoOriginal, $pagadoActual, 2);
+
+                    if (bccomp($delta, '0.00', 2) > 0 && bccomp($delta, $pendienteActual, 2) > 0) {
+                        throw new BusinessException("El monto del pago excede el saldo pendiente ({$pendienteActual})");
+                    }
+
+                    $nuevoPagado = bcadd($pagadoActual, $delta, 2);
+                    if (bccomp($nuevoPagado, '0.00', 2) < 0) {
+                        $nuevoPagado = '0.00';
+                    }
+                    $nuevoPendiente = bcsub($montoOriginal, $nuevoPagado, 2);
+
+                    $cuenta->update([
+                        'monto_pagado' => $nuevoPagado,
+                        'monto_pendiente' => $nuevoPendiente,
+                        'estado' => $this->resolverEstadoCuenta($montoOriginal, $nuevoPagado, $cuenta->fecha_vencimiento),
+                    ]);
+                }
+            }
+
+            $locked->update($data);
+
+            return $locked->load($this->getRelationsForDetail());
+        });
+    }
+
     public function eliminar(Model $model): bool
     {
-        /** @var PagoCuentaPagar $model */
         return DB::transaction(function () use ($model): bool {
-            $cuenta = CuentaPorPagar::findOrFail($model->cuenta_por_pagar_id);
-            $cuenta->decrement('monto_pagado', $model->monto_pago);
+            /** @var PagoCuentaPagar|null $locked */
+            $locked = PagoCuentaPagar::withTrashed()
+                ->whereKey($model->getKey())
+                ->lockForUpdate()
+                ->first();
 
-            $model->update(['activo' => false, 'eliminado' => true]);
+            if ($locked === null || $locked->trashed()) {
+                return false;
+            }
+
+            /** @var CuentaPorPagar $cuenta */
+            $cuenta = CuentaPorPagar::whereKey($locked->cuenta_por_pagar_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $montoOriginal = $this->normalizarDecimal($cuenta->monto_original);
+            $pagadoActual = $this->normalizarDecimal($cuenta->monto_pagado);
+            $montoPago = $this->normalizarDecimal($locked->monto_pago);
+
+            $nuevoPagado = bcsub($pagadoActual, $montoPago, 2);
+            if (bccomp($nuevoPagado, '0.00', 2) < 0) {
+                $nuevoPagado = '0.00';
+            }
+            $nuevoPendiente = bcsub($montoOriginal, $nuevoPagado, 2);
+
+            $cuenta->update([
+                'monto_pagado' => $nuevoPagado,
+                'monto_pendiente' => $nuevoPendiente,
+                'estado' => $this->resolverEstadoCuenta($montoOriginal, $nuevoPagado, $cuenta->fecha_vencimiento),
+            ]);
+
+            $locked->update(['activo' => false, 'eliminado' => true]);
 
             return true;
         });
@@ -137,5 +246,31 @@ class PagoCuentaPagarService extends BaseService
         }
 
         return $resultado;
+    }
+
+    private function resolverEstadoCuenta(string $montoOriginal, string $nuevoPagado, ?\Illuminate\Support\Carbon $fechaVencimiento): string
+    {
+        if (bccomp($montoOriginal, '0.00', 2) > 0 && bccomp($nuevoPagado, $montoOriginal, 2) >= 0) {
+            return 'Pagada Totalmente';
+        }
+
+        if (bccomp($nuevoPagado, '0.00', 2) > 0) {
+            return 'Pagada Parcialmente';
+        }
+
+        if ($fechaVencimiento !== null && $fechaVencimiento->isPast()) {
+            return 'Vencida';
+        }
+
+        return 'Pendiente';
+    }
+
+    private function normalizarDecimal(mixed $valor): string
+    {
+        if (is_string($valor) && is_numeric(trim($valor))) {
+            return bcadd(trim($valor), '0', 2);
+        }
+
+        return number_format((float) $valor, 2, '.', '');
     }
 }

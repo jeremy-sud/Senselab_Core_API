@@ -27,7 +27,7 @@ class HorarioRutaController extends Controller
         private readonly HorarioRutaService $service
     ) {}
     #[OA\Get(
-        path: '/api/horarios-rutas',
+        path: '/api/horarios-ruta',
         summary: 'Listar horarios de ruta',
         description: 'Listado paginado de viajes programados con filtros por ruta, bus, estado y fechas',
         security: [['sanctum' => []]],
@@ -55,7 +55,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/horarios-rutas',
+        path: '/api/horarios-ruta',
         summary: 'Crear horario de ruta',
         description: 'Programa un nuevo viaje con bus y ruta. Asientos se establecen según capacidad del bus',
         security: [['sanctum' => []]],
@@ -79,7 +79,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/horarios-rutas/{id}',
+        path: '/api/horarios-ruta/{horarios_rutum}',
         summary: 'Obtener horario de ruta',
         description: 'Detalle de un horario con ruta, bus y tiquetes asociados',
         security: [['sanctum' => []]],
@@ -100,7 +100,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/horarios-rutas/{id}',
+        path: '/api/horarios-ruta/{horarios_rutum}',
         summary: 'Actualizar horario de ruta',
         description: 'Actualiza horario. No permite modificar horarios En Viaje o Finalizados',
         security: [['sanctum' => []]],
@@ -126,7 +126,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/horarios-rutas/{id}',
+        path: '/api/horarios-ruta/{horarios_rutum}',
         summary: 'Eliminar horario de ruta',
         description: 'Eliminación lógica. No permite eliminar horarios con tiquetes vendidos',
         security: [['sanctum' => []]],
@@ -148,7 +148,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/horarios-rutas/{id}/iniciar-viaje',
+        path: '/api/horarios-ruta/{id}/iniciar-viaje',
         summary: 'Iniciar viaje',
         description: 'Cambia estado de Programado a En Viaje',
         security: [['sanctum' => []]],
@@ -172,7 +172,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/horarios-rutas/{id}/finalizar-viaje',
+        path: '/api/horarios-ruta/{id}/finalizar-viaje',
         summary: 'Finalizar viaje',
         description: 'Cambia estado de En Viaje a Finalizado',
         security: [['sanctum' => []]],
@@ -196,7 +196,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/horarios-rutas/{id}/cancelar',
+        path: '/api/horarios-ruta/{id}/cancelar',
         summary: 'Cancelar horario',
         description: 'Cambia estado a Cancelado. No permite cancelar viajes finalizados',
         security: [['sanctum' => []]],
@@ -220,7 +220,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/horarios-rutas/{id}/asientos-disponibles',
+        path: '/api/horarios-ruta/{id}/asientos-disponibles',
         summary: 'Asientos disponibles',
         description: 'Consulta disponibilidad de asientos basado en tiquetes vendidos',
         security: [['sanctum' => []]],
@@ -241,7 +241,7 @@ class HorarioRutaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/horarios-rutas/proximos-disponibles',
+        path: '/api/horarios-ruta/proximos/disponibles',
         summary: 'Próximos horarios disponibles',
         description: 'Los próximos 10 horarios programados con asientos disponibles',
         security: [['sanctum' => []]],

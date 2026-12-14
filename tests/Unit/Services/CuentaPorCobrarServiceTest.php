@@ -182,14 +182,16 @@ class CuentaPorCobrarServiceTest extends TestCase
     {
         $cuenta = $this->crearCuenta();
 
+        // FASE 49: actualizar() muta metadatos pero ignora mutaciones directas de montos/saldos
         $resultado = $this->service->actualizar($cuenta, [
             'monto_pagado' => 25000.00,
             'monto_pendiente' => 25000.00,
-            'estado' => 'Pagada Parcialmente',
+            'observaciones' => 'Observación actualizada',
         ]);
 
-        $this->assertEquals('Pagada Parcialmente', $resultado->estado);
-        $this->assertEquals(25000.00, (float) $resultado->monto_pagado);
+        $this->assertEquals('Observación actualizada', $resultado->observaciones);
+        $this->assertEquals(0.00, (float) $resultado->monto_pagado);
+        $this->assertEquals(50000.00, (float) $resultado->monto_pendiente);
     }
 
     // ─── eliminar() ─────────────────────────────────────────────

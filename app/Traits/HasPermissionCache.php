@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -28,7 +29,9 @@ trait HasPermissionCache
     {
         $modelType = class_basename(static::class);
         $empresaId = $this->empresa_id ?? 0;
-        return "permissions.{$empresaId}.{$modelType}.{$this->id}";
+        $epoch = TenantCacheVersion::globalVersion('permissions');
+
+        return "permissions.v{$epoch}.{$empresaId}.{$modelType}.{$this->id}";
     }
 
     /**

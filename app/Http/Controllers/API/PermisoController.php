@@ -7,6 +7,7 @@ use App\Http\Requests\StorePermisoRequest;
 use App\Http\Requests\UpdatePermisoRequest;
 use App\Http\Resources\PermisoResource;
 use App\Models\Permiso;
+use App\Services\PermisoService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,11 @@ class PermisoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['permisos', 'rbac'];
     protected int $cacheTTL = 3600; // 1 hora - permisos cambian raramente
+
+    public function __construct(
+        private readonly PermisoService $service
+    ) {
+    }
 
     /**
      * Listar todos los permisos
@@ -58,19 +64,10 @@ class PermisoController extends Controller
             'modulo' => $request->input('modulo')
         ]);
 
-        $permisos = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = Permiso::query();
-
-            if ($request->has('activo')) {
-                $query->where('activo', $request->boolean('activo'));
-            }
-
-            if ($request->filled('modulo')) {
-                $query->where('modulo', $request->modulo);
-            }
-
-            return $query->get();
-        });
+        $permisos = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->has('activo') ? $request->boolean('activo') : null,
+            $request->filled('modulo') ? (string) $request->modulo : null
+        ));
 
         return PermisoResource::collection($permisos);
     }
@@ -80,28 +77,24 @@ class PermisoController extends Controller
      *
      * GET /api/permisos/grouped
      */
+    #[OA\Get(
+        path: '/api/permisos/grouped',
+        summary: 'Listar permisos agrupados por módulo',
+        security: [['sanctum' => []]],
+        tags: ['Roles y Permisos'],
+        responses: [
+            new OA\Response(response: 200, description: 'Permisos agrupados por módulo'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'No autorizado'),
+        ]
+    )]
     public function grouped(): JsonResponse
     {
         $this->authorize('viewAny', Permiso::class);
 
         $cacheKey = $this->getCacheKey('grouped', []);
 
-        $permisos = $this->cacheQueryIfEnabled($cacheKey, function (): \Illuminate\Support\Collection {
-            return Permiso::where('activo', true)
-                ->where('eliminado', false)
-                ->get()
-                ->groupBy('modulo')
-                ->map(static function (\Illuminate\Support\Collection $group): \Illuminate\Support\Collection {
-                    return $group->map(static function (Permiso $permiso): array {
-                        return [
-                            'id' => $permiso->id,
-                            'nombre' => $permiso->nombre,
-                            'slug' => $permiso->slug,
-                            'descripcion' => $permiso->descripcion,
-                        ];
-                    })->values();
-                });
-        });
+        $permisos = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->grouped());
 
         return response()->json([
             'data' => $permisos
@@ -140,7 +133,7 @@ class PermisoController extends Controller
     {
         $this->authorize('create', Permiso::class);
 
-        $permiso = Permiso::create($request->validated());
+        $permiso = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -155,12 +148,12 @@ class PermisoController extends Controller
      * GET /api/permisos/{id}
      */
     #[OA\Get(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Obtener permiso',
         description: 'Detalles del permiso con roles asignados',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Permiso encontrado'),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -168,7 +161,7 @@ class PermisoController extends Controller
     )]
     public function show(int $id): PermisoResource
     {
-        $permiso = Permiso::with('roles')->findOrFail($id);
+        $permiso = $this->service->obtener($id);
 
         $this->authorize('view', $permiso);
 
@@ -181,20 +174,20 @@ class PermisoController extends Controller
      * PUT/PATCH /api/permisos/{id}
      */
     #[OA\Put(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Actualizar permiso',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
     public function update(UpdatePermisoRequest $request, int $id): PermisoResource
     {
-        $permiso = Permiso::findOrFail($id);
+        $permiso = $this->service->obtenerPorId($id);
 
         $this->authorize('update', $permiso);
 
-        $permiso->update($request->validated());
+        $permiso = $this->service->actualizar($permiso, $request->validated());
 
         $this->flushCache();
 
@@ -207,12 +200,12 @@ class PermisoController extends Controller
      * DELETE /api/permisos/{id}
      */
     #[OA\Delete(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Eliminar permiso',
         description: 'Soft delete. Valida que no esté asignado a roles',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado'),
             new OA\Response(response: 422, description: 'No se puede eliminar con roles asignados')
@@ -220,20 +213,11 @@ class PermisoController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $permiso = Permiso::findOrFail($id);
+        $permiso = $this->service->obtenerPorId($id);
 
         $this->authorize('delete', $permiso);
 
-        // Validar que no esté asignado a ningún rol
-        if ($permiso->roles()->count() > 0) {
-            return response()->json([
-                'message' => 'No se puede eliminar el permiso porque está asignado a uno o más roles'
-            ], 422);
-        }
-
-        $permiso->eliminado = now();
-        $permiso->activo = 0;
-        $permiso->save();
+        $permiso = $this->service->eliminar($permiso);
 
         $this->flushCache();
 
@@ -248,33 +232,10 @@ class PermisoController extends Controller
      *
      * GET /api/permisos/modulos
      */
-    #[OA\Get(
-        path: '/api/permisos/modulos',
-        summary: 'Listar módulos',
-        description: 'Obtiene lista única de módulos del sistema',
-        security: [['sanctum' => []]],
-        tags: ['Roles y Permisos'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Lista de módulos',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'string'), example: ['ventas', 'compras', 'inventario', 'contabilidad'])
-                    ]
-                )
-            )
-        ]
-    )]
     public function modulos(): JsonResponse
     {
-        $modulos = Permiso::select('modulo')
-            ->whereNotNull('modulo')
-            ->distinct()
-            ->pluck('modulo');
-
         return response()->json([
-            'data' => $modulos
+            'data' => $this->service->modulos()
         ], 200);
     }
 }

@@ -93,6 +93,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'enforce.limits' => \App\Http\Middleware\EnforceTenantPlanLimits::class,
         ]);
 
+        // FASE 51 (PERF-05): Garantizar que autenticación (Sanctum / API Key) resuelva el usuario
+        // ANTES de evaluar cualquier middleware de rate limiting (evita bucket guest 30 req/min).
+        $middleware->priority([
+            \Illuminate\Auth\Middleware\Authenticate::class,
+            \App\Http\Middleware\AuthenticateApiKey::class,
+            \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+            \App\Http\Middleware\ThrottleRequestsWithRetryAfter::class,
+        ]);
+
         // FASE 25.1: Extracción nativa de IP real y esquema HTTPS desde Cloudflare
         $middleware->prepend(\App\Http\Middleware\TrustCloudflareProxy::class);
 
@@ -104,10 +114,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // Distributed Tracing (FASE 22 - Escalabilidad)
         // Propaga trace IDs y genera spans para cada request
         $middleware->append(\App\Http\Middleware\TracingMiddleware::class);
-
-        // Rate Limiting Granular (FASE 1.5)
-        // Se ejecuta SEGUNDO para detectar abuso antes de procesar solicitudes
-        $middleware->append(\App\Http\Middleware\ThrottleRequestsWithRetryAfter::class);
 
         // Request Logging - Logging estructurado (FASE 1.3)
         // Registra entrada/salida de requests con trace_id para correlación
@@ -121,25 +127,30 @@ return Application::configure(basePath: dirname(__DIR__))
         // Se ejecuta DESPUÉS de HandleCors para registrar detalles de CORS
         $middleware->append(\App\Http\Middleware\HandleCorsAdvanced::class);
 
-        // ETag para conditional GET (FASE 22 - Escalabilidad)
-        // Genera ETags y responde 304 cuando el contenido no ha cambiado
+        // Security Headers y Sunset Monitor envuelven por fuera a ETagMiddleware (FASE 51 — PERF-04)
+        // para garantizar que las respuestas 304 Not Modified conserven HSTS, CSP y X-Frame-Options.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->append(\App\Http\Middleware\SunsetMonitorMiddleware::class);
+
+        // ETag para conditional GET (FASE 22/51): ejecutado dentro de SecurityHeaders
         $middleware->append(\App\Http\Middleware\ETagMiddleware::class);
 
-        // Security Headers - OWASP Top 10 compliance (FASE 1.2)
-        // Se ejecuta al final para garantizar que se apliquen a todas las respuestas
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-
-        // Sunset Monitor - Alertas de obsolescencia de API (RFC 8594)
-        $middleware->append(\App\Http\Middleware\SunsetMonitorMiddleware::class);
-        
-        // Sprint 8.5 - Rate Limiting (Legacy - kept for backward compatibility)
-        // Los rate limiters personalizados se configuran en AppServiceProvider::boot()
-        $middleware->throttleApi();
+        // FASE 51 (PERF-05): Rate limiting post-auth atómico único en grupo 'api'
+        // (eliminado ThrottleRequestsWithRetryAfter pre-auth global y la doble capa throttleApi())
+        $middleware->appendToGroup('api', 'throttle:api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // FASE 15: Mapeo centralizado de excepciones de dominio a HTTP responses
-        $exceptions->renderable(function (DomainException $e): JsonResponse {
-            $traceId = request()->header('X-Trace-ID') ?? (string) Str::uuid();
+        $resolveTraceId = static fn (\Illuminate\Http\Request $request): string =>
+            (string) ($request->attributes->get('trace_id')
+                ?? $request->header('X-Trace-ID')
+                ?? Str::uuid());
+
+        $isApiRequest = static fn (\Illuminate\Http\Request $request): bool =>
+            $request->is('api/*') || $request->expectsJson();
+
+        // FASE 15 + FASE 52 (API-04): Renderizado JSON uniforme para excepciones de dominio y HTTP estándar
+        $exceptions->renderable(function (DomainException $e, \Illuminate\Http\Request $request) use ($resolveTraceId): JsonResponse {
+            $traceId = $resolveTraceId($request);
 
             $response = [
                 'success' => false,
@@ -147,6 +158,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 'code' => $e->getHttpStatusCode(),
                 'trace_id' => $traceId,
             ];
+
+            if ($e->getErrorCode() !== null) {
+                $response['error_code'] = $e->getErrorCode();
+            }
 
             if (config('app.debug')) {
                 $response['exception'] = get_class($e);
@@ -156,5 +171,113 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json($response, $e->getHttpStatusCode())
                 ->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Validation\ValidationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Error de validación.',
+                'code' => $e->status,
+                'errors' => $e->errors(),
+                'trace_id' => $traceId,
+            ], $e->status)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Unauthenticated.',
+                'code' => 401,
+                'trace_id' => $traceId,
+            ], 401)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Auth\Access\AuthorizationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'No autorizado para realizar esta acción.',
+                'code' => 403,
+                'trace_id' => $traceId,
+            ], 403)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'No autorizado para realizar esta acción.',
+                'code' => 403,
+                'trace_id' => $traceId,
+            ], 403)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Recurso no encontrado.',
+                'code' => 404,
+                'trace_id' => $traceId,
+            ], 404)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Recurso no encontrado.',
+                'code' => 404,
+                'trace_id' => $traceId,
+            ], 404)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+            $headers = array_merge($e->getHeaders(), ['X-Trace-ID' => $traceId]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Demasiadas solicitudes. Por favor, intenta más tarde.',
+                'code' => 429,
+                'retry_after' => $headers['Retry-After'] ?? null,
+                'trace_id' => $traceId,
+            ], 429, $headers);
         });
     })->create();

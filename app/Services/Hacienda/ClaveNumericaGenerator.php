@@ -11,28 +11,28 @@ use Illuminate\Support\Facades\Log;
  *
  * Genera la clave numérica única de 50 posiciones según el formato oficial de Hacienda.
  *
- * Formato (50 posiciones):
- * - Posición 1: País (siempre "5" para Costa Rica)
- * - Posiciones 2-9: Fecha de emisión (ddmmyyyy)
+ * Formato (50 posiciones — MH-DGT-RES-0027-2024):
+ * - Posiciones 1-3: País (siempre "506" para Costa Rica)
+ * - Posiciones 4-9: Fecha de emisión (ddmmyy)
  * - Posiciones 10-21: Cédula del emisor (12 dígitos)
  * - Posiciones 22-41: Consecutivo (20 dígitos)
  * - Posición 42: Situación (1=Normal, 2=Contingencia, 3=Sin internet)
  * - Posiciones 43-50: Código de seguridad (8 dígitos aleatorios)
  *
- * Ejemplo: 50608202300310112345600100001000000001000000001112345678
+ * Ejemplo: 50626112531011234567800100001010000000001112345678
  */
 class ClaveNumericaGenerator
 {
     /**
      * Código de país (Costa Rica)
      */
-    const PAIS_COSTA_RICA = '5';
+    const PAIS_COSTA_RICA = '506';
 
     /**
      * Longitud de cada segmento
      */
-    const LONGITUD_PAIS = 1;
-    const LONGITUD_FECHA = 8;
+    const LONGITUD_PAIS = 3;
+    const LONGITUD_FECHA = 6;
     const LONGITUD_CEDULA = 12;
     const LONGITUD_CONSECUTIVO = 20;
     const LONGITUD_SITUACION = 1;
@@ -94,14 +94,14 @@ class ClaveNumericaGenerator
     }
 
     /**
-     * Formatear fecha de emisión (ddmmyyyy)
+     * Formatear fecha de emisión (ddmmyy — 6 dígitos oficial Hacienda CR)
      *
      * @param Carbon $fecha Fecha de emisión
-     * @return string 8 dígitos
+     * @return string 6 dígitos
      */
     protected function formatearFecha(Carbon $fecha): string
     {
-        return $fecha->format('dmY');
+        return $fecha->format('dmy');
     }
 
     /**
@@ -249,25 +249,25 @@ class ClaveNumericaGenerator
             return $this->debeRetornarArray() ? ['valido' => false, 'errores' => $errores] : false;
         }
 
-        // Verificar país
-        $pais = substr($clave, 0, 1);
+        // Verificar país (posiciones 1-3, índice 0..2: '506')
+        $pais = substr($clave, 0, self::LONGITUD_PAIS);
         if ($pais !== self::PAIS_COSTA_RICA) {
             $errores[] = 'Código de país inválido';
         }
 
-        // Verificar fecha (posiciones 1-8, índice 1-9)
-        $fecha = substr($clave, 1, 8);
+        // Verificar fecha (posiciones 4-9, índice 3..8: DDMMYY)
+        $fecha = substr($clave, 3, self::LONGITUD_FECHA);
         if (!$this->validarFormatoFecha($fecha)) {
             $errores[] = 'Formato de fecha inválido';
         }
 
         // Verificar situación (posición 42, índice 41)
-        $situacion = substr($clave, 41, 1);
+        $situacion = substr($clave, 41, self::LONGITUD_SITUACION);
         if (!in_array($situacion, [
             self::SITUACION_NORMAL,
             self::SITUACION_CONTINGENCIA,
             self::SITUACION_SIN_INTERNET
-        ])) {
+        ], true)) {
             $errores[] = 'Código de situación inválido';
         }
 
@@ -289,22 +289,21 @@ class ClaveNumericaGenerator
     }
 
     /**
-     * Validar formato de fecha en clave (ddmmyyyy)
+     * Validar formato de fecha en clave (ddmmyy)
      *
-     * @param string $fecha 8 dígitos
+     * @param string $fecha 6 dígitos
      * @return bool
      */
     protected function validarFormatoFecha(string $fecha): bool
     {
-        if (strlen($fecha) !== 8) {
+        if (strlen($fecha) !== self::LONGITUD_FECHA || !ctype_digit($fecha)) {
             return false;
         }
 
         $dia = (int) substr($fecha, 0, 2);
         $mes = (int) substr($fecha, 2, 2);
-        $anio = (int) substr($fecha, 4, 4);
+        $anio = 2000 + (int) substr($fecha, 4, 2);
 
-        // Verificar rangos básicos
         if ($dia < 1 || $dia > 31) {
             return false;
         }
@@ -313,11 +312,6 @@ class ClaveNumericaGenerator
             return false;
         }
 
-        if ($anio < 1900 || $anio > 2100) {
-            return false;
-        }
-
-        // Verificar fecha válida
         return checkdate($mes, $dia, $anio);
     }
 
@@ -338,18 +332,18 @@ class ClaveNumericaGenerator
             throw new \InvalidArgumentException('Clave numérica inválida: ' . $errores);
         }
 
-        $pais = substr($clave, 0, 1);
-        $fechaStr = substr($clave, 1, 8);
-        $cedula = substr($clave, 9, 12);
-        $consecutivo = substr($clave, 21, 20);
-        $situacion = substr($clave, 41, 1);
-        $codigoSeguridad = substr($clave, 42, 8);
+        $pais = substr($clave, 0, self::LONGITUD_PAIS);
+        $fechaStr = substr($clave, 3, self::LONGITUD_FECHA);
+        $cedula = substr($clave, 9, self::LONGITUD_CEDULA);
+        $consecutivo = substr($clave, 21, self::LONGITUD_CONSECUTIVO);
+        $situacion = substr($clave, 41, self::LONGITUD_SITUACION);
+        $codigoSeguridad = substr($clave, 42, self::LONGITUD_CODIGO_SEGURIDAD);
 
-        // Parsear fecha (ddmmyyyy)
-        $dia = substr($fechaStr, 0, 2);
-        $mes = substr($fechaStr, 2, 2);
-        $anio = substr($fechaStr, 4, 4);
-        $fecha = Carbon::createFromFormat('d/m/Y', "{$dia}/{$mes}/{$anio}");
+        // Parsear fecha (ddmmyy)
+        $dia = (int) substr($fechaStr, 0, 2);
+        $mes = (int) substr($fechaStr, 2, 2);
+        $anio = 2000 + (int) substr($fechaStr, 4, 2);
+        $fecha = Carbon::createFromDate($anio, $mes, $dia)->startOfDay();
 
         // Mapear situación
         $situacionNombre = match($situacion) {

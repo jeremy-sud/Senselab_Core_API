@@ -88,13 +88,27 @@ class AuditoriaActividad extends Model
     }
 
     /**
-     * Registrar una actividad de auditoría
+     * Registrar una actividad de auditoría (sin fallback silencioso a tenant 1)
      */
-    public static function registrar(mixed $accion, mixed $tabla, mixed $registroId = null, mixed $datosAnteriores = null, mixed $datosNuevos = null): mixed
-    {
-        return self::withoutGlobalScopes()->forceCreate([
+    public static function registrar(
+        mixed $accion,
+        mixed $tabla,
+        mixed $registroId = null,
+        mixed $datosAnteriores = null,
+        mixed $datosNuevos = null,
+        ?int $empresaId = null
+    ): ?self {
+        $authUser = auth()->user();
+        $resolvedEmpresaId = $empresaId
+            ?? ($authUser !== null ? (int) $authUser->empresa_id : null)
+            ?? (Empresa::current() !== null ? (int) Empresa::current()->getKey() : null);
+
+        if ($resolvedEmpresaId === null || $resolvedEmpresaId <= 0) {
+            return null;
+        }
+
+        return self::createForTenant($resolvedEmpresaId, [
             'usuario_id' => auth()->id(),
-            'empresa_id' => auth()->user()->empresa_id ?? 1,
             'accion' => $accion,
             'tabla' => $tabla,
             'registro_id' => $registroId,

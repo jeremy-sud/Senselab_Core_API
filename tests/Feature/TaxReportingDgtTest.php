@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Cliente;
+use App\Models\ComprobanteElectronicoFe;
 use App\Models\ComprobanteRecibidoElectronico;
 use App\Models\DeclaracionTributaria;
-use App\Models\DetalleVenta;
 use App\Models\Empresa;
+use App\Models\FeLineaDetalle;
+use App\Models\FeLineaImpuesto;
 use App\Models\OrdenCompra;
 use App\Models\Producto;
 use App\Models\Proveedor;
@@ -78,62 +80,66 @@ class TaxReportingDgtTest extends TestCase
     #[Test]
     public function consolida_d104_iva_debito_vs_credito_con_notas_de_credito_y_borrador(): void
     {
-        $sucursal = $this->createSucursal($this->empresa);
-        $formaPago = $this->getFormaPago();
-
-        // Venta gravada 13%: base 1,000,000 + IVA 130,000
-        $venta1 = Venta::createWithTenant([
-            'empresa_id' => $this->empresa->id,
-            'sucursal_id' => $sucursal->id,
-            'cliente_id' => $this->clienteGrande->id,
-            'usuario_id' => $this->admin->id,
-            'forma_pago_id' => $formaPago->id,
-            'fecha_venta' => '2026-11-10',
-            'tipo_comprobante' => 'factura',
-            'numero_comprobante' => 'FE-001',
+        // Factura Electrónica aceptada 13%: base 1,000,000 + IVA 130,000
+        $fe = ComprobanteElectronicoFe::createForTenant($this->empresa->id, [
+            'tipo_documento' => '01',
+            'clave' => '50610112600310155511100100001010000000001100000001',
+            'consecutivo' => '00100001010000000001',
+            'fecha_emision' => '2026-11-10 10:00:00',
+            'receptor_nombre' => 'Corporación Grande S.A.',
+            'receptor_tipo_identificacion' => '02',
+            'receptor_numero_identificacion' => '3101555111',
+            'condicion_venta' => '01',
             'moneda' => 'CRC',
-            'subtotal_bruto_total' => 1000000.00,
-            'subtotal_neto_total' => 1000000.00,
-            'monto_impuesto_total' => 130000.00,
-            'monto_total_venta' => 1130000.00,
-            'estado_venta' => 'Completada',
-            'activo' => true,
-            'eliminado' => false,
+            'tipo_cambio' => '1.00000',
+            'total_gravado' => '1000000.00000',
+            'total_venta' => '1000000.00000',
+            'total_venta_neta' => '1000000.00000',
+            'total_impuesto' => '130000.00000',
+            'total_comprobante' => '1130000.00000',
+            'estado' => 'aceptado',
         ]);
 
-        DetalleVenta::create([
-            'venta_id' => $venta1->id,
-            'producto_id' => $this->producto->id,
+        $linea = FeLineaDetalle::create([
+            'comprobante_id' => $fe->id,
             'numero_linea' => 1,
-            'cantidad' => 1,
-            'precio_unitario' => 1000000.00,
-            'subtotal_linea' => 1000000.00,
-            'subtotal_con_descuento' => 1000000.00,
-            'tasa_impuesto' => 13.00,
-            'monto_impuesto' => 130000.00,
-            'total_linea' => 1130000.00,
-            'activo' => true,
-            'eliminado' => false,
+            'codigo' => 'LIC-001',
+            'codigo_cabys' => '8314100000000',
+            'cantidad' => '1.000',
+            'unidad_medida' => 'Unid',
+            'detalle' => 'Licencia ERP',
+            'precio_unitario' => '1000000.00000',
+            'monto_total' => '1000000.00000',
+            'subtotal' => '1000000.00000',
+            'monto_total_linea' => '1130000.00000',
         ]);
 
-        // Nota de crédito emitida: base 100,000 + IVA 13,000 (reduce débito a 117,000)
-        Venta::createWithTenant([
-            'empresa_id' => $this->empresa->id,
-            'sucursal_id' => $sucursal->id,
-            'cliente_id' => $this->clienteGrande->id,
-            'usuario_id' => $this->admin->id,
-            'forma_pago_id' => $formaPago->id,
-            'fecha_venta' => '2026-11-12',
-            'tipo_comprobante' => 'nota_credito',
-            'numero_comprobante' => 'NC-001',
+        FeLineaImpuesto::create([
+            'linea_detalle_id' => $linea->id,
+            'codigo' => '01',
+            'codigo_tarifa' => '08',
+            'tarifa' => '13.00',
+            'monto' => '130000.00000',
+        ]);
+
+        // Nota de crédito aceptada: base 100,000 + IVA 13,000 (reduce débito a 117,000)
+        ComprobanteElectronicoFe::createForTenant($this->empresa->id, [
+            'tipo_documento' => '03',
+            'clave' => '50612112600310155511100100001030000000001100000002',
+            'consecutivo' => '00100001030000000001',
+            'fecha_emision' => '2026-11-12 11:00:00',
+            'receptor_nombre' => 'Corporación Grande S.A.',
+            'receptor_tipo_identificacion' => '02',
+            'receptor_numero_identificacion' => '3101555111',
+            'condicion_venta' => '01',
             'moneda' => 'CRC',
-            'subtotal_bruto_total' => 100000.00,
-            'subtotal_neto_total' => 100000.00,
-            'monto_impuesto_total' => 13000.00,
-            'monto_total_venta' => 113000.00,
-            'estado_venta' => 'Completada',
-            'activo' => true,
-            'eliminado' => false,
+            'tipo_cambio' => '1.00000',
+            'total_gravado' => '100000.00000',
+            'total_venta' => '100000.00000',
+            'total_venta_neta' => '100000.00000',
+            'total_impuesto' => '13000.00000',
+            'total_comprobante' => '113000.00000',
+            'estado' => 'aceptado',
         ]);
 
         // Comprobante recibido aceptado: IVA crédito 50,000
@@ -148,13 +154,15 @@ class TaxReportingDgtTest extends TestCase
             'monto_total' => 450000.00,
             'monto_impuesto' => 50000.00,
             'moneda' => 'CRC',
+            'tipo_cambio' => '1.00000',
+            'condicion_impuesto' => '01',
             'estado_validacion' => 'Aceptado',
             'mensaje_hacienda' => 'Aceptado',
             'activo' => true,
             'eliminado' => false,
         ]);
 
-        // Orden de compra recibida: IVA crédito 17,000 (total crédito = 67,000 → a pagar = 50,000)
+        // Orden de compra recibida: excluida del crédito fiscal IVA por Ley 9635 Art. 16 (crédito = 50,000 → a pagar = 67,000)
         OrdenCompra::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'proveedor_id' => $this->proveedorGrande->id,
@@ -182,8 +190,8 @@ class TaxReportingDgtTest extends TestCase
             ->assertJsonPath('data.formulario', 'D-104')
             ->assertJsonPath('data.periodo_fiscal', '2026-11')
             ->assertJsonPath('data.liquidacion.iva_debito_fiscal', 117000)
-            ->assertJsonPath('data.liquidacion.iva_credito_fiscal', 67000)
-            ->assertJsonPath('data.liquidacion.monto_a_pagar', 50000)
+            ->assertJsonPath('data.liquidacion.iva_credito_fiscal', 50000)
+            ->assertJsonPath('data.liquidacion.monto_a_pagar', 67000)
             ->assertJsonPath('data.liquidacion.saldo_a_favor', 0);
 
         $this->assertDatabaseHas('declaraciones_tributarias', [

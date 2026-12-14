@@ -262,9 +262,16 @@ class TransportFraudAndBillingHardeningTest extends TestCase
         }
 
         // 3. Suscripción inactiva incluso en plan enterprise debe ser bloqueada con 402 en EnforceTenantPlanLimits
-        Subscription::where('empresa_id', $empresa2->id)->update([
+        Subscription::createWithTenant([
+            'tenant_id' => 'sl_tenant_' . str_pad((string) $empresa2->id, 6, '0', STR_PAD_LEFT),
+            'empresa_id' => $empresa2->id,
+            'usuario_id' => $userEmpresa2->id,
             'plan' => 'enterprise',
             'status' => 'inactive',
+            'max_users' => 999999,
+            'max_invoices_month' => 999999,
+            'max_ai_queries_month' => 999999,
+            'current_period_end' => now()->addYear(),
         ]);
 
         $blockedAi = $this->withHeaders([

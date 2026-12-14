@@ -131,12 +131,12 @@ class UsuarioController extends Controller
      * GET /api/usuarios/{id}
      */
     #[OA\Get(
-        path: '/api/usuarios/{id}',
+        path: '/api/usuarios/{usuario}',
         summary: 'Obtener usuario',
         description: 'Detalles completos con roles, cargo y empresa',
         security: [['sanctum' => []]],
         tags: ['Usuarios'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'usuario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Usuario encontrado'),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -161,11 +161,11 @@ class UsuarioController extends Controller
      * PUT/PATCH /api/usuarios/{id}
      */
     #[OA\Put(
-        path: '/api/usuarios/{id}',
+        path: '/api/usuarios/{usuario}',
         summary: 'Actualizar usuario',
         security: [['sanctum' => []]],
         tags: ['Usuarios'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'usuario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
     public function update(UpdateUsuarioRequest $request, int $id): UsuarioResource
@@ -198,12 +198,12 @@ class UsuarioController extends Controller
      * DELETE /api/usuarios/{id}
      */
     #[OA\Delete(
-        path: '/api/usuarios/{id}',
+        path: '/api/usuarios/{usuario}',
         summary: 'Eliminar usuario',
         description: 'Soft delete. Valida que no sea el usuario autenticado. Revoca todos sus tokens',
         security: [['sanctum' => []]],
         tags: ['Usuarios'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'usuario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado'),
             new OA\Response(response: 422, description: 'No puede eliminarse a sí mismo')
@@ -236,24 +236,6 @@ class UsuarioController extends Controller
      *
      * POST /api/usuarios/{id}/roles
      */
-    #[OA\Post(
-        path: '/api/usuarios/{id}/roles',
-        summary: 'Asignar roles a usuario',
-        description: 'Sincroniza los roles del usuario (reemplaza roles existentes)',
-        security: [['sanctum' => []]],
-        tags: ['Usuarios'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['roles'],
-                properties: [
-                    new OA\Property(property: 'roles', type: 'array', items: new OA\Items(type: 'integer'), example: [1, 2, 3])
-                ]
-            )
-        ),
-        responses: [new OA\Response(response: 200, description: 'Roles asignados')]
-    )]
     public function asignarRoles(AsignarRolesRequest $request, int $id): JsonResponse
     {
         /** @var Usuario $actor */
@@ -280,12 +262,12 @@ class UsuarioController extends Controller
      * POST /api/usuarios/{id}/cambiar-password
      */
     #[OA\Post(
-        path: '/api/usuarios/{id}/cambiar-password',
+        path: '/api/usuarios/{usuario}/cambiar-password',
         summary: 'Cambiar contraseña',
         description: 'Valida password actual antes de cambiar',
         security: [['sanctum' => []]],
         tags: ['Usuarios'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'usuario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(

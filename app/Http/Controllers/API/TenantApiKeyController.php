@@ -132,6 +132,7 @@ class TenantApiKeyController extends Controller
         path: '/api/v5/api-keys/verify',
         operationId: 'verifyApiKey',
         summary: 'Verificar llave X-API-Key y contexto multi-inquilino',
+        security: [['apiKey' => []]],
         tags: ['Portal B2B'],
         parameters: [
             new OA\Parameter(name: 'X-API-Key', in: 'header', required: true, schema: new OA\Schema(type: 'string', example: 'sl_live_...')),

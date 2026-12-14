@@ -7,23 +7,42 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
+/**
+ * Servicio de exportación de reportes financieros (PDF/Excel/CSV).
+ *
+ * Endurecido en FASE 51 (PERF-10):
+ * - Nombres únicos aislados por tenant + UUID (`exports/empresa_{id}/reporte_{tipo}_{ts}_{uuid}.{ext}`).
+ * - Escritura en disco compartido configurable (`config('filesystems.exports_disk', 'private')`),
+ *   100% compatible con discos locales privados y S3/MinIO mediante buffers en memoria.
+ */
 class ReportExportService
 {
+    public function resolveDisk(): string
+    {
+        return (string) config('filesystems.exports_disk', 'private');
+    }
+
+    public function fullPath(string $relativePath): string
+    {
+        return Storage::disk($this->resolveDisk())->path($relativePath);
+    }
+
     /**
      * Exporta datos de reporte a PDF.
      *
      * @param array<string, mixed> $data
      */
-    public function exportarPdf(array $data, string $tipoReporte): string
+    public function exportarPdf(array $data, string $tipoReporte, ?int $empresaId = null): string
     {
         $viewName = "reports.{$tipoReporte}";
-        $filename = $this->generateFilename($tipoReporte, 'pdf');
+        $relativePath = $this->generateFilename($tipoReporte, 'pdf', $empresaId);
 
         $pdf = Pdf::loadView($viewName, ['data' => $data, 'tipo' => $tipoReporte]);
-        Storage::disk('local')->put("reports/{$filename}", $pdf->output());
+        Storage::disk($this->resolveDisk())->put($relativePath, $pdf->output());
 
-        return $filename;
+        return $relativePath;
     }
 
     /**
@@ -31,9 +50,9 @@ class ReportExportService
      *
      * @param array<string, mixed> $data
      */
-    public function exportarExcel(array $data, string $tipoReporte): string
+    public function exportarExcel(array $data, string $tipoReporte, ?int $empresaId = null): string
     {
-        $filename = $this->generateFilename($tipoReporte, 'xlsx');
+        $relativePath = $this->generateFilename($tipoReporte, 'xlsx', $empresaId);
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(str_replace('_', ' ', ucfirst($tipoReporte)));
@@ -43,14 +62,9 @@ class ReportExportService
         $this->writeData($sheet, $data, $row);
 
         $writer = new Xlsx($spreadsheet);
-        $path = Storage::disk('local')->path("reports/{$filename}");
-        $dir = dirname($path);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        $writer->save($path);
+        $this->writeSpreadsheetToDisk($writer, $relativePath);
 
-        return $filename;
+        return $relativePath;
     }
 
     /**
@@ -58,9 +72,9 @@ class ReportExportService
      *
      * @param array<string, mixed> $data
      */
-    public function exportarCsv(array $data, string $tipoReporte): string
+    public function exportarCsv(array $data, string $tipoReporte, ?int $empresaId = null): string
     {
-        $filename = $this->generateFilename($tipoReporte, 'csv');
+        $relativePath = $this->generateFilename($tipoReporte, 'csv', $empresaId);
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
@@ -71,14 +85,9 @@ class ReportExportService
         $writer = new Csv($spreadsheet);
         $writer->setDelimiter(',');
         $writer->setEnclosure('"');
-        $path = Storage::disk('local')->path("reports/{$filename}");
-        $dir = dirname($path);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        $writer->save($path);
+        $this->writeSpreadsheetToDisk($writer, $relativePath);
 
-        return $filename;
+        return $relativePath;
     }
 
     /**
@@ -86,20 +95,67 @@ class ReportExportService
      *
      * @param array<string, mixed> $data
      */
-    public function exportar(array $data, string $tipoReporte, string $formato): string
+    public function exportar(array $data, string $tipoReporte, string $formato, ?int $empresaId = null): string
     {
         return match ($formato) {
-            'pdf' => $this->exportarPdf($data, $tipoReporte),
-            'excel' => $this->exportarExcel($data, $tipoReporte),
-            'csv' => $this->exportarCsv($data, $tipoReporte),
+            'pdf' => $this->exportarPdf($data, $tipoReporte, $empresaId),
+            'excel' => $this->exportarExcel($data, $tipoReporte, $empresaId),
+            'csv' => $this->exportarCsv($data, $tipoReporte, $empresaId),
             default => throw new \InvalidArgumentException("Formato no soportado: {$formato}"),
         };
     }
 
-    private function generateFilename(string $tipo, string $extension): string
+    private function writeSpreadsheetToDisk(Xlsx|Csv $writer, string $relativePath): void
     {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'senselab_export_');
+        if ($tmpFile === false) {
+            throw new \RuntimeException('No se pudo crear archivo temporal para exportación.');
+        }
+
+        try {
+            $writer->save($tmpFile);
+            $contents = file_get_contents($tmpFile);
+            if ($contents === false) {
+                throw new \RuntimeException('No se pudo leer archivo temporal de exportación.');
+            }
+
+            Storage::disk($this->resolveDisk())->put($relativePath, $contents);
+        } finally {
+            @unlink($tmpFile);
+        }
+    }
+
+    private function generateFilename(string $tipo, string $extension, ?int $empresaId = null): string
+    {
+        $tenantId = $this->resolveTenantId($empresaId);
+        $safeTipo = preg_replace('/[^a-zA-Z0-9_-]/', '_', $tipo) ?: 'reporte';
         $timestamp = now()->format('Y-m-d_His');
-        return "reporte_{$tipo}_{$timestamp}.{$extension}";
+        $uuid = Str::uuid()->toString();
+
+        return "exports/empresa_{$tenantId}/reporte_{$safeTipo}_{$timestamp}_{$uuid}.{$extension}";
+    }
+
+    private function resolveTenantId(?int $empresaId): int
+    {
+        if ($empresaId !== null && $empresaId > 0) {
+            return $empresaId;
+        }
+
+        /** @var \App\Models\Usuario|null $user */
+        $user = auth('sanctum')->user() ?? auth()->user();
+        if ($user !== null && is_numeric($user->empresa_id) && (int) $user->empresa_id > 0) {
+            return (int) $user->empresa_id;
+        }
+
+        $containerKey = (string) config('multitenancy.current_tenant_container_key', 'currentTenant');
+        if (app()->bound($containerKey)) {
+            $tenant = app($containerKey);
+            if ($tenant instanceof \Illuminate\Database\Eloquent\Model && is_numeric($tenant->getKey())) {
+                return (int) $tenant->getKey();
+            }
+        }
+
+        return 0;
     }
 
     /**

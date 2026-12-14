@@ -7,6 +7,7 @@ namespace App\Services;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Rate Limiting Service - FASE 1.5
@@ -74,71 +75,58 @@ class RateLimitingService
     }
 
     /**
-     * Verificar si se ha excedido el límite
+     * Verificar si se ha excedido el límite de forma atómica (FASE 51 — PERF-05).
      */
     public static function isExceeded(Request $request, string $key = 'api'): bool
     {
         $identifier = self::getIdentifier($request);
         $limit = self::getLimit($request, $key);
-        $cacheKey = "rate_limit:{$key}:{$identifier}";
+        $rateKey = "rate_limit:{$key}:{$identifier}";
 
-        $attempts = (int) Cache::get($cacheKey, 0);
-        return $attempts >= $limit;
+        if ($limit <= 0) {
+            return true;
+        }
+
+        return RateLimiter::tooManyAttempts($rateKey, $limit);
     }
 
     /**
-     * Incrementar contador de intentos
+     * Incrementar contador de intentos atómicamente vía Illuminate\Cache\RateLimiter (elimina race TTL=-1).
      */
     public static function increment(Request $request, string $key = 'api'): int
     {
         $identifier = self::getIdentifier($request);
-        $cacheKey = "rate_limit:{$key}:{$identifier}";
-        $ttl = 60; // 1 minuto por defecto
+        $rateKey = "rate_limit:{$key}:{$identifier}";
+        $ttl = 60;
 
-        $attempts = (int) Cache::get($cacheKey, 0);
-        $attempts++;
-
-        if ($attempts === 1) {
-            // Primera vez, establecer TTL y marca de expiración para resetIn()
-            Cache::put($cacheKey, $attempts, $ttl);
-            Cache::put($cacheKey . ':expires_at', time() + $ttl, $ttl);
-        } else {
-            Cache::increment($cacheKey);
-        }
-
-        return $attempts;
+        return RateLimiter::hit($rateKey, $ttl);
     }
 
     /**
-     * Obtener intentos restantes
+     * Obtener intentos restantes.
      */
     public static function remaining(Request $request, string $key = 'api'): int
     {
         $identifier = self::getIdentifier($request);
         $limit = self::getLimit($request, $key);
-        $cacheKey = "rate_limit:{$key}:{$identifier}";
+        $rateKey = "rate_limit:{$key}:{$identifier}";
 
-        $attempts = (int) Cache::get($cacheKey, 0);
-        // Devuelve el número de intentos que quedan antes de alcanzar
-        // el límite. Útil para cabeceras como `X-RateLimit-Remaining`.
-        return max(0, $limit - $attempts);
+        if ($limit <= 0) {
+            return 0;
+        }
+
+        return max(0, RateLimiter::remaining($rateKey, $limit));
     }
 
     /**
-     * Obtener tiempo hasta reset (en segundos)
+     * Obtener tiempo hasta reset (en segundos).
      */
     public static function resetIn(Request $request, string $key = 'api'): int
     {
         $identifier = self::getIdentifier($request);
-        $cacheKey = "rate_limit:{$key}:{$identifier}";
+        $rateKey = "rate_limit:{$key}:{$identifier}";
 
-        $expiresAt = Cache::get($cacheKey . ':expires_at');
-        if (!$expiresAt) {
-            return 0;
-        }
-
-        $remaining = $expiresAt - time();
-        return (int) max(0, $remaining);
+        return max(0, RateLimiter::availableIn($rateKey));
     }
 
     /**
@@ -230,9 +218,7 @@ class RateLimitingService
      */
     public static function resetUser(int $userId, string $key = 'api'): void
     {
-        $cacheKey = "rate_limit:{$key}:{$userId}";
-        Cache::forget($cacheKey);
-        Cache::forget($cacheKey . ':expires_at');
+        RateLimiter::clear("rate_limit:{$key}:{$userId}");
 
         Log::channel('security')->info(
             'Rate limit reset for user',
@@ -245,9 +231,7 @@ class RateLimitingService
      */
     public static function resetIP(string $ip, string $key = 'api'): void
     {
-        $cacheKey = "rate_limit:{$key}:{$ip}";
-        Cache::forget($cacheKey);
-        Cache::forget($cacheKey . ':expires_at');
+        RateLimiter::clear("rate_limit:{$key}:{$ip}");
         Cache::forget("ip_blocked:{$ip}");
         Cache::forget("ip_violations:{$ip}");
 

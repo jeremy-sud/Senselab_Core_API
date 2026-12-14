@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\AI;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AI\DetectAccountingAnomaliesRequest;
+use App\Http\Requests\AI\DetectCashFlowAnomaliesRequest;
+use App\Http\Requests\AI\DetectSalesAnomaliesRequest;
+use App\Http\Requests\AI\RunFullAuditRequest;
 use App\Services\AI\AnomalyDetectionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -47,25 +49,13 @@ class AnomalyController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function detectSalesAnomalies(Request $request): JsonResponse
+    public function detectSalesAnomalies(DetectSalesAnomaliesRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'sensitivity' => 'nullable|in:low,medium,high',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $startDate = Carbon::parse($request->input('start_date'));
+            $empresaId = (int) $request->user()->empresa_id;
+            $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
             $result = $this->anomalyService->detectSalesAnomalies($startDate);
@@ -75,14 +65,17 @@ class AnomalyController extends Controller
                 'data' => $result,
                 'meta' => [
                     'period' => [
-                        'start' => $request->input('start_date'),
-                        'end' => $request->input('end_date'),
+                        'start' => $validated['start_date'],
+                        'end' => $validated['end_date'],
                     ],
-                    'sensitivity' => $request->input('sensitivity', 'medium'),
+                    'sensitivity' => $validated['sensitivity'] ?? 'medium',
                     'analyzed_at' => now()->toIso8601String(),
                 ],
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al detectar anomalías en ventas',
@@ -115,24 +108,13 @@ class AnomalyController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function detectCashFlowAnomalies(Request $request): JsonResponse
+    public function detectCashFlowAnomalies(DetectCashFlowAnomaliesRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $startDate = Carbon::parse($request->input('start_date'));
+            $empresaId = (int) $request->user()->empresa_id;
+            $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
             $result = $this->anomalyService->detectCashAnomalies($startDate);
@@ -142,6 +124,9 @@ class AnomalyController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al detectar anomalías en flujo de caja',
@@ -174,24 +159,13 @@ class AnomalyController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function detectAccountingAnomalies(Request $request): JsonResponse
+    public function detectAccountingAnomalies(DetectAccountingAnomaliesRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $startDate = Carbon::parse($request->input('start_date'));
+            $empresaId = (int) $request->user()->empresa_id;
+            $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
             $result = $this->anomalyService->detectDiscountAnomalies($startDate);
@@ -201,6 +175,9 @@ class AnomalyController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al detectar anomalías contables',
@@ -234,26 +211,14 @@ class AnomalyController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function runFullAudit(Request $request): JsonResponse
+    public function runFullAudit(RunFullAuditRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'include_ai_analysis' => 'nullable|boolean',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            $empresaId = $request->user()->empresa_id;
-            $startDate = Carbon::parse($request->input('start_date'));
-            $endDate = Carbon::parse($request->input('end_date'));
+            $empresaId = (int) $request->user()->empresa_id;
+            $startDate = Carbon::parse((string) $validated['start_date']);
+            $endDate = Carbon::parse((string) $validated['end_date']);
             $days = (int) $startDate->diffInDays($endDate);
 
             $this->anomalyService->setEmpresa($empresaId);
@@ -265,12 +230,15 @@ class AnomalyController extends Controller
                 'meta' => [
                     'audit_date' => now()->toIso8601String(),
                     'period' => [
-                        'start' => $request->input('start_date'),
-                        'end' => $request->input('end_date'),
+                        'start' => $validated['start_date'],
+                        'end' => $validated['end_date'],
                     ],
                 ],
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al ejecutar auditoría completa',

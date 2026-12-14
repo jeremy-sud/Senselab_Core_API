@@ -109,12 +109,12 @@ class PeriodoNominaController extends Controller
      * Detalle de un período con sus pagos
      */
     #[OA\Get(
-        path: '/api/periodos-nomina/{id}',
+        path: '/api/periodos-nomina/{periodoNomina}',
         summary: 'Obtener período de nómina',
         description: 'Obtiene el detalle de un período de nómina con sus pagos asociados.',
         security: [['sanctum' => []]],
         tags: ['Nómina'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'periodoNomina', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Período obtenido exitosamente'),
             new OA\Response(response: 404, description: 'Período no encontrado')
@@ -137,12 +137,12 @@ class PeriodoNominaController extends Controller
      * Actualizar un período (no procesados)
      */
     #[OA\Put(
-        path: '/api/periodos-nomina/{id}',
+        path: '/api/periodos-nomina/{periodoNomina}',
         summary: 'Actualizar período de nómina',
         description: 'Actualiza un período existente. No permite modificar períodos en estado Procesado.',
         security: [['sanctum' => []]],
         tags: ['Nómina'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'periodoNomina', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -182,12 +182,12 @@ class PeriodoNominaController extends Controller
      * Eliminar período (sin pagos asociados)
      */
     #[OA\Delete(
-        path: '/api/periodos-nomina/{id}',
+        path: '/api/periodos-nomina/{periodoNomina}',
         summary: 'Eliminar período de nómina',
         description: 'Elimina lógicamente un período. No permite eliminar períodos con pagos asociados.',
         security: [['sanctum' => []]],
         tags: ['Nómina'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'periodoNomina', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Período eliminado exitosamente'),
             new OA\Response(response: 422, description: 'No se puede eliminar un período con pagos asociados')
@@ -262,6 +262,9 @@ class PeriodoNominaController extends Controller
                 'periodo' => new PeriodoNominaResource($periodo),
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al procesar el período de nómina',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
@@ -304,7 +307,7 @@ class PeriodoNominaController extends Controller
      * Lista simplificada para selects
      */
     #[OA\Get(
-        path: '/api/periodos-nomina/activos',
+        path: '/api/periodos-nomina/activos/list',
         summary: 'Listar períodos activos',
         description: 'Lista simplificada de períodos activos para selects y formularios.',
         security: [['sanctum' => []]],

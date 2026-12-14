@@ -83,7 +83,7 @@ class PagoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos/{id}',
+        path: '/api/pagos/{pago}',
         summary: 'Obtener un pago específico',
         description: 'Detalle completo de un pago con todas sus relaciones',
         security: [['sanctum' => []]],
@@ -103,7 +103,7 @@ class PagoController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/pagos/{id}',
+        path: '/api/pagos/{pago}',
         summary: 'Actualizar un pago existente',
         description: 'Actualiza pago y ajusta saldos si cambia el monto. No permite modificar pagos procesados',
         security: [['sanctum' => []]],
@@ -130,7 +130,7 @@ class PagoController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/pagos/{id}',
+        path: '/api/pagos/{pago}',
         summary: 'Eliminar un pago',
         description: 'Soft delete del pago. Revierte saldos de cuentas. No permite eliminar pagos procesados',
         security: [['sanctum' => []]],
@@ -153,7 +153,7 @@ class PagoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos/resumen-por-forma-pago',
+        path: '/api/pagos/resumen/por-forma-pago',
         summary: 'Resumen de pagos por forma de pago',
         description: 'Estadísticas de pagos agrupados por forma de pago (solo pagos procesados)',
         security: [['sanctum' => []]],

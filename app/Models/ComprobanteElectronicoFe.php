@@ -32,6 +32,7 @@ class ComprobanteElectronicoFe extends Model
      * Atributos asignables en masa.
      */
     protected $fillable = [
+        'venta_id',
         'tipo_documento',
         'clave',
         'consecutivo',
@@ -91,6 +92,7 @@ class ComprobanteElectronicoFe extends Model
         'fecha_procesado',
         'fecha_respuesta',
         'intentos_envio',
+        'consultas_estado_count',
         'ultimo_intento',
         'ultimo_error',
         'metadata',
@@ -128,6 +130,7 @@ class ComprobanteElectronicoFe extends Model
         'fecha_procesado' => 'datetime',
         'fecha_respuesta' => 'datetime',
         'intentos_envio' => 'integer',
+        'consultas_estado_count' => 'integer',
         'ultimo_intento' => 'datetime',
         'metadata' => 'array',
         'deleted_at' => 'datetime',
@@ -139,6 +142,14 @@ class ComprobanteElectronicoFe extends Model
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class);
+    }
+
+    /**
+     * Relación: Venta ERP asociada (opcional).
+     */
+    public function venta(): BelongsTo
+    {
+        return $this->belongsTo(Venta::class, 'venta_id');
     }
 
     /**

@@ -43,11 +43,11 @@ class ClaveNumericaGeneratorTest extends TestCase
         // Verificar que es numérico
         $this->assertMatchesRegularExpression('/^\d{50}$/', $clave);
         
-        // Verificar país (Costa Rica = 5)
-        $this->assertEquals('5', substr($clave, 0, 1));
+        // Verificar país (Costa Rica = 506)
+        $this->assertEquals('506', substr($clave, 0, 3));
         
-        // Verificar fecha (26112025 = ddmmyyyy)
-        $this->assertEquals('26112025', substr($clave, 1, 8));
+        // Verificar fecha (261125 = ddmmyy)
+        $this->assertEquals('261125', substr($clave, 3, 6));
         
         // Verificar cédula (12 dígitos)
         $this->assertEquals('310112345678', substr($clave, 9, 12));
@@ -67,7 +67,7 @@ class ClaveNumericaGeneratorTest extends TestCase
     #[Test]
     public function valida_clave_correctamente()
     {
-        $claveValida = '52611202531011234567800000000000000000001154489877';
+        $claveValida = '50626112531011234567800100001010000000001154489877';
         
         $resultado = $this->generator->validar($claveValida);
         
@@ -112,12 +112,12 @@ class ClaveNumericaGeneratorTest extends TestCase
     #[Test]
     public function extrae_informacion_correctamente()
     {
-        $clave = '52611202531011234567800000000000000000001154489877';
+        $clave = '50626112531011234567800000000000000000001154489877';
         
         $info = $this->generator->extraerInformacion($clave);
         
-        $this->assertEquals('5', $info['pais']);
-        $this->assertEquals('26112025', $info['fecha']);
+        $this->assertEquals('506', $info['pais']);
+        $this->assertEquals('261125', $info['fecha']);
         $this->assertEquals('310112345678', $info['cedula']);
         $this->assertEquals('00000000000000000001', $info['consecutivo']);
         $this->assertEquals('1', $info['situacion']);

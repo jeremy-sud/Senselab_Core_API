@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\ConfiguracionFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Configuracion extends Model
 {
     /** @use HasFactory<\Database\Factories\ConfiguracionFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -44,7 +45,6 @@ class Configuracion extends Model
         'tipo_dato',
         'descripcion',
         'activo',
-        'eliminado'
     ];
 
     /**
@@ -144,8 +144,9 @@ class Configuracion extends Model
                     break;
             }
 
-            // Validar clave única por empresa
-            $exists = static::where('id', '!=', $configuracion->id)
+            // Validar clave única por empresa (evita cláusula muerta id != NULL en create)
+            $exists = static::query()
+                ->when($configuracion->exists, static fn (Builder $q): Builder => $q->where('id', '!=', $configuracion->id))
                 ->where('empresa_id', $configuracion->empresa_id)
                 ->where('clave', $configuracion->clave)
                 ->exists();

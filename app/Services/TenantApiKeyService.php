@@ -46,7 +46,8 @@ class TenantApiKeyService
     {
         $env = $environment === 'live' ? 'live' : 'sandbox';
         $prefix = $env === 'live' ? 'sl_live_' : 'sl_sandbox_';
-        $rawToken = bin2hex(random_bytes(16));
+        // SEC-21: 256 bits de entropía CSPRNG (64 caracteres hex)
+        $rawToken = bin2hex(random_bytes(32));
         $fullToken = $prefix . $rawToken;
 
         $key = ApiKey::withoutGlobalScopes()->forceCreate([

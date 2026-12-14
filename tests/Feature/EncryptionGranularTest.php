@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * Tests Unit    x5
  */
 #[CoversClass(\App\Services\EncryptionService::class)]
-#[CoversClass(\App\Traits\HasEncryptedAttributes::class)]
 class EncryptionGranularTest extends TestCase
 {
     protected function setUp(): void

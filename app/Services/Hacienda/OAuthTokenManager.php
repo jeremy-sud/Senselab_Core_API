@@ -3,16 +3,19 @@
 namespace App\Services\Hacienda;
 
 use App\Exceptions\HaciendaException;
+use App\Models\ConfiguracionApi;
 use App\Models\FeOAuthToken;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Http\Client\ConnectionException;
-use Carbon\Carbon;
 
 /**
- * Gestor de Tokens OAuth 2.0 para API de Hacienda
+ * Gestor de Tokens OAuth 2.0 para API de Hacienda (aislado por tenant y protegido por Cache::lock)
  *
- * Maneja obtención, almacenamiento y refresco automático de tokens.
+ * Maneja obtención, almacenamiento cifrado y refresco atómico de tokens por (empresa_id, ambiente).
  */
 class OAuthTokenManager
 {
@@ -48,88 +51,139 @@ class OAuthTokenManager
      */
     public function __construct(mixed $empresaIdOrAmbiente = null, ?string $ambiente = null)
     {
-        if (is_string($empresaIdOrAmbiente) && in_array($empresaIdOrAmbiente, ['sandbox', 'production'])) {
-            $this->empresaId = auth()->user()->empresa_id ?? null;
+        $currentUser = auth()->user();
+        $defaultEmpresaId = $currentUser !== null ? (int) $currentUser->empresa_id : null;
+
+        if (is_string($empresaIdOrAmbiente) && in_array($empresaIdOrAmbiente, ['sandbox', 'production'], true)) {
+            $this->empresaId = $defaultEmpresaId;
             $this->ambiente = $empresaIdOrAmbiente;
         } else {
-            $this->empresaId = $empresaIdOrAmbiente ?? auth()->user()->empresa_id ?? null;
-            $this->ambiente = $ambiente ?? \App\Models\ConfiguracionApi::obtener('hacienda_environment', $this->empresaId, config('hacienda.environment', 'sandbox'));
+            $this->empresaId = $empresaIdOrAmbiente !== null ? (int) $empresaIdOrAmbiente : $defaultEmpresaId;
+            $this->ambiente = $ambiente ?? (string) ConfiguracionApi::obtener(
+                'hacienda_environment',
+                $this->empresaId,
+                config('hacienda.environment', 'sandbox')
+            );
         }
 
-        $this->tokenUrl = config("hacienda.api_urls.{$this->ambiente}.oauth");
-        $this->logoutUrl = config("hacienda.api_urls.{$this->ambiente}.logout", '');
+        $this->tokenUrl = (string) config("hacienda.api_urls.{$this->ambiente}.oauth", '');
+        $this->logoutUrl = (string) config("hacienda.api_urls.{$this->ambiente}.logout", '');
 
-        if ($this->empresaId) {
+        if ($this->empresaId !== null && $this->empresaId > 0) {
             $this->credentials = [
-                'client_id'     => \App\Models\ConfiguracionApi::obtener('hacienda_oauth_client_id', $this->empresaId, config('hacienda.oauth.client_id', 'api-stag')),
-                'client_secret' => \App\Models\ConfiguracionApi::obtener('hacienda_oauth_client_secret', $this->empresaId, config('hacienda.oauth.client_secret', '')),
+                'client_id'     => ConfiguracionApi::obtener('hacienda_oauth_client_id', $this->empresaId, config('hacienda.oauth.client_id', 'api-stag')),
+                'client_secret' => ConfiguracionApi::obtener('hacienda_oauth_client_secret', $this->empresaId, config('hacienda.oauth.client_secret', '')),
                 'grant_type'    => 'password',
-                'username'      => \App\Models\ConfiguracionApi::obtener('hacienda_oauth_username', $this->empresaId, config('hacienda.oauth.username')),
-                'password'      => \App\Models\ConfiguracionApi::obtener('hacienda_oauth_password', $this->empresaId, config('hacienda.oauth.password')),
-                'scope'         => \App\Models\ConfiguracionApi::obtener('hacienda_oauth_scope', $this->empresaId, config('hacienda.oauth.scope', '')),
+                'username'      => ConfiguracionApi::obtener('hacienda_oauth_username', $this->empresaId, config('hacienda.oauth.username')),
+                'password'      => ConfiguracionApi::obtener('hacienda_oauth_password', $this->empresaId, config('hacienda.oauth.password')),
+                'scope'         => ConfiguracionApi::obtener('hacienda_oauth_scope', $this->empresaId, config('hacienda.oauth.scope', '')),
             ];
         } else {
-            $this->credentials = config('hacienda.oauth');
+            $this->credentials = (array) config('hacienda.oauth', []);
         }
-
-        // $this->validateCredentials() is deferred to obtenerNuevoToken()
     }
 
     /**
-     * Obtener un token válido (existente o nuevo)
+     * Query base de tokens estrictamente aislada por tenant (empresa_id) y ambiente
+     *
+     * @return Builder<FeOAuthToken>
+     */
+    protected function tokenQuery(): Builder
+    {
+        if ($this->empresaId === null || $this->empresaId <= 0) {
+            throw HaciendaException::oauthConfigError(
+                'Se requiere un empresa_id válido para gestionar tokens OAuth de Hacienda.'
+            );
+        }
+
+        return FeOAuthToken::withoutGlobalScopes()
+            ->where('empresa_id', $this->empresaId)
+            ->where('ambiente', $this->ambiente);
+    }
+
+    /**
+     * Clave del lock distribuido para evitar stampede de refresh OAuth entre workers
+     */
+    protected function lockKey(): string
+    {
+        return "hacienda:oauth:{$this->empresaId}:{$this->ambiente}";
+    }
+
+    /**
+     * Obtener un token válido (existente o nuevo bajo Cache::lock por tenant)
      *
      * @return string Access token
-     * @throws \Exception
+     * @throws HaciendaException
      */
     public function getValidToken(): string
     {
-        // Buscar token válido en BD
-        $token = FeOAuthToken::ambiente($this->ambiente)
+        $token = $this->tokenQuery()
             ->activos()
             ->validos()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->first();
 
-        // Si existe y no está próximo a expirar, usarlo
         if ($token && !$token->proximo_expirar) {
             $token->incrementarUso();
-            
+
             Log::debug('Usando token OAuth existente', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'token_id' => $token->id,
                 'expires_in' => $token->segundos_restantes . 's',
             ]);
 
-            return $token->access_token;
+            return (string) $token->access_token;
         }
 
-        // Obtener nuevo token
-        return $this->obtenerNuevoToken();
+        // Serializar renovación por (empresa_id, ambiente) para evitar tormentas de login contra IdP Hacienda
+        return (string) Cache::lock($this->lockKey(), 15)->block(10, function (): string {
+            // Double-check dentro del lock: otro worker pudo renovar mientras esperábamos
+            $rechecked = $this->tokenQuery()
+                ->activos()
+                ->validos()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($rechecked && !$rechecked->proximo_expirar) {
+                $rechecked->incrementarUso();
+                return (string) $rechecked->access_token;
+            }
+
+            if ($rechecked && !empty($rechecked->refresh_token)) {
+                return $this->ejecutarRefreshSinLock($rechecked);
+            }
+
+            return $this->obtenerNuevoToken();
+        });
     }
 
     /**
      * Obtener un nuevo token desde el servidor OAuth
      *
      * @return string Access token
-     * @throws \Exception
+     * @throws HaciendaException
      */
     public function obtenerNuevoToken(): string
     {
         $this->validateCredentials();
+
         Log::info('Solicitando nuevo token OAuth a Hacienda', [
+            'empresa_id' => $this->empresaId,
             'ambiente' => $this->ambiente,
             'token_url' => $this->tokenUrl,
         ]);
 
         try {
             $formParams = [
-                'grant_type' => $this->credentials['grant_type'],
+                'grant_type' => $this->credentials['grant_type'] ?? 'password',
                 'client_id' => $this->credentials['client_id'],
                 'username' => $this->credentials['username'],
                 'password' => $this->credentials['password'],
             ];
 
-            // client_secret y scope son opcionales para Hacienda
             if (!empty($this->credentials['client_secret'])) {
                 $formParams['client_secret'] = $this->credentials['client_secret'];
             }
@@ -137,24 +191,24 @@ class OAuthTokenManager
                 $formParams['scope'] = $this->credentials['scope'];
             }
 
-            $response = Http::timeout(config('hacienda.http.timeout', 30))
-                ->connectTimeout(config('hacienda.http.connect_timeout', 10))
+            $response = Http::timeout((int) config('hacienda.http.timeout', 30))
+                ->connectTimeout((int) config('hacienda.http.connect_timeout', 10))
                 ->asForm()
                 ->accept('application/json')
                 ->post($this->tokenUrl, $formParams);
 
             $statusCode = $response->status();
-            $data = $response->json();
+            $data = $response->json() ?? [];
 
             if ($statusCode !== 200) {
                 Log::error('Error al obtener token OAuth', [
+                    'empresa_id' => $this->empresaId,
                     'status_code' => $statusCode,
-                    'response' => $data,
                     'ambiente' => $this->ambiente,
                 ]);
 
                 throw HaciendaException::oauthTokenError(
-                    $data['error_description'] ?? $data['error'] ?? 'Error desconocido',
+                    (string) ($data['error_description'] ?? $data['error'] ?? 'Error desconocido'),
                     $statusCode
                 );
             }
@@ -163,20 +217,20 @@ class OAuthTokenManager
                 throw HaciendaException::oauthMissingAccessToken();
             }
 
-            // Guardar token en BD
             $tokenModel = $this->guardarToken($data);
 
             Log::info('Token OAuth obtenido exitosamente', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'token_id' => $tokenModel->id,
                 'expires_in' => $data['expires_in'] ?? 'unknown',
                 'token_type' => $data['token_type'] ?? 'Bearer',
             ]);
 
-            return $tokenModel->access_token;
-
+            return (string) $tokenModel->access_token;
         } catch (ConnectionException $e) {
             Log::error('Error de red al obtener token OAuth', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'error' => $e->getMessage(),
             ]);
@@ -189,30 +243,27 @@ class OAuthTokenManager
     }
 
     /**
-     * Guardar token en la base de datos
+     * Guardar token cifrado y aislado por tenant en la base de datos
      *
      * @param array<string, mixed> $data
      */
     protected function guardarToken(array $data): FeOAuthToken
     {
-        // Desactivar tokens anteriores del mismo ambiente
-        FeOAuthToken::where('ambiente', $this->ambiente)
+        $this->tokenQuery()
             ->where('activo', true)
             ->update(['activo' => false]);
 
-        // Calcular timestamp de expiración
-        $expiresIn = $data['expires_in'] ?? 3600;
+        $expiresIn = (int) ($data['expires_in'] ?? 300);
         $expiresAt = Carbon::now()->addSeconds($expiresIn);
 
-        // Crear nuevo token
-        return FeOAuthToken::create([
+        return FeOAuthToken::createForTenant($this->empresaId, [
             'ambiente' => $this->ambiente,
-            'access_token' => $data['access_token'],
-            'token_type' => $data['token_type'] ?? 'Bearer',
+            'access_token' => (string) $data['access_token'],
+            'token_type' => (string) ($data['token_type'] ?? 'Bearer'),
             'expires_in' => $expiresIn,
             'expires_at' => $expiresAt,
-            'refresh_token' => $data['refresh_token'] ?? null,
-            'scope' => $data['scope'] ?? null,
+            'refresh_token' => isset($data['refresh_token']) ? (string) $data['refresh_token'] : null,
+            'scope' => isset($data['scope']) ? (string) $data['scope'] : null,
             'activo' => true,
             'uso_contador' => 0,
             'metadata' => [
@@ -223,117 +274,123 @@ class OAuthTokenManager
     }
 
     /**
-     * Refrescar token usando el refresh_token existente
-     *
-     * Si hay un refresh_token válido, lo usa para obtener un nuevo access_token
-     * sin reenviar usuario/contraseña. Si no hay refresh_token o está expirado,
-     * inicia una nueva sesión completa.
+     * Refrescar token bajo Cache::lock por tenant
      *
      * @return string Nuevo access token
-     * @throws \Exception
+     * @throws HaciendaException
      */
     public function refreshToken(): string
     {
+        return (string) Cache::lock($this->lockKey(), 15)->block(10, function (): string {
+            $tokenActual = $this->tokenQuery()
+                ->activos()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->first();
+
+            return $this->ejecutarRefreshSinLock($tokenActual);
+        });
+    }
+
+    /**
+     * Ejecuta el flujo refresh_token → fallback a nueva sesión (invocado dentro de Cache::lock)
+     */
+    protected function ejecutarRefreshSinLock(?FeOAuthToken $tokenActual): string
+    {
         Log::info('Refrescando token OAuth', [
+            'empresa_id' => $this->empresaId,
             'ambiente' => $this->ambiente,
         ]);
 
-        // Buscar token actual con refresh_token
-        $tokenActual = FeOAuthToken::ambiente($this->ambiente)
-            ->activos()
-            ->first();
-
         if ($tokenActual && !empty($tokenActual->refresh_token)) {
             try {
-                $response = Http::timeout(config('hacienda.http.timeout', 30))
-                    ->connectTimeout(config('hacienda.http.connect_timeout', 10))
+                $response = Http::timeout((int) config('hacienda.http.timeout', 30))
+                    ->connectTimeout((int) config('hacienda.http.connect_timeout', 10))
                     ->asForm()
                     ->accept('application/json')
                     ->post($this->tokenUrl, [
                         'grant_type' => 'refresh_token',
-                        'client_id' => $this->credentials['client_id'],
+                        'client_id' => $this->credentials['client_id'] ?? config('hacienda.oauth.client_id', 'api-stag'),
                         'refresh_token' => $tokenActual->refresh_token,
                     ]);
 
                 $statusCode = $response->status();
-                $data = $response->json();
+                $data = $response->json() ?? [];
 
                 if ($statusCode === 200 && isset($data['access_token'])) {
-                    // Desactivar token anterior
                     $tokenActual->update(['activo' => false]);
-
                     $nuevoToken = $this->guardarToken($data);
 
                     Log::info('Token OAuth refrescado exitosamente', [
+                        'empresa_id' => $this->empresaId,
                         'ambiente' => $this->ambiente,
                         'token_id' => $nuevoToken->id,
                         'expires_in' => $data['expires_in'] ?? 'unknown',
                     ]);
 
-                    return $nuevoToken->access_token;
+                    return (string) $nuevoToken->access_token;
                 }
 
                 Log::warning('Refresh token inválido o expirado, iniciando nueva sesión', [
+                    'empresa_id' => $this->empresaId,
                     'ambiente' => $this->ambiente,
                     'status_code' => $statusCode,
                 ]);
             } catch (ConnectionException $e) {
                 Log::warning('Error al refrescar token, iniciando nueva sesión', [
+                    'empresa_id' => $this->empresaId,
                     'ambiente' => $this->ambiente,
                     'error' => $e->getMessage(),
                 ]);
             }
         }
 
-        // Marcar token actual como inactivo
-        FeOAuthToken::where('ambiente', $this->ambiente)
+        $this->tokenQuery()
             ->where('activo', true)
             ->update(['activo' => false]);
 
-        // Obtener nuevo token con credenciales completas
         return $this->obtenerNuevoToken();
     }
 
     /**
-     * Cerrar sesión (Logout) con el servidor OAuth
-     *
-     * Envía el refresh_token al LOGOUT_URL para invalidar la sesión.
-     * Buena práctica recomendada por Hacienda para evitar sesiones huérfanas.
-     *
-     * @return bool true si el logout fue exitoso
+     * Cerrar sesión (Logout) con el servidor OAuth para el tenant actual
      */
     public function logout(): bool
     {
-        if (empty($this->logoutUrl)) {
+        if ($this->logoutUrl === '') {
             Log::warning('URL de logout no configurada', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
             ]);
             return false;
         }
 
-        $tokenActual = FeOAuthToken::ambiente($this->ambiente)
+        $tokenActual = $this->tokenQuery()
             ->activos()
+            ->orderByDesc('created_at')
             ->first();
 
         if (!$tokenActual || empty($tokenActual->refresh_token)) {
             Log::debug('No hay sesión activa para cerrar', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
             ]);
             return false;
         }
 
         try {
-            $response = Http::timeout(config('hacienda.http.timeout', 30))
-                ->connectTimeout(config('hacienda.http.connect_timeout', 10))
+            $response = Http::timeout((int) config('hacienda.http.timeout', 30))
+                ->connectTimeout((int) config('hacienda.http.connect_timeout', 10))
                 ->asForm()
                 ->post($this->logoutUrl, [
-                    'client_id' => $this->credentials['client_id'],
+                    'client_id' => $this->credentials['client_id'] ?? config('hacienda.oauth.client_id', 'api-stag'),
                     'refresh_token' => $tokenActual->refresh_token,
                 ]);
 
             $tokenActual->update(['activo' => false]);
 
             Log::info('Logout OAuth exitoso', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'status_code' => $response->status(),
             ]);
@@ -341,11 +398,11 @@ class OAuthTokenManager
             return $response->successful();
         } catch (ConnectionException $e) {
             Log::error('Error al cerrar sesión OAuth', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'error' => $e->getMessage(),
             ]);
 
-            // Desactivar token local aunque falle el logout remoto
             $tokenActual->update(['activo' => false]);
 
             return false;
@@ -353,12 +410,18 @@ class OAuthTokenManager
     }
 
     /**
-     * Validar que las credenciales OAuth estén configuradas
+     * Validar que las credenciales OAuth y el tenant estén configurados
      *
      * @throws HaciendaException
      */
     protected function validateCredentials(): void
     {
+        if ($this->empresaId === null || $this->empresaId <= 0) {
+            throw HaciendaException::oauthConfigError(
+                'Se requiere un empresa_id válido para solicitar un token OAuth de Hacienda.'
+            );
+        }
+
         if (empty($this->credentials['client_id'])) {
             throw HaciendaException::oauthConfigError(
                 'HACIENDA_OAUTH_CLIENT_ID no está configurado en .env. ' .
@@ -368,19 +431,17 @@ class OAuthTokenManager
 
         if (empty($this->credentials['username'])) {
             throw HaciendaException::oauthConfigError(
-                'HACIENDA_OAUTH_USERNAME no está configurado en .env. ' .
-                'Genera tus credenciales de pruebas en la Oficina Virtual (OVi) > Tico Factura.'
+                'HACIENDA_OAUTH_USERNAME no está configurado en .env.'
             );
         }
 
         if (empty($this->credentials['password'])) {
             throw HaciendaException::oauthConfigError(
-                'HACIENDA_OAUTH_PASSWORD no está configurado en .env. ' .
-                'Genera tus credenciales de pruebas en la Oficina Virtual (OVi) > Tico Factura.'
+                'HACIENDA_OAUTH_PASSWORD no está configurado en .env.'
             );
         }
 
-        if (empty($this->tokenUrl)) {
+        if ($this->tokenUrl === '') {
             throw HaciendaException::oauthConfigError(
                 "URL de OAuth para ambiente {$this->ambiente} no está configurada."
             );
@@ -388,18 +449,17 @@ class OAuthTokenManager
     }
 
     /**
-     * Limpiar tokens expirados del ambiente actual
-     *
-     * @return int Cantidad de tokens eliminados
+     * Limpiar tokens expirados del tenant y ambiente actuales
      */
     public function limpiarTokensExpirados(): int
     {
-        $count = FeOAuthToken::where('ambiente', $this->ambiente)
+        $count = $this->tokenQuery()
             ->where('expires_at', '<', Carbon::now()->subDays(7))
             ->delete();
 
         if ($count > 0) {
             Log::info('Tokens expirados limpiados', [
+                'empresa_id' => $this->empresaId,
                 'ambiente' => $this->ambiente,
                 'count' => $count,
             ]);
@@ -409,21 +469,23 @@ class OAuthTokenManager
     }
 
     /**
-     * Obtener estadísticas de uso de tokens
+     * Obtener estadísticas de uso de tokens del tenant y ambiente actuales
      *
-     * @return array<string, mixed> Estadísticas
+     * @return array<string, mixed>
      */
     public function getEstadisticas(): array
     {
-        $tokenActual = FeOAuthToken::ambiente($this->ambiente)
+        $tokenActual = $this->tokenQuery()
             ->activos()
+            ->orderByDesc('created_at')
             ->first();
 
-        $totalTokens = FeOAuthToken::where('ambiente', $this->ambiente)->count();
-        $tokensActivos = FeOAuthToken::ambiente($this->ambiente)->activos()->count();
-        $tokensValidos = FeOAuthToken::ambiente($this->ambiente)->validos()->count();
+        $totalTokens = $this->tokenQuery()->count();
+        $tokensActivos = $this->tokenQuery()->activos()->count();
+        $tokensValidos = $this->tokenQuery()->validos()->count();
 
         return [
+            'empresa_id' => $this->empresaId,
             'ambiente' => $this->ambiente,
             'token_actual' => $tokenActual ? [
                 'id' => $tokenActual->id,
@@ -436,5 +498,15 @@ class OAuthTokenManager
             'tokens_activos' => $tokensActivos,
             'tokens_validos' => $tokensValidos,
         ];
+    }
+
+    public function getEmpresaId(): ?int
+    {
+        return $this->empresaId;
+    }
+
+    public function getAmbiente(): string
+    {
+        return $this->ambiente;
     }
 }

@@ -74,8 +74,11 @@ class AuditService
 
         $isCritical = static::isCriticalEvent($event, $model);
 
+        $empresaId = $model->getAttribute('empresa_id') ?? $user?->empresa_id;
+
         // Crear log de auditoría usando el esquema real de audit_logs
-        $audit = AuditLog::create([
+        $audit = new AuditLog();
+        $audit->fill([
             'action' => $event,
             'auditable_type' => $model::class,
             'auditable_id' => $model->getKey(),
@@ -93,9 +96,13 @@ class AuditService
             'metadata' => [
                 'changed_fields' => $changedFields,
                 'route_action' => $request->route()?->getActionName(),
-                'empresa_id' => $model->getAttribute('empresa_id') ?? $user?->empresa_id,
+                'empresa_id' => $empresaId,
             ],
         ]);
+        if ($empresaId !== null && \Illuminate\Support\Facades\Schema::hasColumn('audit_logs', 'empresa_id')) {
+            $audit->setAttribute('empresa_id', (int) $empresaId);
+        }
+        $audit->save();
 
         // Loguear evento crítico
         if ($isCritical) {
@@ -418,7 +425,9 @@ class AuditService
             return 0;
         }
 
-        $date = now()->subDays($days);
+        // Legal Hold CNPT Costa Rica: nunca purgar audit_logs antes de 1,826 días (5 años)
+        $safeDays = max((int) $days, \App\Support\Compliance\StatutoryRetentionRegistry::MIN_STATUTORY_RETENTION_DAYS);
+        $date = now()->subDays($safeDays);
 
         return AuditLog::where('created_at', '<', $date)->delete();
     }

@@ -10,7 +10,6 @@ use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\GoogleAuthController;
 use App\Http\Controllers\API\AppleAuthController;
 use App\Http\Controllers\API\MfaController;
-use App\Http\Controllers\API\TenantSubscriptionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,12 +29,16 @@ Route::post('/login/mfa', [MfaController::class, 'challenge'])
     ->middleware('throttle:login_mfa');
 
 // Google OAuth
-Route::get('/google/redirect', [GoogleAuthController::class, 'redirectToGoogle']);
-Route::get('/google/callback', [GoogleAuthController::class, 'handleCallback']);
+Route::get('/google/redirect', [GoogleAuthController::class, 'redirectToGoogle'])
+    ->middleware('throttle:oauth');
+Route::get('/google/callback', [GoogleAuthController::class, 'handleCallback'])
+    ->middleware('throttle:oauth');
 
 // Apple OAuth (el callback es POST por política de Apple form_post)
-Route::get('/apple/redirect', [AppleAuthController::class, 'redirectToApple']);
-Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback']);
+Route::get('/apple/redirect', [AppleAuthController::class, 'redirectToApple'])
+    ->middleware('throttle:oauth');
+Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback'])
+    ->middleware('throttle:oauth');
 
 // Intercambio seguro de código opaco OAuth (TTL 60s, uso único) por sesión o desafío MFA
 Route::post('/oauth/exchange', [AuthController::class, 'exchangeOAuthCode'])
@@ -52,9 +55,4 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/user', [AuthController::class, 'me']);
     Route::get('/user/permissions', [AuthController::class, 'permissions']);
-
-    // Endpoints v5 - Suscripciones y Monitoreo de Límites SaaS (Hito 3)
-    Route::get('/v5/user/profile', [TenantSubscriptionController::class, 'getProfile']);
-    Route::post('/v5/billing/subscription/upgrade', [TenantSubscriptionController::class, 'upgradeSubscription'])
-        ->middleware('permission:editar-configuracion');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,8 @@ use Carbon\Carbon;
  */
 class GdprDeletionRequest extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'gdpr_deletion_requests';
 
     protected $fillable = [
@@ -63,6 +66,14 @@ class GdprDeletionRequest extends Model
     // ════════════════════════════════════════════════════════════════
     // RELACIONES
     // ════════════════════════════════════════════════════════════════
+
+    /**
+     * Empresa inquilina propietaria de la solicitud GDPR (SEC-18)
+     */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class, 'empresa_id');
+    }
 
     /**
      * Usuario que solicita eliminación

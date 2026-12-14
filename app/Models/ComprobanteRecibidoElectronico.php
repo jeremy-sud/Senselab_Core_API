@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\ComprobanteRecibidoElectronicoFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ComprobanteRecibidoElectronico extends Model
 {
     /** @use HasFactory<\Database\Factories\ComprobanteRecibidoElectronicoFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -55,7 +56,10 @@ class ComprobanteRecibidoElectronico extends Model
         'nombre_emisor',
         'monto_total',
         'monto_impuesto',
+        'monto_impuesto_acreditable',
         'moneda',
+        'tipo_cambio',
+        'condicion_impuesto',
         'xml_original',
         'estado_validacion',
         'mensaje_hacienda',
@@ -72,6 +76,8 @@ class ComprobanteRecibidoElectronico extends Model
         'fecha_emision' => 'date',
         'monto_total' => 'decimal:2',
         'monto_impuesto' => 'decimal:2',
+        'monto_impuesto_acreditable' => 'decimal:2',
+        'tipo_cambio' => 'decimal:5',
         'contabilizado' => 'boolean',
         'activo' => 'boolean',
         'eliminado' => 'boolean',

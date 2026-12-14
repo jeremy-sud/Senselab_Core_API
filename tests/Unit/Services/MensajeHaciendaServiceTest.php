@@ -196,7 +196,7 @@ class MensajeHaciendaServiceTest extends TestCase
         $result = $this->service->eliminar($mensaje);
 
         $this->assertTrue($result);
-        $deleted = MensajeHacienda::withoutGlobalScope('notDeleted')->find($mensaje->id);
+        $deleted = MensajeHacienda::withTrashed()->find($mensaje->id);
         $this->assertNotNull($deleted);
         $this->assertTrue((bool) $deleted->eliminado);
     }

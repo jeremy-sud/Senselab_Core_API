@@ -67,6 +67,9 @@ class LegacySweepRegressionTest extends TestCase
     #[Test]
     public function audit_service_get_statistics_no_muta_el_query_builder_y_respeta_eventos(): void
     {
+        // Limpiar registros de auditoría generados por AuditObserver durante setUp()
+        AuditLog::withoutGlobalScopes()->delete();
+
         AuditLog::create([
             'user_id' => $this->usuario->id,
             'user_email' => $this->usuario->email,

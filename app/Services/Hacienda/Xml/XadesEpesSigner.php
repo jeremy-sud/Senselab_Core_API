@@ -3,90 +3,97 @@
 namespace App\Services\Hacienda\Xml;
 
 use App\Exceptions\HaciendaException;
+use Carbon\Carbon;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Firmador XAdES-EPES para Comprobantes Electrónicos Hacienda CR v4.4
  *
  * Implementa firma XAdES-EPES según ETSI TS 101 903 v1.3.2+
- * Requerido por Ministerio de Hacienda de Costa Rica.
+ * Requerido por Ministerio de Hacienda de Costa Rica (MH-DGT-RES-0027-2024).
  *
  * Características:
- * - Firma XMLDSig con perfil XAdES-EPES (Extended Policy Explicit Signature)
+ * - Firma XMLDSig con perfil XAdES-EPES (Explicit Policy Electronic Signature)
  * - Empaquetado ENVELOPED
  * - Algoritmos: RSA-SHA256, SHA-256
- * - Canonicalización: Exclusive C14N
- * - SignaturePolicyIdentifier obligatorio
+ * - Canonicalización: Exclusive C14N in-tree sobre nodos adjuntos al documento
+ * - Referencias firmadas: Documento (URI=""), KeyInfo (#keyinfo-...) y SignedProperties (#xades-...)
+ * - SignaturePolicyIdentifier oficial MH-DGT-RES-0027-2024 (SHA-256 binario 32B en Base64)
  *
- * @see DGT-R-000-2024 Anexo 2 "Mecanismo de seguridad para la autenticación e integridad"
+ * @see MH-DGT-RES-0027-2024 Anexo 2 "Mecanismo de seguridad para la autenticación e integridad"
  */
 class XadesEpesSigner
 {
     // ========================================================================
     // NAMESPACES
     // ========================================================================
-    
+
     /** @var string Namespace XMLDSig */
     const NS_DS = 'http://www.w3.org/2000/09/xmldsig#';
-    
+
     /** @var string Namespace XAdES v1.3.2 */
     const NS_XADES = 'http://uri.etsi.org/01903/v1.3.2#';
 
     // ========================================================================
     // ALGORITMOS
     // ========================================================================
-    
+
     /** @var string Algoritmo de firma RSA-SHA256 */
     const ALGO_RSA_SHA256 = 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256';
-    
+
     /** @var string Algoritmo de digest SHA256 */
     const ALGO_SHA256 = 'http://www.w3.org/2001/04/xmlenc#sha256';
-    
+
     /** @var string Algoritmo de canonicalización Exclusive C14N */
     const ALGO_C14N = 'http://www.w3.org/2001/10/xml-exc-c14n#';
-    
+
     /** @var string Transform enveloped signature */
     const ALGO_ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature';
-    
+
     /** @var string Transform XPath */
     const ALGO_XPATH = 'http://www.w3.org/TR/1999/REC-xpath-19991116';
 
     // ========================================================================
-    // POLÍTICA DE FIRMA v4.4
+    // POLÍTICA DE FIRMA v4.4 (MH-DGT-RES-0027-2024 Anexo 2)
     // ========================================================================
-    
-    /** @var string URL de la política de firma v4.4 (se actualizará cuando Hacienda publique URL final) */
-    const DEFAULT_POLICY_URL = 'https://atv.hacienda.go.cr/ATV/ComprobanteElectronico/docs/esquemas/2016/v4.4/ResolucionComprobantesElectronicosDGT-R-000-2024.pdf';
-    
-    /** @var string Hash de la política de firma v4.4 (base64) */
-    const DEFAULT_POLICY_HASH = 'NmI5Njk1ZThkNzI0MmIzMGJmZDAyNDc4YjUwNzkzODM2NTBiOWUxNTBkMmI2YjgzYzZjM2I5NTZlNDQ4OWQzMQ==';
+
+    /** @var string URL oficial de la política de firma v4.4 */
+    const DEFAULT_POLICY_URL = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf';
+
+    /** @var string Hash SHA-256 binario (32 bytes en Base64, 44 chars) de la Resolución MH-DGT-RES-0027-2024 */
+    const DEFAULT_POLICY_HASH = 'DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8=';
 
     // ========================================================================
     // PROPIEDADES
     // ========================================================================
-    
+
     /** @var DOMDocument Documento XML a firmar */
     protected DOMDocument $doc;
-    
+
     /** @var string Clave privada en formato PEM */
-    protected string $privateKey;
-    
+    protected string $privateKey = '';
+
     /** @var string Certificado X.509 en formato PEM */
-    protected string $certificate;
-    
+    protected string $certificate = '';
+
     /** @var array<string, mixed> Información parseada del certificado */
-    protected array $certInfo;
-    
+    protected array $certInfo = [];
+
     /** @var string ID único de la firma */
-    protected string $signatureId;
-    
+    protected string $signatureId = '';
+
+    /** @var string ID único del nodo ds:KeyInfo */
+    protected string $keyInfoId = '';
+
+    /** @var string Timestamp único de firma capturado una sola vez en sign() */
+    protected string $signingTime = '';
+
     /** @var string URL de la política de firma */
     protected string $policyUrl;
-    
+
     /** @var string Hash de la política de firma */
     protected string $policyHash;
 
@@ -95,8 +102,8 @@ class XadesEpesSigner
      */
     public function __construct()
     {
-        $this->policyUrl = config('hacienda.xades.policy_url', self::DEFAULT_POLICY_URL);
-        $this->policyHash = config('hacienda.xades.policy_hash', self::DEFAULT_POLICY_HASH);
+        $this->policyUrl = (string) config('hacienda.xades.policy_url', self::DEFAULT_POLICY_URL);
+        $this->policyHash = (string) config('hacienda.xades.policy_hash', self::DEFAULT_POLICY_HASH);
     }
 
     /**
@@ -106,88 +113,122 @@ class XadesEpesSigner
      * @param string $privateKey Clave privada en formato PEM
      * @param string $certificate Certificado X.509 en formato PEM
      * @return string XML firmado
-     * @throws \Exception
+     * @throws HaciendaException
      */
     public function sign(string $xml, string $privateKey, string $certificate): string
     {
         $this->privateKey = $privateKey;
         $this->certificate = $certificate;
-        
-        // Parsear información del certificado
-        $certInfo = openssl_x509_parse($certificate);
-        if ($certInfo === false) {
-            throw HaciendaException::certificadoParseError('No se pudo parsear el certificado X.509');
+
+        try {
+            // Parsear y validar certificado X.509
+            $certInfo = openssl_x509_parse($certificate);
+            if ($certInfo === false) {
+                throw HaciendaException::certificadoParseError('No se pudo parsear el certificado X.509');
+            }
+            $this->certInfo = $certInfo;
+
+            // Validar clave privada antes de operar
+            $pkeyResource = openssl_pkey_get_private($privateKey);
+            if ($pkeyResource === false) {
+                throw HaciendaException::firmaError('Clave privada PEM inválida: ' . (openssl_error_string() ?: 'Error desconocido'));
+            }
+
+            if (!openssl_x509_check_private_key($certificate, $pkeyResource)) {
+                throw HaciendaException::firmaError('La clave privada no corresponde al certificado X.509');
+            }
+
+            // Capturar timestamp y IDs UNA SOLA VEZ para garantizar determinismo entre digest y XML final
+            $this->signingTime = Carbon::now('America/Costa_Rica')->toIso8601String();
+            $this->signatureId = 'id-' . $this->generateUuid();
+            $this->keyInfoId = 'keyinfo-' . $this->signatureId;
+
+            // Cargar documento XML de forma segura (sin red externa / XXE)
+            $this->doc = new DOMDocument('1.0', 'UTF-8');
+            $this->doc->preserveWhiteSpace = true;
+            $this->doc->formatOutput = false;
+
+            $previousUseErrors = libxml_use_internal_errors(true);
+            libxml_clear_errors();
+            $loaded = $this->doc->loadXML($xml, LIBXML_NONET);
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousUseErrors);
+
+            if (!$loaded || $this->doc->documentElement === null) {
+                throw HaciendaException::xmlParseError();
+            }
+
+            // 1. Calcular digest del documento antes de adjuntar ds:Signature (equivalente a enveloped-signature + exc-c14n)
+            $docDigest = $this->calculateDocumentDigest();
+
+            // 2. Construir el árbol completo de ds:Signature (con placeholders de digest y firma)
+            $signature = $this->doc->createElementNS(self::NS_DS, 'ds:Signature');
+            $signature->setAttribute('Id', $this->signatureId);
+            $signature->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xades', self::NS_XADES);
+
+            [$signedInfo, $keyInfoDigestNode, $signedPropsDigestNode] = $this->createSignedInfo($docDigest);
+            $signature->appendChild($signedInfo);
+
+            $signatureValue = $this->doc->createElementNS(self::NS_DS, 'ds:SignatureValue', '');
+            $signatureValue->setAttribute('Id', 'value-' . $this->signatureId);
+            $signature->appendChild($signatureValue);
+
+            $keyInfo = $this->createKeyInfo();
+            $signature->appendChild($keyInfo);
+
+            // Crear SignedProperties UNA SOLA VEZ y adjuntarlo dentro de ds:Object
+            $signedProperties = $this->createSignedProperties();
+            $object = $this->createXadesObject($signedProperties);
+            $signature->appendChild($object);
+
+            // 3. Adjuntar ds:Signature al documento ANTES de canonicalizar KeyInfo, SignedProperties y SignedInfo
+            $this->doc->documentElement->appendChild($signature);
+
+            // 4. Calcular digests C14N IN-TREE sobre los nodos ya adjuntos al DOM definitivo
+            $keyInfoC14n = $keyInfo->C14N(true, false);
+            $keyInfoDigestNode->nodeValue = base64_encode(hash('sha256', $keyInfoC14n, true));
+
+            $signedPropsC14n = $signedProperties->C14N(true, false);
+            $signedPropsDigestNode->nodeValue = base64_encode(hash('sha256', $signedPropsC14n, true));
+
+            // 5. Canonicalizar ds:SignedInfo IN-TREE y firmar con RSA-SHA256
+            $signedInfoC14n = $signedInfo->C14N(true, false);
+            $rawSignature = '';
+            $signed = openssl_sign($signedInfoC14n, $rawSignature, $pkeyResource, OPENSSL_ALGO_SHA256);
+
+            if (!$signed) {
+                throw HaciendaException::firmaError(openssl_error_string() ?: 'Error desconocido al firmar SignedInfo');
+            }
+
+            $signatureValue->nodeValue = base64_encode($rawSignature);
+
+            $xmlFirmado = $this->doc->saveXML();
+            if ($xmlFirmado === false) {
+                throw HaciendaException::xmlGeneracionError();
+            }
+
+            Log::debug('XAdES-EPES: XML firmado exitosamente', [
+                'signature_id' => $this->signatureId,
+                'cert_subject' => $this->certInfo['subject']['CN'] ?? 'N/A',
+                'xml_length' => strlen($xmlFirmado),
+            ]);
+
+            return $xmlFirmado;
+        } finally {
+            // Limpiar material criptográfico sensible de memoria
+            $this->privateKey = '';
+            $this->certificate = '';
+            $this->certInfo = [];
+            $this->signingTime = '';
         }
-        $this->certInfo = $certInfo;
-        
-        // Generar ID único para la firma
-        $this->signatureId = 'id-' . $this->generateUuid();
-
-        // Cargar documento XML
-        $this->doc = new DOMDocument('1.0', 'UTF-8');
-        $this->doc->preserveWhiteSpace = true;
-        $this->doc->formatOutput = false;
-        
-        if (!$this->doc->loadXML($xml)) {
-            throw HaciendaException::xmlParseError();
-        }
-
-        // Crear y agregar elemento de firma
-        $signatureElement = $this->createSignatureElement();
-
-        // Insertar firma al final del elemento raíz
-        $root = $this->doc->documentElement;
-        $root->appendChild($signatureElement);
-
-        $xmlFirmado = $this->doc->saveXML();
-        if ($xmlFirmado === false) {
-            throw HaciendaException::xmlGeneracionError();
-        }
-
-        Log::debug('XAdES-EPES: XML firmado exitosamente', [
-            'signature_id' => $this->signatureId,
-            'cert_subject' => $this->certInfo['subject']['CN'] ?? 'N/A',
-            'xml_length' => strlen($xmlFirmado),
-        ]);
-
-        return $xmlFirmado;
     }
 
     /**
-     * Crear elemento ds:Signature completo con XAdES
+     * Crear ds:SignedInfo con las 3 referencias obligatorias (Documento, KeyInfo, SignedProperties)
+     *
+     * @return array{0: DOMElement, 1: DOMElement, 2: DOMElement} [signedInfo, keyInfoDigestNode, signedPropsDigestNode]
      */
-    protected function createSignatureElement(): DOMElement
-    {
-        // Crear elemento Signature con namespace
-        $signature = $this->doc->createElementNS(self::NS_DS, 'ds:Signature');
-        $signature->setAttribute('Id', $this->signatureId);
-        
-        // Asegurar que el namespace xades está declarado
-        $signature->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xades', self::NS_XADES);
-
-        // 1. Crear SignedInfo (sin firmar aún)
-        $signedInfo = $this->createSignedInfo();
-        $signature->appendChild($signedInfo);
-
-        // 2. Calcular y agregar SignatureValue
-        $signatureValue = $this->calculateSignatureValue($signedInfo);
-        $signature->appendChild($signatureValue);
-
-        // 3. Agregar KeyInfo
-        $keyInfo = $this->createKeyInfo();
-        $signature->appendChild($keyInfo);
-
-        // 4. Agregar Object con QualifyingProperties (XAdES)
-        $object = $this->createXadesObject();
-        $signature->appendChild($object);
-
-        return $signature;
-    }
-
-    /**
-     * Crear ds:SignedInfo
-     */
-    protected function createSignedInfo(): DOMElement
+    protected function createSignedInfo(string $docDigest): array
     {
         $signedInfo = $this->doc->createElementNS(self::NS_DS, 'ds:SignedInfo');
 
@@ -201,48 +242,46 @@ class XadesEpesSigner
         $sigMethod->setAttribute('Algorithm', self::ALGO_RSA_SHA256);
         $signedInfo->appendChild($sigMethod);
 
-        // Reference al documento (con transform enveloped + XPath)
-        $refDoc = $this->createDocumentReference();
+        // Reference 1: Documento principal (enveloped-signature + exc-c14n)
+        $refDoc = $this->createDocumentReference($docDigest);
         $signedInfo->appendChild($refDoc);
 
-        // Reference a SignedProperties (XAdES)
-        $refProps = $this->createSignedPropertiesReference();
+        // Reference 2: KeyInfo (#keyinfo-...)
+        [$refKeyInfo, $keyInfoDigestNode] = $this->createKeyInfoReference();
+        $signedInfo->appendChild($refKeyInfo);
+
+        // Reference 3: SignedProperties (#xades-...)
+        [$refProps, $signedPropsDigestNode] = $this->createSignedPropertiesReference();
         $signedInfo->appendChild($refProps);
 
-        return $signedInfo;
+        return [$signedInfo, $keyInfoDigestNode, $signedPropsDigestNode];
     }
 
     /**
      * Crear referencia al documento principal
      */
-    protected function createDocumentReference(): DOMElement
+    protected function createDocumentReference(string $docDigest): DOMElement
     {
         $reference = $this->doc->createElementNS(self::NS_DS, 'ds:Reference');
         $reference->setAttribute('Id', 'r-id-1');
         $reference->setAttribute('URI', '');
 
-        // Transforms
         $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
 
-        // Transform 1: Enveloped Signature (requerido para firmas empaquetadas)
         $transformEnveloped = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
         $transformEnveloped->setAttribute('Algorithm', self::ALGO_ENVELOPED);
         $transforms->appendChild($transformEnveloped);
 
-        // Transform 2: Canonicalización C14N
         $transformC14n = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
         $transformC14n->setAttribute('Algorithm', self::ALGO_C14N);
         $transforms->appendChild($transformC14n);
 
         $reference->appendChild($transforms);
 
-        // DigestMethod
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
         $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
         $reference->appendChild($digestMethod);
 
-        // DigestValue - calcular digest del documento
-        $docDigest = $this->calculateDocumentDigest();
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', $docDigest);
         $reference->appendChild($digestValue);
 
@@ -250,110 +289,71 @@ class XadesEpesSigner
     }
 
     /**
-     * Crear referencia a SignedProperties
+     * Crear referencia a ds:KeyInfo
+     *
+     * @return array{0: DOMElement, 1: DOMElement}
      */
-    protected function createSignedPropertiesReference(): DOMElement
+    protected function createKeyInfoReference(): array
     {
         $reference = $this->doc->createElementNS(self::NS_DS, 'ds:Reference');
-        $reference->setAttribute('Type', 'http://uri.etsi.org/01903#SignedProperties');
-        $reference->setAttribute('URI', '#xades-' . $this->signatureId);
+        $reference->setAttribute('URI', '#' . $this->keyInfoId);
 
-        // Transforms
         $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
         $transform = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
         $transform->setAttribute('Algorithm', self::ALGO_C14N);
         $transforms->appendChild($transform);
         $reference->appendChild($transforms);
 
-        // DigestMethod
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
         $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
         $reference->appendChild($digestMethod);
 
-        // DigestValue - Se calculará después de crear SignedProperties
-        // Por ahora ponemos un placeholder que se actualizará
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', '');
         $reference->appendChild($digestValue);
 
-        return $reference;
+        return [$reference, $digestValue];
     }
 
     /**
-     * Calcular y crear ds:SignatureValue
+     * Crear referencia a xades:SignedProperties
+     *
+     * @return array{0: DOMElement, 1: DOMElement}
      */
-    protected function calculateSignatureValue(DOMElement $signedInfo): DOMElement
+    protected function createSignedPropertiesReference(): array
     {
-        // Primero necesitamos actualizar el digest de SignedProperties
-        $this->updateSignedPropertiesDigest($signedInfo);
-        
-        // Canonicalizar SignedInfo
-        $c14n = $this->canonicalizeNode($signedInfo);
-        
-        // Firmar con clave privada
-        $signature = '';
-        $result = openssl_sign($c14n, $signature, $this->privateKey, OPENSSL_ALGO_SHA256);
-        
-        if (!$result) {
-            throw HaciendaException::firmaError(openssl_error_string() ?: 'Error desconocido');
-        }
+        $reference = $this->doc->createElementNS(self::NS_DS, 'ds:Reference');
+        $reference->setAttribute('Type', 'http://uri.etsi.org/01903#SignedProperties');
+        $reference->setAttribute('URI', '#xades-' . $this->signatureId);
 
-        $signatureValue = $this->doc->createElementNS(
-            self::NS_DS,
-            'ds:SignatureValue',
-            base64_encode($signature)
-        );
-        $signatureValue->setAttribute('Id', 'value-' . $this->signatureId);
+        $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
+        $transform = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
+        $transform->setAttribute('Algorithm', self::ALGO_C14N);
+        $transforms->appendChild($transform);
+        $reference->appendChild($transforms);
 
-        return $signatureValue;
+        $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
+        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $reference->appendChild($digestMethod);
+
+        $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', '');
+        $reference->appendChild($digestValue);
+
+        return [$reference, $digestValue];
     }
 
     /**
-     * Actualizar el digest de SignedProperties en SignedInfo
-     */
-    protected function updateSignedPropertiesDigest(DOMElement $signedInfo): void
-    {
-        // Crear temporalmente el nodo SignedProperties para calcular su digest
-        $signedProperties = $this->createSignedProperties();
-        
-        // Canonicalizar SignedProperties
-        $tempDoc = new DOMDocument('1.0', 'UTF-8');
-        $importedNode = $tempDoc->importNode($signedProperties, true);
-        $tempDoc->appendChild($importedNode);
-        $c14n = $tempDoc->documentElement?->C14N(true, false) ?? '';
-        
-        // Calcular digest
-        $digest = base64_encode(hash('sha256', $c14n, true));
-        
-        // Buscar y actualizar el DigestValue de SignedProperties en SignedInfo
-        $xpath = new DOMXPath($this->doc);
-        $xpath->registerNamespace('ds', self::NS_DS);
-        
-        // Buscar el Reference que apunta a SignedProperties
-        $nodes = $signedInfo->getElementsByTagNameNS(self::NS_DS, 'Reference');
-        foreach ($nodes as $ref) {
-            if (strpos($ref->getAttribute('URI'), 'xades-') !== false) {
-                $digestValueNodes = $ref->getElementsByTagNameNS(self::NS_DS, 'DigestValue');
-                if ($digestValueNodes->length > 0) {
-                    $digestValueNodes->item(0)->nodeValue = $digest;
-                }
-                break;
-            }
-        }
-    }
-
-    /**
-     * Crear ds:KeyInfo
+     * Crear ds:KeyInfo con atributo Id para firma referenciada
      */
     protected function createKeyInfo(): DOMElement
     {
         $keyInfo = $this->doc->createElementNS(self::NS_DS, 'ds:KeyInfo');
+        $keyInfo->setAttribute('Id', $this->keyInfoId);
 
         $x509Data = $this->doc->createElementNS(self::NS_DS, 'ds:X509Data');
-
-        // Limpiar certificado (quitar headers PEM y saltos de línea)
         $certClean = $this->cleanCertificate($this->certificate);
 
-        $x509Cert = $this->doc->createElementNS(self::NS_DS, 'ds:X509Certificate', $certClean);
+        $x509Cert = $this->doc->createElementNS(self::NS_DS, 'ds:X509Certificate');
+        $x509Cert->appendChild($this->doc->createTextNode($certClean));
         $x509Data->appendChild($x509Cert);
 
         $keyInfo->appendChild($x509Data);
@@ -362,17 +362,14 @@ class XadesEpesSigner
     }
 
     /**
-     * Crear ds:Object con xades:QualifyingProperties
+     * Crear ds:Object con xades:QualifyingProperties reutilizando el mismo nodo SignedProperties
      */
-    protected function createXadesObject(): DOMElement
+    protected function createXadesObject(DOMElement $signedProperties): DOMElement
     {
         $object = $this->doc->createElementNS(self::NS_DS, 'ds:Object');
 
         $qualifyingProps = $this->doc->createElementNS(self::NS_XADES, 'xades:QualifyingProperties');
         $qualifyingProps->setAttribute('Target', '#' . $this->signatureId);
-
-        // SignedProperties
-        $signedProperties = $this->createSignedProperties();
         $qualifyingProps->appendChild($signedProperties);
 
         $object->appendChild($qualifyingProps);
@@ -381,18 +378,16 @@ class XadesEpesSigner
     }
 
     /**
-     * Crear xades:SignedProperties
+     * Crear xades:SignedProperties (instanciado una única vez por firma)
      */
     protected function createSignedProperties(): DOMElement
     {
         $signedProps = $this->doc->createElementNS(self::NS_XADES, 'xades:SignedProperties');
         $signedProps->setAttribute('Id', 'xades-' . $this->signatureId);
 
-        // SignedSignatureProperties
         $sigProps = $this->createSignedSignatureProperties();
         $signedProps->appendChild($sigProps);
 
-        // SignedDataObjectProperties
         $dataProps = $this->createSignedDataObjectProperties();
         $signedProps->appendChild($dataProps);
 
@@ -406,12 +401,9 @@ class XadesEpesSigner
     {
         $props = $this->doc->createElementNS(self::NS_XADES, 'xades:SignedSignatureProperties');
 
-        // SigningTime (ISO 8601)
-        $signingTime = $this->doc->createElementNS(
-            self::NS_XADES,
-            'xades:SigningTime',
-            Carbon::now('America/Costa_Rica')->toIso8601String()
-        );
+        // SigningTime (capturado una sola vez en sign())
+        $signingTime = $this->doc->createElementNS(self::NS_XADES, 'xades:SigningTime');
+        $signingTime->appendChild($this->doc->createTextNode($this->signingTime));
         $props->appendChild($signingTime);
 
         // SigningCertificate
@@ -431,7 +423,6 @@ class XadesEpesSigner
     protected function createSigningCertificate(): DOMElement
     {
         $signingCert = $this->doc->createElementNS(self::NS_XADES, 'xades:SigningCertificate');
-
         $cert = $this->doc->createElementNS(self::NS_XADES, 'xades:Cert');
 
         // CertDigest
@@ -441,10 +432,10 @@ class XadesEpesSigner
         $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
         $certDigest->appendChild($digestMethod);
 
-        // Calcular digest del certificado DER
         $certDer = $this->getCertificateDer();
         $digest = base64_encode(hash('sha256', $certDer, true));
-        $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', $digest);
+        $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue');
+        $digestValue->appendChild($this->doc->createTextNode($digest));
         $certDigest->appendChild($digestValue);
 
         $cert->appendChild($certDigest);
@@ -453,42 +444,88 @@ class XadesEpesSigner
         $issuerSerial = $this->doc->createElementNS(self::NS_XADES, 'xades:IssuerSerial');
 
         $issuerName = $this->buildIssuerDN();
-        $x509IssuerName = $this->doc->createElementNS(self::NS_DS, 'ds:X509IssuerName', $issuerName);
+        $x509IssuerName = $this->doc->createElementNS(self::NS_DS, 'ds:X509IssuerName');
+        $x509IssuerName->appendChild($this->doc->createTextNode($issuerName));
         $issuerSerial->appendChild($x509IssuerName);
 
-        $serialNumber = $this->certInfo['serialNumber'] ?? '0';
-        // Convertir a decimal si es necesario
-        if (is_string($serialNumber) && ctype_xdigit($serialNumber)) {
-            $serialNumber = hexdec($serialNumber);
-        }
-        $x509Serial = $this->doc->createElementNS(self::NS_DS, 'ds:X509SerialNumber', (string)$serialNumber);
+        $serialDecimal = $this->extractSerialNumberDecimal();
+        $x509Serial = $this->doc->createElementNS(self::NS_DS, 'ds:X509SerialNumber');
+        $x509Serial->appendChild($this->doc->createTextNode($serialDecimal));
         $issuerSerial->appendChild($x509Serial);
 
         $cert->appendChild($issuerSerial);
-
         $signingCert->appendChild($cert);
 
         return $signingCert;
     }
 
     /**
-     * Crear xades:SignaturePolicyIdentifier
-     *
-     * Este nodo es OBLIGATORIO para XAdES-EPES según Hacienda CR
+     * Extraer el número de serie X.509 como entero decimal de precisión arbitraria (soporta 128-160 bits)
+     */
+    protected function extractSerialNumberDecimal(): string
+    {
+        $serialHex = $this->certInfo['serialNumberHex'] ?? null;
+        if (is_string($serialHex) && $serialHex !== '') {
+            $cleanHex = ltrim($serialHex, '0xX');
+            if ($cleanHex !== '' && ctype_xdigit($cleanHex)) {
+                return $this->hexToDecimal($cleanHex);
+            }
+        }
+
+        $serial = (string) ($this->certInfo['serialNumber'] ?? '0');
+        if (str_starts_with(strtolower($serial), '0x')) {
+            $cleanHex = substr($serial, 2);
+            if ($cleanHex !== '' && ctype_xdigit($cleanHex)) {
+                return $this->hexToDecimal($cleanHex);
+            }
+        }
+
+        if (ctype_digit($serial)) {
+            return $serial;
+        }
+
+        if ($serial !== '' && ctype_xdigit($serial)) {
+            return $this->hexToDecimal($serial);
+        }
+
+        return '0';
+    }
+
+    /**
+     * Convertir hexadecimal arbitrariamente largo a decimal exacto (sin pérdida de precisión float)
+     */
+    protected function hexToDecimal(string $hex): string
+    {
+        $hex = ltrim(strtolower($hex), '0');
+        if ($hex === '') {
+            return '0';
+        }
+
+        if (function_exists('gmp_init') && function_exists('gmp_strval')) {
+            return gmp_strval(gmp_init($hex, 16), 10);
+        }
+
+        $dec = '0';
+        $len = strlen($hex);
+        for ($i = 0; $i < $len; $i++) {
+            $dec = bcadd(bcmul($dec, '16', 0), (string) hexdec($hex[$i]), 0);
+        }
+
+        return $dec;
+    }
+
+    /**
+     * Crear xades:SignaturePolicyIdentifier (obligatorio XAdES-EPES)
      */
     protected function createSignaturePolicyIdentifier(): DOMElement
     {
         $policyId = $this->doc->createElementNS(self::NS_XADES, 'xades:SignaturePolicyIdentifier');
-
         $sigPolicyId = $this->doc->createElementNS(self::NS_XADES, 'xades:SignaturePolicyId');
 
         // SigPolicyId
         $sigPolicyIdInner = $this->doc->createElementNS(self::NS_XADES, 'xades:SigPolicyId');
-        $identifier = $this->doc->createElementNS(
-            self::NS_XADES,
-            'xades:Identifier',
-            $this->policyUrl
-        );
+        $identifier = $this->doc->createElementNS(self::NS_XADES, 'xades:Identifier');
+        $identifier->appendChild($this->doc->createTextNode($this->policyUrl));
         $sigPolicyIdInner->appendChild($identifier);
         $sigPolicyId->appendChild($sigPolicyIdInner);
 
@@ -499,11 +536,8 @@ class XadesEpesSigner
         $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
         $sigPolicyHash->appendChild($digestMethod);
 
-        $digestValue = $this->doc->createElementNS(
-            self::NS_DS,
-            'ds:DigestValue',
-            $this->policyHash
-        );
+        $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue');
+        $digestValue->appendChild($this->doc->createTextNode($this->policyHash));
         $sigPolicyHash->appendChild($digestValue);
 
         $sigPolicyId->appendChild($sigPolicyHash);
@@ -522,12 +556,12 @@ class XadesEpesSigner
         $dataFormat = $this->doc->createElementNS(self::NS_XADES, 'xades:DataObjectFormat');
         $dataFormat->setAttribute('ObjectReference', '#r-id-1');
 
-        // MimeType - text/xml para comprobantes electrónicos XML
-        $mimeType = $this->doc->createElementNS(self::NS_XADES, 'xades:MimeType', 'text/xml');
+        $mimeType = $this->doc->createElementNS(self::NS_XADES, 'xades:MimeType');
+        $mimeType->appendChild($this->doc->createTextNode('text/xml'));
         $dataFormat->appendChild($mimeType);
 
-        // Encoding opcional pero recomendado
-        $encoding = $this->doc->createElementNS(self::NS_XADES, 'xades:Encoding', 'UTF-8');
+        $encoding = $this->doc->createElementNS(self::NS_XADES, 'xades:Encoding');
+        $encoding->appendChild($this->doc->createTextNode('UTF-8'));
         $dataFormat->appendChild($encoding);
 
         $props->appendChild($dataFormat);
@@ -536,14 +570,12 @@ class XadesEpesSigner
     }
 
     /**
-     * Calcular digest del documento (excluyendo Signature)
+     * Calcular digest del documento (excluyendo cualquier ds:Signature existente)
      */
     protected function calculateDocumentDigest(): string
     {
-        // Clonar documento
         $docClone = clone $this->doc;
-        
-        // Remover cualquier nodo Signature existente
+
         $xpath = new DOMXPath($docClone);
         $xpath->registerNamespace('ds', self::NS_DS);
         $signatures = $xpath->query('//ds:Signature');
@@ -553,23 +585,9 @@ class XadesEpesSigner
             }
         }
 
-        // Canonicalizar el documento completo
-        $c14n = $docClone->documentElement?->C14N(true, false) ?? '';
+        $c14n = $docClone->C14N(true, false);
 
         return base64_encode(hash('sha256', $c14n, true));
-    }
-
-    /**
-     * Canonicalizar un nodo DOM
-     */
-    protected function canonicalizeNode(DOMElement $node): string
-    {
-        // Crear documento temporal para canonicalización correcta
-        $tempDoc = new DOMDocument('1.0', 'UTF-8');
-        $importedNode = $tempDoc->importNode($node, true);
-        $tempDoc->appendChild($importedNode);
-        
-        return $tempDoc->documentElement?->C14N(true, false) ?? '';
     }
 
     /**
@@ -578,7 +596,8 @@ class XadesEpesSigner
     protected function getCertificateDer(): string
     {
         $certClean = $this->cleanCertificate($this->certificate);
-        return base64_decode($certClean);
+
+        return (string) base64_decode($certClean, true);
     }
 
     /**
@@ -594,49 +613,64 @@ class XadesEpesSigner
     }
 
     /**
-     * Construir DN (Distinguished Name) del emisor del certificado
+     * Construir DN (Distinguished Name) del emisor del certificado según RFC 4514
      */
     protected function buildIssuerDN(): string
     {
-        $issuer = $this->certInfo['issuer'] ?? [];
+        /** @var array<string, mixed> $issuer */
+        $issuer = is_array($this->certInfo['issuer'] ?? null) ? $this->certInfo['issuer'] : [];
 
         $parts = [];
-        
-        // Orden estándar RFC 2253
+
         if (isset($issuer['CN'])) {
-            $parts[] = 'CN=' . $this->escapeRdn($issuer['CN']);
+            $cn = is_array($issuer['CN']) ? (string) ($issuer['CN'][0] ?? '') : (string) $issuer['CN'];
+            $parts[] = 'CN=' . $this->escapeRdn($cn);
         }
         if (isset($issuer['OU'])) {
-            $ou = is_array($issuer['OU']) ? $issuer['OU'][0] : $issuer['OU'];
+            $ou = is_array($issuer['OU']) ? (string) ($issuer['OU'][0] ?? '') : (string) $issuer['OU'];
             $parts[] = 'OU=' . $this->escapeRdn($ou);
         }
         if (isset($issuer['O'])) {
-            $parts[] = 'O=' . $this->escapeRdn($issuer['O']);
+            $o = is_array($issuer['O']) ? (string) ($issuer['O'][0] ?? '') : (string) $issuer['O'];
+            $parts[] = 'O=' . $this->escapeRdn($o);
         }
         if (isset($issuer['C'])) {
-            $parts[] = 'C=' . $this->escapeRdn($issuer['C']);
+            $c = is_array($issuer['C']) ? (string) ($issuer['C'][0] ?? '') : (string) $issuer['C'];
+            $parts[] = 'C=' . $this->escapeRdn($c);
         }
         if (isset($issuer['serialNumber'])) {
-            $parts[] = '2.5.4.5=#' . bin2hex($issuer['serialNumber']);
+            $sn = is_array($issuer['serialNumber']) ? (string) ($issuer['serialNumber'][0] ?? '') : (string) $issuer['serialNumber'];
+            $parts[] = '2.5.4.5=#' . bin2hex($sn);
         }
 
         return implode(',', $parts);
     }
 
     /**
-     * Escapar valor RDN según RFC 2253
+     * Escapar valor RDN según RFC 4514 en una sola pasada (sin doble escape de \)
      */
     protected function escapeRdn(string $value): string
     {
-        // Caracteres que necesitan escape: , = + < > # ; \ "
-        $chars = [',', '=', '+', '<', '>', '#', ';', '\\', '"'];
-        $escaped = [];
-        
-        foreach ($chars as $char) {
-            $escaped[] = '\\' . $char;
+        $escaped = strtr($value, [
+            '\\' => '\\\\',
+            ',' => '\\,',
+            '+' => '\\+',
+            '"' => '\\"',
+            '<' => '\\<',
+            '>' => '\\>',
+            ';' => '\\;',
+            '=' => '\\=',
+        ]);
+
+        if (str_starts_with($escaped, ' ') || str_starts_with($escaped, '#')) {
+            $escaped = '\\' . $escaped;
         }
-        
-        return str_replace($chars, $escaped, $value);
+
+        if (str_ends_with($escaped, ' ') && !str_ends_with($escaped, '\\ ')) {
+            $escaped = substr($escaped, 0, -1) . '\\ ';
+        }
+
+        return $escaped;
     }
 
     /**
@@ -645,9 +679,9 @@ class XadesEpesSigner
     protected function generateUuid(): string
     {
         $data = random_bytes(16);
-        $data[6] = chr(ord($data[6]) & 0x0f | 0x40); // version 4
-        $data[8] = chr(ord($data[8]) & 0x3f | 0x80); // variant RFC 4122
-        
+        $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
+        $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
+
         return vsprintf('%s%s%s%s%s%s%s%s', str_split(bin2hex($data), 4));
     }
 
@@ -657,6 +691,7 @@ class XadesEpesSigner
     public function setPolicyUrl(string $url): self
     {
         $this->policyUrl = $url;
+
         return $this;
     }
 
@@ -666,6 +701,7 @@ class XadesEpesSigner
     public function setPolicyHash(string $hash): self
     {
         $this->policyHash = $hash;
+
         return $this;
     }
 }

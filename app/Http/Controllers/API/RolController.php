@@ -115,12 +115,12 @@ class RolController extends Controller
      * GET /api/roles/{id}
      */
     #[OA\Get(
-        path: '/api/roles/{id}',
+        path: '/api/roles/{role}',
         summary: 'Obtener rol',
         description: 'Detalles del rol con permisos y usuarios asignados',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'role', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Rol encontrado'),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -141,11 +141,11 @@ class RolController extends Controller
      * PUT/PATCH /api/roles/{id}
      */
     #[OA\Put(
-        path: '/api/roles/{id}',
+        path: '/api/roles/{role}',
         summary: 'Actualizar rol',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'role', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
     public function update(UpdateRolRequest $request, int $id): RolResource
@@ -167,12 +167,12 @@ class RolController extends Controller
      * DELETE /api/roles/{id}
      */
     #[OA\Delete(
-        path: '/api/roles/{id}',
+        path: '/api/roles/{role}',
         summary: 'Eliminar rol',
         description: 'Soft delete. Valida que no tenga usuarios asignados',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'role', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado'),
             new OA\Response(response: 422, description: 'No se puede eliminar con usuarios asignados')
@@ -196,24 +196,6 @@ class RolController extends Controller
      *
      * POST /api/roles/{id}/permisos
      */
-    #[OA\Post(
-        path: '/api/roles/{id}/permisos',
-        summary: 'Asignar permisos a rol',
-        description: 'Sincroniza permisos del rol (reemplaza existentes)',
-        security: [['sanctum' => []]],
-        tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['permisos'],
-                properties: [
-                    new OA\Property(property: 'permisos', type: 'array', items: new OA\Items(type: 'integer'), example: [1, 2, 3, 4, 5])
-                ]
-            )
-        ),
-        responses: [new OA\Response(response: 200, description: 'Permisos asignados')]
-    )]
     public function asignarPermisos(AsignarPermisosRolRequest $request, int $id): JsonResponse
     {
         $rol = Rol::findOrFail($id);

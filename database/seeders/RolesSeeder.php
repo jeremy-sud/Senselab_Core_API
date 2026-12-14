@@ -26,7 +26,12 @@ class RolesSeeder extends Seeder
         'eliminar-empresas',
         'ver-compliance',
         'aprobar-gdpr',
+        'rechazar-gdpr',
+        'ver-gdpr-estadisticas',
+        'ver-audit-logs',
+        'ver-retencion',
         'ejecutar-retencion',
+        'ver-reportes-compliance',
         'ver-sistema-detalles',
     ];
 

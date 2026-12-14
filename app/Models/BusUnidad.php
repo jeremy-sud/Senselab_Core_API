@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use App\Traits\BelongsToTenant;
+use App\Traits\HasCustomSoftDeletes;
 /** @use HasFactory<\Database\Factories\BusUnidadFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BusUnidad extends Model
 {
     /** @use HasFactory<\Database\Factories\BusUnidadFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -34,9 +35,11 @@ class BusUnidad extends Model
         'placa',
         'modelo_id',
         'capacidad_asientos',
+        'cantidad_pisos',
+        'plantilla_id',
+        'layout_matriz_cache',
         'identificador_interno',
         'activo',
-        'eliminado'
     ];
 
     /**
@@ -44,10 +47,12 @@ class BusUnidad extends Model
      */
     protected $casts = [
         'capacidad_asientos' => 'integer',
+        'cantidad_pisos' => 'integer',
+        'layout_matriz_cache' => 'array',
         'activo' => 'boolean',
         'eliminado' => 'boolean',
         'creado_en' => 'datetime',
-        'actualizado_en' => 'datetime'
+        'actualizado_en' => 'datetime',
     ];
 
     /**

@@ -157,14 +157,14 @@ class MovimientoCajaChicaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/movimientos-caja-chica/{id}',
+        path: '/api/movimientos-caja-chica/{movimientoCajaChica}',
         summary: 'Obtener movimiento específico',
         description: 'Obtiene los detalles de un movimiento',
         security: [['sanctum' => []]],
         tags: ['Movimientos Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'movimientoCajaChica',
                 description: 'ID del movimiento',
                 in: 'path',
                 required: true,
@@ -194,14 +194,14 @@ class MovimientoCajaChicaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/movimientos-caja-chica/{id}',
+        path: '/api/movimientos-caja-chica/{movimientoCajaChica}',
         summary: 'Actualizar movimiento',
         description: 'Actualiza información de un movimiento',
         security: [['sanctum' => []]],
         tags: ['Movimientos Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'movimientoCajaChica',
                 description: 'ID del movimiento',
                 in: 'path',
                 required: true,
@@ -240,14 +240,14 @@ class MovimientoCajaChicaController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/movimientos-caja-chica/{id}',
+        path: '/api/movimientos-caja-chica/{movimientoCajaChica}',
         summary: 'Anular movimiento',
         description: 'Anula un movimiento y revierte el saldo',
         security: [['sanctum' => []]],
         tags: ['Movimientos Caja Chica'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'movimientoCajaChica',
                 description: 'ID del movimiento',
                 in: 'path',
                 required: true,

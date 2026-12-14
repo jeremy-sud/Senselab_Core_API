@@ -7,7 +7,6 @@ namespace Tests\Feature\Security;
 use App\Exceptions\BusinessException;
 use App\Services\Auth\AppleOAuthService;
 use App\Services\EncryptionService;
-use App\Traits\EncryptsAttributes;
 use Firebase\JWT\JWT;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -106,49 +105,27 @@ class CryptoAgilityTest extends TestCase
     }
 
     #[Test]
-    public function trait_encrypts_attributes_bloquea_aes_128_y_opera_con_aes_256(): void
+    public function casts_nativos_encrypted_protegen_secretos_y_traits_muertos_fueron_retirados(): void
     {
-        $model = new class extends Model {
-            use EncryptsAttributes;
+        $this->assertFalse(trait_exists('App\\Traits\\EncryptsAttributes'));
+        $this->assertFalse(trait_exists('App\\Traits\\HasEncryptedAttributes'));
 
-            protected $guarded = [];
+        $webhook = new \App\Models\Webhook();
+        $cuenta = new \App\Models\CuentaBancaria();
+        $cert = new \App\Models\FeCertificadoDigital();
+        $oauth = new \App\Models\FeOAuthToken();
 
-            public function __construct(array $attributes = [])
-            {
-                parent::__construct($attributes);
-                $this->encrypted = ['secret_field'];
-            }
-        };
+        $this->assertSame('encrypted', $webhook->getCasts()['secret'] ?? null);
+        $this->assertSame('encrypted', $cuenta->getCasts()['numero_cuenta'] ?? null);
+        $this->assertSame('encrypted', $cuenta->getCasts()['iban'] ?? null);
+        $this->assertSame('encrypted', $cert->getCasts()['password_encrypted'] ?? null);
+        $this->assertSame('encrypted', $oauth->getCasts()['access_token'] ?? null);
+        $this->assertSame('encrypted', $oauth->getCasts()['refresh_token'] ?? null);
 
-        // Operación normal bajo AES-256-CBC
-        $model->setRawAttributes(['secret_field' => 'cedula-1-2345-6789']);
-        $model->encryptAttributes();
-        $encryptedRaw = $model->getAttributes()['secret_field'];
-
-        $this->assertNotSame('cedula-1-2345-6789', $encryptedRaw);
-        $this->assertSame('cedula-1-2345-6789', $model->getDecrypted('secret_field'));
-
-        // Degradar cipher a AES-128-CBC debe fallar rápido sin dejar texto plano
+        // Verificar que degradar cipher a AES-128-CBC en EncryptionService falla rápido
         Config::set('encryption.cipher', 'AES-128-CBC');
-
-        $model->setRawAttributes(['secret_field' => 'otro-dato-sensible']);
-        try {
-            $model->encryptAttributes();
-            $this->fail('EncryptsAttributes::encryptAttributes debió rechazar AES-128-CBC.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('AES-128-CBC', $e->getMessage());
-        }
-
-        try {
-            $model->setEncrypted('secret_field', 'otro-valor');
-            $this->fail('EncryptsAttributes::setEncrypted debió rechazar AES-128-CBC.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('AES-128-CBC', $e->getMessage());
-        }
-
-        $model->setRawAttributes(['secret_field' => $encryptedRaw]);
         $this->expectException(RuntimeException::class);
-        $model->getDecrypted('secret_field');
+        EncryptionService::assertSecureCipher('AES-128-CBC');
     }
 
     // =========================================================================

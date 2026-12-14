@@ -18,12 +18,13 @@ class ModeloBus extends Model
      */
     protected $table = 'modelos_buses';
 
-    /**
-     * Indica si el modelo debe ser timestampeable.
-     *
-     * @var bool
-     */
-    public $timestamps = false;
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
+
+    protected $casts = [
+        'creado_en' => 'datetime',
+        'actualizado_en' => 'datetime',
+    ];
 
     /**
      * Los atributos que son asignables masivamente.

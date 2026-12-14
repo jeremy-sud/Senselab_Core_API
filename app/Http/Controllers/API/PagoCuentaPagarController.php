@@ -151,14 +151,14 @@ class PagoCuentaPagarController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/pagos-cuentas-pagar/{id}',
+        path: '/api/pagos-cuentas-pagar/{pagoCuentaPagar}',
         summary: 'Obtener pago específico',
         description: 'Obtiene los detalles de un pago',
         security: [['sanctum' => []]],
         tags: ['Pagos Cuentas Pagar'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'pagoCuentaPagar',
                 description: 'ID del pago',
                 in: 'path',
                 required: true,
@@ -188,14 +188,14 @@ class PagoCuentaPagarController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/pagos-cuentas-pagar/{id}',
+        path: '/api/pagos-cuentas-pagar/{pagoCuentaPagar}',
         summary: 'Actualizar pago',
         description: 'Actualiza información de un pago existente',
         security: [['sanctum' => []]],
         tags: ['Pagos Cuentas Pagar'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'pagoCuentaPagar',
                 description: 'ID del pago',
                 in: 'path',
                 required: true,
@@ -236,14 +236,14 @@ class PagoCuentaPagarController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/pagos-cuentas-pagar/{id}',
+        path: '/api/pagos-cuentas-pagar/{pagoCuentaPagar}',
         summary: 'Anular pago',
         description: 'Anula un pago y revierte el monto',
         security: [['sanctum' => []]],
         tags: ['Pagos Cuentas Pagar'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'pagoCuentaPagar',
                 description: 'ID del pago',
                 in: 'path',
                 required: true,

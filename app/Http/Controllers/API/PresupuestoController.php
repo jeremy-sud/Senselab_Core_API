@@ -133,14 +133,14 @@ class PresupuestoController extends Controller
      * Mostrar presupuesto específico
      */
     #[OA\Get(
-        path: "/api/presupuestos/{id}",
+        path: '/api/presupuestos/{presupuesto}',
         summary: "Obtener presupuesto",
         description: "Obtiene los detalles completos de un presupuesto incluyendo todas las cuentas presupuestadas.",
         security: [["sanctum" => []]],
         tags: ["Presupuestos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'presupuesto',
                 in: "path",
                 description: "ID del presupuesto",
                 required: true,
@@ -177,14 +177,14 @@ class PresupuestoController extends Controller
      * Actualizar presupuesto
      */
     #[OA\Put(
-        path: "/api/presupuestos/{id}",
+        path: '/api/presupuestos/{presupuesto}',
         summary: "Actualizar presupuesto",
         description: "Actualiza nombre y fechas de un presupuesto. No permite modificar presupuestos finalizados.",
         security: [["sanctum" => []]],
         tags: ["Presupuestos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'presupuesto',
                 in: "path",
                 description: "ID del presupuesto",
                 required: true,
@@ -240,14 +240,14 @@ class PresupuestoController extends Controller
      * Eliminar presupuesto
      */
     #[OA\Delete(
-        path: "/api/presupuestos/{id}",
+        path: '/api/presupuestos/{presupuesto}',
         summary: "Eliminar presupuesto",
         description: "Elimina un presupuesto. No permite eliminar presupuestos activos.",
         security: [["sanctum" => []]],
         tags: ["Presupuestos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'presupuesto',
                 in: "path",
                 description: "ID del presupuesto",
                 required: true,
@@ -381,7 +381,7 @@ class PresupuestoController extends Controller
      * Obtener presupuestos activos
      */
     #[OA\Get(
-        path: "/api/presupuestos/activos",
+        path: '/api/presupuestos/activos/list',
         summary: "Listar presupuestos activos",
         description: "Obtiene todos los presupuestos en estado Activo de la empresa.",
         security: [["sanctum" => []]],

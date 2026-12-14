@@ -147,6 +147,9 @@ class DetalleEntradaInventarioController extends Controller
                 ->additional(['message' => 'Producto agregado a la entrada exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al agregar el producto',
@@ -159,13 +162,13 @@ class DetalleEntradaInventarioController extends Controller
      * Mostrar detalle específico
      */
     #[OA\Get(
-        path: '/api/detalles-entradas-inventario/{id}',
+        path: '/api/detalles-entradas-inventario/{detalles_entradas_inventario}',
         summary: 'Obtener detalle de entrada',
         description: 'Retorna la información de un detalle específico de entrada de inventario',
         security: [['sanctum' => []]],
         tags: ['Inventario - Entradas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'detalles_entradas_inventario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(
@@ -205,13 +208,13 @@ class DetalleEntradaInventarioController extends Controller
      * Actualizar detalle de entrada
      */
     #[OA\Put(
-        path: '/api/detalles-entradas-inventario/{id}',
+        path: '/api/detalles-entradas-inventario/{detalles_entradas_inventario}',
         summary: 'Actualizar detalle de entrada',
         description: 'Modifica un detalle de entrada. Solo se permite si el estado de la entrada es Pendiente. Ajusta automáticamente el monto_total',
         security: [['sanctum' => []]],
         tags: ['Inventario - Entradas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'detalles_entradas_inventario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -276,6 +279,9 @@ class DetalleEntradaInventarioController extends Controller
                 ->additional(['message' => 'Detalle actualizado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al actualizar el detalle',
@@ -288,13 +294,13 @@ class DetalleEntradaInventarioController extends Controller
      * Eliminar producto de la entrada
      */
     #[OA\Delete(
-        path: '/api/detalles-entradas-inventario/{id}',
+        path: '/api/detalles-entradas-inventario/{detalles_entradas_inventario}',
         summary: 'Eliminar detalle de entrada',
         description: 'Elimina un producto de la entrada. Solo se permite si el estado de la entrada es Pendiente. Ajusta automáticamente el monto_total',
         security: [['sanctum' => []]],
         tags: ['Inventario - Entradas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'detalles_entradas_inventario', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(
@@ -348,6 +354,9 @@ class DetalleEntradaInventarioController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al eliminar el producto',

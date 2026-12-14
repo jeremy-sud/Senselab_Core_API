@@ -7,29 +7,40 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Trait HasAuditFields
+ * Trait HasAuditFields (Endurecido en FASE 48)
  *
- * Registra automáticamente quién creó, actualizó o eliminó un registro.
- * También crea entradas en la tabla auditoria_actividades para trazabilidad completa.
- *
- * Uso:
- * - El trait busca campos created_by, updated_by, deleted_by si existen
- * - Si no existen, solo registra en auditoria_actividades
- * - Siempre registra IP, user agent y datos antes/después
- *
- * @package App\Traits
+ * - Registra quién creó, actualizó o eliminó un registro (cuando existen las columnas)
+ * - Guarda arrays nativos en AuditoriaActividad (elimina doble json_encode que corrompía getCambiosAttribute)
+ * - Filtra timestamps estándar y custom (creado_en / actualizado_en)
+ * - Redacta 13 campos sensibles (tokens, secretos MFA, contraseñas, certificados)
  */
 trait HasAuditFields
 {
     /**
-     * Boot the audit fields trait for a model.
+     * Campos sensibles que nunca deben persistirse en el rastro de auditoría
+     *
+     * @var array<int, string>
      */
+    private const CAMPOS_SENSIBLES_AUDITORIA = [
+        'password',
+        'password_hash',
+        'password_encrypted',
+        'pin_llave_fe_hash',
+        'certificado_llave_fe',
+        'mfa_secret',
+        'mfa_recovery_codes',
+        'token_hash',
+        'access_token',
+        'refresh_token',
+        'secret',
+        'api_key',
+        'remember_token',
+    ];
+
     protected static function bootHasAuditFields(): void
     {
-        // Al crear un registro
-        static::creating(function ($model) {
+        static::creating(function ($model): void {
             if (Auth::check()) {
-                // Solo asignar si la columna existe
                 if ($model->hasColumn('created_by')) {
                     $model->created_by = Auth::id();
                 }
@@ -39,128 +50,107 @@ trait HasAuditFields
             }
         });
 
-        // Al actualizar un registro
-        static::updating(function ($model) {
+        static::updating(function ($model): void {
             if (Auth::check() && $model->hasColumn('updated_by')) {
                 $model->updated_by = Auth::id();
             }
         });
 
-        // Al eliminar un registro (soft delete)
-        static::deleting(function ($model) {
+        static::deleting(function ($model): void {
             if (Auth::check() && $model->hasColumn('deleted_by')) {
-                // Para soft deletes custom
                 if (method_exists($model, 'trashed') && !$model->isForceDeleting()) {
                     $model->deleted_by = Auth::id();
                 }
             }
         });
 
-        // Después de crear - registrar en auditoría
-        static::created(function ($model) {
+        static::created(function ($model): void {
             $model->registrarAuditoria('crear', null, $model->getAttributes());
         });
 
-        // Después de actualizar - registrar cambios en auditoría
-        static::updated(function ($model) {
-            $cambios = $model->getChanges(); // getChanges() en lugar de getDirty() después del save
-            // Remover timestamps de los cambios
-            unset($cambios['updated_at'], $cambios['created_at']);
-            if (!empty($cambios)) {
+        static::updated(function ($model): void {
+            $cambios = $model->getChanges();
+            unset($cambios['updated_at'], $cambios['created_at'], $cambios['actualizado_en'], $cambios['creado_en']);
+            if ($cambios !== []) {
                 $model->registrarAuditoria('actualizar', $model->getOriginal(), $cambios);
             }
         });
 
-        // Después de eliminar - registrar en auditoría
-        static::deleted(function ($model) {
+        static::deleted(function ($model): void {
             $model->registrarAuditoria('eliminar', $model->getAttributes(), null);
         });
 
-        // Después de restaurar - registrar en auditoría (para modelos con soft deletes)
-        // Solo registrar el evento si el modelo usa HasCustomSoftDeletes o SoftDeletes
         $traits = class_uses_recursive(static::class);
-        $hasSoftDeletes = isset($traits[\App\Traits\HasCustomSoftDeletes::class]) || isset($traits[\Illuminate\Database\Eloquent\SoftDeletes::class]);
+        $hasSoftDeletes = isset($traits[HasCustomSoftDeletes::class])
+            || isset($traits[\Illuminate\Database\Eloquent\SoftDeletes::class]);
         if ($hasSoftDeletes) {
             /** @phpstan-ignore-next-line staticMethod.notFound */
-            static::restored(function ($model) {
+            static::restored(function ($model): void {
                 $model->registrarAuditoria('restaurar', ['eliminado' => true], ['eliminado' => false]);
             });
         }
     }
 
-    /**
-     * Verifica si la tabla tiene una columna específica.
-     *
-     * @param string $column
-     * @return bool
-     */
     protected function hasColumn(string $column): bool
     {
-        return in_array($column, $this->getFillable()) ||
-               in_array($column, array_keys($this->getAttributes()));
+        return in_array($column, $this->getFillable(), true)
+            || array_key_exists($column, $this->getAttributes());
     }
 
     /**
-     * Registra la actividad en la tabla de auditoría.
+     * Registra la actividad en la tabla auditoria_actividades sin doble codificación JSON.
      *
-     * @param string $accion
      * @param array<string, mixed>|null $datosAnteriores
      * @param array<string, mixed>|null $datosNuevos
-     * @return void
      */
     protected function registrarAuditoria(string $accion, ?array $datosAnteriores, ?array $datosNuevos): void
     {
         try {
-            // Solo registrar si hay un usuario autenticado y una empresa
             if (!Auth::check()) {
                 return;
             }
 
             $usuario = Auth::user();
-            
-            // Obtener empresa_id del modelo o del usuario
-            $empresaId = $this->empresa_id ?? $usuario->empresa_id ?? null;
+            if ($usuario === null) {
+                return;
+            }
 
+            $empresaId = $this->getAttribute('empresa_id') ?? $usuario->empresa_id ?? null;
             if (!$empresaId) {
                 return;
             }
 
-            // Filtrar campos sensibles de los datos
-            $camposSensibles = ['password_hash', 'pin_llave_fe_hash', 'certificado_llave_fe'];
-            
-            if ($datosAnteriores) {
-                $datosAnteriores = array_diff_key($datosAnteriores, array_flip($camposSensibles));
-            }
-            
-            if ($datosNuevos) {
-                $datosNuevos = array_diff_key($datosNuevos, array_flip($camposSensibles));
+            $mask = array_flip(self::CAMPOS_SENSIBLES_AUDITORIA);
+
+            if ($datosAnteriores !== null) {
+                $datosAnteriores = array_diff_key($datosAnteriores, $mask);
             }
 
-            // Crear registro de auditoría
-            AuditoriaActividad::withoutGlobalScopes()->forceCreate([
-                'usuario_id' => $usuario->id,
-                'empresa_id' => $empresaId,
+            if ($datosNuevos !== null) {
+                $datosNuevos = array_diff_key($datosNuevos, $mask);
+            }
+
+            // Pasar arrays nativos (AuditoriaActividad::$casts los serializa a JSON una sola vez)
+            AuditoriaActividad::createForTenant((int) $empresaId, [
+                'usuario_id' => $usuario->getKey(),
                 'accion' => $accion,
                 'tabla' => $this->getTable(),
                 'registro_id' => $this->getKey(),
-                'datos_anteriores' => $datosAnteriores ? json_encode($datosAnteriores) : null,
-                'datos_nuevos' => $datosNuevos ? json_encode($datosNuevos) : null,
+                'datos_anteriores' => $datosAnteriores,
+                'datos_nuevos' => $datosNuevos,
                 'ip_address' => request()->ip(),
                 'user_agent' => request()->userAgent(),
             ]);
-        } catch (\Exception $e) {
-            // Log el error pero no interrumpir el flujo normal
+        } catch (\Throwable $e) {
             Log::error('Error al registrar auditoría: ' . $e->getMessage(), [
-                'model' => get_class($this),
+                'model' => static::class,
                 'action' => $accion,
             ]);
         }
     }
 
     /**
-     * Obtiene el historial de cambios de este registro.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\AuditoriaActividad>
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditoriaActividad>
      */
     public function historialAuditoria(): \Illuminate\Database\Eloquent\Collection
     {
@@ -171,41 +161,38 @@ trait HasAuditFields
     }
 
     /**
-     * Obtiene el usuario que creó el registro.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo|null
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>|null
      */
-    public function creador()
+    public function creador(): ?\Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         if ($this->hasColumn('created_by')) {
             return $this->belongsTo(\App\Models\Usuario::class, 'created_by');
         }
+
         return null;
     }
 
     /**
-     * Obtiene el usuario que actualizó el registro por última vez.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo|null
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>|null
      */
-    public function actualizador()
+    public function actualizador(): ?\Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         if ($this->hasColumn('updated_by')) {
             return $this->belongsTo(\App\Models\Usuario::class, 'updated_by');
         }
+
         return null;
     }
 
     /**
-     * Obtiene el usuario que eliminó el registro.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo|null
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>|null
      */
-    public function eliminador()
+    public function eliminador(): ?\Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         if ($this->hasColumn('deleted_by')) {
             return $this->belongsTo(\App\Models\Usuario::class, 'deleted_by');
         }
+
         return null;
     }
 }

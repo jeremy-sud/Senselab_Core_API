@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\AI;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AI\BatchClassifyRequest;
+use App\Http\Requests\AI\ClassifyProductRequest;
+use App\Http\Requests\AI\SearchCabysDescriptionRequest;
 use App\Services\AI\CabysClassifierService;
+use App\Services\AI\ContentContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -19,7 +21,8 @@ use OpenApi\Attributes as OA;
 class CabysController extends Controller
 {
     public function __construct(
-        private CabysClassifierService $cabysService
+        private CabysClassifierService $cabysService,
+        private ContentContextService $contextService
     ) {}
 
     #[OA\Post(
@@ -47,27 +50,15 @@ class CabysController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function classifyProduct(Request $request): JsonResponse
+    public function classifyProduct(ClassifyProductRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'description' => 'required|string|min:3|max:500',
-            'category_hint' => 'nullable|string|max:100',
-            'max_suggestions' => 'nullable|integer|min:1|max:10',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
             $producto = [
-                'nombre' => $request->input('description'),
-                'descripcion' => $request->input('description'),
-                'categoria' => $request->input('category_hint', ''),
+                'nombre' => (string) $validated['description'],
+                'descripcion' => (string) $validated['description'],
+                'categoria' => (string) ($validated['category_hint'] ?? ''),
             ];
 
             $result = $this->cabysService->classifyProduct($producto);
@@ -77,6 +68,9 @@ class CabysController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al clasificar producto',
@@ -120,31 +114,18 @@ class CabysController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function batchClassify(Request $request): JsonResponse
+    public function batchClassify(BatchClassifyRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'products' => 'required|array|min:1|max:50',
-            'products.*.description' => 'required|string|min:3|max:500',
-            'products.*.id' => 'nullable|string|max:50',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
-            // Transformar productos al formato esperado por el servicio
-            $productos = array_map(function ($p) {
+            $productos = array_map(static function (array $p): array {
                 return [
                     'id' => $p['id'] ?? null,
                     'nombre' => $p['description'],
                     'descripcion' => $p['description'],
                 ];
-            }, $request->input('products'));
+            }, $validated['products']);
 
             $result = $this->cabysService->classifyBatch($productos);
 
@@ -153,6 +134,9 @@ class CabysController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al clasificar productos',
@@ -179,25 +163,14 @@ class CabysController extends Controller
             new OA\Response(response: 500, description: 'Error interno del servidor'),
         ]
     )]
-    public function searchByDescription(Request $request): JsonResponse
+    public function searchByDescription(SearchCabysDescriptionRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'query' => 'required|string|min:2|max:200',
-            'limit' => 'nullable|integer|min:1|max:50',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Datos de validación inválidos',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
+        $validated = $request->validated();
 
         try {
             $result = $this->cabysService->searchCabys(
-                $request->input('query'),
-                $request->input('limit', 10)
+                (string) $validated['query'],
+                (int) ($validated['limit'] ?? 10)
             );
 
             return response()->json([
@@ -205,6 +178,9 @@ class CabysController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al buscar códigos CABYS',
@@ -251,6 +227,9 @@ class CabysController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al validar código CABYS',
@@ -279,14 +258,10 @@ class CabysController extends Controller
     public function suggestForProduct(Request $request, int $productoId): JsonResponse
     {
         try {
-            $empresaId = $request->user()->empresa_id;
+            $empresaId = (int) $request->user()->empresa_id;
+            $producto = $this->contextService->getProductContext($empresaId, $productoId);
 
-            $producto = DB::table('productos')
-                ->where('id', $productoId)
-                ->where('empresa_id', $empresaId)
-                ->first();
-
-            if (!$producto) {
+            if ($producto === null) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Producto no encontrado',
@@ -294,19 +269,22 @@ class CabysController extends Controller
             }
 
             $result = $this->cabysService->classifyProduct([
-                'nombre' => $producto->nombre ?? 'Producto',
-                'descripcion' => $producto->descripcion ?? '',
-                'categoria' => $producto->categoria ?? '',
-                'id' => $producto->id,
+                'nombre' => $producto['nombre'],
+                'descripcion' => $producto['descripcion'],
+                'categoria' => $producto['categoria'],
+                'id' => $producto['id'],
             ]);
 
             return response()->json([
                 'success' => true,
                 'data' => array_merge($result, [
-                    'current_code' => $producto->codigo_cabys ?? null,
+                    'current_code' => $producto['codigo_cabys'],
                 ]),
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al obtener sugerencias para producto',
@@ -315,28 +293,6 @@ class CabysController extends Controller
         }
     }
 
-    #[OA\Get(
-        path: '/api/ai/cabys/categories',
-        operationId: 'getCabysCategories',
-        summary: 'Categorías principales CABYS',
-        description: 'Obtiene las categorías principales del catálogo CABYS',
-        security: [['sanctum' => []]],
-        tags: ['AI - Clasificación CABYS'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Categorías obtenidas exitosamente',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
-                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object'))
-                    ]
-                )
-            ),
-            new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 500, description: 'Error interno del servidor')
-        ]
-    )]
     public function getCategories(): JsonResponse
     {
         try {
@@ -347,6 +303,9 @@ class CabysController extends Controller
                 'data' => $result,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'success' => false,
                 'message' => 'Error al obtener categorías',

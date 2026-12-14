@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 class PermisosSeeder extends Seeder
 {
     /**
-     * Cantidad total de permisos sembrados (89 módulos × 4 CRUD + 22 permisos especiales).
+     * Cantidad total de permisos sembrados (90 módulos × 4 CRUD + 31 permisos especiales/compliance).
      */
-    public const TOTAL_PERMISOS = 378;
+    public const TOTAL_PERMISOS = 391;
 
     /**
      * Run the database seeds.
@@ -120,6 +120,9 @@ class PermisosSeeder extends Seeder
             'rutas' => 'Rutas',
             'horario_ruta' => 'Horarios de Ruta',
             'tiquete_detalle' => 'Tiquetes de Transporte',
+
+            // Inteligencia Artificial (SEC-13)
+            'ia' => 'Inteligencia Artificial',
         ];
 
         $acciones = ['ver', 'crear', 'editar', 'eliminar'];
@@ -166,6 +169,16 @@ class PermisosSeeder extends Seeder
             ['slug' => 'auditoria_actividades.exportar', 'nombre' => 'Exportar Auditoría de Actividades', 'modulo' => 'Auditoría de Actividades'],
             ['slug' => 'auditoria_actividades.estadisticas', 'nombre' => 'Ver Estadísticas de Auditoría', 'modulo' => 'Auditoría de Actividades'],
             ['slug' => 'consecutivos_fe.siguiente', 'nombre' => 'Obtener Siguiente Consecutivo FE', 'modulo' => 'Consecutivos FE'],
+            // Permisos de Compliance, GDPR y Diagnóstico de Plataforma (FASE 54 — SEC-18/SEC-20)
+            ['slug' => 'ver-compliance', 'nombre' => 'Ver Panel de Compliance', 'modulo' => 'Compliance'],
+            ['slug' => 'aprobar-gdpr', 'nombre' => 'Aprobar Solicitudes GDPR', 'modulo' => 'Compliance'],
+            ['slug' => 'rechazar-gdpr', 'nombre' => 'Rechazar Solicitudes GDPR', 'modulo' => 'Compliance'],
+            ['slug' => 'ver-gdpr-estadisticas', 'nombre' => 'Ver Estadísticas GDPR', 'modulo' => 'Compliance'],
+            ['slug' => 'ver-audit-logs', 'nombre' => 'Ver Logs de Auditoría Compliance', 'modulo' => 'Compliance'],
+            ['slug' => 'ver-retencion', 'nombre' => 'Ver Políticas de Retención', 'modulo' => 'Compliance'],
+            ['slug' => 'ejecutar-retencion', 'nombre' => 'Ejecutar Políticas de Retención', 'modulo' => 'Compliance'],
+            ['slug' => 'ver-reportes-compliance', 'nombre' => 'Ver Reportes de Compliance GDPR', 'modulo' => 'Compliance'],
+            ['slug' => 'ver-sistema-detalles', 'nombre' => 'Ver Detalles Internos del Sistema', 'modulo' => 'Sistema'],
         ];
 
         foreach ($permisosEspeciales as $extra) {

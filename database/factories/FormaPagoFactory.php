@@ -12,7 +12,7 @@ class FormaPagoFactory extends Factory
     public function definition(): array
     {
         return [
-            'codigo_dgt' => $this->faker->unique()->numerify('##'),
+            'codigo_dgt' => str_pad((string) $this->faker->unique()->numberBetween(10, 98), 2, '0', STR_PAD_LEFT),
             'nombre' => $this->faker->unique()->words(2, true),
             'descripcion' => $this->faker->optional()->sentence(),
             'activo' => true,

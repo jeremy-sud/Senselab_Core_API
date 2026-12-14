@@ -58,13 +58,7 @@ class RolObserver
      */
     protected function clearRelatedCache(Rol $rol): void
     {
-        // Limpiar cache del rol
         $this->permissionService->clearRolePermissionCache($rol);
-        
-        // Limpiar cache de todos los usuarios que tienen este rol
-        $usuarios = $rol->usuarios;
-        foreach ($usuarios as $usuario) {
-            $this->permissionService->clearUserPermissionCache($usuario);
-        }
+        $this->permissionService->clearCacheForUsersWithRole($rol);
     }
 }

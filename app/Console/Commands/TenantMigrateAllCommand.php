@@ -61,6 +61,14 @@ class TenantMigrateAllCommand extends Command
         $threads = max(1, (int)$this->option('threads'));
 
         if ($isParallel) {
+            // FASE 51 (PERF-12): impedir DDL concurrente contra una BD compartida
+            $switchTasks = (array) config('multitenancy.switch_tenant_tasks', []);
+            if (! in_array(\Spatie\Multitenancy\Tasks\SwitchTenantDatabaseTask::class, $switchTasks, true)) {
+                $this->error('Parallel tenant migrations are disabled when SwitchTenantDatabaseTask is not active (shared database mode).');
+
+                return self::FAILURE;
+            }
+
             return $this->migrateInParallel($tenants, $threads);
         }
 

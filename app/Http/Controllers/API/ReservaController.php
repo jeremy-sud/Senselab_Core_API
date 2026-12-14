@@ -92,13 +92,13 @@ class ReservaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/reservas/{id}',
+        path: '/api/reservas/{reserva}',
         summary: 'Obtener reserva',
         description: 'Obtener detalles de una reserva específica',
         security: [['sanctum' => []]],
         tags: ['Reservas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'reserva', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(response: 200, description: 'Detalle de reserva'),
@@ -116,13 +116,13 @@ class ReservaController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/reservas/{id}',
+        path: '/api/reservas/{reserva}',
         summary: 'Actualizar reserva',
         description: 'Actualizar los datos de una reserva',
         security: [['sanctum' => []]],
         tags: ['Reservas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'reserva', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -149,13 +149,13 @@ class ReservaController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/reservas/{id}',
+        path: '/api/reservas/{reserva}',
         summary: 'Eliminar reserva',
         description: 'Eliminar una reserva (soft delete)',
         security: [['sanctum' => []]],
         tags: ['Reservas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'reserva', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(response: 200, description: 'Reserva eliminada'),

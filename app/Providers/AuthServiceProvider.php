@@ -303,12 +303,21 @@ class AuthServiceProvider extends ServiceProvider
         Gate::before(function ($user, $ability) {
             if ($user instanceof \App\Models\Usuario) {
                 if (is_string($ability)) {
-                    // Mapeo de habilidades inglesas/estándar a slugs de base de datos en español
+                    // Mapeo de habilidades inglesas/estándar a slugs de base de datos en español (FASE 54)
                     $mappedAbility = match ($ability) {
                         'create-webhooks' => 'crear-webhooks',
                         'update-webhooks' => 'editar-webhooks',
                         'delete-webhooks' => 'eliminar-webhooks',
                         'view-webhooks' => 'ver-webhooks',
+                        'view compliance dashboard' => 'ver-compliance',
+                        'approve gdpr requests' => 'aprobar-gdpr',
+                        'reject gdpr requests' => 'rechazar-gdpr',
+                        'view gdpr stats' => 'ver-gdpr-estadisticas',
+                        'view audit logs' => 'ver-audit-logs',
+                        'view retention policies' => 'ver-retencion',
+                        'execute retention policies' => 'ejecutar-retencion',
+                        'view compliance reports' => 'ver-reportes-compliance',
+                        'view.admin' => 'ver-sistema-detalles',
                         default => $ability,
                     };
                     if ($user->hasPermission($mappedAbility)) {

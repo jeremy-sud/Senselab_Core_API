@@ -9,28 +9,50 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware para monitorear endpoints obsoletos o programados para apagado (Sunset).
- * 
- * Inyecta las cabeceras estándar RFC 8594 (Deprecation y Sunset) en las respuestas
- * cuando los clientes consumen APIs obsoletas, permitiendo al frontend alertar en consola.
+ * Middleware RFC 8594 (`Deprecation`, `Sunset`, `Link: rel="successor-version"`) — FASE 52 (Decision D5).
+ *
+ * Emite cabeceras estándar sobre rutas alias/heredadas para guiar a clientes hacia el contrato
+ * canónico `/api/*` con ventana de apagado de 90 días (ver docs/architecture/ADR-002-api-versioning-canonical-strategy.md).
  */
 class SunsetMonitorMiddleware
 {
+    private const string DEPRECATION_DATE = '@1797206400'; // 2026-12-14T00:00:00Z (RFC 9745)
+
+    private const string SUNSET_HTTP_DATE = 'Sun, 14 Mar 2027 23:59:59 GMT';
+
     /**
-     * Handle an incoming request.
+     * Mapa de patrones de alias deprecados → URI sucesora canónica.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @var array<string, string>
      */
+    private const array DEPRECATED_ALIASES = [
+        'api/v4/*' => '/api',
+        'api/auth/*' => '/api',
+        'api/user' => '/api/me',
+        'api/ai/ocr/invoice' => '/api/ai/ocr/scan',
+        'api/ai/ocr/batch' => '/api/ai/ocr/scan-multiple',
+        'api/ai/ocr/capabilities' => '/api/ai/ocr/status',
+        'api/v5/tenant/usage-limits' => '/api/v5/user/profile',
+        'api/v5/tenant/billing' => '/api/v5/user/profile',
+        'api/v5/tenant/change-plan' => '/api/v5/billing/subscription/upgrade',
+        'api/horarios-ruta/*/seatmap' => '/api/v1/transport/trips/{trip}/seatmap',
+        'api/horarios-ruta/*/hold-seat' => '/api/v1/transport/trips/{trip}/hold-seat',
+        'api/horarios-ruta/*/release-seat' => '/api/v1/transport/trips/{trip}/release-seat',
+        'api/tiquetes/cambiar-viaje' => '/api/v1/transport/tickets/change-trip',
+        'api/tiquetes/verificar-reserva-fallida' => '/api/v1/transport/tickets/verify-failed-booking',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        // Ejemplo: Si el cliente consume la API v4 obsoleta, inyectamos advertencias
-        if ($request->is('api/v4/*')) {
-            $response->headers->set('Deprecation', '2026-01-01');
-            $response->headers->set('Sunset', '2026-12-31');
+        foreach (self::DEPRECATED_ALIASES as $pattern => $successor) {
+            if ($request->is($pattern)) {
+                $response->headers->set('Deprecation', self::DEPRECATION_DATE);
+                $response->headers->set('Sunset', self::SUNSET_HTTP_DATE);
+                $response->headers->set('Link', sprintf('<%s>; rel="successor-version"', $successor), false);
+                break;
+            }
         }
 
         return $response;

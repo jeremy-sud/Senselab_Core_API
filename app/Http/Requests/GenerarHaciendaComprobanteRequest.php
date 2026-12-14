@@ -24,7 +24,7 @@ class GenerarHaciendaComprobanteRequest extends FormRequest
 
         return [
             'comprobante_id' => ['required', 'integer', Rule::exists('comprobantes_electronicos_fe', 'id')->where('empresa_id', $empresaId)],
-            'tipo' => 'sometimes|string|in:01,03,04,05,07',
+            'tipo' => 'sometimes|string|in:01,02,03,04,08,09,10',
         ];
     }
 }

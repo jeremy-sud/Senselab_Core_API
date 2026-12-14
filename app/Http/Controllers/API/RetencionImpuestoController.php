@@ -7,6 +7,7 @@ use App\Models\RetencionImpuesto;
 use App\Http\Requests\StoreRetencionImpuestoRequest;
 use App\Http\Requests\UpdateRetencionImpuestoRequest;
 use App\Http\Resources\RetencionImpuestoResource;
+use App\Services\RetencionImpuestoService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,11 @@ class RetencionImpuestoController extends Controller
     /** @var array<int, string> */
     protected array $cacheTags = ['retenciones-impuesto', 'contabilidad', 'proveedores'];
     protected int $cacheTTL = 2400; // 40min - tax withholdings, semi-stable
+
+    public function __construct(
+        private readonly RetencionImpuestoService $service
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *
@@ -40,7 +46,7 @@ class RetencionImpuestoController extends Controller
      * @return AnonymousResourceCollection|JsonResponse
      */
         #[OA\Get(
-        path: '/api/retencion-impuesto',
+        path: '/api/retenciones-impuesto',
         summary: 'Listar retenciones de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
@@ -66,71 +72,22 @@ class RetencionImpuestoController extends Controller
             'per_page' => $request->input('per_page', 15)
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
             try {
-                $perPage = $request->input('per_page', 15);
-                $search = $request->input('search');
-                $empresaId = Auth::user()->empresa_id;
-
-                $query = RetencionImpuesto::with(['empresa', 'proveedor'])
-                                          ->where('empresa_id', $empresaId)
-                                          ->where('eliminado', false);
-
-                if ($search) {
-                    $query->where(function($q) use ($search) {
-                        $q->where('numero_comprobante', 'like', "%{$search}%")
-                          ->orWhere('notas', 'like', "%{$search}%")
-                          ->orWhereHas('proveedor', function($sq) use ($search) {
-                              $sq->where('nombre', 'like', "%{$search}%");
-                          });
-                    });
-                }
-
-                // Filtro por proveedor
-                if ($request->has('proveedor_id')) {
-                    $query->where('proveedor_id', $request->input('proveedor_id'));
-                }
-
-                // Filtro por tipo de retención
-                if ($request->has('tipo_retencion')) {
-                    $query->porTipo($request->input('tipo_retencion'));
-                }
-
-                // Filtro por estado de declaración
-                if ($request->boolean('declaradas')) {
-                    $query->declaradas();
-                }
-
-                if ($request->boolean('pendientes_declaracion')) {
-                    $query->pendientesDeclaracion();
-                }
-
-                // Filtro por período de declaración (acepta 'periodo' o 'periodo_declaracion')
-                if ($request->has('periodo_declaracion') || $request->has('periodo')) {
-                    $periodoValue = $request->input('periodo_declaracion') ?? $request->input('periodo');
-                    $query->porPeriodo($periodoValue);
-                }
-
-                // Filtro por rango de fechas
-                if ($request->has('fecha_desde')) {
-                    $query->where('fecha_retencion', '>=', $request->input('fecha_desde'));
-                }
-
-                if ($request->has('fecha_hasta')) {
-                    $query->where('fecha_retencion', '<=', $request->input('fecha_hasta'));
-                }
-
-                // Filtro por monto retenido mínimo
-                if ($request->has('monto_minimo')) {
-                    $query->where('monto_retenido', '>=', $request->input('monto_minimo'));
-                }
-
-                $retenciones = $query->orderBy('fecha_retencion', 'desc')
-                                     ->orderBy('created_at', 'desc')
-                                     ->paginate($perPage);
+                $retenciones = $this->service->listar(
+                    (int) Auth::user()->empresa_id,
+                    $request->only([
+                        'search', 'proveedor_id', 'tipo_retencion', 'declaradas', 'pendientes_declaracion',
+                        'periodo_declaracion', 'periodo', 'fecha_desde', 'fecha_hasta', 'monto_minimo',
+                    ]),
+                    (int) $request->input('per_page', 15)
+                );
 
                 return RetencionImpuestoResource::collection($retenciones);
             } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
                 return response()->json([
                     'message' => 'Error al obtener retenciones de impuestos',
                     'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -146,7 +103,7 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Post(
-        path: '/api/retencion-impuesto',
+        path: '/api/retenciones-impuesto',
         summary: 'Crear retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
@@ -161,18 +118,7 @@ class RetencionImpuestoController extends Controller
         $this->authorize('create', RetencionImpuesto::class);
 
         try {
-            $data = $request->validated();
-
-            // Asignar empresa_id del usuario autenticado
-            $data['empresa_id'] = Auth::user()->empresa_id;
-
-            // Calcular monto retenido si no viene (monto_base * porcentaje / 100)
-            if (!isset($data['monto_retenido']) && isset($data['monto_base']) && isset($data['porcentaje_retencion'])) {
-                $data['monto_retenido'] = ($data['monto_base'] * $data['porcentaje_retencion']) / 100;
-            }
-
-            $retencion = RetencionImpuesto::create($data);
-            $retencion->load(['empresa', 'proveedor']);
+            $retencion = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
 
             $this->flushCache();
 
@@ -181,6 +127,9 @@ class RetencionImpuestoController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -195,12 +144,12 @@ class RetencionImpuestoController extends Controller
      * @return RetencionImpuestoResource|JsonResponse
      */
         #[OA\Get(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Obtener retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto encontrado'),
@@ -211,10 +160,7 @@ class RetencionImpuestoController extends Controller
     public function show(int $id): RetencionImpuestoResource|JsonResponse
     {
         try {
-            $retencion = RetencionImpuesto::with([
-                'empresa',
-                'proveedor'
-            ])->findOrFail($id);
+            $retencion = $this->service->obtener($id);
 
             $this->authorize('view', $retencion);
 
@@ -224,6 +170,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -239,12 +188,12 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Put(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Actualizar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto actualizado'),
@@ -256,21 +205,11 @@ class RetencionImpuestoController extends Controller
     public function update(UpdateRetencionImpuestoRequest $request, int $id): JsonResponse
     {
         try {
-            $retencion = RetencionImpuesto::findOrFail($id);
+            $retencion = $this->service->obtener($id);
 
             $this->authorize('update', $retencion);
 
-            $data = $request->validated();
-
-            // Recalcular monto retenido si cambiaron base o porcentaje
-            if ((isset($data['monto_base']) || isset($data['porcentaje_retencion'])) && !isset($data['monto_retenido'])) {
-                $base = $data['monto_base'] ?? $retencion->monto_base;
-                $porcentaje = $data['porcentaje_retencion'] ?? $retencion->porcentaje_retencion;
-                $data['monto_retenido'] = ($base * $porcentaje) / 100;
-            }
-
-            $retencion->update($data);
-            $retencion->load(['empresa', 'proveedor']);
+            $retencion = $this->service->actualizar($retencion, $request->validated());
 
             $this->flushCache();
 
@@ -283,6 +222,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -297,12 +239,12 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Delete(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Eliminar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto eliminado'),
@@ -313,12 +255,11 @@ class RetencionImpuestoController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            $retencion = RetencionImpuesto::findOrFail($id);
+            $retencion = $this->service->obtener($id);
 
             $this->authorize('delete', $retencion);
 
-            // Soft delete
-            $retencion->update(['eliminado' => true]);
+            $this->service->eliminar($retencion);
 
             $this->flushCache();
 
@@ -330,6 +271,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -346,11 +290,11 @@ class RetencionImpuestoController extends Controller
     public function marcarComoDeclarada(int $id): JsonResponse
     {
         try {
-            $retencion = RetencionImpuesto::findOrFail($id);
+            $retencion = $this->service->obtener($id);
 
             $this->authorize('update', $retencion);
 
-            $retencion->marcarComoDeclarada();
+            $retencion = $this->service->marcarComoDeclarada($retencion);
 
             return response()->json([
                 'message' => 'Retención marcada como declarada exitosamente',
@@ -361,6 +305,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al marcar retención como declarada',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

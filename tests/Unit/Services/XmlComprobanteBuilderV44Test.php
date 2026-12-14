@@ -65,7 +65,7 @@ class XmlComprobanteBuilderV44Test extends TestCase
             'provincia' => '1',
             'canton' => '01',
             'distrito' => '01',
-            'barrio' => '03',
+            'barrio' => 'Barrio Escalante',
             'direccion' => 'San José, Costa Rica',
         ]);
     }
@@ -356,8 +356,8 @@ class XmlComprobanteBuilderV44Test extends TestCase
 
         $xml = $this->builder->build($comprobante);
 
-        // La empresa tiene barrio='03', debe aparecer en XML
-        $this->assertStringContainsString('<Barrio>03</Barrio>', $xml);
+        // La empresa tiene barrio='Barrio Escalante' (>= 5 chars según XSD v4.4), debe aparecer en XML
+        $this->assertStringContainsString('<Barrio>Barrio Escalante</Barrio>', $xml);
     }
 
     // ==========================================
@@ -493,7 +493,7 @@ class XmlComprobanteBuilderV44Test extends TestCase
         $xml = $this->builder->build($comprobante);
 
         $this->assertStringContainsString('<InformacionReferencia>', $xml);
-        $this->assertStringContainsString('<TipoDoc>01</TipoDoc>', $xml);
+        $this->assertStringContainsString('<TipoDocIR>01</TipoDocIR>', $xml);
         $this->assertStringContainsString('<Codigo>01</Codigo>', $xml);
         $this->assertStringContainsString('Anulación de factura original', $xml);
     }
@@ -658,7 +658,8 @@ class XmlComprobanteBuilderV44Test extends TestCase
         $this->assertStringContainsString('<Exoneracion>', $xml);
         $this->assertStringContainsString('<TipoDocumentoEX1>01</TipoDocumentoEX1>', $xml);
         $this->assertStringContainsString('<NumeroDocumento>EXO-12345678</NumeroDocumento>', $xml);
-        $this->assertStringContainsString('<NombreInstitucion>Ministerio de Hacienda</NombreInstitucion>', $xml);
+        $this->assertStringContainsString('<NombreInstitucion>01</NombreInstitucion>', $xml);
+        $this->assertStringContainsString('<TarifaExonerada>13.00</TarifaExonerada>', $xml);
         $this->assertStringContainsString('<MontoExoneracion>2600.00000</MontoExoneracion>', $xml);
     }
 
@@ -956,7 +957,7 @@ class XmlComprobanteBuilderV44Test extends TestCase
 
         $xml = $this->builder->build($comprobante);
 
-        $this->assertStringContainsString('<TipoDoc>99</TipoDoc>', $xml);
+        $this->assertStringContainsString('<TipoDocIR>99</TipoDocIR>', $xml);
         $this->assertStringContainsString('<TipoDocRefOTRO>Factura proforma internacional</TipoDocRefOTRO>', $xml);
     }
 
@@ -1003,9 +1004,9 @@ class XmlComprobanteBuilderV44Test extends TestCase
 
         $xml = $this->builder->build($comprobante);
 
-        // Debe contener formato ISO 8601 (T y timezone)
+        // Debe contener formato ISO 8601 (T y timezone) en FechaEmisionIR (v4.4)
         $this->assertMatchesRegularExpression(
-            '/<FechaEmision>2026-04-01T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}<\/FechaEmision>/',
+            '/<FechaEmisionIR>2026-04-01T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}<\/FechaEmisionIR>/',
             $xml
         );
     }
@@ -1179,15 +1180,14 @@ class XmlComprobanteBuilderV44Test extends TestCase
 
         $this->assertStringContainsString('<DetalleSurtido>', $xml);
         $this->assertStringContainsString('<LineaDetalleSurtido>', $xml);
-        $this->assertStringContainsString('<NumeroLineaSurtido>1</NumeroLineaSurtido>', $xml);
         $this->assertStringContainsString('<CodigoCABYSSurtido>8523102100000</CodigoCABYSSurtido>', $xml);
         $this->assertStringContainsString('<CantidadSurtido>2.000</CantidadSurtido>', $xml);
         $this->assertStringContainsString('<UnidadMedidaSurtido>Unid</UnidadMedidaSurtido>', $xml);
         $this->assertStringContainsString('<PrecioUnitarioSurtido>5000.00000</PrecioUnitarioSurtido>', $xml);
         $this->assertStringContainsString('<SubTotalSurtido>10000.00000</SubTotalSurtido>', $xml);
         $this->assertStringContainsString('<ImpuestoSurtido>', $xml);
-        $this->assertStringContainsString('<Tarifa>13.00</Tarifa>', $xml);
-        $this->assertStringContainsString('<Monto>1300.00000</Monto>', $xml);
+        $this->assertStringContainsString('<TarifaSurtido>13.00</TarifaSurtido>', $xml);
+        $this->assertStringContainsString('<MontoImpuestoSurtido>1300.00000</MontoImpuestoSurtido>', $xml);
     }
 
     #[Test]
@@ -1238,10 +1238,10 @@ class XmlComprobanteBuilderV44Test extends TestCase
 
         $this->assertEquals(2, substr_count($xml, '<LineaDetalleSurtido>'));
         $this->assertEquals(2, substr_count($xml, '<ImpuestoSurtido>'));
-        $this->assertStringContainsString('<NumeroLineaSurtido>1</NumeroLineaSurtido>', $xml);
-        $this->assertStringContainsString('<NumeroLineaSurtido>2</NumeroLineaSurtido>', $xml);
-        $this->assertStringContainsString('<CodigoTarifaIVA>08</CodigoTarifaIVA>', $xml);
-        $this->assertStringContainsString('<CodigoTarifaIVA>03</CodigoTarifaIVA>', $xml);
+        $this->assertStringContainsString('<CodigoCABYSSurtido>8523102100000</CodigoCABYSSurtido>', $xml);
+        $this->assertStringContainsString('<CodigoCABYSSurtido>9012345600000</CodigoCABYSSurtido>', $xml);
+        $this->assertStringContainsString('<CodigoTarifaIVASurtido>08</CodigoTarifaIVASurtido>', $xml);
+        $this->assertStringContainsString('<CodigoTarifaIVASurtido>03</CodigoTarifaIVASurtido>', $xml);
     }
 
     #[Test]

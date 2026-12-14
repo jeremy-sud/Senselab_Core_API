@@ -7,6 +7,7 @@ use App\Http\Requests\StoreDeduccionLegalRequest;
 use App\Http\Requests\UpdateDeduccionLegalRequest;
 use App\Models\DeduccionLegal;
 use App\Http\Resources\DeduccionLegalResource;
+use App\Services\DeduccionLegalService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,11 +31,16 @@ class DeduccionLegalController extends Controller
     protected array $cacheTags = ['deducciones-legales', 'nomina', 'catalogos'];
     protected int $cacheTTL = 7200; // 2 horas - catálogo semi-estable
 
+    public function __construct(
+        private readonly DeduccionLegalService $service
+    ) {
+    }
+
     /**
      * Listar deducciones legales
      */
         #[OA\Get(
-        path: '/api/deduccion-legal',
+        path: '/api/deducciones-legales',
         summary: 'Listar deducciones legales',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
@@ -54,32 +60,19 @@ class DeduccionLegalController extends Controller
             'per_page' => $request->input('per_page', 20)
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = DeduccionLegal::query();
-
-            if ($request->filled('activa')) {
-                $query->where('activa', $request->boolean('activa'));
-            }
-
-            if ($request->filled('tipo')) {
-                $query->porTipo($request->tipo);
-            }
-
-            if ($request->filled('obligatoria')) {
-                $query->where('es_obligatoria', $request->boolean('obligatoria'));
-            }
-
-            $deducciones = $query->orderBy('id')->paginate($request->input('per_page', 20));
-
-            return DeduccionLegalResource::collection($deducciones);
-        });
+        return $this->cacheQueryIfEnabled($cacheKey, fn () => DeduccionLegalResource::collection(
+            $this->service->listar(
+                $request->only(['activa', 'tipo', 'obligatoria']),
+                (int) $request->input('per_page', 20)
+            )
+        ));
     }
 
     /**
      * Crear deducción legal
      */
         #[OA\Post(
-        path: '/api/deduccion-legal',
+        path: '/api/deducciones-legales',
         summary: 'Crear deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
@@ -93,7 +86,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('create', DeduccionLegal::class);
 
-        $deduccion = DeduccionLegal::create($request->validated());
+        $deduccion = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -104,12 +97,12 @@ class DeduccionLegalController extends Controller
      * Mostrar deducción específica
      */
         #[OA\Get(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Obtener deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal encontrado'),
@@ -127,12 +120,12 @@ class DeduccionLegalController extends Controller
      * Actualizar deducción legal
      */
         #[OA\Put(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Actualizar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal actualizado'),
@@ -145,7 +138,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('update', $deduccionLegal);
 
-        $deduccionLegal->update($request->validated());
+        $deduccionLegal = $this->service->actualizar($deduccionLegal, $request->validated());
 
         $this->flushCache();
 
@@ -156,12 +149,12 @@ class DeduccionLegalController extends Controller
      * Eliminar deducción legal
      */
         #[OA\Delete(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Eliminar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal eliminado'),
@@ -173,7 +166,7 @@ class DeduccionLegalController extends Controller
     {
         $this->authorize('delete', $deduccionLegal);
 
-        $deduccionLegal->update(['eliminado' => true, 'activa' => false]);
+        $this->service->eliminar($deduccionLegal);
 
         $this->flushCache();
 

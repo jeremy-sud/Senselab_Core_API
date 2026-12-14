@@ -29,7 +29,7 @@ class SystemInfoController extends Controller
      * Endpoint de bienvenida e información del ecosistema Senselab.
      */
     #[OA\Get(
-        path: '/api/',
+        path: '/api',
         operationId: 'getEcosystemWelcome',
         summary: 'Información general del ecosistema Senselab Core API',
         description: 'Devuelve el estado operacional, versión y mapa oficial de subdominios del ecosistema Senselab.',

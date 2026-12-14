@@ -131,8 +131,8 @@ class XadesEpesSignerTest extends TestCase
         $xml = $this->getSampleXml();
         $xmlFirmado = $this->signer->sign($xml, $this->testPrivateKey, $this->testCertificate);
 
-        // Verificar ds:KeyInfo
-        $this->assertStringContainsString('<ds:KeyInfo>', $xmlFirmado);
+        // Verificar ds:KeyInfo (incluye atributo Id referenciado en SignedInfo)
+        $this->assertMatchesRegularExpression('/<ds:KeyInfo[\s>]/', $xmlFirmado);
         $this->assertStringContainsString('<ds:X509Data>', $xmlFirmado);
         $this->assertStringContainsString('<ds:X509Certificate>', $xmlFirmado);
     }

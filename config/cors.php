@@ -64,10 +64,17 @@ return [
     | - http://localhost:3000, http://localhost:5173, http://localhost:8000
     |
     */
-    'allowed_origins' => explode(',', env(
-        'CORS_ALLOWED_ORIGINS',
-        'https://scisenselab.com,https://app.scisenselab.com,https://portal.scisenselab.com,http://localhost:3000,http://localhost:5173,http://localhost:8000'
-    )),
+    // SEC-21: Eliminar orígenes localhost del fallback cuando APP_ENV=production
+    'allowed_origins' => (static function (): array {
+        $raw = env('CORS_ALLOWED_ORIGINS');
+        if (!is_string($raw) || trim($raw) === '') {
+            $raw = env('APP_ENV', 'production') === 'production'
+                ? 'https://scisenselab.com,https://app.scisenselab.com,https://portal.scisenselab.com'
+                : 'https://scisenselab.com,https://app.scisenselab.com,https://portal.scisenselab.com,http://localhost:3000,http://localhost:5173,http://localhost:8000';
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+    })(),
 
     /*
     |--------------------------------------------------------------------------

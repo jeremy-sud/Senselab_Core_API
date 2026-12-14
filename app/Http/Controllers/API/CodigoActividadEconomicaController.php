@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCodigoActividadEconomicaRequest;
 use App\Http\Requests\UpdateCodigoActividadEconomicaRequest;
 use App\Models\CodigoActividadEconomica;
+use App\Services\CodigoActividadEconomicaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,11 +31,16 @@ class CodigoActividadEconomicaController extends Controller
     protected array $cacheTags = ['codigos-actividad-economica', 'catalogos', 'hacienda'];
     protected int $cacheTTL = 86400; // 24 horas - catálogo muy estable
 
+    public function __construct(
+        private readonly CodigoActividadEconomicaService $service
+    ) {
+    }
+
     /**
      * Listar códigos de actividad económica
      */
         #[OA\Get(
-        path: '/api/codigo-actividad-economica',
+        path: '/api/codigos-actividad-economica',
         summary: 'Listar códigos de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
@@ -54,23 +60,10 @@ class CodigoActividadEconomicaController extends Controller
             'per_page' => $request->input('per_page', 20)
         ]);
 
-        $codigos = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = CodigoActividadEconomica::query();
-
-            if ($request->filled('activo')) {
-                $query->where('activo', $request->boolean('activo'));
-            }
-
-            if ($request->filled('categoria')) {
-                $query->porCategoria($request->categoria);
-            }
-
-            if ($request->filled('buscar')) {
-                $query->buscar($request->buscar);
-            }
-
-            return $query->orderBy('id')->paginate($request->input('per_page', 20));
-        });
+        $codigos = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['activo', 'categoria', 'buscar']),
+            (int) $request->input('per_page', 20)
+        ));
 
         return CodigoActividadEconomicaResource::collection($codigos);
     }
@@ -79,7 +72,7 @@ class CodigoActividadEconomicaController extends Controller
      * Crear código de actividad económica
      */
         #[OA\Post(
-        path: '/api/codigo-actividad-economica',
+        path: '/api/codigos-actividad-economica',
         summary: 'Crear código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
@@ -93,7 +86,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('create', CodigoActividadEconomica::class);
 
-        $codigo = CodigoActividadEconomica::create($request->validated());
+        $codigo = $this->service->crear($request->validated());
 
         $this->flushCache();
 
@@ -105,12 +98,12 @@ class CodigoActividadEconomicaController extends Controller
      * Mostrar código específico
      */
         #[OA\Get(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Obtener código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica encontrado'),
@@ -129,12 +122,12 @@ class CodigoActividadEconomicaController extends Controller
      * Actualizar código de actividad económica
      */
         #[OA\Put(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Actualizar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica actualizado'),
@@ -147,7 +140,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('update', $codigoActividadEconomica);
 
-        $codigoActividadEconomica->update($request->validated());
+        $codigoActividadEconomica = $this->service->actualizar($codigoActividadEconomica, $request->validated());
 
         $this->flushCache();
 
@@ -159,12 +152,12 @@ class CodigoActividadEconomicaController extends Controller
      * Eliminar código de actividad económica
      */
         #[OA\Delete(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Eliminar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica eliminado'),
@@ -176,7 +169,7 @@ class CodigoActividadEconomicaController extends Controller
     {
         $this->authorize('delete', $codigoActividadEconomica);
 
-        $codigoActividadEconomica->update(['eliminado' => true, 'activo' => false]);
+        $this->service->eliminar($codigoActividadEconomica);
 
         $this->flushCache();
 

@@ -9,9 +9,103 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CabysCatalogoService
 {
+    /** @var array<int, string> */
+    private const SORTABLE_FIELDS = ['id', 'codigo', 'descripcion', 'impuesto_iva_predeterminado', 'activo', 'creado_en'];
+
     public function __construct(
         private readonly ?CostaRicaPublicApiService $publicApiService = null
     ) {
+    }
+
+    /**
+     * Listado paginado con filtros y ordenamiento estrictamente whitelisted (SEC-15).
+     *
+     * @param array<string, mixed> $filtros
+     * @return LengthAwarePaginator<int, Cabys>
+     */
+    public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Cabys::where('eliminado', 0);
+
+        if (!empty($filtros['buscar']) && is_string($filtros['buscar'])) {
+            $buscar = $filtros['buscar'];
+            $query->where(function ($q) use ($buscar): void {
+                $q->where('codigo', 'like', "%{$buscar}%")
+                    ->orWhere('descripcion', 'like', "%{$buscar}%");
+            });
+        }
+
+        if (!empty($filtros['codigo'])) {
+            $query->where('codigo', $filtros['codigo']);
+        }
+
+        if (isset($filtros['impuesto_iva']) && $filtros['impuesto_iva'] !== '') {
+            $query->where('impuesto_iva_predeterminado', $filtros['impuesto_iva']);
+        }
+
+        if (isset($filtros['activo']) && $filtros['activo'] !== '') {
+            $query->where('activo', $filtros['activo']);
+        }
+
+        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'codigo';
+        $sortBy = in_array($requestedSort, self::SORTABLE_FIELDS, true) ? $requestedSort : 'codigo';
+        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        return $query->orderBy($sortBy, $sortOrder)->paginate($perPage);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function crear(array $data): Cabys
+    {
+        return Cabys::create($data);
+    }
+
+    public function obtenerPorId(int $id): Cabys
+    {
+        return Cabys::where('id', $id)->where('eliminado', 0)->firstOrFail();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function actualizar(Cabys $caby, array $data): Cabys
+    {
+        $caby->update($data);
+
+        return $caby;
+    }
+
+    /**
+     * @return array{deleted: bool, productos_count: int}
+     */
+    public function eliminar(Cabys $caby): array
+    {
+        $productosCount = $caby->productos()->count();
+        if ($productosCount > 0) {
+            return ['deleted' => false, 'productos_count' => $productosCount];
+        }
+
+        $caby->update(['eliminado' => 1, 'activo' => 0]);
+
+        return ['deleted' => true, 'productos_count' => 0];
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Cabys>
+     */
+    public function buscar(string $termino, int $limit = 50): \Illuminate\Database\Eloquent\Collection
+    {
+        return Cabys::where('eliminado', 0)
+            ->where('activo', 1)
+            ->where(function ($q) use ($termino): void {
+                $q->where('codigo', 'like', "%{$termino}%")
+                    ->orWhere('descripcion', 'like', "%{$termino}%");
+            })
+            ->orderBy('codigo')
+            ->limit($limit)
+            ->get();
     }
 
     /**

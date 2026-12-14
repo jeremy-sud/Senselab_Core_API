@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Carbon\Carbon;
@@ -19,6 +21,9 @@ use Carbon\Carbon;
  */
 class AuditLog extends Model
 {
+    /** @use HasFactory<\Database\Factories\AuditLogFactory> */
+    use HasFactory, BelongsToTenant;
+
     const UPDATED_AT = null; // Auditoría es immutable, solo created_at
 
     protected $table = 'audit_logs';
@@ -57,6 +62,29 @@ class AuditLog extends Model
         'involves_sensitive_data' => 'boolean',
         'is_archived' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(static function (self $model): void {
+            if ($model->getAttribute('empresa_id') === null && $model->user_id !== null) {
+                $userEmpresaId = Usuario::withoutGlobalScopes()
+                    ->whereKey($model->user_id)
+                    ->value('empresa_id');
+
+                if ($userEmpresaId !== null) {
+                    $model->setAttribute('empresa_id', (int) $userEmpresaId);
+                }
+            }
+        });
+    }
+
+    /**
+     * Relación: Empresa inquilina propietaria del log de auditoría (SEC-07)
+     */
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class, 'empresa_id');
+    }
 
     /**
      * Relación: Usuario que realizó el cambio
@@ -142,12 +170,10 @@ class AuditLog extends Model
     }
 
     /**
-     * Scope: Por empresa (a través del usuario)
+     * Scope: Por empresa (columna directa empresa_id)
      */
     public function scopeByEmpresa(Builder $query, int $empresaId): Builder{
-        return $query->whereHas('user', function (Builder $q) use ($empresaId) {
-            $q->where('empresa_id', $empresaId);
-        });
+        return $query->where('empresa_id', $empresaId);
     }
 
     /**

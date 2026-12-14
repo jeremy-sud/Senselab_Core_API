@@ -380,14 +380,7 @@ return new class extends Migration
             }
         });
 
-        // Revertir cambios de tipo de columna
-        Schema::table('hacienda_comprobantes', function (Blueprint $table) {
-            $table->string('clave', 29)->change();
-        });
-
-        Schema::table('comprobantes_electronicos_fe', function (Blueprint $table) {
-            $table->string('receptor_numero_identificacion', 12)->nullable()->change();
-            $table->string('receptor_email', 100)->nullable()->change();
-        });
+        // Nota: no se reducen longitudes de clave (50), receptor_numero_identificacion (20) ni
+        // receptor_email (160) en down() para evitar SQLSTATE[22001] / truncamiento de datos fiscales.
     }
 };

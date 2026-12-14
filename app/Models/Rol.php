@@ -104,7 +104,7 @@ class Rol extends Model
         return $this->belongsToMany(Usuario::class, 'rol_usuario', 'rol_id', 'usuario_id')
                     ->wherePivot('activo', true)
                     ->wherePivot('eliminado', false)
-                    ->withTimestamps();
+                    ->withTimestamps('creado_en', 'actualizado_en');
     }
 
     /**
@@ -114,7 +114,7 @@ class Rol extends Model
     {
         return $this->belongsToMany(Permiso::class, 'roles_permisos', 'rol_id', 'permiso_id')
                     ->wherePivot('activo', true)
-                    ->withTimestamps();
+                    ->withTimestamps('creado_en', 'actualizado_en');
     }
 
     /**

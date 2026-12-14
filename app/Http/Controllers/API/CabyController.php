@@ -134,37 +134,11 @@ class CabyController extends Controller
             'per_page' => $request->input('per_page', 15)
         ]);
 
-        $cabys = $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
-            $query = Cabys::where('eliminado', 0);
-
-            // Búsqueda por código o descripción
-            if ($request->filled('buscar')) {
-                $buscar = $request->buscar;
-                $query->where(function ($q) use ($buscar) {
-                    $q->where('codigo', 'like', "%{$buscar}%")
-                      ->orWhere('descripcion', 'like', "%{$buscar}%");
-                });
-            }
-
-            // Filtro por código específico
-            if ($request->filled('codigo')) {
-                $query->where('codigo', $request->codigo);
-            }
-
-            // Filtro por tasa IVA
-            if ($request->filled('impuesto_iva')) {
-                $query->where('impuesto_iva_predeterminado', $request->impuesto_iva);
-            }
-
-            // Filtro por estado activo
-            if ($request->filled('activo')) {
-                $query->where('activo', $request->activo);
-            }
-
-            // Ordenamiento
-            $query->orderBy($request->get('sort_by', 'codigo'), $request->get('sort_order', 'asc'));
-
-            return $query->paginate($request->get('per_page', 15));
+        $cabys = $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
+            return $this->cabysCatalogoService->listar(
+                $request->only(['buscar', 'codigo', 'impuesto_iva', 'activo', 'sort_by', 'sort_order']),
+                (int) $request->input('per_page', 15)
+            );
         });
 
         return CabyResource::collection($cabys);
@@ -176,50 +150,10 @@ class CabyController extends Controller
      * @param StoreCabyRequest $request
      * @return JsonResponse
      */
-    #[OA\Post(
-        path: "/api/cabys",
-        summary: "Crear código CAByS",
-        description: "Crea un nuevo código CAByS. El código debe tener hasta 20 caracteres según catálogo oficial de Hacienda Costa Rica.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ["codigo", "descripcion"],
-                properties: [
-                    new OA\Property(property: "codigo", type: "string", maxLength: 20, example: "8529901000000"),
-                    new OA\Property(property: "descripcion", type: "string", example: "Antenas de telefonía móvil"),
-                    new OA\Property(property: "impuesto_iva_predeterminado", type: "number", format: "decimal", example: 13.00),
-                    new OA\Property(property: "activo", type: "boolean", example: true)
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(
-                response: 201,
-                description: "Código CAByS creado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS creado exitosamente"),
-                        new OA\Property(property: "data", ref: "#/components/schemas/Caby")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 422,
-                description: "Error de validación"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function store(StoreCabyRequest $request): CabyResource|JsonResponse
     {
         $this->authorize('create', Cabys::class);
-        $caby = Cabys::create($request->validated());
+        $caby = $this->cabysCatalogoService->crear($request->validated());
 
         $this->flushCache();
 
@@ -292,67 +226,13 @@ class CabyController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-    #[OA\Put(
-        path: "/api/cabys/{id}",
-        summary: "Actualizar código CAByS",
-        description: "Actualiza los datos de un código CAByS existente.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        parameters: [
-            new OA\Parameter(
-                name: "id",
-                in: "path",
-                description: "ID del código CAByS a actualizar",
-                required: true,
-                schema: new OA\Schema(type: "integer", example: 1)
-            )
-        ],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "codigo", type: "string", maxLength: 20, example: "8529901000000"),
-                    new OA\Property(property: "descripcion", type: "string", example: "Descripción actualizada"),
-                    new OA\Property(property: "impuesto_iva_predeterminado", type: "number", format: "decimal", example: 13.00),
-                    new OA\Property(property: "activo", type: "boolean", example: true)
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Código CAByS actualizado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS actualizado exitosamente"),
-                        new OA\Property(property: "data", ref: "#/components/schemas/Caby")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 404,
-                description: "Código CAByS no encontrado"
-            ),
-            new OA\Response(
-                response: 422,
-                description: "Error de validación"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function update(UpdateCabyRequest $request, int $id): CabyResource|JsonResponse
     {
-        $caby = Cabys::where('id', $id)
-            ->where('eliminado', 0)
-            ->firstOrFail();
+        $caby = $this->cabysCatalogoService->obtenerPorId($id);
 
         $this->authorize('update', $caby);
 
-        $caby->update($request->validated());
+        $caby = $this->cabysCatalogoService->actualizar($caby, $request->validated());
 
         $this->flushCache();
 
@@ -369,64 +249,19 @@ class CabyController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-    #[OA\Delete(
-        path: "/api/cabys/{id}",
-        summary: "Eliminar código CAByS",
-        description: "Elimina un código CAByS (soft delete). No se puede eliminar si está asignado a productos.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        parameters: [
-            new OA\Parameter(
-                name: "id",
-                in: "path",
-                description: "ID del código CAByS a eliminar",
-                required: true,
-                schema: new OA\Schema(type: "integer", example: 1)
-            )
-        ],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Código CAByS eliminado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS eliminado exitosamente")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 404,
-                description: "Código CAByS no encontrado"
-            ),
-            new OA\Response(
-                response: 422,
-                description: "No se puede eliminar - está asignado a productos"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function destroy(int $id): JsonResponse
     {
-        $caby = Cabys::where('id', $id)
-            ->where('eliminado', 0)
-            ->firstOrFail();
+        $caby = $this->cabysCatalogoService->obtenerPorId($id);
 
         $this->authorize('delete', $caby);
 
-        // Validar que no esté asignado a productos
-        $productosCount = $caby->productos()->count();
-        if ($productosCount > 0) {
+        $resultado = $this->cabysCatalogoService->eliminar($caby);
+        if (!$resultado['deleted']) {
             return response()->json([
                 'success' => false,
-                'message' => "No se puede eliminar el código CAByS. Está asignado a {$productosCount} producto(s)"
+                'message' => "No se puede eliminar el código CAByS. Está asignado a {$resultado['productos_count']} producto(s)"
             ], 422);
         }
-
-        $caby->update(['eliminado' => 1, 'activo' => 0]);
 
         $this->flushCache();
 
@@ -485,16 +320,7 @@ class CabyController extends Controller
     )]
     public function buscar(BuscarCabyRequest $request): AnonymousResourceCollection
     {
-        $termino = $request->termino;
-
-        $resultados = Cabys::where('eliminado', 0)
-            ->where('activo', 1)
-            ->where(function ($q) use ($termino) {
-                $q->where('codigo', 'like', "%{$termino}%")
-                  ->orWhere('descripcion', 'like', "%{$termino}%");
-            })
-            ->limit(50)
-            ->get();
+        $resultados = $this->cabysCatalogoService->buscar((string) $request->termino, 50);
 
         return CabyResource::collection($resultados)
             ->additional([

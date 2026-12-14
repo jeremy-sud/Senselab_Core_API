@@ -45,26 +45,13 @@ class PagoNominaController extends Controller
     {
         $this->authorize('viewAny', PagoNomina::class);
 
-        $query = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('eliminado', 0)
-            ->with(['empleado', 'periodoNomina', 'metodoPago']);
+        $pagos = $this->pagoNominaService->listar(
+            $this->getEmpresaId(),
+            $request->only(['empleado_id', 'periodo_nomina_id', 'estado', 'desde', 'hasta']),
+            (int) $request->input('per_page', 15)
+        );
 
-        match (true) {
-            $request->filled('empleado_id') => $query->where('empleado_id', $request->empleado_id),
-            default => null
-        };
-
-        if ($request->filled('periodo_nomina_id')) {
-            $query->where('periodo_nomina_id', $request->periodo_nomina_id);
-        }
-        if ($request->filled('estado')) {
-            $query->where('estado', $request->estado);
-        }
-        if ($request->filled(['desde', 'hasta'])) {
-            $query->whereBetween('fecha_pago', [$request->desde, $request->hasta]);
-        }
-
-        return PagoNominaResource::collection($query->orderByDesc('id')->paginate(15));
+        return PagoNominaResource::collection($pagos);
     }
 
     #[OA\Post(
@@ -92,7 +79,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Obtener pago de nómina',
         description: 'Detalle completo de un pago incluyendo empleado, período y método de pago',
         security: [['sanctum' => []]],
@@ -105,17 +92,14 @@ class PagoNominaController extends Controller
     )]
     public function show(int $id): PagoNominaResource
     {
-        $pago = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('eliminado', 0)
-            ->with(['empleado', 'periodoNomina', 'metodoPago'])
-            ->findOrFail($id);
+        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('view', $pago);
         return new PagoNominaResource($pago);
     }
 
     #[OA\Put(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Actualizar pago de nómina',
         description: 'Actualiza pago de nómina. No permite modificar pagos ya pagados',
         security: [['sanctum' => []]],
@@ -129,8 +113,7 @@ class PagoNominaController extends Controller
     )]
     public function update(UpdatePagoNominaRequest $request, int $id): JsonResponse
     {
-        $pago = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('eliminado', 0)->findOrFail($id);
+        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('update', $pago);
 
@@ -147,7 +130,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Eliminar pago de nómina',
         description: 'Soft delete de un pago. No permite eliminar pagos ya pagados',
         security: [['sanctum' => []]],
@@ -160,8 +143,7 @@ class PagoNominaController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $pago = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('eliminado', 0)->findOrFail($id);
+        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
 
         $this->authorize('delete', $pago);
 
@@ -187,8 +169,8 @@ class PagoNominaController extends Controller
     )]
     public function marcarPagado(int $id, Request $request): JsonResponse
     {
-        $pago = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('eliminado', 0)->findOrFail($id);
+        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
+        $this->authorize('update', $pago);
 
         if ($pago->estado === 'pagado') {
             return response()->json(['message' => 'Este pago ya está marcado como pagado'], 422);
@@ -216,18 +198,15 @@ class PagoNominaController extends Controller
     )]
     public function porEmpleado(int $empleadoId): AnonymousResourceCollection
     {
-        $pagos = PagoNomina::where('empresa_id', $this->getEmpresaId())
-            ->where('empleado_id', $empleadoId)
-            ->where('eliminado', 0)
-            ->with(['periodoNomina', 'metodoPago'])
-            ->orderByDesc('fecha_pago')
-            ->paginate(15);
+        $this->authorize('viewAny', PagoNomina::class);
 
-        return PagoNominaResource::collection($pagos);
+        return PagoNominaResource::collection(
+            $this->pagoNominaService->porEmpleado($this->getEmpresaId(), $empleadoId)
+        );
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/resumen-metodo-pago',
+        path: '/api/pagos-nomina/resumen/por-metodo-pago',
         summary: 'Resumen por método de pago',
         description: 'Estadísticas agregadas por método de pago',
         security: [['sanctum' => []]],
@@ -240,22 +219,17 @@ class PagoNominaController extends Controller
     )]
     public function resumenPorMetodoPago(Request $request): JsonResponse
     {
-        $query = PagoNomina::where('empresa_id', $this->getEmpresaId())->where('eliminado', 0);
+        $this->authorize('viewAny', PagoNomina::class);
 
-        if ($request->filled('periodo_nomina_id')) {
-            $query->where('periodo_nomina_id', $request->periodo_nomina_id);
-        }
+        $periodoId = $request->filled('periodo_nomina_id') ? (int) $request->input('periodo_nomina_id') : null;
 
-        $resumen = $query->join('formas_pago', 'pagos_nomina.metodo_pago_id', '=', 'formas_pago.id')
-            ->selectRaw('formas_pago.id, formas_pago.nombre as metodo_pago, COUNT(*) as total_pagos, SUM(monto_neto_pagado) as total_monto')
-            ->groupBy('formas_pago.id', 'formas_pago.nombre')
-            ->get();
-
-        return response()->json($resumen);
+        return response()->json(
+            $this->pagoNominaService->resumenPorMetodoPago($this->getEmpresaId(), $periodoId)
+        );
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/totales-por-periodo',
+        path: '/api/pagos-nomina/totales/por-periodo',
         summary: 'Totales por período',
         description: 'Totales agregados de nómina por período',
         security: [['sanctum' => []]],
@@ -268,18 +242,12 @@ class PagoNominaController extends Controller
     )]
     public function totalesPorPeriodo(Request $request): JsonResponse
     {
-        $query = PagoNomina::where('empresa_id', $this->getEmpresaId())->where('eliminado', 0);
+        $this->authorize('viewAny', PagoNomina::class);
 
-        if ($request->filled('anio')) {
-            $query->whereYear('fecha_pago', $request->anio);
-        }
+        $anio = $request->filled('anio') ? (int) $request->input('anio') : null;
 
-        $totales = $query->join('periodos_nomina', 'pagos_nomina.periodo_nomina_id', '=', 'periodos_nomina.id')
-            ->selectRaw('periodos_nomina.id as periodo_id, periodos_nomina.nombre_periodo, periodos_nomina.fecha_inicio, periodos_nomina.fecha_fin, COUNT(*) as total_empleados, SUM(monto_bruto) as total_bruto, SUM(total_deducciones) as total_deducciones, SUM(monto_neto_pagado) as total_neto')
-            ->groupBy('periodos_nomina.id', 'periodos_nomina.nombre_periodo', 'periodos_nomina.fecha_inicio', 'periodos_nomina.fecha_fin')
-            ->orderByDesc('periodos_nomina.fecha_inicio')
-            ->get();
-
-        return response()->json($totales);
+        return response()->json(
+            $this->pagoNominaService->totalesPorPeriodo($this->getEmpresaId(), $anio)
+        );
     }
 }

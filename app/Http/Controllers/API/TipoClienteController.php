@@ -7,6 +7,7 @@ use App\Models\TipoCliente;
 use App\Http\Requests\StoreTipoClienteRequest;
 use App\Http\Requests\UpdateTipoClienteRequest;
 use App\Http\Resources\TipoClienteResource;
+use App\Services\TipoClienteService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
@@ -34,6 +35,11 @@ class TipoClienteController extends Controller
     protected array $cacheTags = ['tipos-cliente', 'catalogos'];
     protected int $cacheTTL = 3600; // 1 hora - catálogo estable
 
+    public function __construct(
+        private readonly TipoClienteService $service
+    ) {
+    }
+
     /**
      * Display a listing of the resource.
      *
@@ -41,7 +47,7 @@ class TipoClienteController extends Controller
      * @return AnonymousResourceCollection
      */
         #[OA\Get(
-        path: '/api/tipo-cliente',
+        path: '/api/tipos-clientes',
         summary: 'Listar tipos de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
@@ -66,39 +72,10 @@ class TipoClienteController extends Controller
             'con_credito' => $request->boolean('con_credito')
         ]);
 
-        $tiposCliente = $this->cacheQueryIfEnabled($cacheKey, function() use ($request, $search, $perPage) {
-            $query = TipoCliente::where('eliminado', false);
-
-            if ($search) {
-                $query->where(function($q) use ($search) {
-                    $q->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('codigo', 'like', "%{$search}%")
-                        ->orWhere('descripcion', 'like', "%{$search}%");
-                });
-            }
-
-            // Filtro por estado activo
-            if ($request->has('activo') || $request->has('activos')) {
-                $esActivo = $request->boolean('activo') || $request->boolean('activos');
-                if ($esActivo) {
-                    $query->activos();
-                } else {
-                    $query->where('activo', false);
-                }
-            }
-
-            // Filtros adicionales
-            if ($request->boolean('con_descuento')) {
-                $query->conDescuento();
-            }
-
-            if ($request->boolean('con_credito')) {
-                $query->conCredito();
-            }
-
-            return $query->orderBy('nombre', 'asc')
-                            ->paginate($perPage);
-        });
+        $tiposCliente = $this->cacheQueryIfEnabled($cacheKey, fn () => $this->service->listar(
+            $request->only(['search', 'activo', 'activos', 'con_descuento', 'con_credito']),
+            (int) $perPage
+        ));
 
         return TipoClienteResource::collection($tiposCliente);
     }
@@ -110,7 +87,7 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Post(
-        path: '/api/tipo-cliente',
+        path: '/api/tipos-clientes',
         summary: 'Crear tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
@@ -125,7 +102,7 @@ class TipoClienteController extends Controller
         $this->authorize('create', TipoCliente::class);
 
         try {
-            $tipoCliente = TipoCliente::create($request->validated());
+            $tipoCliente = $this->service->crear($request->validated());
 
             $this->flushCache();
 
@@ -134,6 +111,9 @@ class TipoClienteController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -148,12 +128,12 @@ class TipoClienteController extends Controller
      * @return TipoClienteResource
      */
         #[OA\Get(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Obtener tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente encontrado'),
@@ -163,7 +143,7 @@ class TipoClienteController extends Controller
 
     public function show(int $id): TipoClienteResource
     {
-        $tipoCliente = TipoCliente::findOrFail($id);
+        $tipoCliente = $this->service->obtener($id);
 
         $this->authorize('view', $tipoCliente);
 
@@ -178,12 +158,12 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Put(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Actualizar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente actualizado'),
@@ -195,15 +175,14 @@ class TipoClienteController extends Controller
     public function update(UpdateTipoClienteRequest $request, int $id): JsonResponse
     {
         try {
-            $tipoCliente = TipoCliente::findOrFail($id);
+            $tipoCliente = $this->service->obtener($id);
 
             $this->authorize('update', $tipoCliente);
 
             $validated = $request->validated();
             Log::info('Update TipoCliente', ['id' => $id, 'validated' => $validated]);
 
-            $tipoCliente->update($validated);
-            $tipoCliente->refresh(); // Refrescar modelo después del update
+            $tipoCliente = $this->service->actualizar($tipoCliente, $validated);
 
             $this->flushCache();
 
@@ -216,6 +195,9 @@ class TipoClienteController extends Controller
                 'message' => 'Tipo de cliente no encontrado'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -230,12 +212,12 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Delete(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Eliminar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente eliminado'),
@@ -246,15 +228,11 @@ class TipoClienteController extends Controller
     public function destroy(int $id): JsonResponse
     {
         try {
-            $tipoCliente = TipoCliente::findOrFail($id);
+            $tipoCliente = $this->service->obtener($id);
 
             $this->authorize('delete', $tipoCliente);
 
-            // Soft delete - marcar como inactivo
-            $tipoCliente->update([
-                'activo' => false,
-                'eliminado' => true
-            ]);
+            $this->service->eliminar($tipoCliente);
 
             $this->flushCache();
 
@@ -266,6 +244,9 @@ class TipoClienteController extends Controller
                 'message' => 'Tipo de cliente no encontrado'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

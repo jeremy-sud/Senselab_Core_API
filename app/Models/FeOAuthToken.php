@@ -2,21 +2,27 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-/** @use HasFactory<\Database\Factories\FeOAuthTokenFactory> */
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Modelo para Tokens OAuth 2.0 de Hacienda
- * 
- * Gestiona los tokens de autenticación con el API de Hacienda.
+ * Modelo para Tokens OAuth 2.0 de Hacienda (aislado por tenant y cifrado en reposo)
+ *
+ * Gestiona los tokens de autenticación con el API de Hacienda por empresa y ambiente.
  */
 class FeOAuthToken extends Model
 {
     /** @use HasFactory<\Database\Factories\FeOAuthTokenFactory> */
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
+
+    /**
+     * Margen en segundos antes de expiración para refrescar token (Hacienda emite tokens de 300s)
+     */
+    public const REFRESH_MARGIN_SECONDS = 45;
 
     /**
      * Nombre de la tabla en la base de datos.
@@ -24,7 +30,7 @@ class FeOAuthToken extends Model
     protected $table = 'fe_oauth_tokens';
 
     /**
-     * Atributos asignables en masa.
+     * Atributos asignables en masa (empresa_id excluido por Regla 1 / BelongsToTenant).
      */
     protected $fillable = [
         'ambiente',
@@ -41,9 +47,11 @@ class FeOAuthToken extends Model
     ];
 
     /**
-     * Atributos que deben ser casteados a tipos nativos.
+     * Atributos que deben ser casteados a tipos nativos (tokens cifrados en reposo con AES-256).
      */
     protected $casts = [
+        'access_token' => 'encrypted',
+        'refresh_token' => 'encrypted',
         'expires_in' => 'integer',
         'expires_at' => 'datetime',
         'activo' => 'boolean',
@@ -61,39 +69,66 @@ class FeOAuthToken extends Model
     ];
 
     /**
-     * Scope: Tokens activos.
+     * Relación: Pertenece a una Empresa.
      */
-    public function scopeActivos(Builder $query): Builder{
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
+    /**
+     * Scope: Tokens activos.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
+    public function scopeActivos(Builder $query): Builder
+    {
         return $query->where('activo', true);
     }
 
     /**
      * Scope: Tokens no expirados.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
      */
-    public function scopeValidos(Builder $query): Builder{
+    public function scopeValidos(Builder $query): Builder
+    {
         return $query->where('expires_at', '>', Carbon::now());
     }
 
     /**
      * Scope: Filtrar por ambiente.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
      */
-    public function scopeAmbiente(Builder $query, string $ambiente): Builder{
+    public function scopeAmbiente(Builder $query, string $ambiente): Builder
+    {
         return $query->where('ambiente', $ambiente);
     }
 
     /**
-     * Scope: Obtener el token válido más reciente para un ambiente.
+     * Scope: Ordenar para obtener el token válido más reciente de un ambiente (retorna Builder encadenable).
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
      */
-    public function scopeUltimoValido(Builder $query, string $ambiente): Builder{
+    public function scopeUltimoValido(Builder $query, string $ambiente): Builder
+    {
         return $query->ambiente($ambiente)
             ->activos()
             ->validos()
             ->orderByDesc('created_at')
-            ->first();
+            ->orderByDesc('id');
     }
 
     /**
-     * Accessor: Verificar si el token está próximo a expirar (5 minutos).
+     * Accessor: Verificar si el token está próximo a expirar (<= 45 segundos).
+     *
+     * Nota: Los access_token de Hacienda CR tienen un TTL de 300s (5 min); usar
+     * diffInMinutes <= 5 causaba una tormenta de refresh OAuth en cada request.
      */
     public function getProximoExpirarAttribute(): bool
     {
@@ -101,8 +136,9 @@ class FeOAuthToken extends Model
             return true;
         }
 
-        return Carbon::now()->diffInMinutes($this->expires_at, false) <= 5
-            && Carbon::now()->diffInMinutes($this->expires_at, false) > 0;
+        $secondsRemaining = (int) Carbon::now()->diffInSeconds($this->expires_at, false);
+
+        return $secondsRemaining <= self::REFRESH_MARGIN_SECONDS;
     }
 
     /**
@@ -135,6 +171,7 @@ class FeOAuthToken extends Model
         }
 
         $diff = (int) Carbon::now()->diffInSeconds($this->expires_at, false);
+
         return max(0, $diff);
     }
 

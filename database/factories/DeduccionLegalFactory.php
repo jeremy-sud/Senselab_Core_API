@@ -15,7 +15,7 @@ class DeduccionLegalFactory extends Factory
             'codigo' => $this->faker->unique()->numerify('DED-###'),
             'nombre' => $this->faker->unique()->words(3, true),
             'descripcion' => $this->faker->optional()->sentence(),
-            'tipo' => $this->faker->randomElement(['patronal', 'obrera']),
+            'tipo' => $this->faker->randomElement(['ccss_obrero', 'ccss_patronal', 'ins_laboral', 'impuesto_renta']),
             'porcentaje_base' => $this->faker->randomFloat(2, 0.5, 15),
             'monto_fijo' => 0,
             'aplica_sobre' => $this->faker->randomElement(['salario_bruto', 'salario_neto']),

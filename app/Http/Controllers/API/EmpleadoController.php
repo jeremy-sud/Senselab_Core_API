@@ -113,12 +113,12 @@ class EmpleadoController extends Controller
      * Obtener un empleado específico
      */
     #[OA\Get(
-        path: '/api/empleados/{id}',
+        path: '/api/empleados/{empleado}',
         summary: 'Obtener empleado',
         description: 'Detalles de un empleado',
         security: [['sanctum' => []]],
         tags: ['Empleados'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Empleado encontrado', content: new OA\JsonContent(properties: [new OA\Property(property: 'data', ref: '#/components/schemas/Empleado')])),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -137,11 +137,11 @@ class EmpleadoController extends Controller
      * Actualizar un empleado existente
      */
     #[OA\Put(
-        path: '/api/empleados/{id}',
+        path: '/api/empleados/{empleado}',
         summary: 'Actualizar empleado',
         security: [['sanctum' => []]],
         tags: ['Empleados'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         requestBody: new OA\RequestBody(
             content: new OA\JsonContent(
                 properties: [
@@ -171,12 +171,12 @@ class EmpleadoController extends Controller
      * Eliminar un empleado (soft delete)
      */
     #[OA\Delete(
-        path: '/api/empleados/{id}',
+        path: '/api/empleados/{empleado}',
         summary: 'Eliminar empleado',
         description: 'Soft delete del empleado',
         security: [['sanctum' => []]],
         tags: ['Empleados'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Eliminado')]
     )]
     public function destroy(string $id): JsonResponse

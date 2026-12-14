@@ -22,9 +22,19 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/webhooks/eventos-disponibles', [WebhookController::class, 'eventosDisponibles'])
         ->middleware('permission:ver-webhooks');
 
-    // CRUD de Webhooks
-    Route::apiResource('webhooks', WebhookController::class)
-        ->middleware(['permission:ver-webhooks,crear-webhooks,editar-webhooks,eliminar-webhooks']);
+    // CRUD de Webhooks (RBAC granular por verbo HTTP — SEC-13)
+    Route::get('/webhooks', [WebhookController::class, 'index'])
+        ->middleware('permission:ver-webhooks');
+    Route::post('/webhooks', [WebhookController::class, 'store'])
+        ->middleware('permission:crear-webhooks');
+    Route::get('/webhooks/{webhook}', [WebhookController::class, 'show'])
+        ->middleware('permission:ver-webhooks');
+    Route::put('/webhooks/{webhook}', [WebhookController::class, 'update'])
+        ->middleware('permission:editar-webhooks');
+    Route::patch('/webhooks/{webhook}', [WebhookController::class, 'update'])
+        ->middleware('permission:editar-webhooks');
+    Route::delete('/webhooks/{webhook}', [WebhookController::class, 'destroy'])
+        ->middleware('permission:eliminar-webhooks');
 
     // Logs de entrega
     Route::get('/webhooks/{webhook}/logs', [WebhookController::class, 'logs'])

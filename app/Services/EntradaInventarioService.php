@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\InventarioException;
@@ -10,34 +12,51 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Servicio para gestionar Entradas de Inventario
+ * Servicio para gestionar Entradas de Inventario (Endurecido en FASE 50 — DOM-09).
  *
- * Encapsula la lógica de negocio para entradas de inventario
- * Fecha de creación: 12 de febrero de 2026
- * Refactorizado: 13 de febrero de 2026
+ * - Bloquea cabecera con `lockForUpdate()` dentro de `DB::transaction()`.
+ * - Exige estado Pendiente/Borrador para procesar (HTTP 409 en caso contrario).
+ * - Bloquea actualizar/eliminar/cancelar en estado Procesada (HTTP 409).
+ * - Ordena líneas por `producto_id ASC` antes de bloquear `InventarioProducto` (anti-deadlock).
+ * - Valida cantidad > 0 y costo_unitario >= 0; calcula costo promedio ponderado a 4 decimales en bcmath.
+ * - Restringe actualización de `productos.precio_compra` al mismo `empresa_id`.
  */
 class EntradaInventarioService
 {
+    /** @var list<string> */
+    private const ESTADOS_PROCESABLES = ['pendiente', 'borrador'];
+
     /**
-     * Crear una nueva entrada de inventario
+     * Crear una nueva entrada de inventario.
      *
      * @param array<string, mixed> $data
      */
     public function crear(array $data): EntradaInventario
     {
-        return DB::transaction(function () use ($data) {
-            $data['usuario_id'] = auth('sanctum')->id();
-            $data['estado'] = $data['estado'] ?? 'pendiente';
+        return DB::transaction(function () use ($data): EntradaInventario {
+            $data['usuario_id'] = auth('sanctum')->id() ?? ($data['usuario_id'] ?? null);
+            $data['estado'] = 'Pendiente';
+
+            $detalles = is_array($data['detalles'] ?? null) ? array_values($data['detalles']) : [];
+            unset($data['detalles']);
 
             $entrada = EntradaInventario::create($data);
 
-            if (!empty($data['detalles'])) {
-                foreach ($data['detalles'] as $detalle) {
-                    if (isset($detalle['precio_unitario']) && !isset($detalle['costo_unitario'])) {
-                        $detalle['costo_unitario'] = $detalle['precio_unitario'];
-                    }
-                    $entrada->detalles()->create($detalle);
+            foreach ($detalles as $detalle) {
+                if (isset($detalle['precio_unitario']) && !isset($detalle['costo_unitario'])) {
+                    $detalle['costo_unitario'] = $detalle['precio_unitario'];
                 }
+                $cantidad = $this->normalizarDecimal($detalle['cantidad'] ?? 0, 4);
+                $costo = $this->normalizarDecimal($detalle['costo_unitario'] ?? 0, 4);
+
+                if (bccomp($cantidad, '0.0000', 4) <= 0) {
+                    throw InventarioException::cantidadOCostoInvalido('La cantidad de cada línea de entrada debe ser mayor a cero.');
+                }
+                if (bccomp($costo, '0.0000', 4) < 0) {
+                    throw InventarioException::cantidadOCostoInvalido('El costo unitario de entrada no puede ser negativo.');
+                }
+
+                $entrada->detalles()->create($detalle);
             }
 
             return $entrada->load(['proveedor', 'almacen', 'detalles.producto']);
@@ -45,7 +64,7 @@ class EntradaInventarioService
     }
 
     /**
-     * Obtener entrada por ID con relaciones
+     * Obtener entrada por ID con relaciones.
      */
     public function obtener(int $entradaId): ?EntradaInventario
     {
@@ -54,7 +73,9 @@ class EntradaInventarioService
     }
 
     /**
-     * Listar entradas con paginación
+     * Listar entradas con paginación.
+     *
+     * @return LengthAwarePaginator<int, EntradaInventario>
      */
     public function listar(int $perPage = 15): LengthAwarePaginator
     {
@@ -64,7 +85,9 @@ class EntradaInventarioService
     }
 
     /**
-     * Entradas por proveedor
+     * Entradas por proveedor.
+     *
+     * @return LengthAwarePaginator<int, EntradaInventario>
      */
     public function porProveedor(int $proveedorId, int $perPage = 15): LengthAwarePaginator
     {
@@ -75,7 +98,9 @@ class EntradaInventarioService
     }
 
     /**
-     * Entradas por almacén/bodega
+     * Entradas por almacén/bodega.
+     *
+     * @return LengthAwarePaginator<int, EntradaInventario>
      */
     public function porAlmacen(int $almacenId, int $perPage = 15): LengthAwarePaginator
     {
@@ -86,7 +111,9 @@ class EntradaInventarioService
     }
 
     /**
-     * Entradas entre fechas
+     * Entradas entre fechas.
+     *
+     * @return LengthAwarePaginator<int, EntradaInventario>
      */
     public function entreFechas(\DateTime $inicio, \DateTime $fin, int $perPage = 15): LengthAwarePaginator
     {
@@ -97,78 +124,130 @@ class EntradaInventarioService
     }
 
     /**
-     * Actualizar entrada
+     * Actualizar entrada (bloquea si ya está Procesada con HTTP 409).
      *
      * @param array<string, mixed> $data
      */
     public function actualizar(EntradaInventario $entrada, array $data): EntradaInventario
     {
-        $entrada->update($data);
-        return $entrada->fresh(['proveedor', 'almacen', 'detalles.producto']) ?? $entrada;
+        return DB::transaction(function () use ($entrada, $data): EntradaInventario {
+            /** @var EntradaInventario $locked */
+            $locked = EntradaInventario::withoutGlobalScopes()
+                ->whereKey($entrada->getKey())
+                ->where('eliminado', false)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (strtolower((string) $locked->estado) === 'procesada') {
+                throw InventarioException::documentoProcesadoInmutable('entrada de inventario', 'modificar');
+            }
+
+            unset($data['estado'], $data['empresa_id']);
+            $locked->update($data);
+
+            return $locked->fresh(['proveedor', 'almacen', 'detalles.producto']) ?? $locked;
+        });
     }
 
     /**
-     * Eliminar entrada
+     * Eliminar entrada (bloquea si ya está Procesada con HTTP 409).
      */
     public function eliminar(EntradaInventario $entrada): bool
     {
-        return (bool) $entrada->delete();
+        return DB::transaction(function () use ($entrada): bool {
+            /** @var EntradaInventario|null $locked */
+            $locked = EntradaInventario::withoutGlobalScopes()
+                ->whereKey($entrada->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null || $locked->trashed()) {
+                return false;
+            }
+
+            if (strtolower((string) $locked->estado) === 'procesada') {
+                throw InventarioException::documentoProcesadoInmutable('entrada de inventario', 'eliminar');
+            }
+
+            return (bool) $locked->delete();
+        });
     }
 
     /**
-     * Procesar entrada y actualizar stock + costo promedio ponderado en `inventario_productos`.
+     * Procesar entrada y actualizar stock + costo promedio ponderado (4 decimales bcmath) en `inventario_productos`.
      */
     public function procesar(EntradaInventario $entrada): EntradaInventario
     {
-        if ($entrada->estado === 'Procesada') {
-            throw InventarioException::entradaYaProcesada();
-        }
+        return DB::transaction(function () use ($entrada): EntradaInventario {
+            /** @var EntradaInventario $locked */
+            $locked = EntradaInventario::withoutGlobalScopes()
+                ->whereKey($entrada->getKey())
+                ->where('eliminado', false)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $entrada->load('detalles.producto');
+            $estadoNorm = strtolower(trim((string) $locked->estado));
+            if (!in_array($estadoNorm, self::ESTADOS_PROCESABLES, true)) {
+                throw InventarioException::estadoInvalidoParaProcesar('entrada de inventario', (string) $locked->estado);
+            }
 
-        if ($entrada->detalles->isEmpty()) {
-            throw InventarioException::entradaSinProductos();
-        }
+            $detalles = $locked->detalles()
+                ->where('eliminado', false)
+                ->orderBy('producto_id')
+                ->orderBy('id')
+                ->get();
 
-        return DB::transaction(function () use ($entrada) {
-            foreach ($entrada->detalles as $detalle) {
-                $cantidadStr = number_format((float) $detalle->cantidad, 4, '.', '');
-                $costoUnitarioStr = number_format((float) ($detalle->costo_unitario ?? 0), 4, '.', '');
+            if ($detalles->isEmpty()) {
+                throw InventarioException::entradaSinProductos();
+            }
+
+            $empresaId = (int) $locked->empresa_id;
+            $almacenId = (int) $locked->almacen_id;
+
+            foreach ($detalles as $detalle) {
+                $cantidadStr = $this->normalizarDecimal($detalle->cantidad, 4);
+                $costoUnitarioStr = $this->normalizarDecimal($detalle->costo_unitario ?? 0, 4);
+
+                if (bccomp($cantidadStr, '0.0000', 4) <= 0) {
+                    throw InventarioException::cantidadOCostoInvalido("La cantidad del producto #{$detalle->producto_id} debe ser mayor a cero.");
+                }
+                if (bccomp($costoUnitarioStr, '0.0000', 4) < 0) {
+                    throw InventarioException::cantidadOCostoInvalido("El costo unitario del producto #{$detalle->producto_id} no puede ser negativo.");
+                }
 
                 $inventario = InventarioProducto::query()
                     ->where('producto_id', $detalle->producto_id)
-                    ->where('almacen_id', $entrada->almacen_id)
+                    ->where('almacen_id', $almacenId)
                     ->lockForUpdate()
                     ->first();
 
-                $stockAnterior = $inventario ? number_format((float) $inventario->stock_actual, 4, '.', '') : '0.0000';
-                $costoAnterior = $inventario ? number_format((float) $inventario->costo_promedio, 4, '.', '') : '0.0000';
+                $stockAnterior = $inventario !== null ? $this->normalizarDecimal($inventario->stock_actual, 4) : '0.0000';
+                $costoAnterior = $inventario !== null ? $this->normalizarDecimal($inventario->costo_promedio, 4) : '0.0000';
                 $nuevoStock = bcadd($stockAnterior, $cantidadStr, 4);
 
-                if (bccomp($nuevoStock, '0', 4) > 0) {
-                    $valorAnterior = bcmul($stockAnterior, $costoAnterior, 6);
-                    $valorEntrante = bcmul($cantidadStr, $costoUnitarioStr, 6);
-                    $nuevoCosto = bcdiv(bcadd($valorAnterior, $valorEntrante, 6), $nuevoStock, 4);
+                if (bccomp($nuevoStock, '0.0000', 4) > 0) {
+                    $valorAnterior = bcmul($stockAnterior, $costoAnterior, 8);
+                    $valorEntrante = bcmul($cantidadStr, $costoUnitarioStr, 8);
+                    $nuevoCosto = bcdiv(bcadd($valorAnterior, $valorEntrante, 8), $nuevoStock, 4);
                 } else {
                     $nuevoCosto = $costoUnitarioStr;
                 }
 
-                $stockFinal = round((float) $nuevoStock, 2);
-                $costoFinal = round((float) $nuevoCosto, 2);
+                $stockFinal = bcadd($nuevoStock, '0', 2);
 
-                if ($inventario) {
+                if ($inventario !== null) {
                     $inventario->update([
                         'stock_actual' => $stockFinal,
-                        'costo_promedio' => $costoFinal,
+                        'costo_promedio' => $nuevoCosto,
                         'activo' => true,
                         'eliminado' => false,
                     ]);
                 } else {
                     InventarioProducto::create([
-                        'almacen_id' => $entrada->almacen_id,
+                        'almacen_id' => $almacenId,
                         'producto_id' => $detalle->producto_id,
                         'stock_actual' => $stockFinal,
-                        'costo_promedio' => $costoFinal,
+                        'costo_promedio' => $nuevoCosto,
                         'stock_minimo' => 0,
                         'stock_maximo' => 0,
                         'activo' => true,
@@ -176,33 +255,45 @@ class EntradaInventarioService
                     ]);
                 }
 
-                if ($costoFinal > 0) {
+                if (bccomp($nuevoCosto, '0.0000', 4) > 0) {
                     Producto::withoutGlobalScopes()
                         ->where('id', $detalle->producto_id)
-                        ->update(['precio_compra' => $costoFinal]);
+                        ->where('empresa_id', $empresaId)
+                        ->update(['precio_compra' => $nuevoCosto]);
                 }
             }
 
-            $entrada->update(['estado' => 'Procesada']);
-            return $entrada->fresh(['proveedor', 'almacen', 'detalles.producto']) ?? $entrada;
+            $locked->update(['estado' => 'Procesada']);
+
+            return $locked->fresh(['proveedor', 'almacen', 'detalles.producto']) ?? $locked;
         });
     }
 
     /**
-     * Cancelar entrada
+     * Cancelar entrada (bloquea si ya está Procesada con HTTP 409).
      */
     public function cancelar(EntradaInventario $entrada): EntradaInventario
     {
-        if ($entrada->estado === 'Procesada') {
-            throw InventarioException::entradaYaProcesadaParaCancelar();
-        }
+        return DB::transaction(function () use ($entrada): EntradaInventario {
+            /** @var EntradaInventario $locked */
+            $locked = EntradaInventario::withoutGlobalScopes()
+                ->whereKey($entrada->getKey())
+                ->where('eliminado', false)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $entrada->update(['estado' => 'Cancelada']);
-        return $entrada->fresh() ?? $entrada;
+            if (strtolower((string) $locked->estado) === 'procesada') {
+                throw InventarioException::documentoProcesadoInmutable('entrada de inventario', 'cancelar');
+            }
+
+            $locked->update(['estado' => 'Cancelada']);
+
+            return $locked->fresh() ?? $locked;
+        });
     }
 
     /**
-     * Listar entradas pendientes de procesar
+     * Listar entradas pendientes de procesar.
      *
      * @return LengthAwarePaginator<int, EntradaInventario>
      */
@@ -210,13 +301,13 @@ class EntradaInventarioService
     {
         return EntradaInventario::with(['proveedor', 'almacen'])
             ->where('eliminado', false)
-            ->whereIn('estado', ['Pendiente', 'pendiente', 'Borrador'])
+            ->whereIn('estado', ['Pendiente', 'pendiente', 'Borrador', 'borrador'])
             ->orderByDesc('fecha_entrada')
             ->paginate($perPage);
     }
 
     /**
-     * Resumen agrupado de entradas por tipo
+     * Resumen agrupado de entradas por tipo.
      *
      * @return array<int, array{tipo_entrada: string, total_registros: int, monto_total: float}>
      */
@@ -234,5 +325,14 @@ class EntradaInventarioService
             ])
             ->values()
             ->all();
+    }
+
+    private function normalizarDecimal(mixed $valor, int $scale = 4): string
+    {
+        if (is_string($valor) && is_numeric(trim($valor))) {
+            return bcadd(trim($valor), '0', $scale);
+        }
+
+        return number_format((float) $valor, $scale, '.', '');
     }
 }

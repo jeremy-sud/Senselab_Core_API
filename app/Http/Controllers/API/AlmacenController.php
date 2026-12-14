@@ -103,11 +103,11 @@ class AlmacenController extends Controller
      * Obtener un almacén específico
      */
     #[OA\Get(
-        path: '/api/almacenes/{id}',
+        path: '/api/almacenes/{almacen}',
         summary: 'Obtener almacén',
         security: [['sanctum' => []]],
         tags: ['Almacenes'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'almacen', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Almacén encontrado'),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -126,11 +126,11 @@ class AlmacenController extends Controller
      * Actualizar un almacén existente
      */
     #[OA\Put(
-        path: '/api/almacenes/{id}',
+        path: '/api/almacenes/{almacen}',
         summary: 'Actualizar almacén',
         security: [['sanctum' => []]],
         tags: ['Almacenes'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'almacen', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
     public function update(UpdateAlmacenRequest $request, int $id): AlmacenResource
@@ -149,12 +149,12 @@ class AlmacenController extends Controller
      * Eliminar un almacén (soft delete)
      */
     #[OA\Delete(
-        path: '/api/almacenes/{id}',
+        path: '/api/almacenes/{almacen}',
         summary: 'Eliminar almacén',
         description: 'Soft delete. No permite eliminar almacén principal',
         security: [['sanctum' => []]],
         tags: ['Almacenes'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'almacen', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado'),
             new OA\Response(response: 422, description: 'No se puede eliminar el principal')

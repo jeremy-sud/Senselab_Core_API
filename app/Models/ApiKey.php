@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Traits\BelongsToTenant;
 
 class ApiKey extends Model
 {
-    use BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\ApiKeyFactory> */
+    use HasFactory, BelongsToTenant;
     /**
      * The table associated with the model.
      *

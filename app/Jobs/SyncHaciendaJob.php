@@ -2,32 +2,43 @@
 
 namespace App\Jobs;
 
+use App\Models\ComprobanteRecibidoElectronico;
+use App\Models\Empresa;
+use App\Models\MensajeHacienda;
+use App\Services\Hacienda\OAuthTokenManager;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Http;
-use App\Models\ComprobanteRecibidoElectronico;
-use App\Models\MensajeHacienda;
-use App\Models\Empresa;
+use Illuminate\Support\Facades\Log;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
  * Job para sincronizar con API de Hacienda (Costa Rica) de forma asíncrona
- * Sprint 8.4 - Queue Jobs
+ * Endurecido en FASE 47: binding multi-tenant explícito, num_identificacion_dgt y OAuth por tenant.
  */
-class SyncHaciendaJob implements ShouldQueue
+class SyncHaciendaJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 5;
+    public int $maxExceptions = 3;
     public int $timeout = 120;
     /** @var array<int, int> */
     public array $backoff = [60, 120, 300, 600, 1200];
 
     /**
-     * Create a new job instance.
+     * Middleware no bloqueante de rate limiting para Hacienda (FASE 51 — PERF-05).
+     *
+     * @return array<int, object>
      */
+    public function middleware(): array
+    {
+        return [(new RateLimited('hacienda_jobs'))->releaseAfter(2)];
+    }
+
     /**
-     * @param array<string,mixed> $data
+     * @param array<string, mixed> $data
      */
     public function __construct(
         public int $empresaId,
@@ -37,50 +48,50 @@ class SyncHaciendaJob implements ShouldQueue
         $this->onQueue('hacienda');
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
+        $empresa = Empresa::findOrFail($this->empresaId);
+        $empresa->makeCurrent();
+
         try {
             Log::info('SyncHaciendaJob: Iniciando sincronización Hacienda', [
                 'empresa_id' => $this->empresaId,
                 'action' => $this->action,
             ]);
 
-            $empresa = Empresa::findOrFail($this->empresaId);
-            
-            // Ejecutar acción según tipo
-            $result = match($this->action) {
+            $result = match ($this->action) {
                 'enviar_factura' => $this->enviarFactura($empresa, $this->data),
                 'consultar_estado' => $this->consultarEstado($empresa, $this->data),
                 'recibir_comprobante' => $this->recibirComprobante($empresa, $this->data),
                 'validar_ced_juridica' => $this->validarCedulaJuridica($this->data),
-                default => throw new \InvalidArgumentException("Acción no soportada: {$this->action}")
+                default => throw new \InvalidArgumentException("Acción no soportada: {$this->action}"),
             };
 
             Log::info('SyncHaciendaJob: Sincronización completada', [
+                'empresa_id' => $this->empresaId,
                 'result' => $result,
             ]);
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('SyncHaciendaJob: Error en sincronización Hacienda', [
+                'empresa_id' => $this->empresaId,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
             ]);
             throw $e;
+        } finally {
+            Empresa::forgetCurrent();
         }
     }
 
     /**
-     * @param array<string,mixed> $data
-     * @return array{success:bool,clave?:string}
+     * @param array<string, mixed> $data
+     * @return array{success: bool, clave?: string}
      */
     protected function enviarFactura(Empresa $empresa, array $data): array
     {
-        // URL de pruebas de Hacienda
-        $url = config('hacienda.api_url', 'https://api.comprobanteselectronicos.go.cr/recepcion/v1/recepcion');
-        
+        $ambiente = (string) config('hacienda.environment', 'sandbox');
+        $baseUrl = rtrim((string) config("hacienda.api_urls.{$ambiente}.recepcion", 'https://api-sandbox.comprobanteselectronicos.go.cr/recepcion/v1'), '/');
+        $url = "{$baseUrl}/recepcion";
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $this->getHaciendaToken($empresa),
@@ -89,10 +100,10 @@ class SyncHaciendaJob implements ShouldQueue
                 'clave' => $data['clave'],
                 'fecha' => $data['fecha'],
                 'emisor' => [
-                    'tipoIdentificacion' => '02',
-                    'numeroIdentificacion' => $empresa->cedula_juridica,
+                    'tipoIdentificacion' => (string) ($empresa->tipo_identificacion ?? '02'),
+                    'numeroIdentificacion' => (string) $empresa->num_identificacion_dgt,
                 ],
-                'receptor' => $data['receptor'],
+                'receptor' => $data['receptor'] ?? null,
                 'comprobanteXml' => $data['xml'],
             ]);
 
@@ -101,16 +112,15 @@ class SyncHaciendaJob implements ShouldQueue
                     'empresa_id' => $empresa->id,
                     'clave' => $data['clave'],
                     'mensaje' => 'Factura enviada exitosamente',
-                    'estado' => 'aceptado',
+                    'estado' => 'recibido',
                     'respuesta_hacienda' => $response->json(),
                 ]);
 
-                return ['success' => true, 'clave' => $data['clave']];
+                return ['success' => true, 'clave' => (string) $data['clave']];
             }
 
-            throw new \Exception('Error HTTP: ' . $response->status());
-
-        } catch (\Exception $e) {
+            throw new \RuntimeException('Error HTTP: ' . $response->status());
+        } catch (\Throwable $e) {
             MensajeHacienda::withoutGlobalScopes()->forceCreate([
                 'empresa_id' => $empresa->id,
                 'clave' => $data['clave'] ?? null,
@@ -122,23 +132,24 @@ class SyncHaciendaJob implements ShouldQueue
     }
 
     /**
-     * @param array<string,mixed> $data
-     * @return array<string,mixed>
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
      */
     protected function consultarEstado(Empresa $empresa, array $data): array
     {
-        $url = config('hacienda.api_url_consulta', 'https://api.comprobanteselectronicos.go.cr/recepcion/v1/recepcion');
-        
+        $ambiente = (string) config('hacienda.environment', 'sandbox');
+        $baseUrl = rtrim((string) config("hacienda.api_urls.{$ambiente}.recepcion", 'https://api-sandbox.comprobanteselectronicos.go.cr/recepcion/v1'), '/');
+
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $this->getHaciendaToken($empresa),
-        ])->get($url . '/' . $data['clave']);
+        ])->get("{$baseUrl}/recepcion/" . $data['clave']);
 
-        return $response->json();
+        return (array) ($response->json() ?? []);
     }
 
     /**
-     * @param array<string,mixed> $data
-     * @return array{success:bool}
+     * @param array<string, mixed> $data
+     * @return array{success: bool}
      */
     protected function recibirComprobante(Empresa $empresa, array $data): array
     {
@@ -158,13 +169,12 @@ class SyncHaciendaJob implements ShouldQueue
     }
 
     /**
-     * @param array<string,mixed> $data
-     * @return array{valid:int|bool,cedula:string}
+     * @param array<string, mixed> $data
+     * @return array{valid: int|bool, cedula: string}
      */
     protected function validarCedulaJuridica(array $data): array
     {
-        // Validación básica formato cédula jurídica CR: 3-NNN-NNNNNN
-        $cedula = $data['cedula'] ?? '';
+        $cedula = (string) ($data['cedula'] ?? '');
         $valid = preg_match('/^[0-9]-[0-9]{3}-[0-9]{6}$/', $cedula);
 
         return ['valid' => $valid, 'cedula' => $cedula];
@@ -172,14 +182,12 @@ class SyncHaciendaJob implements ShouldQueue
 
     protected function getHaciendaToken(Empresa $empresa): string
     {
-        $ambiente = config('hacienda.ambiente', 'sandbox');
-        $tokenManager = new \App\Services\Hacienda\OAuthTokenManager($ambiente);
+        $ambiente = (string) config('hacienda.environment', 'sandbox');
+        $tokenManager = new OAuthTokenManager((int) $empresa->id, $ambiente);
+
         return $tokenManager->getValidToken();
     }
 
-    /**
-     * Handle a job failure.
-     */
     public function failed(\Throwable $exception): void
     {
         Log::error('SyncHaciendaJob: Job failed permanently', [
@@ -188,7 +196,6 @@ class SyncHaciendaJob implements ShouldQueue
             'error' => $exception->getMessage(),
         ]);
 
-        // Registrar fallo en mensajes Hacienda
         MensajeHacienda::withoutGlobalScopes()->forceCreate([
             'empresa_id' => $this->empresaId,
             'mensaje' => 'Error permanente: ' . $exception->getMessage(),

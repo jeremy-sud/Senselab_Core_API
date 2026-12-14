@@ -75,29 +75,47 @@ class HealthCheckController extends Controller
             new OA\Response(response: 503, description: 'Servicio no disponible'),
         ]
     )]
+    #[OA\Get(
+        path: '/api/health',
+        operationId: 'healthReadinessRoot',
+        summary: 'Readiness probe (raíz)',
+        description: 'Alias canónico raíz de /api/health/ready para balanceadores de carga.',
+        tags: ['Health Check'],
+        responses: [
+            new OA\Response(response: 200, description: 'Servicio listo'),
+            new OA\Response(response: 503, description: 'Servicio no disponible'),
+        ]
+    )]
     public function readiness(): JsonResponse
     {
         try {
             $checks = [];
 
-            // ✅ Verificar Base de Datos
+            // ✅ Verificar Base de Datos con query real SELECT 1 (FASE 54 — SEC-20)
             try {
-                DB::connection()->getPdo();
+                DB::select('SELECT 1');
                 $checks['database'] = 'ok';
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $checks['database'] = 'error: ' . (config('app.debug') ? $e->getMessage() : 'connection failed');
-                throw new \Exception('Database connection failed');
+                throw new \RuntimeException('Database connection failed', 0, $e);
             }
 
-            // ✅ Verificar Cache/Redis
-            try {
-                $cacheDriver = config('cache.default', 'file');
-                if ($cacheDriver === 'redis') {
-                    \Illuminate\Support\Facades\Redis::ping();
+            // ✅ Verificar Cache/Redis — falla 503 si Redis es backend crítico de caché o colas
+            $cacheDriver = (string) config('cache.default', 'file');
+            $queueDriver = (string) config('queue.default', 'sync');
+            $redisRequired = ($cacheDriver === 'redis' || $queueDriver === 'redis');
+
+            if ($redisRequired) {
+                try {
+                    $connectionName = $cacheDriver === 'redis' ? 'cache' : 'queue';
+                    \Illuminate\Support\Facades\Redis::connection($connectionName)->ping();
+                    $checks['cache'] = 'ok';
+                } catch (\Throwable $e) {
+                    $checks['cache'] = 'error: ' . (config('app.debug') ? $e->getMessage() : 'redis unavailable');
+                    throw new \RuntimeException('Redis connection failed', 0, $e);
                 }
+            } else {
                 $checks['cache'] = 'ok';
-            } catch (\Exception $e) {
-                $checks['cache'] = 'warning: ' . (config('app.debug') ? $e->getMessage() : 'unavailable');
             }
 
             // ✅ Verificar Storage
@@ -142,17 +160,17 @@ class HealthCheckController extends Controller
     )]
     public function details(Request $request): JsonResponse
     {
-        // Solo administradores pueden acceder
-        if (auth()->guard('sanctum')->check() && auth()->user()->can('view.admin')) {
-            $hasPermission = true;
-        } else {
-            $hasPermission = false;
-        }
+        // FASE 54 (SEC-20): Usar guard Sanctum explícito (evita 500 por auth()->user() null)
+        /** @var \App\Models\Usuario|null $user */
+        $user = auth('sanctum')->user();
+
+        $hasPermission = $user !== null
+            && ($user->can('view.admin') || $user->hasPermission('ver-sistema-detalles'));
 
         if (!$hasPermission) {
             return response()->json([
                 'error' => 'Unauthorized',
-                'message' => 'Only administrators can view details'
+                'message' => 'Only administrators can view details',
             ], 403);
         }
 
@@ -163,7 +181,7 @@ class HealthCheckController extends Controller
                     'name' => config('app.name', 'Senselab Core API'),
                     'version' => config('app.version', '1.0.0'),
                     'environment' => app()->environment(),
-                    'debug_mode' => config('app.debug'),
+                    'debug_mode' => (bool) config('app.debug'),
                     'timezone' => config('app.timezone'),
                 ],
                 'php' => [
@@ -176,13 +194,11 @@ class HealthCheckController extends Controller
                 'database' => [
                     'connection' => config('database.default'),
                     'connected' => $this->isDatabaseConnected(),
-                    'host' => config('database.connections.' . config('database.default') . '.host'),
                     'driver' => config('database.connections.' . config('database.default') . '.driver'),
                 ],
                 'cache' => [
                     'driver' => config('cache.default'),
                     'connected' => $this->isCacheConnected(),
-                    'redis_host' => config('database.redis.default.host', 'N/A'),
                 ],
                 'server' => [
                     'uptime' => $this->getServerUptime(),
@@ -193,7 +209,7 @@ class HealthCheckController extends Controller
                 'timestamp' => now()->iso8601Micro(),
                 'checked_at' => now()->format('Y-m-d H:i:s'),
             ], 200);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
@@ -248,9 +264,9 @@ class HealthCheckController extends Controller
     private function isDatabaseConnected(): bool
     {
         try {
-            DB::connection()->getPdo();
+            DB::select('SELECT 1');
             return true;
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             return false;
         }
     }
@@ -261,12 +277,12 @@ class HealthCheckController extends Controller
     private function isCacheConnected(): bool
     {
         try {
-            $cacheDriver = config('cache.default', 'file');
+            $cacheDriver = (string) config('cache.default', 'file');
             if ($cacheDriver === 'redis') {
-                \Illuminate\Support\Facades\Redis::ping();
+                \Illuminate\Support\Facades\Redis::connection('cache')->ping();
             }
             return true;
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
             return false;
         }
     }

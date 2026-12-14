@@ -22,7 +22,7 @@ class InstallSecurityFeatures extends Command
                             {--models= : Modelos específicos a actualizar (separados por coma)}
                             {--force : Ignorar confirmación y ejecutar inmediatamente}';
 
-    protected $description = 'Instala traits de seguridad (HasAuditableEvents, HasEncryptedAttributes) en modelos';
+    protected $description = 'Instala traits de seguridad (HasAuditableEvents) en modelos';
 
     /**
      * Modelos críticos recomendados para instalación automática
@@ -47,11 +47,16 @@ class InstallSecurityFeatures extends Command
      */
     protected array $traits = [
         'HasAuditableEvents' => 'App\Traits\HasAuditableEvents',
-        'HasEncryptedAttributes' => 'App\Traits\HasEncryptedAttributes',
     ];
 
     public function handle(): int
     {
+        if (! app()->isLocal()) {
+            $this->error('security:install solo puede ejecutarse en entorno local.');
+
+            return self::FAILURE;
+        }
+
         $this->info('🔐 Instalador de Seguridad - FASE 1');
         $this->line('');
 
@@ -212,8 +217,8 @@ class InstallSecurityFeatures extends Command
             }
         }
 
-        // Agregar traits a la clase
-        $traitUses = "\n        use HasAuditableEvents;\n        use HasEncryptedAttributes;";
+        // Agregar trait a la clase (cifrado en reposo usa casts nativos 'encrypted' de Laravel desde FASE 53)
+        $traitUses = "\n        use HasAuditableEvents;";
 
         if (strpos($content, $traitUses) === false) {
             // Buscar la apertura de clase y agregar traits después

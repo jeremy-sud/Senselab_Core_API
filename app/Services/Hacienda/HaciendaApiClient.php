@@ -228,20 +228,23 @@ class HaciendaApiClient
                     ];
                 }
 
-                // Rate limit excedido
+                // Rate limit excedido (429): NO bloquear worker con sleep() síncrono; propagar para release en cola
                 if ($statusCode === 429) {
-                    $retryAfter = $response->header('Retry-After') ?: '60';
-                    
+                    $retryAfter = max(1, (int) ($response->header('Retry-After') ?: 60));
+
                     Log::warning('Rate limit excedido en API Hacienda', [
+                        'empresa_id' => $this->empresaId,
                         'retry_after' => $retryAfter,
                         'ambiente' => $this->ambiente,
                     ]);
 
-                    if ($attempts < $maxAttempts - 1) {
-                        sleep((int) $retryAfter);
-                        $attempts++;
-                        continue;
-                    }
+                    return [
+                        'success' => false,
+                        'status_code' => 429,
+                        'retry_after' => $retryAfter,
+                        'error' => "Rate limit excedido en API Hacienda. Reintentar en {$retryAfter}s.",
+                        'data' => $data,
+                    ];
                 }
 
                 // Error de autenticación
@@ -360,15 +363,23 @@ class HaciendaApiClient
      */
     public function setAmbiente(string $ambiente): self
     {
-        if (!in_array($ambiente, ['sandbox', 'production'])) {
+        if (!in_array($ambiente, ['sandbox', 'production'], true)) {
             throw HaciendaException::invalidAmbiente($ambiente);
         }
 
         $this->ambiente = $ambiente;
-        $this->config = config("hacienda.api_urls.{$this->ambiente}");
-        $this->tokenManager = new OAuthTokenManager($this->ambiente);
+        $this->config = (array) config("hacienda.api_urls.{$this->ambiente}", []);
+        $this->tokenManager = new OAuthTokenManager($this->empresaId, $this->ambiente);
 
         return $this;
+    }
+
+    /**
+     * Obtener el ID del tenant asociado al cliente
+     */
+    public function getEmpresaId(): ?int
+    {
+        return $this->empresaId;
     }
 
     /**
