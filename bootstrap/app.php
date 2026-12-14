@@ -93,6 +93,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'enforce.limits' => \App\Http\Middleware\EnforceTenantPlanLimits::class,
         ]);
 
+        // FASE 51 (PERF-05): Garantizar que autenticación (Sanctum / API Key) resuelva el usuario
+        // ANTES de evaluar cualquier middleware de rate limiting (evita bucket guest 30 req/min).
+        $middleware->priority([
+            \Illuminate\Auth\Middleware\Authenticate::class,
+            \App\Http\Middleware\AuthenticateApiKey::class,
+            \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+            \App\Http\Middleware\ThrottleRequestsWithRetryAfter::class,
+        ]);
+
         // FASE 25.1: Extracción nativa de IP real y esquema HTTPS desde Cloudflare
         $middleware->prepend(\App\Http\Middleware\TrustCloudflareProxy::class);
 
@@ -104,10 +114,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // Distributed Tracing (FASE 22 - Escalabilidad)
         // Propaga trace IDs y genera spans para cada request
         $middleware->append(\App\Http\Middleware\TracingMiddleware::class);
-
-        // Rate Limiting Granular (FASE 1.5)
-        // Se ejecuta SEGUNDO para detectar abuso antes de procesar solicitudes
-        $middleware->append(\App\Http\Middleware\ThrottleRequestsWithRetryAfter::class);
 
         // Request Logging - Logging estructurado (FASE 1.3)
         // Registra entrada/salida de requests con trace_id para correlación
@@ -121,20 +127,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // Se ejecuta DESPUÉS de HandleCors para registrar detalles de CORS
         $middleware->append(\App\Http\Middleware\HandleCorsAdvanced::class);
 
-        // ETag para conditional GET (FASE 22 - Escalabilidad)
-        // Genera ETags y responde 304 cuando el contenido no ha cambiado
+        // Security Headers y Sunset Monitor envuelven por fuera a ETagMiddleware (FASE 51 — PERF-04)
+        // para garantizar que las respuestas 304 Not Modified conserven HSTS, CSP y X-Frame-Options.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->append(\App\Http\Middleware\SunsetMonitorMiddleware::class);
+
+        // ETag para conditional GET (FASE 22/51): ejecutado dentro de SecurityHeaders
         $middleware->append(\App\Http\Middleware\ETagMiddleware::class);
 
-        // Security Headers - OWASP Top 10 compliance (FASE 1.2)
-        // Se ejecuta al final para garantizar que se apliquen a todas las respuestas
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-
-        // Sunset Monitor - Alertas de obsolescencia de API (RFC 8594)
-        $middleware->append(\App\Http\Middleware\SunsetMonitorMiddleware::class);
-        
-        // Sprint 8.5 - Rate Limiting (Legacy - kept for backward compatibility)
-        // Los rate limiters personalizados se configuran en AppServiceProvider::boot()
-        $middleware->throttleApi();
+        // FASE 51 (PERF-05): Rate limiting post-auth atómico único en grupo 'api'
+        // (eliminado ThrottleRequestsWithRetryAfter pre-auth global y la doble capa throttleApi())
+        $middleware->appendToGroup('api', 'throttle:api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // FASE 15: Mapeo centralizado de excepciones de dominio a HTTP responses

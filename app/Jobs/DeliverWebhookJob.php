@@ -8,6 +8,7 @@ use App\Services\Http\SafeWebhookHttpClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
  * Job para entregar un webhook a la URL configurada.
@@ -16,11 +17,12 @@ use Illuminate\Support\Facades\Log;
  * y cliente HTTP endurecido SafeWebhookHttpClient (SSRF cero-bypass, IP pinning,
  * sin redirects y sin persistencia de cuerpos crudos en respuestas no-2xx).
  */
-class DeliverWebhookJob implements ShouldQueue
+class DeliverWebhookJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 1;
+    public int $maxExceptions = 1;
     public int $timeout = 60;
 
     /**
@@ -208,5 +210,16 @@ class DeliverWebhookJob implements ShouldQueue
             'timestamp' => now()->toIso8601String(),
             'datos' => $this->payload,
         ];
+    }
+
+    public function failed(\Throwable $exception): void
+    {
+        Log::error('DeliverWebhookJob: Job falló permanentemente', [
+            'webhook_id' => $this->webhookId,
+            'empresa_id' => $this->empresaId,
+            'evento' => $this->evento,
+            'intento' => $this->intento,
+            'error' => $exception->getMessage(),
+        ]);
     }
 }

@@ -12,6 +12,7 @@ use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -34,9 +35,22 @@ class EnviarComprobanteJob implements ShouldQueue, NotTenantAware
 
     public int $tries = 3;
 
+    public int $maxExceptions = 2;
+
     public int $timeout = 120;
 
-    public int $backoff = 60;
+    /** @var array<int, int> */
+    public array $backoff = [30, 60, 180];
+
+    /**
+     * Middleware no bloqueante de rate limiting para Hacienda (FASE 51 — PERF-05).
+     *
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return [(new RateLimited('hacienda_jobs'))->releaseAfter(2)];
+    }
 
     protected int $comprobanteId;
 

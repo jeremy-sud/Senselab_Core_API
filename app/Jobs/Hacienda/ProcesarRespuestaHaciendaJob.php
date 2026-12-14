@@ -29,7 +29,12 @@ class ProcesarRespuestaHaciendaJob implements ShouldQueue, NotTenantAware
 
     public int $tries = 3;
 
+    public int $maxExceptions = 2;
+
     public int $timeout = 60;
+
+    /** @var array<int, int> */
+    public array $backoff = [15, 60, 180];
 
     protected int $comprobanteId;
 

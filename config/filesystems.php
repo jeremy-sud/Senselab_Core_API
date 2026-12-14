@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // FASE 51 (PERF-10): Disco compartido para exportaciones e importaciones multi-worker
+    'exports_disk' => env('FILESYSTEM_EXPORTS_DISK', 'private'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

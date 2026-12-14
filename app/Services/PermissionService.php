@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Usuario;
 use App\Models\Rol;
 use App\Models\Permiso;
+use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -110,30 +111,24 @@ class PermissionService
      */
     public function clearAllPermissionCache(): int
     {
-        $pattern = 'permissions.*';
-        $keys = [];
-        
-        // Obtener todas las claves que coincidan con el patrón
-        // Nota: Esto funciona con cache de base de datos/file
-        // Para Redis, necesitarías usar scan
-        
+        // FASE 51 (PERF-04): invalidación lógica O(1) por época sin Cache::flush()
+        TenantCacheVersion::bumpGlobal('permissions');
+
         if (config('cache.default') === 'database') {
-            $keys = DB::table(config('cache.stores.database.table'))
+            $keys = DB::table((string) config('cache.stores.database.table', 'cache'))
                 ->where('key', 'like', config('cache.prefix') . 'permissions.%')
                 ->pluck('key')
                 ->toArray();
-            
+
             foreach ($keys as $key) {
-                // Remover el prefijo
-                $cleanKey = str_replace(config('cache.prefix'), '', $key);
+                $cleanKey = str_replace((string) config('cache.prefix'), '', (string) $key);
                 Cache::forget($cleanKey);
             }
-        } else {
-            // Para otros drivers, limpiar todo el cache (menos agresivo)
-            Cache::flush();
+
+            return count($keys);
         }
-        
-        return count($keys);
+
+        return 1;
     }
 
     /**
@@ -171,18 +166,23 @@ class PermissionService
      * @param Rol $rol
      * @return int Número de usuarios afectados
      */
-    protected function clearCacheForUsersWithRole(Rol $rol): int
+    public function clearCacheForUsersWithRole(Rol $rol): int
     {
-        $usuarios = Usuario::select('id', 'empresa_id')
-            ->whereHas('roles', function ($query) use ($rol) {
+        $affected = 0;
+
+        Usuario::withoutGlobalScopes()
+            ->select('id', 'empresa_id')
+            ->whereHas('roles', function ($query) use ($rol): void {
                 $query->where('roles.id', $rol->id);
-            })->get();
-        
-        foreach ($usuarios as $usuario) {
-            $usuario->clearPermissionCache();
-        }
-        
-        return $usuarios->count();
+            })
+            ->chunkById(200, function ($usuarios) use (&$affected): void {
+                foreach ($usuarios as $usuario) {
+                    $usuario->clearPermissionCache();
+                    $affected++;
+                }
+            });
+
+        return $affected;
     }
 
     /**

@@ -52,6 +52,12 @@ class InstallSecurityFeatures extends Command
 
     public function handle(): int
     {
+        if (! app()->isLocal()) {
+            $this->error('security:install solo puede ejecutarse en entorno local.');
+
+            return self::FAILURE;
+        }
+
         $this->info('🔐 Instalador de Seguridad - FASE 1');
         $this->line('');
 

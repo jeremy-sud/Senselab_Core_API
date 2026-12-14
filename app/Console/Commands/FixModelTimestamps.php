@@ -12,6 +12,12 @@ class FixModelTimestamps extends Command
 
     public function handle(): int
     {
+        if (! app()->isLocal()) {
+            $this->error('models:fix-timestamps solo puede ejecutarse en entorno local.');
+
+            return self::FAILURE;
+        }
+
         $modelsPath = app_path('Models');
         $files = File::allFiles($modelsPath);
         $updated = 0;

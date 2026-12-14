@@ -10,6 +10,7 @@ use App\Models\CuentaPorPagar;
 use App\Models\DetalleAsiento;
 use App\Models\Pago;
 use App\Models\Venta;
+use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -188,10 +189,7 @@ class ReportingService
      */
     public function invalidarCache(int $empresaId): void
     {
-        $tipos = ['estado_resultados', 'balance_general', 'flujo_caja'];
-        foreach ($tipos as $tipo) {
-            Cache::forget("reporte:{$empresaId}:{$tipo}");
-        }
+        TenantCacheVersion::bump($empresaId, 'reportes');
     }
 
     // ─── Helpers ──────────────────────────────────────────────────
@@ -332,8 +330,9 @@ class ReportingService
 
     private function cacheKey(string $tipo, ReportFilterDTO $filtro): string
     {
+        $version = TenantCacheVersion::version($filtro->empresaId, 'reportes');
         $parts = [
-            "reporte:{$filtro->empresaId}:{$tipo}",
+            "reporte:{$filtro->empresaId}:v{$version}:{$tipo}",
             $filtro->fechaInicio,
             $filtro->fechaFin,
             $filtro->sucursalId ?? 'all',

@@ -117,17 +117,18 @@ class ETagMiddleware
     }
 
     /**
-     * Retorna respuesta 304 Not Modified.
+     * Retorna respuesta 304 Not Modified con cabeceras Vary tenant-aware (FASE 51 — PERF-04).
      */
     private function notModifiedResponse(string $etag): Response
     {
         return response('', 304)
             ->header('ETag', $etag)
-            ->header('Cache-Control', 'private, must-revalidate');
+            ->header('Cache-Control', 'private, must-revalidate')
+            ->header('Vary', 'Authorization, X-Empresa-Id, Origin');
     }
 
     /**
-     * Agrega headers ETag a la respuesta.
+     * Agrega headers ETag y Vary a la respuesta.
      */
     private function addETagHeaders(SymfonyResponse $response, string $etag): SymfonyResponse
     {
@@ -137,6 +138,10 @@ class ETagMiddleware
         if (!$response->headers->has('Cache-Control')) {
             $response->headers->set('Cache-Control', 'private, must-revalidate, max-age=0');
         }
+
+        $existingVary = array_filter(array_map('trim', explode(',', (string) $response->headers->get('Vary', ''))));
+        $mergedVary = array_values(array_unique(array_merge($existingVary, ['Authorization', 'X-Empresa-Id', 'Origin'])));
+        $response->headers->set('Vary', implode(', ', $mergedVary));
 
         return $response;
     }

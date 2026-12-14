@@ -6,19 +6,21 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Venta;
 use App\Models\Empresa;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para generar reportes PDF de forma asíncrona
- * Sprint 8.4 - Queue Jobs
+ * Job para generar reportes PDF de forma asíncrona (FASE 51 — NotTenantAware + aislamiento UUID).
  */
-class GeneratePdfReportJob implements ShouldQueue
+class GeneratePdfReportJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 3;
+    public int $maxExceptions = 2;
     public int $timeout = 300; // 5 minutos
     /** @var array<int, int> */
     public array $backoff = [60, 120, 300]; // Retry delays
@@ -43,6 +45,9 @@ class GeneratePdfReportJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $empresa = Empresa::findOrFail($this->empresaId);
+        $empresa->makeCurrent();
+
         try {
             Log::info('GeneratePdfReportJob: Iniciando generación', [
                 'report_type' => $this->reportType,
@@ -51,11 +56,11 @@ class GeneratePdfReportJob implements ShouldQueue
                 'user_id' => $this->userId,
             ]);
 
-            $empresa = Empresa::findOrFail($this->empresaId);
-            $filename = $this->generateFilename();
-            
+            $relativePath = $this->generateFilename();
+            $diskName = (string) config('filesystems.exports_disk', 'private');
+
             // Generar PDF según tipo de reporte
-            $pdf = match($this->reportType) {
+            $pdf = match ($this->reportType) {
                 'ventas' => $this->generateVentasReport($empresa),
                 'inventario' => $this->generateInventarioReport($empresa),
                 'cuentas_cobrar' => $this->generateCuentasCobrarReport($empresa),
@@ -63,17 +68,21 @@ class GeneratePdfReportJob implements ShouldQueue
                 default => throw new \InvalidArgumentException("Tipo de reporte no soportado: {$this->reportType}")
             };
 
-            // Guardar PDF en storage
-            Storage::disk('local')->put("reports/{$filename}", $pdf->output());
+            // Guardar PDF en disco compartido aislado por empresa + UUID
+            Storage::disk($diskName)->put($relativePath, $pdf->output());
 
             Log::info('GeneratePdfReportJob: PDF generado exitosamente', [
-                'filename' => $filename,
-                'size' => Storage::disk('local')->size("reports/{$filename}"),
+                'path' => $relativePath,
+                'disk' => $diskName,
+                'size' => Storage::disk($diskName)->size($relativePath),
             ]);
 
             if ($this->userId) {
-                $user = \App\Models\Usuario::find($this->userId);
+                $user = \App\Models\Usuario::withoutGlobalScopes()
+                    ->where('empresa_id', $this->empresaId)
+                    ->find($this->userId);
                 if ($user && $user->email) {
+                    $basename = basename($relativePath);
                     dispatch(new SendEmailJob(
                         to: $user->email,
                         subject: "Reporte de {$this->reportType} generado",
@@ -81,26 +90,30 @@ class GeneratePdfReportJob implements ShouldQueue
                         data: [
                             'user_name' => $user->nombre,
                             'report_type' => $this->reportType,
-                            'filename' => $filename,
-                            'download_url' => url("/api/reports/download/{$filename}")
+                            'filename' => $basename,
+                            'download_url' => url("/api/reports/download/{$basename}")
                         ]
                     ));
                 }
             }
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('GeneratePdfReportJob: Error generando PDF', [
+                'empresa_id' => $this->empresaId,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
             throw $e;
+        } finally {
+            Empresa::forgetCurrent();
         }
     }
 
     protected function generateFilename(): string
     {
         $timestamp = now()->format('Y-m-d_His');
-        return "reporte_{$this->reportType}_{$this->empresaId}_{$timestamp}.pdf";
+        $uuid = Str::uuid()->toString();
+
+        return "exports/empresa_{$this->empresaId}/reporte_{$this->reportType}_{$timestamp}_{$uuid}.pdf";
     }
 
     /**

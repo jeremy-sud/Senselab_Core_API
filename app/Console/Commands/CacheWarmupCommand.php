@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Support\Cache\TenantCacheVersion;
+use Illuminate\Cache\TaggableStore;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use App\Models\{
@@ -215,26 +217,17 @@ class CacheWarmupCommand extends Command
                 $query->where('activo', true);
             }
 
-            // Obtener registros
+            // FASE 51 (PERF-04): cachear únicamente la colección de catálogo activa
+            // (eliminada escritura muerta de 40,000+ claves individuales catalog:{key}:{id|codigo} sin lectores)
             $records = $query->get();
             $count = $records->count();
+            $version = TenantCacheVersion::globalVersion('catalogos');
+            $cacheKey = "catalog:v{$version}:{$key}:all";
 
-            // Cachear la colección completa
-            $cacheKey = "catalog:{$key}:all";
-            Cache::tags([$tag, 'catalogos'])->put($cacheKey, $records, $ttl);
-
-            // Cachear registros individuales por ID para acceso rápido
-            foreach ($records as $record) {
-                $recordKey = "catalog:{$key}:{$record->getKey()}";
-                Cache::tags([$tag, 'catalogos'])->put($recordKey, $record, $ttl);
-            }
-
-            // Si el modelo tiene campo 'codigo', indexar por código también
-            if ($records->first() && isset($records->first()->codigo)) {
-                foreach ($records as $record) {
-                    $codeKey = "catalog:{$key}:codigo:{$record->codigo}";
-                    Cache::tags([$tag, 'catalogos'])->put($codeKey, $record, $ttl);
-                }
+            if (Cache::getStore() instanceof TaggableStore) {
+                Cache::tags([$tag, 'catalogos'])->put($cacheKey, $records, $ttl);
+            } else {
+                Cache::put($cacheKey, $records, $ttl);
             }
 
             $this->line("   ✓ {$description}: {$count} registros");
@@ -256,7 +249,10 @@ class CacheWarmupCommand extends Command
         $this->info('🧹 Limpiando cache de catálogos...');
         
         try {
-            Cache::tags(['catalogos'])->flush();
+            TenantCacheVersion::bumpGlobal('catalogos');
+            if (Cache::getStore() instanceof TaggableStore) {
+                Cache::tags(['catalogos'])->flush();
+            }
             $this->line('   ✓ Cache de catálogos limpiado');
         } catch (\Throwable $e) {
             $this->error("   ✗ Error limpiando cache: {$e->getMessage()}");

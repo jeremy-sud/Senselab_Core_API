@@ -50,10 +50,15 @@ class ReporteController extends Controller
         $data = $this->reportingService->generar($filtro);
 
         if ($filtro->formato !== 'json') {
-            $filename = $this->exportService->exportar($data, $filtro->tipoReporte, $filtro->formato);
-            $path = Storage::disk('local')->path("reports/{$filename}");
+            $relativePath = $this->exportService->exportar(
+                $data,
+                $filtro->tipoReporte,
+                $filtro->formato,
+                $filtro->empresaId,
+            );
+            $path = $this->exportService->fullPath($relativePath);
 
-            return response()->download($path, $filename)->deleteFileAfterSend(true);
+            return response()->download($path, basename($relativePath))->deleteFileAfterSend(true);
         }
 
         return $this->successResponse($data, 'Reporte generado exitosamente');

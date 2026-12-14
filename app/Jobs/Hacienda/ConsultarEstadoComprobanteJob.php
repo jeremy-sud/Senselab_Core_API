@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use DateTime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Log;
 use Spatie\Multitenancy\Jobs\NotTenantAware;
 
@@ -30,9 +31,22 @@ class ConsultarEstadoComprobanteJob implements ShouldQueue, NotTenantAware
 
     public int $tries = 15;
 
+    public int $maxExceptions = 3;
+
     public int $timeout = 60;
 
-    public int $backoff = 30;
+    /** @var array<int, int> */
+    public array $backoff = [30, 60, 120, 300];
+
+    /**
+     * Middleware no bloqueante de rate limiting para Hacienda (FASE 51 — PERF-05).
+     *
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return [(new RateLimited('hacienda_jobs'))->releaseAfter(2)];
+    }
 
     protected int $comprobanteId;
 

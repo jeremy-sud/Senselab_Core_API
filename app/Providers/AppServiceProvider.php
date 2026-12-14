@@ -172,5 +172,27 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($limit)
                 ->by($request->user()?->id ?: $request->ip());
         });
+
+        // FASE 51 (PERF-05): Rate limiters nombrados adicionales (OAuth, GDPR, IA, Hacienda Jobs)
+        RateLimiter::for('oauth', function (Request $request) {
+            return Limit::perMinute(15)
+                ->by($request->ip());
+        });
+
+        RateLimiter::for('gdpr', function (Request $request) {
+            return Limit::perMinute(20)
+                ->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('ai', function (Request $request) {
+            return Limit::perMinute(60)
+                ->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('hacienda_jobs', function (object $job) {
+            $perSecond = (int) config('hacienda.rate_limit.max_requests_per_second', 8);
+
+            return Limit::perSecond(max(1, $perSecond))->by('hacienda-api-global');
+        });
     }
 }

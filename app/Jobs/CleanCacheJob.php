@@ -1,63 +1,75 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
+use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Spatie\Multitenancy\Jobs\NotTenantAware;
 
 /**
- * Job para limpiar cache y datos obsoletos de forma asíncrona
- * Sprint 8.4 - Queue Jobs
+ * Job para limpiar caché y datos obsoletos de forma asíncrona (FASE 51 — PERF-02/PERF-04).
+ *
+ * - Implementa NotTenantAware para ejecución segura desde scheduler/CLI.
+ * - Reemplaza Cache::flush() por invalidación lógica versionada vía TenantCacheVersion.
+ * - Respeta retención legal CNPT (mínimo 5 años = 1,826 días) para auditoría fiscal en chunks.
  */
-class CleanCacheJob implements ShouldQueue
+class CleanCacheJob implements ShouldQueue, NotTenantAware
 {
     use Queueable;
 
     public int $tries = 2;
+
+    public int $maxExceptions = 2;
+
     public int $timeout = 300;
 
+    /** @var array<int, int> */
+    public array $backoff = [30, 60];
+
+    private const int CNPT_MIN_RETENTION_DAYS = 1826;
+
+    private const int CLEANUP_CHUNK_SIZE = 1000;
+
     /**
-     * Create a new job instance.
-     */
-    /**
-     * @param array<int,string> $tags
+     * @param array<int, string> $tags
      */
     public function __construct(
         public string $cleanType = 'all',
-        public array $tags = []
+        public array $tags = [],
+        public ?int $empresaId = null,
     ) {
         $this->onQueue('maintenance');
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
         try {
-            Log::info('CleanCacheJob: Iniciando limpieza de cache', [
+            Log::info('CleanCacheJob: Iniciando limpieza de caché', [
                 'clean_type' => $this->cleanType,
                 'tags' => $this->tags,
+                'empresa_id' => $this->empresaId,
             ]);
 
-            $result = match($this->cleanType) {
+            $result = match ($this->cleanType) {
                 'all' => $this->cleanAll(),
                 'tags' => $this->cleanByTags(),
                 'expired' => $this->cleanExpired(),
                 'sessions' => $this->cleanSessions(),
                 'logs' => $this->cleanOldLogs(),
-                default => throw new \InvalidArgumentException("Tipo de limpieza no soportado: {$this->cleanType}")
+                default => throw new \InvalidArgumentException("Tipo de limpieza no soportado: {$this->cleanType}"),
             };
 
             Log::info('CleanCacheJob: Limpieza completada', [
                 'result' => $result,
             ]);
-
-        } catch (\Exception $e) {
-            Log::error('CleanCacheJob: Error en limpieza de cache', [
+        } catch (\Throwable $e) {
+            Log::error('CleanCacheJob: Error en limpieza de caché', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
@@ -66,54 +78,75 @@ class CleanCacheJob implements ShouldQueue
     }
 
     /**
-     * @return array{action:string,success:bool,message:string}
+     * Invalida lógicamente los namespaces de caché mediante incremento de versión
+     * sin ejecutar Cache::flush() (preserva sesiones, locks y rate limits).
+     *
+     * @return array{action: string, success: bool, message: string, namespaces_bumped: array<int, string>}
      */
     protected function cleanAll(): array
     {
-        Cache::flush();
-        
+        $namespaces = ['queries', 'catalogos', 'productos', 'reportes', 'dashboard', 'permissions'];
+
+        foreach ($namespaces as $namespace) {
+            if ($this->empresaId !== null && $this->empresaId > 0) {
+                TenantCacheVersion::bump($this->empresaId, $namespace);
+            } else {
+                TenantCacheVersion::bumpGlobal($namespace);
+            }
+        }
+
         return [
-            'action' => 'flush_all',
+            'action' => 'version_bump_all',
             'success' => true,
-            'message' => 'Todo el cache fue limpiado',
+            'message' => 'Namespaces de caché invalidados por versión sin destruir sesiones ni locks',
+            'namespaces_bumped' => $namespaces,
         ];
     }
 
     /**
-     * @return array{action:string,success:bool,message?:string,tags_cleaned?:array<int,string>}
+     * @return array{action: string, success: bool, message?: string, tags_cleaned?: array<int, string>}
      */
     protected function cleanByTags(): array
     {
-        if (empty($this->tags)) {
+        if ($this->tags === []) {
             return ['action' => 'clean_tags', 'success' => false, 'message' => 'No tags provided'];
         }
 
+        $supportsTags = Cache::getStore() instanceof \Illuminate\Cache\TaggableStore;
+
         foreach ($this->tags as $tag) {
-            Cache::tags($tag)->flush();
+            if ($this->empresaId !== null && $this->empresaId > 0) {
+                TenantCacheVersion::bump($this->empresaId, $tag);
+                if ($supportsTags) {
+                    Cache::tags(["tenant_{$this->empresaId}:{$tag}"])->flush();
+                }
+            } else {
+                TenantCacheVersion::bumpGlobal($tag);
+                if ($supportsTags) {
+                    Cache::tags([$tag])->flush();
+                }
+            }
         }
 
         return [
             'action' => 'clean_tags',
             'success' => true,
             'tags_cleaned' => $this->tags,
-            'message' => 'Cache de tags limpiado: ' . implode(', ', $this->tags),
+            'message' => 'Caché de tags invalidado: ' . implode(', ', $this->tags),
         ];
     }
 
     /**
-     * @return array{action:string,success:bool,keys_cleaned?:int,message?:string}
+     * @return array{action: string, success: bool, keys_cleaned?: int, message?: string}
      */
     protected function cleanExpired(): array
     {
-        // Laravel limpia automáticamente las entradas expiradas
-        // Aquí podemos forzar la limpieza de cache driver específico
-        
         if (config('cache.default') === 'redis') {
             $cleaned = 0;
 
             try {
                 /** @var \Illuminate\Redis\Connections\Connection $connection */
-                $connection = \Illuminate\Support\Facades\Redis::connection();
+                $connection = \Illuminate\Support\Facades\Redis::connection('cache');
                 /** @var \Redis|object $redis */
                 $redis = $connection->client();
 
@@ -154,14 +187,26 @@ class CleanCacheJob implements ShouldQueue
     }
 
     /**
-     * @return array{action:string,success:bool,sessions_deleted:int}
+     * @return array{action: string, success: bool, sessions_deleted: int}
      */
     protected function cleanSessions(): array
     {
-        // Limpiar sesiones expiradas de la tabla sessions
-        $deleted = DB::table('sessions')
-            ->where('last_activity', '<', now()->subHours(24)->timestamp)
-            ->delete();
+        $deleted = 0;
+        $cutoff = now()->subHours(24)->timestamp;
+
+        do {
+            $ids = DB::table('sessions')
+                ->where('last_activity', '<', $cutoff)
+                ->limit(self::CLEANUP_CHUNK_SIZE)
+                ->pluck('id')
+                ->all();
+
+            if ($ids === []) {
+                break;
+            }
+
+            $deleted += DB::table('sessions')->whereIn('id', $ids)->delete();
+        } while (count($ids) === self::CLEANUP_CHUNK_SIZE);
 
         return [
             'action' => 'clean_sessions',
@@ -171,18 +216,18 @@ class CleanCacheJob implements ShouldQueue
     }
 
     /**
-     * @return array{action:string,success:bool,audit_deleted:int,access_deleted:int,total_deleted:int}
+     * Purga en chunks respetando el período estatutario CNPT de 5 años (1,826 días)
+     * para auditoría fiscal (`auditoria_actividades`) y 1 año para logs técnicos de acceso.
+     *
+     * @return array{action: string, success: bool, audit_deleted: int, access_deleted: int, total_deleted: int}
      */
     protected function cleanOldLogs(): array
     {
-        // Limpiar logs de auditoría antiguos (>90 días)
-        $deletedAudit = DB::table('auditoria_actividad')
-            ->where('fecha_hora', '<', now()->subDays(90))
-            ->delete();
+        $auditCutoff = now()->subDays(self::CNPT_MIN_RETENTION_DAYS);
+        $accessCutoff = now()->subDays(365);
 
-        $deletedAccess = DB::table('log_acceso_sistema')
-            ->where('fecha_hora', '<', now()->subDays(90))
-            ->delete();
+        $deletedAudit = $this->deleteInChunks('auditoria_actividades', 'fecha_hora', $auditCutoff);
+        $deletedAccess = $this->deleteInChunks('log_acceso_sistema', 'fecha_hora', $accessCutoff);
 
         return [
             'action' => 'clean_logs',
@@ -193,13 +238,37 @@ class CleanCacheJob implements ShouldQueue
         ];
     }
 
-    /**
-     * Handle a job failure.
-     */
+    private function deleteInChunks(string $table, string $dateColumn, \Carbon\CarbonInterface $cutoff): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+            return 0;
+        }
+
+        $deleted = 0;
+
+        do {
+            $ids = DB::table($table)
+                ->where($dateColumn, '<', $cutoff)
+                ->orderBy('id')
+                ->limit(self::CLEANUP_CHUNK_SIZE)
+                ->pluck('id')
+                ->all();
+
+            if ($ids === []) {
+                break;
+            }
+
+            $deleted += DB::table($table)->whereIn('id', $ids)->delete();
+        } while (count($ids) === self::CLEANUP_CHUNK_SIZE);
+
+        return $deleted;
+    }
+
     public function failed(\Throwable $exception): void
     {
         Log::error('CleanCacheJob: Job failed', [
             'clean_type' => $this->cleanType,
+            'empresa_id' => $this->empresaId,
             'error' => $exception->getMessage(),
         ]);
     }

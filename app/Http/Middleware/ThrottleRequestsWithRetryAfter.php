@@ -86,11 +86,13 @@ class ThrottleRequestsWithRetryAfter
      */
     protected function pathMatches(string $path, string $pattern): bool
     {
-        // Convertir patrón a regex simple
-        $pattern = str_replace('*', '.*', $pattern);
-        $pattern = str_replace('/', '\/', $pattern);
+        // Normalizar barras iniciales (Request::path() nunca comienza con '/')
+        $normalizedPath = ltrim($path, '/');
+        $normalizedPattern = ltrim($pattern, '/');
 
-        return (bool) preg_match('/^' . $pattern . '.*/', $path);
+        $regex = str_replace(['/', '*'], ['\/', '[^\/]+'], $normalizedPattern);
+
+        return (bool) preg_match('/^' . $regex . '(\/.*)?$/', $normalizedPath);
     }
 
     /**

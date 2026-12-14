@@ -21,8 +21,7 @@ class ReportExportServiceTest extends TestCase
 
     protected function tearDown(): void
     {
-        // Clean up generated files
-        Storage::disk('local')->deleteDirectory('reports');
+        Storage::disk($this->service->resolveDisk())->deleteDirectory('exports');
         parent::tearDown();
     }
 
@@ -30,20 +29,22 @@ class ReportExportServiceTest extends TestCase
     {
         $data = $this->sampleReportData();
 
-        $filename = $this->service->exportarExcel($data, 'estado_resultados');
+        $relativePath = $this->service->exportarExcel($data, 'estado_resultados', 42);
 
-        $this->assertStringEndsWith('.xlsx', $filename);
-        $this->assertTrue(Storage::disk('local')->exists("reports/{$filename}"));
+        $this->assertStringStartsWith('exports/empresa_42/reporte_estado_resultados_', $relativePath);
+        $this->assertStringEndsWith('.xlsx', $relativePath);
+        $this->assertTrue(Storage::disk($this->service->resolveDisk())->exists($relativePath));
     }
 
     public function test_exportar_csv_genera_archivo(): void
     {
         $data = $this->sampleReportData();
 
-        $filename = $this->service->exportarCsv($data, 'flujo_caja');
+        $relativePath = $this->service->exportarCsv($data, 'flujo_caja', 42);
 
-        $this->assertStringEndsWith('.csv', $filename);
-        $this->assertTrue(Storage::disk('local')->exists("reports/{$filename}"));
+        $this->assertStringStartsWith('exports/empresa_42/reporte_flujo_caja_', $relativePath);
+        $this->assertStringEndsWith('.csv', $relativePath);
+        $this->assertTrue(Storage::disk($this->service->resolveDisk())->exists($relativePath));
     }
 
     public function test_exportar_formato_invalido_lanza_excepcion(): void
@@ -95,9 +96,10 @@ class ReportExportServiceTest extends TestCase
             ],
         ];
 
-        $filename = $this->service->exportarExcel($data, 'balance_general');
-        $this->assertStringEndsWith('.xlsx', $filename);
-        $this->assertTrue(Storage::disk('local')->exists("reports/{$filename}"));
+        $relativePath = $this->service->exportarExcel($data, 'balance_general', 7);
+        $this->assertStringStartsWith('exports/empresa_7/', $relativePath);
+        $this->assertStringEndsWith('.xlsx', $relativePath);
+        $this->assertTrue(Storage::disk($this->service->resolveDisk())->exists($relativePath));
     }
 
     /**

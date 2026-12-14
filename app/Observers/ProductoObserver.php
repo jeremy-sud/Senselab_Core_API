@@ -1,110 +1,82 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Observers;
 
 use App\Models\Producto;
+use App\Support\Cache\TenantCacheVersion;
+use Illuminate\Cache\TaggableStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Cache\TaggableStore;
 
 /**
- * Observer para Producto
- * Sprint 8.3 - Observer Pattern
+ * Observer para Producto (FASE 51 — PERF-04).
  *
- * Maneja eventos del ciclo de vida de Producto:
- * - Limpiar cache cuando se modifica
- * - Log de cambios críticos
- * - Validaciones adicionales
+ * Invalida únicamente la caché del tenant dueño del producto (`$producto->empresa_id`)
+ * mediante `TenantCacheVersion::bump()`, erradicando `Cache::flush()` y el fallo en CLI/jobs.
  */
 class ProductoObserver
 {
-    /**
-     * Handle the Producto "created" event.
-     */
     public function created(Producto $producto): void
     {
-        // Limpiar cache de productos
-        $this->flushProductCache();
-        
-        // Log de creación
+        $this->flushProductCache($producto);
+
         Log::info('Producto creado', [
             'producto_id' => $producto->id,
             'codigo' => $producto->codigo,
             'nombre' => $producto->nombre,
-            'empresa_id' => $producto->empresa_id
+            'empresa_id' => $producto->empresa_id,
         ]);
     }
 
-    /**
-     * Handle the Producto "updated" event.
-     */
     public function updated(Producto $producto): void
     {
-        // Limpiar cache
-        $this->flushProductCache();
-        
-        // Log si cambió el precio
+        $this->flushProductCache($producto);
+
         if ($producto->isDirty('precio_venta')) {
             Log::info('Producto: cambio de precio', [
                 'producto_id' => $producto->id,
                 'precio_anterior' => $producto->getOriginal('precio_venta'),
-                'precio_nuevo' => $producto->precio_venta
+                'precio_nuevo' => $producto->precio_venta,
             ]);
         }
     }
 
-    /**
-     * Handle the Producto "deleted" event.
-     */
     public function deleted(Producto $producto): void
     {
-        // Limpiar cache
-        $this->flushProductCache();
-        
+        $this->flushProductCache($producto);
+
         Log::warning('Producto eliminado', [
             'producto_id' => $producto->id,
-            'codigo' => $producto->codigo
+            'codigo' => $producto->codigo,
+            'empresa_id' => $producto->empresa_id,
         ]);
     }
 
-    /**
-     * Handle the Producto "restored" event.
-     */
     public function restored(Producto $producto): void
     {
-        $this->flushProductCache();
+        $this->flushProductCache($producto);
     }
 
-    /**
-     * Handle the Producto "force deleted" event.
-     */
     public function forceDeleted(Producto $producto): void
     {
-        $this->flushProductCache();
+        $this->flushProductCache($producto);
     }
 
-    /**
-     * Limpiar cache de productos de forma segura.
-     * Cache::tags() solo funciona con drivers que soportan tags (Redis, Memcached).
-     */
-    private function flushProductCache(): void
+    private function flushProductCache(Producto $producto): void
     {
+        $tenantId = is_numeric($producto->empresa_id) ? (int) $producto->empresa_id : 0;
+        if ($tenantId <= 0) {
+            return;
+        }
+
+        TenantCacheVersion::bump($tenantId, 'productos');
+        TenantCacheVersion::bump($tenantId, 'producto');
+        TenantCacheVersion::bump($tenantId, 'catalogos');
+
         if (Cache::getStore() instanceof TaggableStore) {
-            $tenantId = $this->resolveTenantId();
             Cache::tags(["tenant_{$tenantId}:productos", "tenant_{$tenantId}:catalogos"])->flush();
-        } else {
-            Cache::flush();
         }
-    }
-
-    private function resolveTenantId(): int
-    {
-        if (auth('sanctum')->check()) {
-            /** @var \App\Models\Usuario|null $user */
-            $user = auth('sanctum')->user();
-            return $user->empresa_id ?? 0;
-        }
-
-        return 0;
     }
 }

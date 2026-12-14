@@ -43,9 +43,13 @@ class RateLimiter
     }
 
     /**
-     * Verificar si se puede hacer un request (esperar si es necesario)
+     * Verifica sin bloqueo si se puede ejecutar un request hacia Hacienda (FASE 51 — PERF-05).
      *
-     * @throws \Exception Si el rate limiting está deshabilitado
+     * No ejecuta `usleep()` bloqueante sobre workers PHP; si el cupo está agotado lanza
+     * inmediatamente `HaciendaException::rateLimitExceeded()` para que la cola libere el job
+     * mediante `$this->release()` / middleware `RateLimited('hacienda_jobs')`.
+     *
+     * @throws HaciendaException Si el cupo de Hacienda está agotado en el segundo/minuto actual
      */
     public function waitIfNeeded(): void
     {
@@ -53,26 +57,21 @@ class RateLimiter
             return;
         }
 
-        $maxWaitSeconds = 60; // Máximo 1 minuto de espera
-        $waitedSeconds = 0;
-
-        while ($waitedSeconds < $maxWaitSeconds) {
-            if ($this->canMakeRequest()) {
-                return;
-            }
-
-            // Esperar 100ms antes de verificar nuevamente
-            usleep(100000);
-            $waitedSeconds += 0.1;
+        if ($this->canMakeRequest()) {
+            return;
         }
 
-        Log::warning('Rate limiter esperó el tiempo máximo sin poder continuar', [
-            'waited_seconds' => $waitedSeconds,
+        $retryAfter = $this->getRequestCount('minute', Carbon::now()->format('Y-m-d H:i')) >= $this->maxRequestsPerMinute
+            ? max(1, 60 - Carbon::now()->second)
+            : 1;
+
+        Log::warning('Rate limiter de Hacienda alcanzó el cupo máximo; liberando sin bloqueo síncrono', [
+            'retry_after' => $retryAfter,
             'max_per_second' => $this->maxRequestsPerSecond,
             'max_per_minute' => $this->maxRequestsPerMinute,
         ]);
 
-        throw HaciendaException::rateLimitExceeded((int) $waitedSeconds);
+        throw HaciendaException::rateLimitExceeded($retryAfter);
     }
 
     /**

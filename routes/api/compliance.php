@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // GDPR Deletion Requests (Derecho al Olvido)
-Route::middleware('auth:sanctum')->prefix('gdpr/requests')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('gdpr/requests')->group(function () {
     // Crear nueva solicitud de eliminación
     Route::post('/', [GdprController::class, 'createRequest'])
         ->middleware('throttle:5,60')
@@ -54,7 +54,7 @@ Route::middleware('auth:sanctum')->prefix('gdpr/requests')->group(function () {
 });
 
 // Compliance Dashboard y Reportes
-Route::middleware('auth:sanctum')->prefix('compliance')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('compliance')->group(function () {
     // Dashboard principal
     Route::get('/dashboard', [ComplianceDashboardController::class, 'getDashboard'])
         ->middleware('can:view compliance dashboard')

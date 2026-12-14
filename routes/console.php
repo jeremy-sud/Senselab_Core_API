@@ -18,13 +18,15 @@ Artisan::command('inspire', function () {
 Schedule::job(new CleanCacheJob('expired'))
     ->hourly()
     ->name('cache:clean-expired')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Limpiar sesiones antiguas diariamente a las 3 AM
 Schedule::job(new CleanCacheJob('sessions'))
     ->dailyAt('03:00')
     ->name('cache:clean-sessions')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Limpiar logs antiguos semanalmente (domingos 2 AM)
 Schedule::job(new CleanCacheJob('logs'))
@@ -32,13 +34,15 @@ Schedule::job(new CleanCacheJob('logs'))
     ->sundays()
     ->at('02:00')
     ->name('cache:clean-logs')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // Limpieza completa de cache mensual (primer día del mes, 4 AM)
 Schedule::job(new CleanCacheJob('all'))
     ->monthlyOn(1, '04:00')
     ->name('cache:clean-all')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // ============================================================================
 // Sprint 9 - Cache Warming
@@ -49,13 +53,15 @@ Schedule::command('cache:warmup')
     ->dailyAt('05:00')
     ->name('cache:warmup-daily')
     ->withoutOverlapping()
+    ->onOneServer()
     ->runInBackground();
 
 // Precargar permisos cada 6 horas
 Schedule::command('permission:cache warmup')
     ->everySixHours()
     ->name('permission:warmup')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // ============================================================================
 // FASE 21 - Reportes Programados
@@ -74,7 +80,8 @@ Schedule::job(new DispatchScheduledReportsJob())
 Schedule::command('transport:release-expired-holds')
     ->everyFiveMinutes()
     ->name('transport:release-expired-holds')
-    ->withoutOverlapping();
+    ->withoutOverlapping()
+    ->onOneServer();
 
 // ============================================================================
 // FASE 39 - Sincronización diaria de tipo de cambio oficial CR (Hacienda/BCCR)

@@ -30,12 +30,16 @@ Route::post('/login/mfa', [MfaController::class, 'challenge'])
     ->middleware('throttle:login_mfa');
 
 // Google OAuth
-Route::get('/google/redirect', [GoogleAuthController::class, 'redirectToGoogle']);
-Route::get('/google/callback', [GoogleAuthController::class, 'handleCallback']);
+Route::get('/google/redirect', [GoogleAuthController::class, 'redirectToGoogle'])
+    ->middleware('throttle:oauth');
+Route::get('/google/callback', [GoogleAuthController::class, 'handleCallback'])
+    ->middleware('throttle:oauth');
 
 // Apple OAuth (el callback es POST por política de Apple form_post)
-Route::get('/apple/redirect', [AppleAuthController::class, 'redirectToApple']);
-Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback']);
+Route::get('/apple/redirect', [AppleAuthController::class, 'redirectToApple'])
+    ->middleware('throttle:oauth');
+Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback'])
+    ->middleware('throttle:oauth');
 
 // Intercambio seguro de código opaco OAuth (TTL 60s, uso único) por sesión o desafío MFA
 Route::post('/oauth/exchange', [AuthController::class, 'exchangeOAuthCode'])
