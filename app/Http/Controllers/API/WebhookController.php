@@ -106,11 +106,11 @@ class WebhookController extends Controller
     }
 
     #[OA\Get(
-        path: "/api/webhooks/{id}",
+        path: '/api/webhooks/{webhook}',
         summary: "Obtener webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
-        parameters: [new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
         responses: [
             new OA\Response(response: 200, description: "Webhook encontrado"),
             new OA\Response(response: 404, description: "No encontrado"),
@@ -125,11 +125,11 @@ class WebhookController extends Controller
     }
 
     #[OA\Put(
-        path: "/api/webhooks/{id}",
+        path: '/api/webhooks/{webhook}',
         summary: "Actualizar webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
-        parameters: [new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
         requestBody: new OA\RequestBody(
             content: new OA\JsonContent(
                 properties: [
@@ -159,11 +159,11 @@ class WebhookController extends Controller
     }
 
     #[OA\Delete(
-        path: "/api/webhooks/{id}",
+        path: '/api/webhooks/{webhook}',
         summary: "Eliminar webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
-        parameters: [new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
         responses: [
             new OA\Response(response: 200, description: "Webhook eliminado"),
             new OA\Response(response: 404, description: "No encontrado"),
@@ -178,12 +178,12 @@ class WebhookController extends Controller
     }
 
     #[OA\Get(
-        path: "/api/webhooks/{id}/logs",
+        path: '/api/webhooks/{webhook}/logs',
         summary: "Obtener logs de entrega del webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
         parameters: [
-            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer")),
+            new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer")),
             new OA\Parameter(name: "per_page", in: "query", required: false, schema: new OA\Schema(type: "integer", default: 20)),
         ],
         responses: [
@@ -200,11 +200,11 @@ class WebhookController extends Controller
     }
 
     #[OA\Post(
-        path: "/api/webhooks/{id}/test",
+        path: '/api/webhooks/{webhook}/test',
         summary: "Probar conectividad del webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
-        parameters: [new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
         responses: [
             new OA\Response(response: 200, description: "Resultado de prueba"),
         ]
@@ -219,11 +219,11 @@ class WebhookController extends Controller
     }
 
     #[OA\Post(
-        path: "/api/webhooks/{id}/regenerar-secret",
+        path: '/api/webhooks/{webhook}/regenerar-secret',
         summary: "Regenerar secret HMAC del webhook",
         security: [["sanctum" => []]],
         tags: ["Webhooks"],
-        parameters: [new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
         responses: [
             new OA\Response(response: 200, description: "Secret regenerado"),
         ]

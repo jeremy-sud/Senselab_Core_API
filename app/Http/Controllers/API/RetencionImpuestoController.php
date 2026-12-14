@@ -40,7 +40,7 @@ class RetencionImpuestoController extends Controller
      * @return AnonymousResourceCollection|JsonResponse
      */
         #[OA\Get(
-        path: '/api/retencion-impuesto',
+        path: '/api/retenciones-impuesto',
         summary: 'Listar retenciones de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
@@ -131,6 +131,9 @@ class RetencionImpuestoController extends Controller
 
                 return RetencionImpuestoResource::collection($retenciones);
             } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
                 return response()->json([
                     'message' => 'Error al obtener retenciones de impuestos',
                     'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -146,7 +149,7 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Post(
-        path: '/api/retencion-impuesto',
+        path: '/api/retenciones-impuesto',
         summary: 'Crear retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
@@ -181,6 +184,9 @@ class RetencionImpuestoController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -195,12 +201,12 @@ class RetencionImpuestoController extends Controller
      * @return RetencionImpuestoResource|JsonResponse
      */
         #[OA\Get(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Obtener retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto encontrado'),
@@ -224,6 +230,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -239,12 +248,12 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Put(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Actualizar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto actualizado'),
@@ -283,6 +292,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -297,12 +309,12 @@ class RetencionImpuestoController extends Controller
      * @return JsonResponse
      */
         #[OA\Delete(
-        path: '/api/retencion-impuesto/{id}',
+        path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Eliminar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'retención de impuesto eliminado'),
@@ -330,6 +342,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar retención de impuesto',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -361,6 +376,9 @@ class RetencionImpuestoController extends Controller
                 'message' => 'Retención de impuesto no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al marcar retención como declarada',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

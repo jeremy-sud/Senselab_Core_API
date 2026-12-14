@@ -34,7 +34,7 @@ class LogAccesoSistemaController extends Controller
      * Listar logs de acceso
      */
         #[OA\Get(
-        path: '/api/log-acceso-sistema',
+        path: '/api/logs-acceso-sistema',
         summary: 'Listar logs de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
@@ -84,7 +84,7 @@ class LogAccesoSistemaController extends Controller
      * Crear log de acceso (normalmente automático)
      */
         #[OA\Post(
-        path: '/api/log-acceso-sistema',
+        path: '/api/logs-acceso-sistema',
         summary: 'Crear log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
@@ -111,12 +111,12 @@ class LogAccesoSistemaController extends Controller
      * Mostrar log de acceso
      */
         #[OA\Get(
-        path: '/api/log-acceso-sistema/{id}',
+        path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Obtener log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'log de acceso encontrado'),
@@ -135,12 +135,12 @@ class LogAccesoSistemaController extends Controller
      * Actualizar log (solo duracion_sesion normalmente)
      */
         #[OA\Put(
-        path: '/api/log-acceso-sistema/{id}',
+        path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Actualizar log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'log de acceso actualizado'),
@@ -164,12 +164,12 @@ class LogAccesoSistemaController extends Controller
      * Eliminar log (soft delete para auditoría)
      */
         #[OA\Delete(
-        path: '/api/log-acceso-sistema/{id}',
+        path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Eliminar log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'log de acceso eliminado'),

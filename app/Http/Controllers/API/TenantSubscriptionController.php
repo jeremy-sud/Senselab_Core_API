@@ -120,56 +120,21 @@ class TenantSubscriptionController extends Controller
         // (nunca aceptar X-Senselab-Tenant-Id para evitar IDOR cross-tenant en facturación)
         $tenantId = 'sl_tenant_' . str_pad((string) $user->empresa_id, 6, '0', STR_PAD_LEFT);
 
-        // Cargar o inicializar la suscripción de este inquilino
+        // FASE 52 (API-01): GET /api/v5/user/profile es estrictamente de SOLO LECTURA (0 escrituras en BD)
         $subscription = Subscription::where('empresa_id', $user->empresa_id)
             ->where('tenant_id', $tenantId)
             ->first();
-        if (!$subscription) {
-            $isGlobalAdmin = $user->hasRole('Super Administrador');
-            $plan = $isGlobalAdmin ? 'business' : 'starter';
 
-            $subscription = Subscription::create([
-                'tenant_id' => $tenantId,
-                'empresa_id' => $user->empresa_id,
-                'usuario_id' => $user->id,
-                'plan' => $plan,
-                'status' => 'active',
-                'max_users' => $plan === 'business' ? 999999 : 1,
-                'max_invoices_month' => $plan === 'business' ? 999999 : 50,
-                'max_ai_queries_month' => $plan === 'business' ? 999999 : 10,
-                'current_period_end' => now()->addYear(),
-            ]);
-        }
+        $isGlobalAdmin = $user->hasRole('Super Administrador');
+        $plan = $subscription !== null ? (string) $subscription->plan : ($isGlobalAdmin ? 'business' : 'starter');
+        $status = $subscription !== null ? (string) $subscription->status : 'active';
+        $maxUsersConfigured = $subscription !== null ? (int) $subscription->max_users : ($plan === 'business' ? 999999 : 1);
+        $maxInvoicesConfigured = $subscription !== null ? (int) $subscription->max_invoices_month : ($plan === 'business' ? 999999 : 50);
+        $maxAiConfigured = $subscription !== null ? (int) $subscription->max_ai_queries_month : ($plan === 'business' ? 999999 : 10);
 
-        // Si tenemos Stripe activo y el Tenant tiene una suscripción registrada en Stripe, sincronizar estado
-        $stripe = $this->getStripeClient();
-        if ($stripe && !empty($subscription->stripe_subscription_id)) {
-            try {
-                $stripeSub = $stripe->subscriptions->retrieve($subscription->stripe_subscription_id);
-                $status = $stripeSub->status === 'active' || $stripeSub->status === 'trialing' ? 'active' : 'inactive';
-                if ($subscription->status !== $status) {
-                    $subscription->update([
-                        'status' => $status,
-                        'current_period_end' => \Carbon\Carbon::createFromTimestamp($stripeSub->current_period_end),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('[Stripe Profile Sync] Failed to retrieve subscription ' . $subscription->stripe_subscription_id . ': ' . $e->getMessage());
-            }
-        }
-
-        // Cargar o inicializar el consumo actual
         $usage = TenantUsage::where('tenant_id', $tenantId)->first();
-        if (!$usage) {
-            $usage = TenantUsage::create([
-                'tenant_id' => $tenantId,
-                'active_users_count' => 1,
-                'invoices_count_current_month' => 0,
-                'ai_queries_count_current_month' => 0,
-            ]);
-        }
 
-        // Calcular consumos reales del mes en curso en base de datos
+        // Calcular consumos reales del mes en curso (solo consultas SELECT)
         $actualUsers = Usuario::where('empresa_id', $user->empresa_id)
             ->where('activo', true)
             ->where('eliminado', false)
@@ -179,33 +144,29 @@ class TenantSubscriptionController extends Controller
             ->where('creado_en', '>=', now()->startOfMonth())
             ->count();
 
-        // Sincronizar en la tabla de uso para consistencia
-        $usage->update([
-            'active_users_count' => $actualUsers,
-            'invoices_count_current_month' => $actualInvoices,
-        ]);
+        $aiQueriesUsed = $usage !== null ? (int) $usage->ai_queries_count_current_month : 0;
 
         // Determinar límites del plan para retornar
-        $isUnlimited = ($subscription->plan === 'business' || $subscription->plan === 'enterprise');
-        
-        $maxUsers = $isUnlimited ? 'unlimited' : $subscription->max_users;
-        $maxInvoices = $isUnlimited ? 'unlimited' : $subscription->max_invoices_month;
-        $maxAi = $isUnlimited ? 'unlimited' : $subscription->max_ai_queries_month;
+        $isUnlimited = ($plan === 'business' || $plan === 'enterprise');
 
-        $planPrice = match($subscription->plan) {
+        $maxUsers = $isUnlimited ? 'unlimited' : $maxUsersConfigured;
+        $maxInvoices = $isUnlimited ? 'unlimited' : $maxInvoicesConfigured;
+        $maxAi = $isUnlimited ? 'unlimited' : $maxAiConfigured;
+
+        $planPrice = match ($plan) {
             'free' => 0,
             'starter' => 29,
             'pro' => 79,
             'business' => 149,
             'enterprise' => 950,
-            default => 29
+            default => 29,
         };
 
         // Formatear respuesta idéntica a las interfaces useTenantLimits.ts
         return response()->json([
             'status' => 'success',
             'user' => [
-                'id' => (string)$user->id,
+                'id' => (string) $user->id,
                 'name' => $user->nombre . ' ' . $user->apellidos,
                 'email' => $user->email,
                 'company_name' => $user->empresa ? $user->empresa->nombre : 'Senselab Partners S.A.',
@@ -215,12 +176,12 @@ class TenantSubscriptionController extends Controller
                 'linked_platforms' => [
                     'google' => true,
                     'apple' => false,
-                    'github' => $subscription->plan === 'business',
-                    'microsoft' => false
+                    'github' => $plan === 'business',
+                    'microsoft' => false,
                 ],
                 'subscription' => [
-                    'plan' => $subscription->plan,
-                    'status' => $subscription->status,
+                    'plan' => $plan,
+                    'status' => $status,
                     'price' => $planPrice,
                     'billing_period' => 'annual',
                     'usage' => [
@@ -233,18 +194,29 @@ class TenantSubscriptionController extends Controller
                             'max' => $maxInvoices,
                         ],
                         'ai_queries_month' => [
-                            'used' => $usage->ai_queries_count_current_month,
+                            'used' => $aiQueriesUsed,
                             'max' => $maxAi,
-                        ]
-                    ]
-                ]
-            ]
+                        ],
+                    ],
+                ],
+            ],
         ]);
     }
 
     /**
      * Obtener los métodos de pago registrados en Stripe.
      */
+    #[OA\Get(
+        path: '/api/v5/tenant/payment-methods',
+        operationId: 'listTenantPaymentMethods',
+        summary: 'Listar métodos de pago registrados en Stripe',
+        security: [['sanctum' => []]],
+        tags: ['Suscripciones'],
+        responses: [
+            new OA\Response(response: 200, description: 'Listado de métodos de pago'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
     public function getPaymentMethods(Request $request): JsonResponse
     {
         /** @var \App\Models\Usuario $user */
@@ -285,6 +257,9 @@ class TenantSubscriptionController extends Controller
 
             return response()->json($formatted);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             Log::error('[Stripe PaymentMethods] Failed to retrieve cards: ' . $e->getMessage());
             return response()->json([
                 'error' => 'No se pudieron recuperar las tarjetas desde Stripe.'
@@ -296,7 +271,7 @@ class TenantSubscriptionController extends Controller
      * Asociar un PaymentMethod (tarjeta tokenizada) al cliente en Stripe.
      */
     #[OA\Post(
-        path: '/api/v5/billing/payment-methods',
+        path: '/api/v5/tenant/payment-methods',
         operationId: 'saveTenantPaymentMethod',
         summary: 'Asociar método de pago Stripe al tenant',
         description: 'Asocia un PaymentMethod tokenizado de Stripe como método predeterminado del cliente.',
@@ -379,6 +354,9 @@ class TenantSubscriptionController extends Controller
                 'message' => 'Método de pago registrado exitosamente en Stripe.'
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             Log::error('[Stripe PaymentMethod Attachment] Failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
@@ -565,6 +543,9 @@ class TenantSubscriptionController extends Controller
                 'subscription' => $subscription,
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             Log::error('[Stripe Upgrade] Subscription update failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
@@ -576,6 +557,17 @@ class TenantSubscriptionController extends Controller
     /**
      * Procesar Webhooks de Stripe de manera asíncrona.
      */
+    #[OA\Post(
+        path: '/api/v5/billing/stripe-webhook',
+        operationId: 'handleStripeWebhook',
+        summary: 'Receptor firmado de webhooks Stripe',
+        tags: ['Suscripciones'],
+        responses: [
+            new OA\Response(response: 200, description: 'Webhook procesado'),
+            new OA\Response(response: 400, description: 'Firma Stripe-Signature inválida'),
+            new OA\Response(response: 503, description: 'Stripe o webhook secret no configurado'),
+        ]
+    )]
     public function handleStripeWebhook(Request $request): JsonResponse
     {
         $payload = $request->getContent();
@@ -604,6 +596,9 @@ class TenantSubscriptionController extends Controller
                 $event = \Stripe\Event::constructFrom(is_array($data) ? $data : []);
             }
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json(['error' => 'Webhook signature verification failed.'], 400);
         }
 

@@ -92,7 +92,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Obtener pago de nómina',
         description: 'Detalle completo de un pago incluyendo empleado, período y método de pago',
         security: [['sanctum' => []]],
@@ -115,7 +115,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Actualizar pago de nómina',
         description: 'Actualiza pago de nómina. No permite modificar pagos ya pagados',
         security: [['sanctum' => []]],
@@ -147,7 +147,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/pagos-nomina/{id}',
+        path: '/api/pagos-nomina/{pagoNomina}',
         summary: 'Eliminar pago de nómina',
         description: 'Soft delete de un pago. No permite eliminar pagos ya pagados',
         security: [['sanctum' => []]],
@@ -227,7 +227,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/resumen-metodo-pago',
+        path: '/api/pagos-nomina/resumen/por-metodo-pago',
         summary: 'Resumen por método de pago',
         description: 'Estadísticas agregadas por método de pago',
         security: [['sanctum' => []]],
@@ -255,7 +255,7 @@ class PagoNominaController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/pagos-nomina/totales-por-periodo',
+        path: '/api/pagos-nomina/totales/por-periodo',
         summary: 'Totales por período',
         description: 'Totales agregados de nómina por período',
         security: [['sanctum' => []]],

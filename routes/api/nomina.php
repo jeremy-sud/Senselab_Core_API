@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // Permisos: nomina.leer, nomina.crear, nomina.actualizar, nomina.eliminar
     // ------------------------------------------------------------------------
     Route::apiResource('periodos-nomina', PeriodoNominaController::class)
+        ->parameters(['periodos-nomina' => 'periodoNomina'])
         ->middleware(['permission:ver-nomina,nomina.crear,nomina.actualizar,nomina.eliminar']);
     Route::post('/periodos-nomina/{id}/cerrar', [PeriodoNominaController::class, 'cerrar'])
         ->middleware('permission:editar-nomina');
@@ -65,6 +66,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // MÓDULO: PAGOS DE NÓMINA
     // ------------------------------------------------------------------------
     Route::apiResource('pagos-nomina', PagoNominaController::class)
+        ->parameters(['pagos-nomina' => 'pagoNomina'])
         ->middleware(['permission:ver-nomina,nomina.crear,nomina.actualizar,nomina.eliminar']);
     Route::post('/pagos-nomina/{id}/marcar-pagado', [PagoNominaController::class, 'marcarPagado'])
         ->middleware(['permission:editar-nomina', 'throttle:payment_process']);
@@ -91,7 +93,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // MÓDULO: DEDUCCIONES LEGALES (CCSS, etc.)
     // ------------------------------------------------------------------------
-    Route::apiResource('deducciones-legales', DeduccionLegalController::class);
+    Route::apiResource('deducciones-legales', DeduccionLegalController::class)
+        ->parameters(['deducciones-legales' => 'deduccionLegal']);
 
     // Planillas CCSS
     Route::apiResource('planillas-ccss', PlanillaCcssController::class)

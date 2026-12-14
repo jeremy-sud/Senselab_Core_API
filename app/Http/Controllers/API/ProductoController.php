@@ -195,7 +195,7 @@ class ProductoController extends Controller
      * @return ProductoResource
      */
     #[OA\Get(
-        path: '/api/productos/{id}',
+        path: '/api/productos/{producto}',
         operationId: 'getProducto',
         summary: 'Obtener producto',
         description: 'Obtiene los detalles de un producto específico',
@@ -203,7 +203,7 @@ class ProductoController extends Controller
         tags: ['Productos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'producto',
                 in: 'path',
                 description: 'ID del producto',
                 required: true,
@@ -240,7 +240,7 @@ class ProductoController extends Controller
      * @return ProductoResource
      */
     #[OA\Put(
-        path: '/api/productos/{id}',
+        path: '/api/productos/{producto}',
         operationId: 'updateProducto',
         summary: 'Actualizar producto',
         description: 'Actualiza los datos de un producto existente',
@@ -248,7 +248,7 @@ class ProductoController extends Controller
         tags: ['Productos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'producto',
                 in: 'path',
                 description: 'ID del producto',
                 required: true,
@@ -302,7 +302,7 @@ class ProductoController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
     #[OA\Delete(
-        path: '/api/productos/{id}',
+        path: '/api/productos/{producto}',
         operationId: 'deleteProducto',
         summary: 'Eliminar producto',
         description: 'Elimina (soft delete) un producto marcándolo como inactivo y eliminado',
@@ -310,7 +310,7 @@ class ProductoController extends Controller
         tags: ['Productos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'producto',
                 in: 'path',
                 description: 'ID del producto',
                 required: true,

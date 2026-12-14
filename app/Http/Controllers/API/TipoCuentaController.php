@@ -37,7 +37,7 @@ class TipoCuentaController extends Controller
      * @return AnonymousResourceCollection
      */
     #[OA\Get(
-        path: "/api/tipos-cuenta",
+        path: '/api/tipos-cuentas',
         summary: "Listar tipos de cuenta",
         description: "Obtiene el listado de tipos de cuentas contables (Activo, Pasivo, Patrimonio, Ingresos, Costos, Gastos) con filtros por naturaleza y estado.",
         security: [["sanctum" => []]],
@@ -156,7 +156,7 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Post(
-        path: "/api/tipos-cuenta",
+        path: '/api/tipos-cuentas',
         summary: "Crear tipo de cuenta",
         description: "Crea un nuevo tipo de cuenta contable. Los tipos estándar son: Activo, Pasivo, Patrimonio, Ingresos, Costos, Gastos.",
         security: [["sanctum" => []]],
@@ -217,14 +217,14 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/tipos-cuenta/{id}",
+        path: '/api/tipos-cuentas/{tipos_cuenta}',
         summary: "Obtener tipo de cuenta",
         description: "Obtiene los detalles de un tipo de cuenta específico, incluyendo las cuentas contables asociadas.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Contables"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipos_cuenta',
                 in: "path",
                 description: "ID del tipo de cuenta",
                 required: true,
@@ -277,14 +277,14 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Put(
-        path: "/api/tipos-cuenta/{id}",
+        path: '/api/tipos-cuentas/{tipos_cuenta}',
         summary: "Actualizar tipo de cuenta",
         description: "Actualiza los datos de un tipo de cuenta existente.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Contables"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipos_cuenta',
                 in: "path",
                 description: "ID del tipo de cuenta a actualizar",
                 required: true,
@@ -354,14 +354,14 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: "/api/tipos-cuenta/{id}",
+        path: '/api/tipos-cuentas/{tipos_cuenta}',
         summary: "Eliminar tipo de cuenta",
         description: "Elimina un tipo de cuenta (soft delete). No se puede eliminar si tiene cuentas contables asignadas.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Contables"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipos_cuenta',
                 in: "path",
                 description: "ID del tipo de cuenta a eliminar",
                 required: true,
@@ -427,7 +427,7 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/tipos-cuenta/por-naturaleza",
+        path: '/api/tipos-cuentas/naturaleza/{naturaleza}',
         summary: "Tipos de cuenta por naturaleza",
         description: "Obtiene los tipos de cuenta filtrados por naturaleza contable (Deudora o Acreedora).",
         security: [["sanctum" => []]],
@@ -490,7 +490,7 @@ class TipoCuentaController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/tipos-cuenta/activos",
+        path: '/api/tipos-cuentas/activos/list',
         summary: "Tipos de cuenta activos",
         description: "Obtiene únicamente los tipos de cuenta activos, útil para llenar selectores en formularios.",
         security: [["sanctum" => []]],

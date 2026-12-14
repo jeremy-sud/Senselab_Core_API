@@ -173,11 +173,11 @@ class FeCertificadoDigitalController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/fe-certificados-digitales/{id}',
+        path: '/api/fe-certificados-digitales/{certificado}',
         summary: 'Obtener certificado digital',
         security: [['sanctum' => []]],
         tags: ['Certificados Digitales FE'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'certificado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Certificado encontrado'),
             new OA\Response(response: 404, description: 'No encontrado'),
@@ -193,34 +193,34 @@ class FeCertificadoDigitalController extends Controller
     }
 
     #[OA\Put(
-        path: '/api/fe-certificados-digitales/{id}',
+        path: '/api/fe-certificados-digitales/{certificado}',
         summary: 'Actualizar certificado digital',
         security: [['sanctum' => []]],
         tags: ['Certificados Digitales FE'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'certificado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Certificado actualizado'),
             new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
-    public function update(UpdateFeCertificadoDigitalRequest $request, FeCertificadoDigital $feCertificadoDigital): JsonResponse
+    public function update(UpdateFeCertificadoDigitalRequest $request, FeCertificadoDigital $certificado): JsonResponse
     {
-        $this->authorize('update', $feCertificadoDigital);
+        $this->authorize('update', $certificado);
 
-        $certificado = $this->service->actualizar($feCertificadoDigital, $request->validated());
+        $actualizado = $this->service->actualizar($certificado, $request->validated());
 
         return response()->json([
             'message' => 'Certificado digital actualizado exitosamente',
-            'data' => new FeCertificadoDigitalResource($certificado),
+            'data' => new FeCertificadoDigitalResource($actualizado),
         ]);
     }
 
     #[OA\Delete(
-        path: '/api/fe-certificados-digitales/{id}',
+        path: '/api/fe-certificados-digitales/{certificado}',
         summary: 'Eliminar certificado digital',
         security: [['sanctum' => []]],
         tags: ['Certificados Digitales FE'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'certificado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Certificado eliminado'),
             new OA\Response(response: 404, description: 'No encontrado'),
@@ -238,14 +238,14 @@ class FeCertificadoDigitalController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/fe-certificados-digitales/{id}/activar',
+        path: '/api/fe-certificados-digitales/{certificado}/activar',
         summary: 'Activar certificado digital',
         description: 'Activar certificado y desactivar otros del mismo ambiente. No se puede activar un certificado vencido.',
         security: [['sanctum' => []]],
         tags: ['Certificados Digitales FE'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'certificado',
                 in: 'path',
                 description: 'ID del certificado',
                 required: true,
@@ -286,11 +286,11 @@ class FeCertificadoDigitalController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/fe-certificados-digitales/{id}/desactivar',
+        path: '/api/fe-certificados-digitales/{certificado}/desactivar',
         summary: 'Desactivar certificado digital',
         security: [['sanctum' => []]],
         tags: ['Certificados Digitales FE'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'certificado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Certificado desactivado'),
             new OA\Response(response: 404, description: 'No encontrado'),

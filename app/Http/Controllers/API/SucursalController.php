@@ -151,13 +151,13 @@ class SucursalController extends Controller
      * @return SucursalResource
      */
     #[OA\Get(
-        path: '/api/sucursales/{id}',
+        path: '/api/sucursales/{sucursal}',
         summary: 'Obtener sucursal',
         description: 'Detalles de una sucursal con almacenes y cajas',
         security: [['sanctum' => []]],
         tags: ['Sucursales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'sucursal', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(
@@ -185,13 +185,13 @@ class SucursalController extends Controller
      * @return SucursalResource
      */
     #[OA\Put(
-        path: '/api/sucursales/{id}',
+        path: '/api/sucursales/{sucursal}',
         summary: 'Actualizar sucursal',
         description: 'Actualiza datos de sucursal. Si se marca como principal, desmarca las demás',
         security: [['sanctum' => []]],
         tags: ['Sucursales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'sucursal', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         requestBody: new OA\RequestBody(
             content: new OA\JsonContent(
@@ -229,13 +229,13 @@ class SucursalController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: '/api/sucursales/{id}',
+        path: '/api/sucursales/{sucursal}',
         summary: 'Eliminar sucursal',
         description: 'Soft delete. No permite eliminar la sucursal principal',
         security: [['sanctum' => []]],
         tags: ['Sucursales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+            new OA\Parameter(name: 'sucursal', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
         ],
         responses: [
             new OA\Response(response: 200, description: 'Eliminada exitosamente'),

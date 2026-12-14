@@ -40,7 +40,7 @@ class CuentaBancariaController extends Controller
      * @return AnonymousResourceCollection|JsonResponse
      */
         #[OA\Get(
-        path: '/api/cuenta-bancaria',
+        path: '/api/cuentas-bancarias',
         summary: 'Listar cuentas bancarias',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
@@ -111,6 +111,9 @@ class CuentaBancariaController extends Controller
 
             return CuentaBancariaResource::collection($cuentasBancarias);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener cuentas bancarias',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -125,7 +128,7 @@ class CuentaBancariaController extends Controller
      * @return CuentaBancariaResource|JsonResponse
      */
         #[OA\Post(
-        path: '/api/cuenta-bancaria',
+        path: '/api/cuentas-bancarias',
         summary: 'Crear cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
@@ -161,6 +164,9 @@ class CuentaBancariaController extends Controller
             return (new CuentaBancariaResource($cuentaBancaria))
                 ->additional(['message' => 'Cuenta bancaria creada exitosamente']);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear cuenta bancaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -175,12 +181,12 @@ class CuentaBancariaController extends Controller
      * @return CuentaBancariaResource|JsonResponse
      */
         #[OA\Get(
-        path: '/api/cuenta-bancaria/{id}',
+        path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Obtener cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'cuenta bancaria encontrado'),
@@ -204,6 +210,9 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener cuenta bancaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -219,12 +228,12 @@ class CuentaBancariaController extends Controller
      * @return CuentaBancariaResource|JsonResponse
      */
         #[OA\Put(
-        path: '/api/cuenta-bancaria/{id}',
+        path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Actualizar cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'cuenta bancaria actualizado'),
@@ -265,6 +274,9 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar cuenta bancaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -279,12 +291,12 @@ class CuentaBancariaController extends Controller
      * @return JsonResponse
      */
         #[OA\Delete(
-        path: '/api/cuenta-bancaria/{id}',
+        path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Eliminar cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'cuenta bancaria eliminado'),
@@ -315,6 +327,9 @@ class CuentaBancariaController extends Controller
                 'message' => 'Cuenta bancaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar cuenta bancaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

@@ -140,9 +140,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', 'throttle:api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // FASE 15: Mapeo centralizado de excepciones de dominio a HTTP responses
-        $exceptions->renderable(function (DomainException $e): JsonResponse {
-            $traceId = request()->header('X-Trace-ID') ?? (string) Str::uuid();
+        $resolveTraceId = static fn (\Illuminate\Http\Request $request): string =>
+            (string) ($request->attributes->get('trace_id')
+                ?? $request->header('X-Trace-ID')
+                ?? Str::uuid());
+
+        $isApiRequest = static fn (\Illuminate\Http\Request $request): bool =>
+            $request->is('api/*') || $request->expectsJson();
+
+        // FASE 15 + FASE 52 (API-04): Renderizado JSON uniforme para excepciones de dominio y HTTP estándar
+        $exceptions->renderable(function (DomainException $e, \Illuminate\Http\Request $request) use ($resolveTraceId): JsonResponse {
+            $traceId = $resolveTraceId($request);
 
             $response = [
                 'success' => false,
@@ -159,5 +167,113 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json($response, $e->getHttpStatusCode())
                 ->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Validation\ValidationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Error de validación.',
+                'code' => $e->status,
+                'errors' => $e->errors(),
+                'trace_id' => $traceId,
+            ], $e->status)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'Unauthenticated.',
+                'code' => 401,
+                'trace_id' => $traceId,
+            ], 401)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Auth\Access\AuthorizationException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'No autorizado para realizar esta acción.',
+                'code' => 403,
+                'trace_id' => $traceId,
+            ], 403)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage() ?: 'No autorizado para realizar esta acción.',
+                'code' => 403,
+                'trace_id' => $traceId,
+            ], 403)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Recurso no encontrado.',
+                'code' => 404,
+                'trace_id' => $traceId,
+            ], 404)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Recurso no encontrado.',
+                'code' => 404,
+                'trace_id' => $traceId,
+            ], 404)->withHeaders(['X-Trace-ID' => $traceId]);
+        });
+
+        $exceptions->renderable(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) use ($resolveTraceId, $isApiRequest): ?JsonResponse {
+            if (! $isApiRequest($request)) {
+                return null;
+            }
+
+            $traceId = $resolveTraceId($request);
+            $headers = array_merge($e->getHeaders(), ['X-Trace-ID' => $traceId]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Demasiadas solicitudes. Por favor, intenta más tarde.',
+                'code' => 429,
+                'retry_after' => $headers['Retry-After'] ?? null,
+                'trace_id' => $traceId,
+            ], 429, $headers);
         });
     })->create();

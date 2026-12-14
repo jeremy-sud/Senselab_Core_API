@@ -138,6 +138,9 @@ class CategoriaProductoController extends Controller
                 ->additional(['message' => 'Categoría creada exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -149,14 +152,14 @@ class CategoriaProductoController extends Controller
      * Mostrar una categoría específica
      */
     #[OA\Get(
-        path: "/api/categorias-productos/{id}",
+        path: '/api/categorias-productos/{categoriaProducto}',
         summary: "Obtener categoría de producto",
         description: "Obtiene los detalles de una categoría de producto específica.",
         security: [["sanctum" => []]],
         tags: ["Categorías de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'categoriaProducto',
                 in: "path",
                 description: "ID de la categoría",
                 required: true,
@@ -195,7 +198,7 @@ class CategoriaProductoController extends Controller
      * Actualizar una categoría existente
      */
     #[OA\Put(
-        path: "/api/categorias-productos/{id}",
+        path: '/api/categorias-productos/{categoriaProducto}',
         summary: "Actualizar categoría de producto",
         description: "Actualiza los datos de una categoría de producto existente. El nombre debe ser único.",
         security: [["sanctum" => []]],
@@ -212,7 +215,7 @@ class CategoriaProductoController extends Controller
         tags: ["Categorías de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'categoriaProducto',
                 in: "path",
                 description: "ID de la categoría a actualizar",
                 required: true,
@@ -252,6 +255,9 @@ class CategoriaProductoController extends Controller
                 ->additional(['message' => 'Categoría actualizada exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -263,14 +269,14 @@ class CategoriaProductoController extends Controller
      * Eliminar una categoría (soft delete)
      */
     #[OA\Delete(
-        path: "/api/categorias-productos/{id}",
+        path: '/api/categorias-productos/{categoriaProducto}',
         summary: "Eliminar categoría de producto",
         description: "Realiza un soft delete de la categoría especificada.",
         security: [["sanctum" => []]],
         tags: ["Categorías de Productos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'categoriaProducto',
                 in: "path",
                 description: "ID de la categoría a eliminar",
                 required: true,
@@ -312,6 +318,9 @@ class CategoriaProductoController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar categoría',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

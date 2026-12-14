@@ -117,7 +117,7 @@ class VentaController extends Controller
      * Obtener detalle completo de una venta
      */
     #[OA\Get(
-        path: '/api/ventas/{id}',
+        path: '/api/ventas/{venta}',
         summary: 'Obtener una venta específica',
         description: 'Obtiene los detalles completos de una venta incluyendo detalles de línea',
         security: [['sanctum' => []]],
@@ -147,7 +147,7 @@ class VentaController extends Controller
      * Actualizar observaciones y estado de venta
      */
     #[OA\Put(
-        path: '/api/ventas/{id}',
+        path: '/api/ventas/{venta}',
         summary: 'Actualizar una venta',
         description: 'Actualiza observaciones y estado de venta',
         security: [['sanctum' => []]],
@@ -196,7 +196,7 @@ class VentaController extends Controller
      * Anular una venta
      */
     #[OA\Delete(
-        path: '/api/ventas/{id}',
+        path: '/api/ventas/{venta}',
         summary: 'Anular una venta',
         description: 'Marca la venta como anulada y no eliminable',
         security: [['sanctum' => []]],
@@ -234,18 +234,6 @@ class VentaController extends Controller
      * GET /api/ventas/reporte/total-periodo
      * Total de ventas en período
      */
-    #[OA\Get(
-        path: '/api/ventas/reporte/total-periodo',
-        summary: 'Obtener total de ventas en período',
-        description: 'Calcula el monto total de ventas en un rango de fechas',
-        security: [['sanctum' => []]],
-        tags: ['Ventas', 'Reportes'],
-        responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 401, description: 'No autenticado'),
-            new OA\Response(response: 403, description: 'No autorizado')
-        ]
-    )]
     public function totalPeriodo(VentaTotalPeriodoRequest $request): JsonResponse
     {
         $validated = $request->validated();

@@ -122,6 +122,9 @@ class RegimenTributarioController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -133,14 +136,14 @@ class RegimenTributarioController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/regimenes-tributarios/{id}',
+        path: '/api/regimenes-tributarios/{regimenTributario}',
         summary: 'Obtener régimen tributario específico',
         description: 'Obtiene los detalles de un régimen tributario',
         security: [['sanctum' => []]],
         tags: ['Regímenes Tributarios'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'regimenTributario',
                 description: 'ID del régimen',
                 in: 'path',
                 required: true,
@@ -170,14 +173,14 @@ class RegimenTributarioController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/regimenes-tributarios/{id}',
+        path: '/api/regimenes-tributarios/{regimenTributario}',
         summary: 'Actualizar régimen tributario',
         description: 'Actualiza información de un régimen tributario',
         security: [['sanctum' => []]],
         tags: ['Regímenes Tributarios'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'regimenTributario',
                 description: 'ID del régimen',
                 in: 'path',
                 required: true,
@@ -216,6 +219,9 @@ class RegimenTributarioController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -227,14 +233,14 @@ class RegimenTributarioController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/regimenes-tributarios/{id}',
+        path: '/api/regimenes-tributarios/{regimenTributario}',
         summary: 'Eliminar régimen tributario',
         description: 'Elimina (soft delete) un régimen tributario',
         security: [['sanctum' => []]],
         tags: ['Regímenes Tributarios'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'regimenTributario',
                 description: 'ID del régimen',
                 in: 'path',
                 required: true,
@@ -262,6 +268,9 @@ class RegimenTributarioController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar régimen tributario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

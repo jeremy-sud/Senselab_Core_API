@@ -65,7 +65,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware(['permission:eliminar-ventas', 'throttle:60,1']);
 
     // Detalles de Ventas
-    Route::apiResource('detalle-ventas', DetalleVentaController::class);
+    Route::apiResource('detalle-ventas', DetalleVentaController::class)
+        ->parameters(['detalle-ventas' => 'detalleVenta']);
 
     // ------------------------------------------------------------------------
     // MÓDULO: CUENTAS POR COBRAR
@@ -74,7 +75,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->parameters(['cuentas-por-cobrar' => 'cuentaPorCobrar']);
     Route::get('/cuentas-por-cobrar/cliente/{clienteId}', [CuentaPorCobrarController::class, 'porCliente']);
     Route::get('/cuentas-por-cobrar/vencidas/list', [CuentaPorCobrarController::class, 'vencidas']);
-    Route::get('/cuentas-por-cobrar/por-vencer/list', [CuentaPorCobrarController::class, 'vencidas']);
+    Route::get('/cuentas-por-cobrar/por-vencer/list', [CuentaPorCobrarController::class, 'porVencer']);
     Route::get('/cuentas-por-cobrar/resumen/por-estado', [CuentaPorCobrarController::class, 'resumen']);
 
     // Pagos de Cuentas por Cobrar

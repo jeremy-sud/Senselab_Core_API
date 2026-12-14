@@ -186,6 +186,9 @@ class EmpresaController extends Controller
                 ->setStatusCode(201);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear empresa',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -200,14 +203,14 @@ class EmpresaController extends Controller
      * @return EmpresaResource
      */
     #[OA\Get(
-        path: '/api/empresas/{id}',
+        path: '/api/empresas/{empresa}',
         summary: 'Obtener empresa',
         description: 'Obtiene los detalles de una empresa incluyendo sucursales, usuarios y configuraciones',
         security: [['sanctum' => []]],
         tags: ['Empresas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'empresa',
                 description: 'ID de la empresa',
                 in: 'path',
                 required: true,
@@ -309,14 +312,14 @@ class EmpresaController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
     #[OA\Delete(
-        path: '/api/empresas/{id}',
+        path: '/api/empresas/{empresa}',
         summary: 'Eliminar empresa',
         description: 'Realiza soft delete de una empresa (marca como inactiva y eliminada)',
         security: [['sanctum' => []]],
         tags: ['Empresas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'empresa',
                 description: 'ID de la empresa',
                 in: 'path',
                 required: true,
@@ -351,6 +354,9 @@ class EmpresaController extends Controller
                 'message' => 'Empresa eliminada exitosamente'
             ], 200);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar empresa',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

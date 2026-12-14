@@ -8,6 +8,7 @@
  */
 
 use App\Http\Controllers\API\ComprobanteRecibidoElectronicoController;
+use App\Http\Controllers\API\FeCertificadoDigitalController;
 use App\Http\Controllers\ConsecutivoFeController;
 use App\Http\Controllers\ComprobanteElectronicoController;
 use App\Http\Controllers\API\MensajeHaciendaController;
@@ -129,9 +130,35 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
             ->middleware('permission:ver-hacienda');
     });
 
+    // ------------------------------------------------------------------------
+    // MÓDULO: CERTIFICADOS DIGITALES FE (.p12 Hacienda — Decisión D4 FASE 52)
+    // ------------------------------------------------------------------------
+    Route::get('/fe-certificados-digitales', [FeCertificadoDigitalController::class, 'index'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::post('/fe-certificados-digitales', [FeCertificadoDigitalController::class, 'store'])
+        ->middleware('permission:crear-facturacion_electronica');
+    Route::get('/fe-certificados-digitales/activo', [FeCertificadoDigitalController::class, 'activo'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::get('/fe-certificados-digitales/proximos-vencer', [FeCertificadoDigitalController::class, 'proximosVencer'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::get('/fe-certificados-digitales/{certificado}', [FeCertificadoDigitalController::class, 'show'])
+        ->middleware('permission:ver-facturacion_electronica');
+    Route::put('/fe-certificados-digitales/{certificado}', [FeCertificadoDigitalController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::patch('/fe-certificados-digitales/{certificado}', [FeCertificadoDigitalController::class, 'update'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::delete('/fe-certificados-digitales/{certificado}', [FeCertificadoDigitalController::class, 'destroy'])
+        ->middleware('permission:eliminar-facturacion_electronica');
+    Route::post('/fe-certificados-digitales/{certificado}/activar', [FeCertificadoDigitalController::class, 'activar'])
+        ->middleware('permission:editar-facturacion_electronica');
+    Route::post('/fe-certificados-digitales/{certificado}/desactivar', [FeCertificadoDigitalController::class, 'desactivar'])
+        ->middleware('permission:editar-facturacion_electronica');
+
     // Mensajes Hacienda
-    Route::apiResource('mensajes-hacienda', MensajeHaciendaController::class);
+    Route::apiResource('mensajes-hacienda', MensajeHaciendaController::class)
+        ->parameters(['mensajes-hacienda' => 'mensajeHacienda']);
 
     // Tipos Comprobantes FE
-    Route::apiResource('tipos-comprobantes-fe', TipoComprobanteFeController::class);
+    Route::apiResource('tipos-comprobantes-fe', TipoComprobanteFeController::class)
+        ->parameters(['tipos-comprobantes-fe' => 'tipoComprobanteFe']);
 });

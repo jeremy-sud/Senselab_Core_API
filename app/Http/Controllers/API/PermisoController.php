@@ -80,6 +80,17 @@ class PermisoController extends Controller
      *
      * GET /api/permisos/grouped
      */
+    #[OA\Get(
+        path: '/api/permisos/grouped',
+        summary: 'Listar permisos agrupados por módulo',
+        security: [['sanctum' => []]],
+        tags: ['Roles y Permisos'],
+        responses: [
+            new OA\Response(response: 200, description: 'Permisos agrupados por módulo'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'No autorizado'),
+        ]
+    )]
     public function grouped(): JsonResponse
     {
         $this->authorize('viewAny', Permiso::class);
@@ -155,12 +166,12 @@ class PermisoController extends Controller
      * GET /api/permisos/{id}
      */
     #[OA\Get(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Obtener permiso',
         description: 'Detalles del permiso con roles asignados',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Permiso encontrado'),
             new OA\Response(response: 404, description: 'No encontrado')
@@ -181,11 +192,11 @@ class PermisoController extends Controller
      * PUT/PATCH /api/permisos/{id}
      */
     #[OA\Put(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Actualizar permiso',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizado')]
     )]
     public function update(UpdatePermisoRequest $request, int $id): PermisoResource
@@ -207,12 +218,12 @@ class PermisoController extends Controller
      * DELETE /api/permisos/{id}
      */
     #[OA\Delete(
-        path: '/api/permisos/{id}',
+        path: '/api/permisos/{permiso}',
         summary: 'Eliminar permiso',
         description: 'Soft delete. Valida que no esté asignado a roles',
         security: [['sanctum' => []]],
         tags: ['Roles y Permisos'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'permiso', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado'),
             new OA\Response(response: 422, description: 'No se puede eliminar con roles asignados')
@@ -248,24 +259,6 @@ class PermisoController extends Controller
      *
      * GET /api/permisos/modulos
      */
-    #[OA\Get(
-        path: '/api/permisos/modulos',
-        summary: 'Listar módulos',
-        description: 'Obtiene lista única de módulos del sistema',
-        security: [['sanctum' => []]],
-        tags: ['Roles y Permisos'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Lista de módulos',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'string'), example: ['ventas', 'compras', 'inventario', 'contabilidad'])
-                    ]
-                )
-            )
-        ]
-    )]
     public function modulos(): JsonResponse
     {
         $modulos = Permiso::select('modulo')

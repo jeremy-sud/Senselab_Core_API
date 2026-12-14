@@ -28,7 +28,7 @@ class EntidadEtiquetaController extends Controller
      * Display a listing of the resource.
      */
         #[OA\Get(
-        path: '/api/entidad-etiqueta',
+        path: '/api/entidad-etiquetas',
         summary: 'Listar relaciones entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -79,7 +79,7 @@ class EntidadEtiquetaController extends Controller
      * Store a newly created resource in storage.
      */
         #[OA\Post(
-        path: '/api/entidad-etiqueta',
+        path: '/api/entidad-etiquetas',
         summary: 'Crear relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -122,12 +122,12 @@ class EntidadEtiquetaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Obtener relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -146,12 +146,12 @@ class EntidadEtiquetaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Actualizar relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -173,12 +173,12 @@ class EntidadEtiquetaController extends Controller
      * Remove the specified resource from storage.
      */
         #[OA\Delete(
-        path: '/api/entidad-etiqueta/{id}',
+        path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Eliminar relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -201,7 +201,7 @@ class EntidadEtiquetaController extends Controller
      * Asignar múltiples etiquetas a una entidad.
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/asignar-multiples',
+        path: '/api/entidad-etiquetas/asignar-multiples',
         summary: 'Asignar múltiples etiquetas a una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -249,7 +249,7 @@ class EntidadEtiquetaController extends Controller
      * Remover múltiples etiquetas de una entidad.
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/remover-multiples',
+        path: '/api/entidad-etiquetas/remover-multiples',
         summary: 'Remover múltiples etiquetas de una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -277,7 +277,7 @@ class EntidadEtiquetaController extends Controller
      * Obtener todas las etiquetas de una entidad.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/por-entidad',
+        path: '/api/entidad-etiquetas/por-entidad',
         summary: 'Obtener etiquetas de una entidad por tipo',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -304,7 +304,7 @@ class EntidadEtiquetaController extends Controller
      * Obtener todas las entidades de una etiqueta.
      */
     #[OA\Get(
-        path: '/api/entidad-etiqueta/por-etiqueta/{etiquetaId}',
+        path: '/api/entidad-etiquetas/por-etiqueta/{etiquetaId}',
         summary: 'Obtener entidades de una etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
@@ -337,7 +337,7 @@ class EntidadEtiquetaController extends Controller
      * Sincronizar etiquetas de una entidad (reemplaza todas las existentes).
      */
     #[OA\Post(
-        path: '/api/entidad-etiqueta/sincronizar',
+        path: '/api/entidad-etiquetas/sincronizar',
         summary: 'Sincronizar etiquetas de una entidad',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],

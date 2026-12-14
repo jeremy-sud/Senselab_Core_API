@@ -120,12 +120,12 @@ class CuentaPorPagarController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-pagar/{id}',
+        path: '/api/cuentas-por-pagar/{cuentas_por_pagar}',
         summary: 'Obtener cuenta por pagar',
         description: 'Detalles completos con proveedor, orden de compra y pagos',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Pagar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentas_por_pagar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Cuenta encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -148,11 +148,11 @@ class CuentaPorPagarController extends Controller
      * @return JsonResponse
      */
     #[OA\Put(
-        path: '/api/cuentas-por-pagar/{id}',
+        path: '/api/cuentas-por-pagar/{cuentas_por_pagar}',
         summary: 'Actualizar cuenta por pagar',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Pagar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentas_por_pagar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateCuentaPorPagarRequest $request, int $id): CuentaPorPagarResource|JsonResponse
@@ -177,12 +177,12 @@ class CuentaPorPagarController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: '/api/cuentas-por-pagar/{id}',
+        path: '/api/cuentas-por-pagar/{cuentas_por_pagar}',
         summary: 'Eliminar cuenta por pagar',
         description: 'Soft delete. Valida que no tenga pagos registrados',
         security: [['sanctum' => []]],
         tags: ['Cuentas por Pagar'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'cuentas_por_pagar', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Eliminada'),
             new OA\Response(response: 422, description: 'No se puede eliminar con pagos registrados')
@@ -208,7 +208,7 @@ class CuentaPorPagarController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-pagar/vencidas',
+        path: '/api/cuentas-por-pagar/vencidas/list',
         summary: 'Listar cuentas vencidas',
         description: 'Obtiene cuentas con fecha_vencimiento pasada y estado Pendiente/Pagada Parcialmente',
         security: [['sanctum' => []]],
@@ -248,7 +248,7 @@ class CuentaPorPagarController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: '/api/cuentas-por-pagar/resumen',
+        path: '/api/cuentas-por-pagar/resumen/general',
         summary: 'Resumen de cuentas por pagar',
         description: 'Totales agregados por estado para dashboard',
         security: [['sanctum' => []]],

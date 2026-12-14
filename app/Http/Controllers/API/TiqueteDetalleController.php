@@ -185,6 +185,9 @@ class TiqueteDetalleController extends Controller
             return new TiqueteDetalleResource($tiquete);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             abort(500, 'Error al crear el tiquete: ');
         }
     }
@@ -350,6 +353,9 @@ class TiqueteDetalleController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al cancelar el tiquete',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -452,7 +458,7 @@ class TiqueteDetalleController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/tiquetes-detalle/horario-ruta/{horarioRutaId}/mapa-asientos",
+        path: '/api/tiquetes-detalle/mapa-asientos/{horarioRutaId}',
         summary: "Mapa de asientos del bus",
         description: "Devuelve la disponibilidad de asientos para un horario: capacidad total, asientos ocupados y disponibles.",
         security: [["sanctum" => []]],

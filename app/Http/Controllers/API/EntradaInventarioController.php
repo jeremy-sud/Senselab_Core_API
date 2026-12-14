@@ -104,7 +104,7 @@ class EntradaInventarioController extends Controller
      * Obtener detalle de una entrada
      */
     #[OA\Get(
-        path: '/api/entradas-inventario/{id}',
+        path: '/api/entradas-inventario/{entradas_inventario}',
         summary: 'Obtener entrada de inventario',
         description: 'Retorna los datos de una entrada específica con sus relaciones',
         security: [['sanctum' => []]],
@@ -134,7 +134,7 @@ class EntradaInventarioController extends Controller
      * Actualizar entrada de inventario
      */
     #[OA\Put(
-        path: '/api/entradas-inventario/{id}',
+        path: '/api/entradas-inventario/{entradas_inventario}',
         summary: 'Actualizar entrada de inventario',
         description: 'Modifica una entrada existente. Solo permitido si estado es Pendiente',
         security: [['sanctum' => []]],
@@ -174,7 +174,7 @@ class EntradaInventarioController extends Controller
      * Eliminar entrada de inventario
      */
     #[OA\Delete(
-        path: '/api/entradas-inventario/{id}',
+        path: '/api/entradas-inventario/{entradas_inventario}',
         summary: 'Eliminar entrada de inventario',
         description: 'Elimina una entrada. Solo permitido si estado es Pendiente',
         security: [['sanctum' => []]],
@@ -209,7 +209,7 @@ class EntradaInventarioController extends Controller
      * PUT /api/entradas-inventario/{id}/procesar
      * Procesar entrada y actualizar stock
      */
-    #[OA\Put(
+    #[OA\Post(
         path: '/api/entradas-inventario/{id}/procesar',
         summary: 'Procesar entrada de inventario',
         description: 'Procesa la entrada y actualiza el stock. Acción irreversible',

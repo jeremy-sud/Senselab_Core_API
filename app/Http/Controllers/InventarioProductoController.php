@@ -21,7 +21,7 @@ class InventarioProductoController extends Controller
 {
     use HasEmpresaContext;
         #[OA\Get(
-        path: '/api/inventario-producto',
+        path: '/api/inventario-productos',
         summary: 'Listar inventario de productos',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
@@ -57,7 +57,7 @@ class InventarioProductoController extends Controller
     }
 
         #[OA\Post(
-        path: '/api/inventario-producto',
+        path: '/api/inventario-productos',
         summary: 'Crear registro de inventario',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
@@ -79,12 +79,12 @@ class InventarioProductoController extends Controller
     }
 
         #[OA\Get(
-        path: '/api/inventario-producto/{id}',
+        path: '/api/inventario-productos/{inventarioProducto}',
         summary: 'Obtener inventario de producto',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -99,12 +99,12 @@ class InventarioProductoController extends Controller
     }
 
         #[OA\Put(
-        path: '/api/inventario-producto/{id}',
+        path: '/api/inventario-productos/{inventarioProducto}',
         summary: 'Actualizar inventario',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
@@ -124,12 +124,12 @@ class InventarioProductoController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/inventario-producto/{id}',
+        path: '/api/inventario-productos/{inventarioProducto}',
         summary: 'Eliminar inventario de producto',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Eliminado exitosamente'),
@@ -144,7 +144,7 @@ class InventarioProductoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/inventario-producto/almacen/{almacenId}',
+        path: '/api/inventario-productos/almacen/{almacenId}',
         summary: 'Inventario por almacén',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
@@ -171,7 +171,7 @@ class InventarioProductoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/inventario-producto/bajo-stock-minimo',
+        path: '/api/inventario-productos/alertas/bajo-stock',
         summary: 'Productos bajo stock mínimo',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
@@ -194,7 +194,7 @@ class InventarioProductoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/inventario-producto/sobre-stock-maximo',
+        path: '/api/inventario-productos/alertas/sobre-stock',
         summary: 'Productos sobre stock máximo',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
@@ -217,7 +217,7 @@ class InventarioProductoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/inventario-producto/resumen-por-almacen',
+        path: '/api/inventario-productos/resumen/por-almacen',
         summary: 'Resumen de inventario agrupado por almacén',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],

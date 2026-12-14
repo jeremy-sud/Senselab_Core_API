@@ -38,7 +38,7 @@ class DetalleAsientoController extends Controller
      * @return AnonymousResourceCollection
      */
     #[OA\Get(
-        path: "/api/detalles-asientos",
+        path: '/api/detalle-asientos',
         summary: "Listar detalles de asientos contables",
         description: "Obtiene los movimientos individuales (debe/haber) de los asientos contables. Permite filtrar por asiento, cuenta, tipo de movimiento.",
         security: [["sanctum" => []]],
@@ -181,7 +181,7 @@ class DetalleAsientoController extends Controller
      * @return DetalleAsientoResource
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/{id}",
+        path: '/api/detalle-asientos/{id}',
         summary: "Obtener detalle de asiento",
         description: "Obtiene información completa de un movimiento específico (debe/haber) de un asiento contable.",
         security: [["sanctum" => []]],
@@ -235,7 +235,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/cuenta/{cuentaContableId}",
+        path: '/api/detalle-asientos/cuenta/{cuentaContableId}',
         summary: "Movimientos por cuenta contable",
         description: "Obtiene todos los movimientos (debe/haber) de una cuenta contable específica. Solo incluye asientos mayorizados. Calcula totales y saldo.",
         security: [["sanctum" => []]],
@@ -329,7 +329,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/libro-mayor",
+        path: '/api/detalle-asientos/reportes/libro-mayor',
         summary: "Libro mayor analítico",
         description: "Genera el libro mayor analítico agrupando todos los movimientos por cuenta contable. Solo incluye asientos mayorizados. Calcula debe, haber y saldo por cada cuenta.",
         security: [["sanctum" => []]],
@@ -425,7 +425,7 @@ class DetalleAsientoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/detalles-asientos/balance-comprobacion",
+        path: '/api/detalle-asientos/reportes/balance-comprobacion',
         summary: "Balance de comprobación",
         description: "Genera el balance de comprobación mostrando sumas y saldos de todas las cuentas. Solo incluye asientos mayorizados. Verifica que debe = haber.",
         security: [["sanctum" => []]],

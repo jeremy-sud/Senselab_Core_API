@@ -117,7 +117,7 @@ class AsientoContableController extends Controller
      * Obtener detalle de un asiento
      */
     #[OA\Get(
-        path: '/api/asientos-contables/{id}',
+        path: '/api/asientos-contables/{asientos_contable}',
         summary: 'Obtener asiento contable',
         description: 'Retorna los datos completos de un asiento con sus detalles y cuentas',
         security: [['sanctum' => []]],
@@ -147,7 +147,7 @@ class AsientoContableController extends Controller
      * Actualizar asiento contable
      */
     #[OA\Put(
-        path: '/api/asientos-contables/{id}',
+        path: '/api/asientos-contables/{asientos_contable}',
         summary: 'Actualizar asiento contable',
         description: 'Modifica un asiento existente. No permite modificar asientos mayorizados',
         security: [['sanctum' => []]],
@@ -195,7 +195,7 @@ class AsientoContableController extends Controller
      * Eliminar asiento contable (soft delete)
      */
     #[OA\Delete(
-        path: '/api/asientos-contables/{id}',
+        path: '/api/asientos-contables/{asientos_contable}',
         summary: 'Eliminar asiento contable',
         description: 'Realiza soft delete del asiento. No permite eliminar asientos mayorizados',
         security: [['sanctum' => []]],

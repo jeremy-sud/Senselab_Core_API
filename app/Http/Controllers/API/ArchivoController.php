@@ -179,6 +179,9 @@ class ArchivoController extends Controller
                 ->additional(['message' => 'Archivo subido exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al subir archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -190,14 +193,14 @@ class ArchivoController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/archivos/{id}',
+        path: '/api/archivos/{archivo}',
         summary: 'Obtener archivo específico',
         description: 'Obtiene los metadatos de un archivo',
         security: [['sanctum' => []]],
         tags: ['Archivos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'archivo',
                 description: 'ID del archivo',
                 in: 'path',
                 required: true,
@@ -268,14 +271,14 @@ class ArchivoController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/archivos/{id}',
+        path: '/api/archivos/{archivo}',
         summary: 'Actualizar metadatos de archivo',
         description: 'Actualiza la categoría u otros metadatos',
         security: [['sanctum' => []]],
         tags: ['Archivos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'archivo',
                 description: 'ID del archivo',
                 in: 'path',
                 required: true,
@@ -310,6 +313,9 @@ class ArchivoController extends Controller
                 ->additional(['message' => 'Archivo actualizado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -321,14 +327,14 @@ class ArchivoController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/archivos/{id}',
+        path: '/api/archivos/{archivo}',
         summary: 'Eliminar archivo',
         description: 'Elimina el archivo del sistema',
         security: [['sanctum' => []]],
         tags: ['Archivos'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'archivo',
                 description: 'ID del archivo',
                 in: 'path',
                 required: true,
@@ -356,6 +362,9 @@ class ArchivoController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar archivo',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

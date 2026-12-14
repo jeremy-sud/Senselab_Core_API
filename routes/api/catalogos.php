@@ -34,9 +34,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-catalogos');
     Route::get('/cabys/buscar', [CabyController::class, 'buscar'])
         ->middleware('permission:ver-catalogos');
-    Route::get('/cabys/{codigo}', [CabyController::class, 'show'])
-        ->middleware('permission:ver-catalogos');
     Route::get('/cabys/categoria/{categoriaId}', [CabyController::class, 'porCategoria'])
+        ->middleware('permission:ver-catalogos');
+    Route::get('/cabys/{codigo}', [CabyController::class, 'show'])
         ->middleware('permission:ver-catalogos');
 
     // ------------------------------------------------------------------------
@@ -65,18 +65,22 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // CATÁLOGO: TIPOS DE CLIENTE
     // ------------------------------------------------------------------------
-    Route::apiResource('tipos-clientes', TipoClienteController::class);
+    Route::apiResource('tipos-clientes', TipoClienteController::class)
+        ->parameters(['tipos-clientes' => 'tipoCliente']);
 
     // ------------------------------------------------------------------------
     // CATÁLOGO: ZONAS GEOGRÁFICAS
     // ------------------------------------------------------------------------
-    Route::apiResource('zonas-geograficas', ZonaGeograficaController::class);
+    Route::apiResource('zonas-geograficas', ZonaGeograficaController::class)
+        ->parameters(['zonas-geograficas' => 'zonaGeografica']);
 
     // ------------------------------------------------------------------------
     // CATÁLOGO: CÓDIGOS DE ACTIVIDAD ECONÓMICA Y REGÍMENES TRIBUTARIOS
     // ------------------------------------------------------------------------
-    Route::apiResource('codigos-actividad-economica', CodigoActividadEconomicaController::class);
-    Route::apiResource('regimenes-tributarios', RegimenTributarioController::class);
+    Route::apiResource('codigos-actividad-economica', CodigoActividadEconomicaController::class)
+        ->parameters(['codigos-actividad-economica' => 'codigoActividadEconomica']);
+    Route::apiResource('regimenes-tributarios', RegimenTributarioController::class)
+        ->parameters(['regimenes-tributarios' => 'regimenTributario']);
 
     // ------------------------------------------------------------------------
     // CATÁLOGO: ETIQUETAS (Sistema de Tags)
@@ -100,11 +104,21 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::delete('/etiquetas/{etiqueta}', [EtiquetaController::class, 'destroy'])
         ->middleware('permission:eliminar-etiquetas');
 
-    // Entidades-Etiquetas (Relación Polimórfica)
+    // Entidades-Etiquetas (Relación Polimórfica — rutas estáticas ANTES de {entidadEtiqueta})
     Route::get('/entidad-etiquetas', [EntidadEtiquetaController::class, 'index'])
         ->middleware('permission:ver-etiquetas');
     Route::post('/entidad-etiquetas', [EntidadEtiquetaController::class, 'store'])
         ->middleware('permission:crear-etiquetas');
+    Route::get('/entidad-etiquetas/por-entidad', [EntidadEtiquetaController::class, 'porEntidad'])
+        ->middleware('permission:ver-etiquetas');
+    Route::get('/entidad-etiquetas/por-etiqueta/{etiquetaId}', [EntidadEtiquetaController::class, 'porEtiqueta'])
+        ->middleware('permission:ver-etiquetas');
+    Route::post('/entidad-etiquetas/asignar-multiples', [EntidadEtiquetaController::class, 'asignarMultiples'])
+        ->middleware('permission:crear-etiquetas');
+    Route::post('/entidad-etiquetas/remover-multiples', [EntidadEtiquetaController::class, 'removerMultiples'])
+        ->middleware('permission:eliminar-etiquetas');
+    Route::post('/entidad-etiquetas/sincronizar', [EntidadEtiquetaController::class, 'sincronizar'])
+        ->middleware('permission:editar-etiquetas');
     Route::get('/entidad-etiquetas/{entidadEtiqueta}', [EntidadEtiquetaController::class, 'show'])
         ->middleware('permission:ver-etiquetas');
     Route::put('/entidad-etiquetas/{entidadEtiqueta}', [EntidadEtiquetaController::class, 'update'])
@@ -113,14 +127,4 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-etiquetas');
     Route::delete('/entidad-etiquetas/{entidadEtiqueta}', [EntidadEtiquetaController::class, 'destroy'])
         ->middleware('permission:eliminar-etiquetas');
-    Route::post('/entidad-etiquetas/asignar-multiples', [EntidadEtiquetaController::class, 'asignarMultiples'])
-        ->middleware('permission:crear-etiquetas');
-    Route::post('/entidad-etiquetas/remover-multiples', [EntidadEtiquetaController::class, 'removerMultiples'])
-        ->middleware('permission:eliminar-etiquetas');
-    Route::get('/entidad-etiquetas/por-entidad', [EntidadEtiquetaController::class, 'porEntidad'])
-        ->middleware('permission:ver-etiquetas');
-    Route::get('/entidad-etiquetas/por-etiqueta/{etiquetaId}', [EntidadEtiquetaController::class, 'porEtiqueta'])
-        ->middleware('permission:ver-etiquetas');
-    Route::post('/entidad-etiquetas/sincronizar', [EntidadEtiquetaController::class, 'sincronizar'])
-        ->middleware('permission:editar-etiquetas');
 });

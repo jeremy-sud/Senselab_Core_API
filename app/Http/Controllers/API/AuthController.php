@@ -131,7 +131,7 @@ class AuthController extends Controller
      * Intercambiar código opaco OAuth de un solo uso por sesión Sanctum o desafío MFA.
      */
     #[OA\Post(
-        path: '/api/auth/oauth/exchange',
+        path: '/api/oauth/exchange',
         operationId: 'exchangeOAuthCode',
         summary: 'Intercambiar código opaco OAuth por sesión',
         description: 'Canjea un código opaco de un solo uso (TTL 60s) emitido tras el callback de Google o Apple por un token Bearer Sanctum, o retorna un desafío MFA si el usuario tiene 2FA activo.',
@@ -226,7 +226,7 @@ class AuthController extends Controller
      * Obtener usuario autenticado
      */
     #[OA\Get(
-        path: '/api/user',
+        path: '/api/me',
         operationId: 'getCurrentUser',
         summary: 'Obtener usuario autenticado',
         description: 'Devuelve la información del usuario autenticado incluyendo sus roles, permisos, empresa y cargo',

@@ -258,6 +258,9 @@ class ComprobanteElectronicoController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             Log::error('Error al crear comprobante electrónico', [
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
                 'trace' => $e->getTraceAsString(),
@@ -552,6 +555,9 @@ class ComprobanteElectronicoController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             Log::error('Error al crear nota crédito', [
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
             ]);
@@ -564,7 +570,7 @@ class ComprobanteElectronicoController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/comprobantes/estadisticas',
+        path: '/api/comprobantes/estadisticas/resumen',
         summary: 'Estadísticas de comprobantes',
         description: 'Obtener estadísticas de comprobantes por estado, tipo y total de ventas en un rango de fechas',
         security: [['sanctum' => []]],

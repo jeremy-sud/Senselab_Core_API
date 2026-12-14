@@ -161,14 +161,14 @@ class NominaEmpleadoController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/nomina-empleados/{id}',
+        path: '/api/nomina-empleados/{nominaEmpleado}',
         summary: 'Obtener nómina específica',
         description: 'Obtiene los detalles de una nómina',
         security: [['sanctum' => []]],
         tags: ['Nómina Empleados'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'nominaEmpleado',
                 description: 'ID de la nómina',
                 in: 'path',
                 required: true,
@@ -198,14 +198,14 @@ class NominaEmpleadoController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/nomina-empleados/{id}',
+        path: '/api/nomina-empleados/{nominaEmpleado}',
         summary: 'Actualizar nómina',
         description: 'Actualiza una nómina existente',
         security: [['sanctum' => []]],
         tags: ['Nómina Empleados'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'nominaEmpleado',
                 description: 'ID de la nómina',
                 in: 'path',
                 required: true,
@@ -248,14 +248,14 @@ class NominaEmpleadoController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/nomina-empleados/{id}',
+        path: '/api/nomina-empleados/{nominaEmpleado}',
         summary: 'Eliminar nómina',
         description: 'Elimina (soft delete) una nómina',
         security: [['sanctum' => []]],
         tags: ['Nómina Empleados'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'nominaEmpleado',
                 description: 'ID de la nómina',
                 in: 'path',
                 required: true,

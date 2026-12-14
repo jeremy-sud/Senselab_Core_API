@@ -35,7 +35,7 @@ class RolUsuarioController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/rol-usuario',
+        path: '/api/usuarios/{usuario}/roles',
         summary: 'Listar roles de usuarios',
         security: [['sanctum' => []]],
         tags: ['Rol-Usuario'],
@@ -72,7 +72,7 @@ class RolUsuarioController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/rol-usuario',
+        path: '/api/usuarios/{usuario}/roles',
         summary: 'Asignar rol a usuario',
         security: [['sanctum' => []]],
         tags: ['Rol-Usuario'],
@@ -123,7 +123,7 @@ class RolUsuarioController extends Controller
     }
 
     #[OA\Delete(
-        path: '/api/rol-usuario/{id}',
+        path: '/api/usuarios/{usuario}/roles/{rol}',
         summary: 'Quitar rol de usuario',
         security: [['sanctum' => []]],
         tags: ['Rol-Usuario'],

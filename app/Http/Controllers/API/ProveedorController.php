@@ -112,13 +112,13 @@ class ProveedorController extends Controller
      * Obtener un proveedor específico
      */
     #[OA\Get(
-        path: '/api/proveedores/{id}',
+        path: '/api/proveedores/{proveedor}',
         summary: 'Obtener un proveedor específico',
         description: 'Obtiene los detalles de un proveedor incluyendo órdenes recientes y cuentas por pagar pendientes',
         security: [['sanctum' => []]],
         tags: ['Proveedores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
+            new OA\Parameter(name: 'proveedor', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
         ],
         responses: [
             new OA\Response(response: 200, description: 'Proveedor obtenido exitosamente'),
@@ -138,13 +138,13 @@ class ProveedorController extends Controller
      * Actualizar un proveedor existente
      */
     #[OA\Put(
-        path: '/api/proveedores/{id}',
+        path: '/api/proveedores/{proveedor}',
         summary: 'Actualizar un proveedor',
         description: 'Actualiza la información de un proveedor existente',
         security: [['sanctum' => []]],
         tags: ['Proveedores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
+            new OA\Parameter(name: 'proveedor', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -185,13 +185,13 @@ class ProveedorController extends Controller
      * Eliminar un proveedor (soft delete)
      */
     #[OA\Delete(
-        path: '/api/proveedores/{id}',
+        path: '/api/proveedores/{proveedor}',
         summary: 'Eliminar un proveedor',
         description: 'Realiza un soft delete del proveedor',
         security: [['sanctum' => []]],
         tags: ['Proveedores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
+            new OA\Parameter(name: 'proveedor', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 1))
         ],
         responses: [
             new OA\Response(response: 200, description: 'Proveedor eliminado exitosamente'),

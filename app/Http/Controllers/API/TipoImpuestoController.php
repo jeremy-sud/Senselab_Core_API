@@ -196,14 +196,14 @@ class TipoImpuestoController extends Controller
      * @return TipoImpuestoResource
      */
     #[OA\Get(
-        path: "/api/tipos-impuesto/{id}",
+        path: '/api/tipos-impuesto/{tipoImpuesto}',
         summary: "Obtener tipo de impuesto",
         description: "Obtiene los detalles de un tipo de impuesto específico.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Fiscales"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipoImpuesto',
                 in: "path",
                 description: "ID del tipo de impuesto",
                 required: true,
@@ -248,14 +248,14 @@ class TipoImpuestoController extends Controller
      * @return TipoImpuestoResource
      */
     #[OA\Put(
-        path: "/api/tipos-impuesto/{id}",
+        path: '/api/tipos-impuesto/{tipoImpuesto}',
         summary: "Actualizar tipo de impuesto",
         description: "Actualiza los datos de un tipo de impuesto existente.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Fiscales"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipoImpuesto',
                 in: "path",
                 description: "ID del tipo de impuesto a actualizar",
                 required: true,
@@ -320,14 +320,14 @@ class TipoImpuestoController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: "/api/tipos-impuesto/{id}",
+        path: '/api/tipos-impuesto/{tipoImpuesto}',
         summary: "Eliminar tipo de impuesto",
         description: "Elimina un tipo de impuesto (soft delete). No se puede eliminar el IVA (código 01) que es requerido por Hacienda.",
         security: [["sanctum" => []]],
         tags: ["Catálogos Fiscales"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'tipoImpuesto',
                 in: "path",
                 description: "ID del tipo de impuesto a eliminar",
                 required: true,
@@ -381,7 +381,7 @@ class TipoImpuestoController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/tipos-impuesto/activos",
+        path: '/api/tipos-impuesto/activos/list',
         summary: "Tipos de impuesto activos",
         description: "Obtiene únicamente los tipos de impuesto activos para uso en facturas y documentos fiscales.",
         security: [["sanctum" => []]],

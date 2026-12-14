@@ -6,11 +6,9 @@ use App\Exceptions\AIServiceException;
 use App\Exceptions\CompraException;
 use App\Exceptions\ContabilidadException;
 use App\Exceptions\DomainException;
-use App\Exceptions\FacturacionElectronicaException;
 use App\Exceptions\HaciendaException;
 use App\Exceptions\InventarioException;
 use App\Exceptions\MultiTenancyException;
-use App\Exceptions\NominaException;
 use App\Exceptions\VentaException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,9 +42,7 @@ class DomainExceptionTest extends TestCase
             'VentaException' => [VentaException::class],
             'ContabilidadException' => [ContabilidadException::class],
             'CompraException' => [CompraException::class],
-            'NominaException' => [NominaException::class],
             'MultiTenancyException' => [MultiTenancyException::class],
-            'FacturacionElectronicaException' => [FacturacionElectronicaException::class],
             'AIServiceException' => [AIServiceException::class],
         ];
     }
@@ -155,32 +151,6 @@ class DomainExceptionTest extends TestCase
         $this->assertStringContainsString('#10', $e->getMessage());
     }
 
-    // ─── NominaException ─────────────────────────────────────────
-
-    #[Test]
-    public function nomina_periodo_ya_cerrado(): void
-    {
-        $e = NominaException::periodoYaCerrado('2025-06');
-        $this->assertSame(422, $e->getHttpStatusCode());
-        $this->assertStringContainsString('2025-06', $e->getMessage());
-    }
-
-    #[Test]
-    public function nomina_pago_ya_procesado(): void
-    {
-        $e = NominaException::pagoYaProcesado(77);
-        $this->assertSame(409, $e->getHttpStatusCode());
-        $this->assertStringContainsString('#77', $e->getMessage());
-    }
-
-    #[Test]
-    public function nomina_planilla_ya_generada(): void
-    {
-        $e = NominaException::planillaYaGenerada('2025-06');
-        $this->assertSame(409, $e->getHttpStatusCode());
-        $this->assertStringContainsString('2025-06', $e->getMessage());
-    }
-
     // ─── MultiTenancyException ───────────────────────────────────
 
     #[Test]
@@ -203,31 +173,6 @@ class DomainExceptionTest extends TestCase
     {
         $e = MultiTenancyException::empresaInactiva(3);
         $this->assertSame(403, $e->getHttpStatusCode());
-    }
-
-    // ─── FacturacionElectronicaException ─────────────────────────
-
-    #[Test]
-    public function fe_comprobante_ya_anulado(): void
-    {
-        $e = FacturacionElectronicaException::comprobanteYaAnulado('50601011800012345678');
-        $this->assertSame(409, $e->getHttpStatusCode());
-        $this->assertStringContainsString('50601011800012345678', $e->getMessage());
-    }
-
-    #[Test]
-    public function fe_consecutivo_agotado(): void
-    {
-        $e = FacturacionElectronicaException::consecutivoAgotado('FE');
-        $this->assertSame(422, $e->getHttpStatusCode());
-        $this->assertStringContainsString('FE', $e->getMessage());
-    }
-
-    #[Test]
-    public function fe_sin_certificado_activo(): void
-    {
-        $e = FacturacionElectronicaException::sinCertificadoActivo();
-        $this->assertSame(422, $e->getHttpStatusCode());
     }
 
     // ─── AIServiceException ──────────────────────────────────────

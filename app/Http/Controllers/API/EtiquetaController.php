@@ -138,14 +138,14 @@ class EtiquetaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/etiquetas/{id}',
+        path: '/api/etiquetas/{etiqueta}',
         summary: 'Obtener etiqueta específica',
         description: 'Obtiene los detalles de una etiqueta',
         security: [['sanctum' => []]],
         tags: ['Etiquetas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'etiqueta',
                 description: 'ID de la etiqueta',
                 in: 'path',
                 required: true,
@@ -175,14 +175,14 @@ class EtiquetaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/etiquetas/{id}',
+        path: '/api/etiquetas/{etiqueta}',
         summary: 'Actualizar etiqueta',
         description: 'Actualiza información de una etiqueta',
         security: [['sanctum' => []]],
         tags: ['Etiquetas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'etiqueta',
                 description: 'ID de la etiqueta',
                 in: 'path',
                 required: true,
@@ -222,14 +222,14 @@ class EtiquetaController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/etiquetas/{id}',
+        path: '/api/etiquetas/{etiqueta}',
         summary: 'Eliminar etiqueta',
         description: 'Elimina (soft delete) una etiqueta',
         security: [['sanctum' => []]],
         tags: ['Etiquetas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'etiqueta',
                 description: 'ID de la etiqueta',
                 in: 'path',
                 required: true,

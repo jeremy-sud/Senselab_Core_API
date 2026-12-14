@@ -41,7 +41,7 @@ class TipoClienteController extends Controller
      * @return AnonymousResourceCollection
      */
         #[OA\Get(
-        path: '/api/tipo-cliente',
+        path: '/api/tipos-clientes',
         summary: 'Listar tipos de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
@@ -110,7 +110,7 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Post(
-        path: '/api/tipo-cliente',
+        path: '/api/tipos-clientes',
         summary: 'Crear tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
@@ -134,6 +134,9 @@ class TipoClienteController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -148,12 +151,12 @@ class TipoClienteController extends Controller
      * @return TipoClienteResource
      */
         #[OA\Get(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Obtener tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente encontrado'),
@@ -178,12 +181,12 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Put(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Actualizar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente actualizado'),
@@ -216,6 +219,9 @@ class TipoClienteController extends Controller
                 'message' => 'Tipo de cliente no encontrado'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -230,12 +236,12 @@ class TipoClienteController extends Controller
      * @return JsonResponse
      */
         #[OA\Delete(
-        path: '/api/tipo-cliente/{id}',
+        path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Eliminar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'tipo de cliente eliminado'),
@@ -266,6 +272,9 @@ class TipoClienteController extends Controller
                 'message' => 'Tipo de cliente no encontrado'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar tipo de cliente',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

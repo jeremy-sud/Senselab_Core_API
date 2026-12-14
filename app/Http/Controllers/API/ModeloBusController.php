@@ -122,14 +122,14 @@ class ModeloBusController extends Controller
      * @return ModeloBusResource
      */
     #[OA\Get(
-        path: "/api/modelos-buses/{id}",
+        path: '/api/modelos-buses/{modelos_bus}',
         summary: "Obtener modelo de bus",
         description: "Obtiene el detalle de un modelo de bus con el contador de buses asociados.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'modelos_bus',
                 in: "path",
                 description: "ID del modelo de bus",
                 required: true,
@@ -159,14 +159,14 @@ class ModeloBusController extends Controller
      * @return ModeloBusResource
      */
     #[OA\Put(
-        path: "/api/modelos-buses/{id}",
+        path: '/api/modelos-buses/{modelos_bus}',
         summary: "Actualizar modelo de bus",
         description: "Actualiza un modelo de bus existente.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'modelos_bus',
                 in: "path",
                 description: "ID del modelo de bus",
                 required: true,
@@ -210,14 +210,14 @@ class ModeloBusController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: "/api/modelos-buses/{id}",
+        path: '/api/modelos-buses/{modelos_bus}',
         summary: "Eliminar modelo de bus",
         description: "Elimina un modelo de bus. No permite eliminar modelos con buses asociados.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'modelos_bus',
                 in: "path",
                 description: "ID del modelo de bus",
                 required: true,
@@ -257,30 +257,6 @@ class ModeloBusController extends Controller
      *
      * @return AnonymousResourceCollection
      */
-    #[OA\Get(
-        path: "/api/modelos-buses/activos",
-        summary: "Listar modelos activos",
-        description: "Obtiene una lista simplificada de modelos de buses para uso en selectores.",
-        security: [["sanctum" => []]],
-        tags: ["Transporte"],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Lista de modelos activos obtenida exitosamente",
-                content: new OA\JsonContent(
-                    type: "array",
-                    items: new OA\Items(
-                        properties: [
-                            new OA\Property(property: "id", type: "integer", example: 1),
-                            new OA\Property(property: "nombre", type: "string", example: "Marcopolo Paradiso 1800 DD")
-                        ],
-                        type: "object"
-                    )
-                )
-            ),
-            new OA\Response(response: 401, description: "No autenticado")
-        ]
-    )]
     public function activos(): AnonymousResourceCollection
     {
         return ModeloBusResource::collection($this->service->activos());

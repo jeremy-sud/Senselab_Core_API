@@ -104,7 +104,7 @@ class SalidaInventarioController extends Controller
      * Obtener detalle de una salida
      */
     #[OA\Get(
-        path: '/api/salidas-inventario/{id}',
+        path: '/api/salidas-inventario/{salidas_inventario}',
         summary: 'Obtener salida de inventario',
         description: 'Retorna los datos de una salida específica con sus relaciones',
         security: [['sanctum' => []]],
@@ -134,7 +134,7 @@ class SalidaInventarioController extends Controller
      * Actualizar salida de inventario
      */
     #[OA\Put(
-        path: '/api/salidas-inventario/{id}',
+        path: '/api/salidas-inventario/{salidas_inventario}',
         summary: 'Actualizar salida de inventario',
         description: 'Modifica una salida existente. Solo permitido si estado es Pendiente',
         security: [['sanctum' => []]],
@@ -174,7 +174,7 @@ class SalidaInventarioController extends Controller
      * Eliminar salida de inventario
      */
     #[OA\Delete(
-        path: '/api/salidas-inventario/{id}',
+        path: '/api/salidas-inventario/{salidas_inventario}',
         summary: 'Eliminar salida de inventario',
         description: 'Elimina una salida. Solo permitido si estado es Pendiente',
         security: [['sanctum' => []]],

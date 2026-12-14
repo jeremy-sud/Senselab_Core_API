@@ -123,13 +123,13 @@ class CuentaContableController extends Controller
      * Obtener cuenta contable específica
      */
     #[OA\Get(
-        path: "/api/cuentas-contables/{id}",
+        path: '/api/cuentas-contables/{cuentas_contable}',
         summary: "Obtener cuenta contable",
         description: "Obtiene los detalles completos de una cuenta contable.",
         security: [["sanctum" => []]],
         tags: ["Contabilidad"],
         parameters: [
-            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
+            new OA\Parameter(name: 'cuentas_contable', in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
         ],
         responses: [
             new OA\Response(response: 200, description: "Cuenta encontrada exitosamente"),
@@ -150,13 +150,13 @@ class CuentaContableController extends Controller
      * Actualizar cuenta contable
      */
     #[OA\Put(
-        path: "/api/cuentas-contables/{id}",
+        path: '/api/cuentas-contables/{cuentas_contable}',
         summary: "Actualizar cuenta contable",
         description: "Actualiza datos de una cuenta contable existente.",
         security: [["sanctum" => []]],
         tags: ["Contabilidad"],
         parameters: [
-            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
+            new OA\Parameter(name: 'cuentas_contable', in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -196,13 +196,13 @@ class CuentaContableController extends Controller
      * Eliminar cuenta contable (soft delete)
      */
     #[OA\Delete(
-        path: "/api/cuentas-contables/{id}",
+        path: '/api/cuentas-contables/{cuentas_contable}',
         summary: "Eliminar cuenta contable",
         description: "Elimina una cuenta contable (soft delete). No se puede eliminar si tiene subcuentas o asientos.",
         security: [["sanctum" => []]],
         tags: ["Contabilidad"],
         parameters: [
-            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
+            new OA\Parameter(name: 'cuentas_contable', in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
         ],
         responses: [
             new OA\Response(response: 200, description: "Cuenta eliminada exitosamente"),
@@ -236,7 +236,7 @@ class CuentaContableController extends Controller
      * Obtener árbol jerárquico de cuentas
      */
     #[OA\Get(
-        path: "/api/cuentas-contables/arbol",
+        path: '/api/cuentas-contables/arbol/completo',
         summary: "Obtener árbol de cuentas",
         description: "Obtiene la estructura jerárquica completa del plan de cuentas.",
         security: [["sanctum" => []]],
@@ -258,7 +258,7 @@ class CuentaContableController extends Controller
      * Obtener cuentas que permiten movimientos directos
      */
     #[OA\Get(
-        path: "/api/cuentas-contables/para-movimientos",
+        path: '/api/cuentas-contables/movimientos/list',
         summary: "Obtener cuentas para movimientos",
         description: "Obtiene cuentas que permiten registrar movimientos directos (para asientos contables).",
         security: [["sanctum" => []]],

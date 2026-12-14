@@ -116,11 +116,11 @@ class FormaPagoController extends Controller
      * GET /api/formas-pago/{id}
      */
     #[OA\Get(
-        path: '/api/formas-pago/{id}',
+        path: '/api/formas-pago/{formaPago}',
         summary: 'Obtener forma de pago',
         security: [['sanctum' => []]],
         tags: ['Formas de Pago'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'formaPago', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -141,11 +141,11 @@ class FormaPagoController extends Controller
      * PUT/PATCH /api/formas-pago/{id}
      */
     #[OA\Put(
-        path: '/api/formas-pago/{id}',
+        path: '/api/formas-pago/{formaPago}',
         summary: 'Actualizar forma de pago',
         security: [['sanctum' => []]],
         tags: ['Formas de Pago'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'formaPago', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateFormaPagoRequest $request, int $id): FormaPagoResource
@@ -167,12 +167,12 @@ class FormaPagoController extends Controller
      * DELETE /api/formas-pago/{id}
      */
     #[OA\Delete(
-        path: '/api/formas-pago/{id}',
+        path: '/api/formas-pago/{formaPago}',
         summary: 'Eliminar forma de pago',
         description: 'Soft delete de la forma de pago',
         security: [['sanctum' => []]],
         tags: ['Formas de Pago'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'formaPago', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Eliminada')]
     )]
     public function destroy(int $id): JsonResponse

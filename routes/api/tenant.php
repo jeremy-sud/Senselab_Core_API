@@ -26,9 +26,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(function () {
 
     // -------------------------------------------------------------------------
-    // SUSCRIPCIÓN & CUOTAS DE USO
+    // PERFIL, SUSCRIPCIÓN & CUOTAS DE USO (FASE 52: fuera de /api/auth/*)
     // -------------------------------------------------------------------------
 
+    Route::get('/user/profile', [TenantSubscriptionController::class, 'getProfile']);
+    Route::post('/billing/subscription/upgrade', [TenantSubscriptionController::class, 'upgradeSubscription'])
+        ->middleware('permission:editar-configuracion');
     Route::get('/tenant/usage-limits', [TenantSubscriptionController::class, 'getProfile']);
     Route::get('/tenant/billing', [TenantSubscriptionController::class, 'getProfile']);
     Route::post('/tenant/change-plan', [TenantSubscriptionController::class, 'upgradeSubscription'])
@@ -64,10 +67,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     Route::get('/tenant/security-logs', [TenantPortalController::class, 'listSecurityLogs']);
 
     // -------------------------------------------------------------------------
-    // MFA / 2FA (autoservicio sobre la propia cuenta del usuario autenticado)
+    // MFA / 2FA (autoservicio sobre la propia cuenta del usuario autenticado — POST estricto)
     // -------------------------------------------------------------------------
 
-    Route::match(['get', 'post'], '/tenant/security/mfa-setup', [MfaController::class, 'setup']);
+    Route::post('/tenant/security/mfa-setup', [MfaController::class, 'setup']);
     Route::post('/tenant/security/mfa-confirm', [MfaController::class, 'confirm']);
     Route::post('/tenant/security/mfa-disable', [MfaController::class, 'disable']);
 

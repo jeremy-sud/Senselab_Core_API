@@ -34,7 +34,7 @@ class DeduccionLegalController extends Controller
      * Listar deducciones legales
      */
         #[OA\Get(
-        path: '/api/deduccion-legal',
+        path: '/api/deducciones-legales',
         summary: 'Listar deducciones legales',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
@@ -79,7 +79,7 @@ class DeduccionLegalController extends Controller
      * Crear deducción legal
      */
         #[OA\Post(
-        path: '/api/deduccion-legal',
+        path: '/api/deducciones-legales',
         summary: 'Crear deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
@@ -104,12 +104,12 @@ class DeduccionLegalController extends Controller
      * Mostrar deducción específica
      */
         #[OA\Get(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Obtener deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal encontrado'),
@@ -127,12 +127,12 @@ class DeduccionLegalController extends Controller
      * Actualizar deducción legal
      */
         #[OA\Put(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Actualizar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal actualizado'),
@@ -156,12 +156,12 @@ class DeduccionLegalController extends Controller
      * Eliminar deducción legal
      */
         #[OA\Delete(
-        path: '/api/deduccion-legal/{id}',
+        path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Eliminar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'deducción legal eliminado'),

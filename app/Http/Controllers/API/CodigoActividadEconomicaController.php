@@ -34,7 +34,7 @@ class CodigoActividadEconomicaController extends Controller
      * Listar códigos de actividad económica
      */
         #[OA\Get(
-        path: '/api/codigo-actividad-economica',
+        path: '/api/codigos-actividad-economica',
         summary: 'Listar códigos de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
@@ -79,7 +79,7 @@ class CodigoActividadEconomicaController extends Controller
      * Crear código de actividad económica
      */
         #[OA\Post(
-        path: '/api/codigo-actividad-economica',
+        path: '/api/codigos-actividad-economica',
         summary: 'Crear código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
@@ -105,12 +105,12 @@ class CodigoActividadEconomicaController extends Controller
      * Mostrar código específico
      */
         #[OA\Get(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Obtener código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica encontrado'),
@@ -129,12 +129,12 @@ class CodigoActividadEconomicaController extends Controller
      * Actualizar código de actividad económica
      */
         #[OA\Put(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Actualizar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica actualizado'),
@@ -159,12 +159,12 @@ class CodigoActividadEconomicaController extends Controller
      * Eliminar código de actividad económica
      */
         #[OA\Delete(
-        path: '/api/codigo-actividad-economica/{id}',
+        path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Eliminar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'código de actividad económica eliminado'),

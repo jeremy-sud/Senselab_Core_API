@@ -173,6 +173,9 @@ class DetalleVentaController extends Controller
                 ->additional(['message' => 'Detalle de venta creado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -184,14 +187,14 @@ class DetalleVentaController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/detalle-ventas/{id}',
+        path: '/api/detalle-ventas/{detalleVenta}',
         summary: 'Obtener detalle de venta',
         description: 'Obtiene un detalle de venta específico',
         security: [['sanctum' => []]],
         tags: ['Detalle Ventas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'detalleVenta',
                 description: 'ID del detalle',
                 in: 'path',
                 required: true,
@@ -223,14 +226,14 @@ class DetalleVentaController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/detalle-ventas/{id}',
+        path: '/api/detalle-ventas/{detalleVenta}',
         summary: 'Actualizar detalle de venta',
         description: 'Actualiza un detalle de venta existente',
         security: [['sanctum' => []]],
         tags: ['Detalle Ventas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'detalleVenta',
                 description: 'ID del detalle',
                 in: 'path',
                 required: true,
@@ -274,6 +277,9 @@ class DetalleVentaController extends Controller
                 ->additional(['message' => 'Detalle de venta actualizado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -285,14 +291,14 @@ class DetalleVentaController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/detalle-ventas/{id}',
+        path: '/api/detalle-ventas/{detalleVenta}',
         summary: 'Eliminar detalle de venta',
         description: 'Elimina (soft delete) un detalle de venta',
         security: [['sanctum' => []]],
         tags: ['Detalle Ventas'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'detalleVenta',
                 description: 'ID del detalle',
                 in: 'path',
                 required: true,
@@ -323,6 +329,9 @@ class DetalleVentaController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar detalle de venta',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

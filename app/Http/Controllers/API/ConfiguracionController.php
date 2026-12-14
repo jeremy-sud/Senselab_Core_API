@@ -113,11 +113,11 @@ class ConfiguracionController extends Controller
      * Mostrar configuración específica
      */
     #[OA\Get(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Obtener configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Encontrada'),
             new OA\Response(response: 404, description: 'No encontrada')
@@ -139,11 +139,11 @@ class ConfiguracionController extends Controller
      * Actualizar configuración
      */
     #[OA\Put(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Actualizar configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Actualizada')]
     )]
     public function update(UpdateConfiguracionRequest $request, int $id): ConfiguracionResource
@@ -174,11 +174,11 @@ class ConfiguracionController extends Controller
      * Eliminar configuración
      */
     #[OA\Delete(
-        path: '/api/configuraciones/{id}',
+        path: '/api/configuraciones/{configuracion}',
         summary: 'Eliminar configuración',
         security: [['sanctum' => []]],
         tags: ['Configuraciones'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'configuracion', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [new OA\Response(response: 200, description: 'Eliminada')]
     )]
     public function destroy(Request $request, int $id): JsonResponse
@@ -298,7 +298,7 @@ class ConfiguracionController extends Controller
     /**
      * Actualizar múltiples configuraciones
      */
-    #[OA\Post(
+    #[OA\Put(
         path: '/api/configuraciones/actualizar-multiples',
         summary: 'Actualizar en lote',
         description: 'Actualiza múltiples configuraciones en una sola petición',

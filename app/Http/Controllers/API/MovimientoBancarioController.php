@@ -57,7 +57,7 @@ class MovimientoBancarioController extends Controller
      * @return AnonymousResourceCollection
      */
         #[OA\Get(
-        path: '/api/movimiento-bancario',
+        path: '/api/movimientos-bancarios',
         summary: 'Listar movimientos bancarios',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
@@ -208,7 +208,7 @@ class MovimientoBancarioController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Post(
-        path: '/api/movimiento-bancario',
+        path: '/api/movimientos-bancarios',
         summary: 'Crear movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
@@ -235,6 +235,9 @@ class MovimientoBancarioController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear movimiento bancario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -249,12 +252,12 @@ class MovimientoBancarioController extends Controller
      * @return MovimientoBancarioResource
      */
         #[OA\Get(
-        path: '/api/movimiento-bancario/{id}',
+        path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Obtener movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'movimiento bancario encontrado'),
@@ -277,6 +280,9 @@ class MovimientoBancarioController extends Controller
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             abort(404, self::MSG_NOT_FOUND);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             abort(500, 'Error al obtener movimiento bancario: ');
         }
     }
@@ -289,12 +295,12 @@ class MovimientoBancarioController extends Controller
      * @return MovimientoBancarioResource
      */
         #[OA\Put(
-        path: '/api/movimiento-bancario/{id}',
+        path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Actualizar movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'movimiento bancario actualizado'),
@@ -322,6 +328,9 @@ class MovimientoBancarioController extends Controller
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             abort(404, self::MSG_NOT_FOUND);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             abort(500, 'Error al actualizar movimiento bancario: ');
         }
     }
@@ -333,12 +342,12 @@ class MovimientoBancarioController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Delete(
-        path: '/api/movimiento-bancario/{id}',
+        path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Eliminar movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'movimiento bancario eliminado'),
@@ -364,6 +373,9 @@ class MovimientoBancarioController extends Controller
                 'message' => self::MSG_NOT_FOUND
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar movimiento bancario',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -396,6 +408,9 @@ class MovimientoBancarioController extends Controller
                 'message' => self::MSG_NOT_FOUND
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al conciliar movimiento',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

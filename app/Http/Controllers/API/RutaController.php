@@ -167,14 +167,14 @@ class RutaController extends Controller
      * @return RutaResource
      */
     #[OA\Get(
-        path: "/api/rutas/{id}",
+        path: '/api/rutas/{ruta}',
         summary: "Obtener ruta",
         description: "Obtiene el detalle de una ruta con sus horarios asociados.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'ruta',
                 in: "path",
                 description: "ID de la ruta",
                 required: true,
@@ -204,14 +204,14 @@ class RutaController extends Controller
      * @return RutaResource
      */
     #[OA\Put(
-        path: "/api/rutas/{id}",
+        path: '/api/rutas/{ruta}',
         summary: "Actualizar ruta",
         description: "Actualiza una ruta de transporte existente.",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'ruta',
                 in: "path",
                 description: "ID de la ruta",
                 required: true,
@@ -261,14 +261,14 @@ class RutaController extends Controller
      * @return JsonResponse
      */
     #[OA\Delete(
-        path: "/api/rutas/{id}",
+        path: '/api/rutas/{ruta}',
         summary: "Eliminar ruta",
         description: "Elimina lógicamente una ruta. No permite eliminar rutas con horarios activos (no finalizados).",
         security: [["sanctum" => []]],
         tags: ["Transporte"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'ruta',
                 in: "path",
                 description: "ID de la ruta",
                 required: true,
@@ -310,7 +310,7 @@ class RutaController extends Controller
      * @return JsonResponse
      */
     #[OA\Get(
-        path: "/api/rutas/activas",
+        path: '/api/rutas/activas/list',
         summary: "Listar rutas activas",
         description: "Obtiene lista simplificada de rutas activas para uso en selectores.",
         security: [["sanctum" => []]],
@@ -356,7 +356,7 @@ class RutaController extends Controller
      * @return JsonResponse
      */
     #[OA\Post(
-        path: "/api/rutas/{id}/calcular-tarifa",
+        path: '/api/rutas/calcular-tarifa',
         summary: "Calcular tarifa",
         description: "Calcula la tarifa total para una ruta considerando cantidad de pasajeros y descuentos opcionales.",
         security: [["sanctum" => []]],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\FirmarHaciendaComprobanteRequest;
 use App\Http\Requests\GenerarHaciendaComprobanteRequest;
 use App\Models\ComprobanteElectronicoFe;
@@ -20,7 +21,7 @@ use OpenApi\Attributes as OA;
     name: 'Hacienda - Facturación Electrónica',
     description: 'Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4 (MH-DGT-RES-0027-2024)'
 )]
-class HaciendaController extends ApiController
+class HaciendaController extends Controller
 {
     public function __construct(
         protected HaciendaWorkflowService $workflowService,
@@ -63,7 +64,7 @@ class HaciendaController extends ApiController
 
         $comprobante = $result['comprobante'];
 
-        return $this->success([
+        return $this->successResponse([
             'id' => $comprobante->id,
             'clave' => $comprobante->clave,
             'estado' => $comprobante->estado,
@@ -96,7 +97,7 @@ class HaciendaController extends ApiController
 
         $result = $this->workflowService->generarXml($comprobante);
 
-        return $this->success([
+        return $this->successResponse([
             'id' => $result['comprobante']->id,
             'xml_preview' => substr($result['xml'], 0, 500) . '...',
         ], 'XML generado exitosamente');
@@ -136,7 +137,7 @@ class HaciendaController extends ApiController
 
         $firmado = $this->workflowService->firmar($comprobante, (int) $request->validated('certificado_id'));
 
-        return $this->success([
+        return $this->successResponse([
             'id' => $firmado->id,
             'estado' => $firmado->estado,
             'firmado' => !empty($firmado->xml_firmado),
@@ -170,7 +171,7 @@ class HaciendaController extends ApiController
         $actualizado = $result['comprobante'];
         $respuesta = $result['respuesta'];
 
-        return $this->success([
+        return $this->successResponse([
             'id' => $actualizado->id,
             'clave' => $actualizado->clave,
             'estado' => $actualizado->estado,
@@ -203,7 +204,7 @@ class HaciendaController extends ApiController
 
         $result = $this->workflowService->consultarEstado($comprobante);
 
-        return $this->success($result['data'], 'Estado obtenido exitosamente');
+        return $this->successResponse($result['data'], 'Estado obtenido exitosamente');
     }
 
     #[OA\Get(
@@ -223,7 +224,7 @@ class HaciendaController extends ApiController
     {
         $this->authorize('viewAny', ComprobanteElectronicoFe::class);
 
-        return $this->success($this->workflowService->estadisticas(), 'Estadísticas de comprobantes');
+        return $this->successResponse($this->workflowService->estadisticas(), 'Estadísticas de comprobantes');
     }
 
     #[OA\Get(
@@ -254,7 +255,7 @@ class HaciendaController extends ApiController
             (int) $request->input('per_page', 15)
         );
 
-        return $this->success($comprobantes);
+        return $this->successResponse($comprobantes);
     }
 
     #[OA\Get(
@@ -279,7 +280,7 @@ class HaciendaController extends ApiController
         $comprobante = $this->workflowService->obtener($id);
         $this->authorize('view', $comprobante);
 
-        return $this->success([
+        return $this->successResponse([
             'id' => $comprobante->id,
             'empresa_id' => $comprobante->empresa_id,
             'venta_id' => $comprobante->venta_id,

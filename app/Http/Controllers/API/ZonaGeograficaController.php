@@ -42,7 +42,7 @@ class ZonaGeograficaController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Get(
-        path: '/api/zona-geografica',
+        path: '/api/zonas-geograficas',
         summary: 'Listar zonas geográficas',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
@@ -128,6 +128,9 @@ class ZonaGeograficaController extends Controller
                 return ZonaGeograficaResource::collection($zonasGeograficas);
             });
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener zonas geográficas',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -142,7 +145,7 @@ class ZonaGeograficaController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Post(
-        path: '/api/zona-geografica',
+        path: '/api/zonas-geograficas',
         summary: 'Crear zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
@@ -174,6 +177,9 @@ class ZonaGeograficaController extends Controller
                 ->response()
                 ->setStatusCode(201);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear zona geográfica',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -188,12 +194,12 @@ class ZonaGeograficaController extends Controller
      * @return ZonaGeograficaResource
      */
         #[OA\Get(
-        path: '/api/zona-geografica/{id}',
+        path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Obtener zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'zona geográfica encontrado'),
@@ -223,12 +229,12 @@ class ZonaGeograficaController extends Controller
      * @return ZonaGeograficaResource
      */
         #[OA\Put(
-        path: '/api/zona-geografica/{id}',
+        path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Actualizar zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'zona geográfica actualizado'),
@@ -259,12 +265,12 @@ class ZonaGeograficaController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Delete(
-        path: '/api/zona-geografica/{id}',
+        path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Eliminar zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'zona geográfica eliminado'),
@@ -295,6 +301,9 @@ class ZonaGeograficaController extends Controller
                 'message' => 'Zona geográfica no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar zona geográfica',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

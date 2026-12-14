@@ -52,7 +52,7 @@ class DetalleOrdenCompraController extends Controller
      * Display a listing of the resource.
      */
     #[OA\Get(
-        path: '/api/detalle-ordenes-compra',
+        path: '/api/ordenes-compra/{ordenCompraId}/detalles',
         summary: 'Listar detalles de órdenes de compra',
         description: 'Obtiene un listado paginado de detalles de órdenes de compra',
         security: [['sanctum' => []]],
@@ -126,7 +126,7 @@ class DetalleOrdenCompraController extends Controller
      * Store a newly created resource in storage.
      */
     #[OA\Post(
-        path: '/api/detalle-ordenes-compra',
+        path: '/api/detalles-orden-compra',
         summary: 'Crear detalle de orden de compra',
         description: 'Crea un nuevo detalle de orden de compra',
         security: [['sanctum' => []]],
@@ -171,6 +171,9 @@ class DetalleOrdenCompraController extends Controller
                 ->additional(['message' => 'Detalle de orden de compra creado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -182,7 +185,7 @@ class DetalleOrdenCompraController extends Controller
      * Display the specified resource.
      */
     #[OA\Get(
-        path: '/api/detalle-ordenes-compra/{id}',
+        path: '/api/detalles-orden-compra/{id}',
         summary: 'Obtener detalle de orden de compra',
         description: 'Obtiene un detalle específico',
         security: [['sanctum' => []]],
@@ -220,7 +223,7 @@ class DetalleOrdenCompraController extends Controller
      * Update the specified resource in storage.
      */
     #[OA\Put(
-        path: '/api/detalle-ordenes-compra/{id}',
+        path: '/api/detalles-orden-compra/{id}',
         summary: 'Actualizar detalle de orden de compra',
         description: 'Actualiza un detalle existente',
         security: [['sanctum' => []]],
@@ -264,6 +267,9 @@ class DetalleOrdenCompraController extends Controller
                 ->additional(['message' => 'Detalle actualizado exitosamente']);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -275,7 +281,7 @@ class DetalleOrdenCompraController extends Controller
      * Remove the specified resource from storage.
      */
     #[OA\Delete(
-        path: '/api/detalle-ordenes-compra/{id}',
+        path: '/api/detalles-orden-compra/{id}',
         summary: 'Eliminar detalle de orden de compra',
         description: 'Elimina (soft delete) un detalle',
         security: [['sanctum' => []]],
@@ -310,6 +316,9 @@ class DetalleOrdenCompraController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar detalle',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

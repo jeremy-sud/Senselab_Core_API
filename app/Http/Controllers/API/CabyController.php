@@ -176,46 +176,6 @@ class CabyController extends Controller
      * @param StoreCabyRequest $request
      * @return JsonResponse
      */
-    #[OA\Post(
-        path: "/api/cabys",
-        summary: "Crear código CAByS",
-        description: "Crea un nuevo código CAByS. El código debe tener hasta 20 caracteres según catálogo oficial de Hacienda Costa Rica.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ["codigo", "descripcion"],
-                properties: [
-                    new OA\Property(property: "codigo", type: "string", maxLength: 20, example: "8529901000000"),
-                    new OA\Property(property: "descripcion", type: "string", example: "Antenas de telefonía móvil"),
-                    new OA\Property(property: "impuesto_iva_predeterminado", type: "number", format: "decimal", example: 13.00),
-                    new OA\Property(property: "activo", type: "boolean", example: true)
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(
-                response: 201,
-                description: "Código CAByS creado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS creado exitosamente"),
-                        new OA\Property(property: "data", ref: "#/components/schemas/Caby")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 422,
-                description: "Error de validación"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function store(StoreCabyRequest $request): CabyResource|JsonResponse
     {
         $this->authorize('create', Cabys::class);
@@ -292,58 +252,6 @@ class CabyController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-    #[OA\Put(
-        path: "/api/cabys/{id}",
-        summary: "Actualizar código CAByS",
-        description: "Actualiza los datos de un código CAByS existente.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        parameters: [
-            new OA\Parameter(
-                name: "id",
-                in: "path",
-                description: "ID del código CAByS a actualizar",
-                required: true,
-                schema: new OA\Schema(type: "integer", example: 1)
-            )
-        ],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "codigo", type: "string", maxLength: 20, example: "8529901000000"),
-                    new OA\Property(property: "descripcion", type: "string", example: "Descripción actualizada"),
-                    new OA\Property(property: "impuesto_iva_predeterminado", type: "number", format: "decimal", example: 13.00),
-                    new OA\Property(property: "activo", type: "boolean", example: true)
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Código CAByS actualizado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS actualizado exitosamente"),
-                        new OA\Property(property: "data", ref: "#/components/schemas/Caby")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 404,
-                description: "Código CAByS no encontrado"
-            ),
-            new OA\Response(
-                response: 422,
-                description: "Error de validación"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function update(UpdateCabyRequest $request, int $id): CabyResource|JsonResponse
     {
         $caby = Cabys::where('id', $id)
@@ -369,46 +277,6 @@ class CabyController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-    #[OA\Delete(
-        path: "/api/cabys/{id}",
-        summary: "Eliminar código CAByS",
-        description: "Elimina un código CAByS (soft delete). No se puede eliminar si está asignado a productos.",
-        security: [["sanctum" => []]],
-        tags: ["Catálogos Fiscales"],
-        parameters: [
-            new OA\Parameter(
-                name: "id",
-                in: "path",
-                description: "ID del código CAByS a eliminar",
-                required: true,
-                schema: new OA\Schema(type: "integer", example: 1)
-            )
-        ],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: "Código CAByS eliminado exitosamente",
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: "success", type: "boolean", example: true),
-                        new OA\Property(property: "message", type: "string", example: "Código CAByS eliminado exitosamente")
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 404,
-                description: "Código CAByS no encontrado"
-            ),
-            new OA\Response(
-                response: 422,
-                description: "No se puede eliminar - está asignado a productos"
-            ),
-            new OA\Response(
-                response: 500,
-                description: "Error interno del servidor"
-            )
-        ]
-    )]
     public function destroy(int $id): JsonResponse
     {
         $caby = Cabys::where('id', $id)

@@ -40,7 +40,7 @@ class DeclaracionTributariaController extends Controller
      * @return AnonymousResourceCollection
      */
         #[OA\Get(
-        path: '/api/declaracion-tributaria',
+        path: '/api/declaraciones-tributarias',
         summary: 'Listar declaraciones tributarias',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
@@ -149,6 +149,9 @@ class DeclaracionTributariaController extends Controller
 
                 return DeclaracionTributariaResource::collection($declaraciones);
             } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
                 // En caso de error, retornamos una colección vacía o lanzamos excepción
                 // Para mantener compatibilidad con el tipo de retorno, lanzamos excepción
                 throw $e;
@@ -163,7 +166,7 @@ class DeclaracionTributariaController extends Controller
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
         #[OA\Post(
-        path: '/api/declaracion-tributaria',
+        path: '/api/declaraciones-tributarias',
         summary: 'Crear declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
@@ -209,6 +212,9 @@ class DeclaracionTributariaController extends Controller
             return (new DeclaracionTributariaResource($declaracion))
                 ->additional(['message' => 'Declaración tributaria creada exitosamente']);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al crear declaración tributaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -223,12 +229,12 @@ class DeclaracionTributariaController extends Controller
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
         #[OA\Get(
-        path: '/api/declaracion-tributaria/{id}',
+        path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Obtener declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'declaración tributaria encontrado'),
@@ -249,6 +255,9 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al obtener declaración tributaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -264,12 +273,12 @@ class DeclaracionTributariaController extends Controller
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
         #[OA\Put(
-        path: '/api/declaracion-tributaria/{id}',
+        path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Actualizar declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'declaración tributaria actualizado'),
@@ -323,6 +332,9 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al actualizar declaración tributaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -337,12 +349,12 @@ class DeclaracionTributariaController extends Controller
      * @return \Illuminate\Http\JsonResponse
      */
         #[OA\Delete(
-        path: '/api/declaracion-tributaria/{id}',
+        path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Eliminar declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'declaración tributaria eliminado'),
@@ -377,6 +389,9 @@ class DeclaracionTributariaController extends Controller
                 'message' => 'Declaración tributaria no encontrada'
             ], 404);
         } catch (\Exception $e) {
+            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             return response()->json([
                 'message' => 'Error al eliminar declaración tributaria',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'

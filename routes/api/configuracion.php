@@ -7,12 +7,14 @@
  * @package routes/api
  */
 
+use App\Http\Controllers\API\AuditoriaActividadController;
 use App\Http\Controllers\API\ConfiguracionController;
 use App\Http\Controllers\API\CajaController;
 use App\Http\Controllers\API\CajaChicaController;
 use App\Http\Controllers\API\MovimientoCajaChicaController;
 use App\Http\Controllers\API\CuentaBancariaController;
 use App\Http\Controllers\API\MovimientoBancarioController;
+use App\Http\Controllers\API\NotificacionController;
 use App\Http\Controllers\API\RetencionImpuestoController;
 use App\Http\Controllers\API\DeclaracionTributariaController;
 use App\Http\Controllers\API\LogAccesoSistemaController;
@@ -29,12 +31,18 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
 
     // ------------------------------------------------------------------------
-    // CONFIGURACIONES DEL SISTEMA (Solo Admin)
+    // CONFIGURACIONES DEL SISTEMA (rutas estáticas ANTES de {configuracion})
     // ------------------------------------------------------------------------
     Route::get('/configuraciones', [ConfiguracionController::class, 'index'])
         ->middleware('permission:ver-configuraciones');
     Route::post('/configuraciones', [ConfiguracionController::class, 'store'])
         ->middleware('permission:crear-configuraciones');
+    Route::get('/configuraciones/clave/{clave}', [ConfiguracionController::class, 'porClave'])
+        ->middleware('permission:ver-configuraciones');
+    Route::get('/configuraciones/valor/{clave}', [ConfiguracionController::class, 'obtenerValor'])
+        ->middleware('permission:ver-configuraciones');
+    Route::put('/configuraciones/actualizar-multiples', [ConfiguracionController::class, 'actualizarMultiples'])
+        ->middleware('permission:editar-configuraciones');
     Route::get('/configuraciones/{configuracion}', [ConfiguracionController::class, 'show'])
         ->middleware('permission:ver-configuraciones');
     Route::put('/configuraciones/{configuracion}', [ConfiguracionController::class, 'update'])
@@ -43,12 +51,6 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-configuraciones');
     Route::delete('/configuraciones/{configuracion}', [ConfiguracionController::class, 'destroy'])
         ->middleware('permission:eliminar-configuraciones');
-    Route::get('/configuraciones/clave/{clave}', [ConfiguracionController::class, 'porClave'])
-        ->middleware('permission:ver-configuraciones');
-    Route::get('/configuraciones/valor/{clave}', [ConfiguracionController::class, 'obtenerValor'])
-        ->middleware('permission:ver-configuraciones');
-    Route::put('/configuraciones/actualizar-multiples', [ConfiguracionController::class, 'actualizarMultiples'])
-        ->middleware('permission:editar-configuraciones');
 
     // ------------------------------------------------------------------------
     // CAJAS REGISTRADORAS
@@ -123,7 +125,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // CUENTAS BANCARIAS Y MOVIMIENTOS
     // ------------------------------------------------------------------------
-    Route::apiResource('cuentas-bancarias', CuentaBancariaController::class);
+    Route::apiResource('cuentas-bancarias', CuentaBancariaController::class)
+        ->parameters(['cuentas-bancarias' => 'cuentaBancaria']);
 
     // Movimientos Bancarios - Rate limiting en operaciones de escritura (60/min)
     Route::get('movimientos-bancarios', [MovimientoBancarioController::class, 'index']);
@@ -140,8 +143,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // RETENCIONES Y DECLARACIONES TRIBUTARIAS
     // ------------------------------------------------------------------------
-    Route::apiResource('retenciones-impuesto', RetencionImpuestoController::class);
-    Route::apiResource('declaraciones-tributarias', DeclaracionTributariaController::class);
+    Route::apiResource('retenciones-impuesto', RetencionImpuestoController::class)
+        ->parameters(['retenciones-impuesto' => 'retencionImpuesto']);
+    Route::apiResource('declaraciones-tributarias', DeclaracionTributariaController::class)
+        ->parameters(['declaraciones-tributarias' => 'declaracionTributaria']);
 
     // ------------------------------------------------------------------------
     // LOGS DE ACCESO AL SISTEMA Y ARCHIVOS ADJUNTOS
@@ -168,4 +173,27 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:eliminar-configuraciones');
     Route::get('/url-shortener/{id}/stats', [UrlShortenerController::class, 'stats'])
         ->middleware('permission:ver-configuraciones');
+
+    // ------------------------------------------------------------------------
+    // AUDITORÍA DE ACTIVIDADES (Decisión D4 FASE 52)
+    // ------------------------------------------------------------------------
+    Route::get('/auditoria-actividades', [AuditoriaActividadController::class, 'index'])
+        ->middleware('permission:ver-auditoria_actividades');
+    Route::get('/auditoria-actividades/estadisticas', [AuditoriaActividadController::class, 'estadisticas'])
+        ->middleware('permission:ver-auditoria_actividades');
+    Route::get('/auditoria-actividades/exportar', [AuditoriaActividadController::class, 'exportar'])
+        ->middleware(['permission:ver-auditoria_actividades', 'throttle:exports']);
+    Route::get('/auditoria-actividades/{id}', [AuditoriaActividadController::class, 'show'])
+        ->middleware('permission:ver-auditoria_actividades');
+
+    // ------------------------------------------------------------------------
+    // NOTIFICACIONES DEL USUARIO / TENANT (Decisión D4 FASE 52)
+    // ------------------------------------------------------------------------
+    Route::get('/notificaciones', [NotificacionController::class, 'index']);
+    Route::post('/notificaciones', [NotificacionController::class, 'store'])
+        ->middleware('permission:crear-notificaciones');
+    Route::post('/notificaciones/marcar-todas-leidas', [NotificacionController::class, 'marcarTodasLeidas']);
+    Route::get('/notificaciones/{id}', [NotificacionController::class, 'show']);
+    Route::post('/notificaciones/{id}/marcar-leida', [NotificacionController::class, 'marcarLeida']);
+    Route::delete('/notificaciones/{id}', [NotificacionController::class, 'destroy']);
 });

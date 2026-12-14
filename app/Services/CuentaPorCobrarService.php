@@ -144,6 +144,38 @@ class CuentaPorCobrarService
     }
 
     /**
+     * Obtener cuentas por vencer en los próximos N días (FASE 52 — API-01).
+     *
+     * @return array<string, mixed>
+     */
+    public function porVencer(int $empresaId, int $dias = 7): array
+    {
+        $diasSeguro = max(1, min(365, $dias));
+        $hoy = now()->toDateString();
+        $limite = now()->addDays($diasSeguro)->toDateString();
+
+        $cuentas = CuentaPorCobrar::where('empresa_id', $empresaId)
+            ->where('eliminado', 0)
+            ->whereIn('estado', ['Pendiente', 'Pagada Parcialmente'])
+            ->whereBetween('fecha_vencimiento', [$hoy, $limite])
+            ->with(['cliente'])
+            ->orderBy('fecha_vencimiento')
+            ->get();
+
+        $totalPorVencer = '0.00';
+        foreach ($cuentas as $cuenta) {
+            $totalPorVencer = bcadd($totalPorVencer, number_format((float) $cuenta->monto_pendiente, 2, '.', ''), 2);
+        }
+
+        return [
+            'dias_ventana' => $diasSeguro,
+            'total_por_vencer' => (float) $totalPorVencer,
+            'cantidad_por_vencer' => $cuentas->count(),
+            'cuentas' => $cuentas,
+        ];
+    }
+
+    /**
      * Obtener resumen por estado
      *
      * @param int $empresaId

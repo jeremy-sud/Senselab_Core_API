@@ -139,14 +139,14 @@ class CargoController extends Controller
      * GET /api/cargos/{id}
      */
     #[OA\Get(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Obtener un cargo específico",
         description: "Obtiene los detalles de un cargo específico, incluyendo la lista de empleados asignados.",
         security: [["sanctum" => []]],
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo",
                 required: true,
@@ -184,7 +184,7 @@ class CargoController extends Controller
      * PUT/PATCH /api/cargos/{id}
      */
     #[OA\Put(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Actualizar un cargo existente",
         description: "Actualiza los datos de un cargo existente. El nombre debe ser único.",
         security: [["sanctum" => []]],
@@ -200,7 +200,7 @@ class CargoController extends Controller
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo a actualizar",
                 required: true,
@@ -246,14 +246,14 @@ class CargoController extends Controller
      * DELETE /api/cargos/{id}
      */
     #[OA\Delete(
-        path: "/api/cargos/{id}",
+        path: '/api/cargos/{cargo}',
         summary: "Eliminar un cargo",
         description: "Realiza un soft delete del cargo especificado. No permite eliminar cargos que tengan empleados asignados.",
         security: [["sanctum" => []]],
         tags: ["Cargos"],
         parameters: [
             new OA\Parameter(
-                name: "id",
+                name: 'cargo',
                 in: "path",
                 description: "ID del cargo a eliminar",
                 required: true,

@@ -75,6 +75,17 @@ class HealthCheckController extends Controller
             new OA\Response(response: 503, description: 'Servicio no disponible'),
         ]
     )]
+    #[OA\Get(
+        path: '/api/health',
+        operationId: 'healthReadinessRoot',
+        summary: 'Readiness probe (raíz)',
+        description: 'Alias canónico raíz de /api/health/ready para balanceadores de carga.',
+        tags: ['Health Check'],
+        responses: [
+            new OA\Response(response: 200, description: 'Servicio listo'),
+            new OA\Response(response: 503, description: 'Servicio no disponible'),
+        ]
+    )]
     public function readiness(): JsonResponse
     {
         try {
