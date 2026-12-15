@@ -42,12 +42,12 @@ class FinancialModuleTest extends TestCase
         ]);
 
         $tipoActivo = TipoCuenta::firstOrCreate(
-            ['codigo' => '1'],
-            ['nombre' => 'Activo', 'naturaleza' => 'Deudora', 'activo' => true, 'eliminado' => false]
+            ['nombre' => 'Activo'],
+            ['naturaleza' => 'Deudora', 'activo' => true, 'eliminado' => false]
         );
         $tipoIngreso = TipoCuenta::firstOrCreate(
-            ['codigo' => '4'],
-            ['nombre' => 'Ingresos', 'naturaleza' => 'Acreedora', 'activo' => true, 'eliminado' => false]
+            ['nombre' => 'Ingresos'],
+            ['naturaleza' => 'Acreedora', 'activo' => true, 'eliminado' => false]
         );
 
         $this->cuentaDebe = CuentaContable::createForTenant($this->empresa->id, [

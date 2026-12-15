@@ -17,7 +17,7 @@ class AsientoContableFactory extends Factory
             'empresa_id' => Empresa::factory(),
             'numero_asiento' => $this->faker->unique()->numerify('ASI-######'),
             'fecha_asiento' => $this->faker->dateTimeBetween('-1 year', 'now'),
-            'tipo_asiento' => $this->faker->randomElement(['Diario', 'Ajuste', 'Cierre']),
+            'tipo_asiento' => $this->faker->randomElement(['Manual', 'Automático']),
             'origen' => $this->faker->randomElement(['manual', 'venta', 'compra']),
             'documento_origen_id' => null,
             'concepto' => $this->faker->sentence(),

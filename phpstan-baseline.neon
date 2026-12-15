@@ -67,24 +67,6 @@ parameters:
 			path: app/Http/Controllers/API/AsientoContableController.php
 
 		-
-			message: '#^Call to method getAllPermissions\(\) on an unknown class App\\Http\\Controllers\\API\\Usuario\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/API/AuthController.php
-
-		-
-			message: '#^Call to method load\(\) on an unknown class App\\Http\\Controllers\\API\\Usuario\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/API/AuthController.php
-
-		-
-			message: '#^Class App\\Http\\Controllers\\API\\Usuario not found\.$#'
-			identifier: class.notFound
-			count: 2
-			path: app/Http/Controllers/API/AuthController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\API\\BusUnidadController\:\:scopeEmpresa\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
 			identifier: missingType.generics
 			count: 1
@@ -881,12 +863,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/API/TenantPortalController.php
-
-		-
-			message: '#^Cannot access property \$capacidad_asientos on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: app/Http/Controllers/API/TiqueteDetalleController.php
 
 		-
 			message: '#^Parameter \#1 \$data of method App\\Services\\TransportSelfServiceTicketService\:\:changeTrip\(\) expects array\{codigo_boleto\: string, identificacion_pasajero\: string, nuevo_horario_ruta_id\: int, nuevo_asiento_numero\: string, motivo\?\: string\|null, horas_minimas_anticipacion\?\: int\|null\}, array\<string, mixed\> given\.$#'
@@ -11701,54 +11677,6 @@ parameters:
 			path: app/Models/MovimientoPresupuesto.php
 
 		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:empleado\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:periodoNomina\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopeActivos\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopeActivos\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopePorEmpleado\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopePorEmpleado\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopePorPeriodo\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
-			message: '#^Method App\\Models\\NominaEmpleado\:\:scopePorPeriodo\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Models/NominaEmpleado.php
-
-		-
 			message: '#^Cannot access property \$empresa_id on App\\Models\\Usuario\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Usuario\>\|null\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -13507,12 +13435,6 @@ parameters:
 			path: app/Policies/NominaEmpleadoPolicy.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$empresa_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Policies/NominaEmpleadoPolicy.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\PagoCuentaCobrar\:\:\$estado\.$#'
 			identifier: property.notFound
 			count: 1
@@ -14809,18 +14731,6 @@ parameters:
 			path: app/Services/PagoService.php
 
 		-
-			message: '#^Method App\\Services\\PeriodoNominaService\:\:activos\(\) return type with generic class Illuminate\\Database\\Eloquent\\Collection does not specify its types\: TKey, TModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/PeriodoNominaService.php
-
-		-
-			message: '#^Method App\\Services\\PeriodoNominaService\:\:listar\(\) return type with generic class Illuminate\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Services/PeriodoNominaService.php
-
-		-
 			message: '#^Method App\\Services\\PresupuestoService\:\:activos\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
 			identifier: missingType.generics
 			count: 1
@@ -15103,18 +15013,6 @@ parameters:
 			path: app/Services/TipoCambioHistorialService.php
 
 		-
-			message: '#^Call to an undefined method App\\Models\\HorarioRuta\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\HorarioRuta\>\:\:decrement\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/TiqueteDetalleService.php
-
-		-
-			message: '#^Cannot call method increment\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/TiqueteDetalleService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$asientos\.$#'
 			identifier: property.notFound
 			count: 2
@@ -15137,24 +15035,6 @@ parameters:
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: app/Services/TransportSeatHoldingService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$fecha_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TransportSelfServiceTicketService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$hora_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/TransportSelfServiceTicketService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/TransportSelfServiceTicketService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$cantidad\.$#'

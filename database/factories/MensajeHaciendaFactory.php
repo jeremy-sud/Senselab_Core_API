@@ -16,7 +16,7 @@ class MensajeHaciendaFactory extends Factory
             'empresa_id' => Empresa::factory(),
             'comprobante_id' => null,
             'clave_numerica' => $this->faker->numerify(str_repeat('#', 50)),
-            'tipo_mensaje' => $this->faker->randomElement(['confirmacion', 'rechazo', 'aceptacion_parcial']),
+            'tipo_mensaje' => $this->faker->randomElement(['aceptacion', 'rechazo', 'aceptacion_parcial', 'consulta']),
             'codigo_respuesta' => $this->faker->randomElement(['1', '2', '3']),
             'detalle_mensaje' => $this->faker->optional()->sentence(),
             'xml_respuesta' => '<xml>respuesta</xml>',

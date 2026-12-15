@@ -9,6 +9,7 @@ use App\Models\Cabys;
 use App\Models\Cliente;
 use App\Models\Empresa;
 use App\Models\Producto;
+use App\Models\Subscription;
 use App\Models\Usuario;
 use App\Services\AI\AiPiiRedactor;
 use App\Services\AI\AiQuotaGuardService;
@@ -55,6 +56,18 @@ class AiModuleComprehensiveTest extends TestCase
             'ai_data_processing_consent' => true,
         ]);
         $this->admin = $this->createAdminUsuario(['empresa_id' => $this->empresa->id]);
+
+        Subscription::createWithTenant([
+            'tenant_id' => 'sl_tenant_' . str_pad((string) $this->empresa->id, 6, '0', STR_PAD_LEFT),
+            'empresa_id' => $this->empresa->id,
+            'usuario_id' => $this->admin->id,
+            'plan' => 'enterprise',
+            'status' => 'active',
+            'max_users' => 999999,
+            'max_invoices_month' => 999999,
+            'max_ai_queries_month' => 999999,
+            'current_period_end' => now()->addYear(),
+        ]);
 
         $this->cliente = Cliente::factory()->create(['empresa_id' => $this->empresa->id]);
         $this->producto = $this->createProducto(['nombre' => 'Laptop Empresarial 15"'], $this->empresa);

@@ -103,12 +103,12 @@ class CoreFinancialAndAuditStatsTest extends TestCase
 
         // 2. AsientoContableService crea asiento balanceado y respeta empresa_id
         $tipoActivo = TipoCuenta::firstOrCreate(
-            ['codigo' => '1'],
-            ['nombre' => 'Activo', 'naturaleza' => 'Deudora', 'activo' => true, 'eliminado' => false]
+            ['nombre' => 'Activo'],
+            ['naturaleza' => 'Deudora', 'activo' => true, 'eliminado' => false]
         );
         $tipoIngreso = TipoCuenta::firstOrCreate(
-            ['codigo' => '4'],
-            ['nombre' => 'Ingresos', 'naturaleza' => 'Acreedora', 'activo' => true, 'eliminado' => false]
+            ['nombre' => 'Ingresos'],
+            ['naturaleza' => 'Acreedora', 'activo' => true, 'eliminado' => false]
         );
         $cuenta1 = CuentaContable::createForTenant($this->empresa->id, [
             'tipo_cuenta_id' => $tipoActivo->id,

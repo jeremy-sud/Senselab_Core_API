@@ -24,10 +24,10 @@ return new class () extends Migration {
                 $table->string('tipo', 40);
                 $table->string('clave', 60);
                 $table->string('nombre', 120);
-                $table->decimal('porcentaje', 6, 4)->nullable();
-                $table->decimal('monto_desde', 14, 2)->nullable();
-                $table->decimal('monto_hasta', 14, 2)->nullable();
-                $table->decimal('monto_fijo', 14, 2)->nullable();
+                $table->decimal('porcentaje', 8, 4)->nullable();
+                $table->decimal('monto_desde', 18, 2)->nullable();
+                $table->decimal('monto_hasta', 18, 2)->nullable();
+                $table->decimal('monto_fijo', 18, 2)->nullable();
                 $table->unsignedSmallInteger('orden')->default(0);
                 $table->text('descripcion')->nullable();
                 $table->boolean('activo')->default(true);
@@ -78,7 +78,7 @@ return new class () extends Migration {
 
         if (Schema::hasTable('deducciones_legales') && Schema::hasColumn('deducciones_legales', 'porcentaje_base')) {
             Schema::table('deducciones_legales', function (Blueprint $table): void {
-                $table->decimal('porcentaje_base', 5, 3)->nullable()->change();
+                $table->decimal('porcentaje_base', 6, 3)->nullable()->change();
             });
         }
     }
@@ -93,7 +93,11 @@ return new class () extends Migration {
 
         if (Schema::hasTable('nomina_empleados') && Schema::hasColumn('nomina_empleados', 'empresa_id')) {
             Schema::table('nomina_empleados', function (Blueprint $table): void {
-                $table->dropForeign('fk_nomina_empleados_empresa_id');
+                if (DB::getDriverName() === 'sqlite') {
+                    $table->dropForeign(['empresa_id']);
+                } else {
+                    $table->dropForeign('fk_nomina_empleados_empresa_id');
+                }
                 $table->dropIndex('idx_nomina_empleados_empresa_id');
                 $table->dropColumn('empresa_id');
             });

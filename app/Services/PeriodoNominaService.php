@@ -30,10 +30,15 @@ class PeriodoNominaService
     /** @var list<string> */
     private const array ESTADOS_INMUTABLES = ['Cerrado', 'Procesado'];
 
+    private readonly CostaRicaPayrollCalculatorService $calculator;
+    private readonly AsientoContableService $asientoService;
+
     public function __construct(
-        private readonly CostaRicaPayrollCalculatorService $calculator,
-        private readonly AsientoContableService $asientoService
+        ?CostaRicaPayrollCalculatorService $calculator = null,
+        ?AsientoContableService $asientoService = null
     ) {
+        $this->calculator = $calculator ?? new CostaRicaPayrollCalculatorService();
+        $this->asientoService = $asientoService ?? new AsientoContableService();
     }
 
     /**

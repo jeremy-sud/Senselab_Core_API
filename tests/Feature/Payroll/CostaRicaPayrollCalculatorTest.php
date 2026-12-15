@@ -139,7 +139,7 @@ class CostaRicaPayrollCalculatorTest extends TestCase
     public function deduccion_legal_preserva_tres_decimales_en_porcentaje_base(): void
     {
         $deduccion = DeduccionLegal::create([
-            'codigo' => 'CCSS_TEST_3DEC',
+            'codigo' => 'CCSS_3DEC',
             'nombre' => 'CCSS Obrera Precisión 3 Decimales',
             'tipo' => 'ccss_obrero',
             'porcentaje_base' => '10.675',
