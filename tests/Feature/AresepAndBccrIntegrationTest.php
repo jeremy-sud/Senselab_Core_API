@@ -274,7 +274,8 @@ XML;
 
         Http::fake(static function (\Illuminate\Http\Client\Request $request) use ($xmlCompra, $xmlVenta) {
             $url = $request->url();
-            if (str_contains($url, 'Indicador=317')) {
+            // DOM-14: Verificar que BCCR usa POST form-urlencoded sin exponer Token en la URL
+            if ($request->method() === 'POST' && ! str_contains($url, 'Token=') && ($request['Indicador'] ?? null) === '317') {
                 return Http::response($xmlCompra, 200, ['Content-Type' => 'text/xml']);
             }
 

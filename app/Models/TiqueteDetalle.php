@@ -15,6 +15,13 @@ class TiqueteDetalle extends Model
     use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
 
     /**
+     * Estados terminales o sustituidos que liberan el asiento para reventa (FASE 56 — DOM-13).
+     *
+     * @var list<string>
+     */
+    public const array ESTADOS_ASIENTO_LIBERADO = ['Cancelado', 'Cambiado', 'Reembolsado'];
+
+    /**
      * Tabla asociada al modelo.
      *
      * @var string

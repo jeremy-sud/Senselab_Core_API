@@ -178,4 +178,42 @@ class PlanillaCcssController extends Controller
             'message' => 'Planilla CCSS eliminada exitosamente',
         ]);
     }
+
+    /**
+     * Exportar archivo plano SICERE (CCSS Costa Rica) para una planilla CCSS.
+     */
+    #[OA\Get(
+        path: '/api/planillas-ccss/{planillaCcss}/sicere',
+        operationId: 'exportarPlanillaCcssSicere',
+        summary: 'Exportar archivo plano SICERE (CCSS)',
+        description: 'Genera y descarga el archivo plano oficial compatible con SICERE (CCSS Costa Rica) con encabezado patronal, detalle de trabajadores y control de totales.',
+        security: [['sanctum' => []]],
+        tags: ['Planillas CCSS'],
+        parameters: [
+            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Archivo plano SICERE generado exitosamente',
+                content: new OA\MediaType(
+                    mediaType: 'text/plain',
+                    schema: new OA\Schema(type: 'string')
+                )
+            ),
+            new OA\Response(response: 404, description: 'Planilla no encontrada'),
+            new OA\Response(response: 422, description: 'Planilla sin período de nómina asociado'),
+        ]
+    )]
+    public function exportarSicere(PlanillaCcss $planillaCcss): \Illuminate\Http\Response
+    {
+        $this->authorize('view', $planillaCcss);
+
+        $export = $this->service->exportarSicere($planillaCcss);
+
+        return response($export['content'], 200)
+            ->header('Content-Type', 'text/plain; charset=UTF-8')
+            ->header('Content-Disposition', 'attachment; filename="' . $export['filename'] . '"')
+            ->header('X-SICERE-SHA256', $export['sha256']);
+    }
 }

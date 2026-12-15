@@ -40,7 +40,7 @@ class OpenApiRouterParityTest extends TestCase
 
         /** @var array<string, mixed> $spec */
         $spec = json_decode((string) file_get_contents($specPath), true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('5.9.0', $spec['info']['version'] ?? null);
+        $this->assertSame('5.10.0', $spec['info']['version'] ?? null);
 
         // 2. Construir mapa de operaciones vivas del Router
         $liveOps = [];

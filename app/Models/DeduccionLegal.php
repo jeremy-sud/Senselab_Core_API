@@ -44,7 +44,7 @@ class DeduccionLegal extends Model
     ];
 
     protected $casts = [
-        'porcentaje_base' => 'decimal:2',
+        'porcentaje_base' => 'decimal:3',
         'monto_fijo' => 'decimal:2',
         'es_obligatoria' => 'boolean',
         'activa' => 'boolean',
@@ -81,17 +81,25 @@ class DeduccionLegal extends Model
         return in_array($this->tipo, ['ins_laboral', 'ins_lpt']);
     }
 
-    public function calcularMonto(mixed $salario): mixed
+    public function calcularMonto(mixed $salario): string
     {
-        if ($this->monto_fijo) {
-            return $this->monto_fijo;
+        if ($this->monto_fijo !== null) {
+            return bcadd((string) $this->monto_fijo, '0', 2);
         }
 
-        if ($this->porcentaje_base) {
-            return ($salario * $this->porcentaje_base) / 100;
+        if ($this->porcentaje_base !== null) {
+            $salarioRaw = (string) $salario;
+            /** @var numeric-string $salarioStr */
+            $salarioStr = is_numeric($salarioRaw) ? $salarioRaw : '0';
+            $pctStr = (string) $this->porcentaje_base;
+
+            $raw = bcdiv(bcmul($salarioStr, $pctStr, 6), '100', 6);
+            $halfStep = str_starts_with($raw, '-') ? '-0.005' : '0.005';
+
+            return bcadd($raw, $halfStep, 2);
         }
 
-        return 0;
+        return '0.00';
     }
 
     public function esObligatoria(): mixed

@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Cabys;
 use App\Models\TipoCambioHistorial;
+use App\Services\Http\ExternalApiCircuitBreaker;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -17,9 +18,25 @@ use Illuminate\Support\Facades\Log;
  * Servicio centralizado para consumir APIs públicas oficiales de Costa Rica:
  * - Ministerio de Hacienda (Contribuyentes, Exoneraciones, Tipo de Cambio, CAByS, Agropecuario, Pesca)
  * - RECOPE (Precios oficiales de combustibles consumidor/plantel)
+ *
+ * Endurecimiento FASE 56 (DOM-14):
+ * - Nunca destruye caché previa antes de confirmar respuesta HTTP 200 (evita wipeout en caídas de Hacienda/RECOPE).
+ * - Exoneraciones fail-closed: `vigente = false` cuando `fechaVencimiento` es nula, vacía o inválida.
+ * - Circuit Breaker compartido (`hacienda` y `recope`) + connectTimeout(3).
+ * - Sincronización de tipo de cambio vía `TipoCambioHistorial::upsert()` atómico.
  */
 class CostaRicaPublicApiService
 {
+    private const string CIRCUIT_HACIENDA = 'hacienda';
+    private const string CIRCUIT_RECOPE = 'recope';
+
+    private readonly ExternalApiCircuitBreaker $circuitBreaker;
+
+    public function __construct(?ExternalApiCircuitBreaker $circuitBreaker = null)
+    {
+        $this->circuitBreaker = $circuitBreaker ?? new ExternalApiCircuitBreaker();
+    }
+
     private function client(): PendingRequest
     {
         $timeout = (int) config('costa_rica_apis.timeout', 8);
@@ -27,6 +44,7 @@ class CostaRicaPublicApiService
         $delayMs = (int) config('costa_rica_apis.retry_delay_ms', 250);
 
         return Http::acceptJson()
+            ->connectTimeout(3)
             ->timeout($timeout)
             ->retry($retries, $delayMs, null, false);
     }
@@ -71,16 +89,24 @@ class CostaRicaPublicApiService
         }
 
         $cacheKey = "cr_api:contribuyente:{$cleanId}";
-        if ($forzarRefresco) {
-            Cache::forget($cacheKey);
+        if (! $forzarRefresco) {
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
         }
 
-        /** @var array<string, mixed>|null $cached */
-        $cached = Cache::get($cacheKey);
-        if (is_array($cached)) {
-            $cached['cached'] = true;
-
-            return $cached;
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_HACIENDA)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'API pública de Hacienda suspendida temporalmente por Circuit Breaker.',
+                'data' => null,
+            ];
         }
 
         try {
@@ -89,6 +115,8 @@ class CostaRicaPublicApiService
             ]);
 
             if ($response->status() === 404) {
+                $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 404,
@@ -97,7 +125,9 @@ class CostaRicaPublicApiService
                 ];
             }
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -106,6 +136,8 @@ class CostaRicaPublicApiService
                     'data' => null,
                 ];
             }
+
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
 
             /** @var array<string, mixed> $payload */
             $payload = $response->json() ?? [];
@@ -150,6 +182,7 @@ class CostaRicaPublicApiService
 
             return $normalized;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
             Log::warning('Error consultando contribuyente en Hacienda', [
                 'identificacion' => $cleanId,
                 'error' => $e->getMessage(),
@@ -166,6 +199,7 @@ class CostaRicaPublicApiService
 
     /**
      * Validar una autorización de exoneración tributaria en Hacienda (/fe/ex).
+     * Política fail-closed: si `fechaVencimiento` no está presente o es inválida, `vigente = false`.
      *
      * @return array<string, mixed>
      */
@@ -174,16 +208,24 @@ class CostaRicaPublicApiService
         $cleanAuth = strtoupper(trim($autorizacion));
         $cacheKey = "cr_api:exoneracion:{$cleanAuth}";
 
-        if ($forzarRefresco) {
-            Cache::forget($cacheKey);
+        if (! $forzarRefresco) {
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
         }
 
-        /** @var array<string, mixed>|null $cached */
-        $cached = Cache::get($cacheKey);
-        if (is_array($cached)) {
-            $cached['cached'] = true;
-
-            return $cached;
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_HACIENDA)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'API pública de exoneraciones de Hacienda suspendida temporalmente por Circuit Breaker.',
+                'data' => null,
+            ];
         }
 
         try {
@@ -192,6 +234,8 @@ class CostaRicaPublicApiService
             ]);
 
             if ($response->status() === 404) {
+                $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 404,
@@ -200,7 +244,9 @@ class CostaRicaPublicApiService
                 ];
             }
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -210,16 +256,19 @@ class CostaRicaPublicApiService
                 ];
             }
 
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
+
             /** @var array<string, mixed> $payload */
             $payload = $response->json() ?? [];
             $fechaEmision = $payload['fechaEmision'] ?? null;
             $fechaVencimiento = $payload['fechaVencimiento'] ?? null;
-            $vigente = true;
 
-            if (is_string($fechaVencimiento) && $fechaVencimiento !== '') {
+            // Fail-closed: nunca asumir vigencia si Hacienda omite o devuelve inválida la fecha de vencimiento
+            $vigente = false;
+            if (is_string($fechaVencimiento) && trim($fechaVencimiento) !== '') {
                 try {
-                    $vigente = Carbon::parse($fechaVencimiento)->endOfDay()->isFuture()
-                        || Carbon::parse($fechaVencimiento)->isToday();
+                    $vencimiento = Carbon::parse($fechaVencimiento);
+                    $vigente = $vencimiento->copy()->endOfDay()->isFuture() || $vencimiento->isToday();
                 } catch (\Throwable) {
                     $vigente = false;
                 }
@@ -254,6 +303,7 @@ class CostaRicaPublicApiService
 
             return $normalized;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
             Log::warning('Error consultando exoneración en Hacienda', [
                 'autorizacion' => $cleanAuth,
                 'error' => $e->getMessage(),
@@ -276,22 +326,32 @@ class CostaRicaPublicApiService
     public function consultarTipoCambio(bool $forzarRefresco = false): array
     {
         $cacheKey = 'cr_api:tipo_cambio:hoy';
-        if ($forzarRefresco) {
-            Cache::forget($cacheKey);
+        if (! $forzarRefresco) {
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
         }
 
-        /** @var array<string, mixed>|null $cached */
-        $cached = Cache::get($cacheKey);
-        if (is_array($cached)) {
-            $cached['cached'] = true;
-
-            return $cached;
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_HACIENDA)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'API pública de tipo de cambio de Hacienda suspendida temporalmente por Circuit Breaker.',
+                'data' => null,
+            ];
         }
 
         try {
             $response = $this->client()->get($this->haciendaUrl('indicadores/tc'));
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -300,6 +360,8 @@ class CostaRicaPublicApiService
                     'data' => null,
                 ];
             }
+
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
 
             /** @var array<string, mixed> $payload */
             $payload = $response->json() ?? [];
@@ -335,6 +397,7 @@ class CostaRicaPublicApiService
 
             return $normalized;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
             Log::warning('Error consultando tipo de cambio en Hacienda', [
                 'error' => $e->getMessage(),
             ]);
@@ -349,14 +412,14 @@ class CostaRicaPublicApiService
     }
 
     /**
-     * Sincronizar idempotentemente el tipo de cambio oficial del día en `tipos_cambio_historial`.
+     * Sincronizar idempotentemente el tipo de cambio oficial del día en `tipos_cambio_historial` vía upsert().
      *
      * @return array<string, mixed>
      */
     public function sincronizarTipoCambio(bool $forzarRefresco = true): array
     {
         $resultado = $this->consultarTipoCambio($forzarRefresco);
-        if (!($resultado['found'] ?? false) || !is_array($resultado['data'] ?? null)) {
+        if (! ($resultado['found'] ?? false) || ! is_array($resultado['data'] ?? null)) {
             return $resultado;
         }
 
@@ -366,58 +429,64 @@ class CostaRicaPublicApiService
 
         $sincronizados = DB::transaction(static function () use ($usd, $eur): array {
             $records = [];
+            $rowsToUpsert = [];
+            $ahora = now();
 
+            $fechaUsd = null;
             if (($usd['compra'] ?? 0) > 0 && ($usd['venta'] ?? 0) > 0) {
                 $fechaUsd = Carbon::parse((string) $usd['fecha'])->toDateString();
+                $rowsToUpsert[] = [
+                    'fecha' => $fechaUsd,
+                    'moneda_origen' => 'USD',
+                    'moneda_destino' => 'CRC',
+                    'tasa_compra' => (float) $usd['compra'],
+                    'tasa_venta' => (float) $usd['venta'],
+                    'fuente' => 'Hacienda/BCCR',
+                    'creado_en' => $ahora,
+                ];
+            }
+
+            $fechaEur = null;
+            if (($eur['colones'] ?? 0) > 0) {
+                $fechaEur = Carbon::parse((string) $eur['fecha'])->toDateString();
+                $eurColones = (float) $eur['colones'];
+                $rowsToUpsert[] = [
+                    'fecha' => $fechaEur,
+                    'moneda_origen' => 'EUR',
+                    'moneda_destino' => 'CRC',
+                    'tasa_compra' => $eurColones,
+                    'tasa_venta' => $eurColones,
+                    'fuente' => 'Hacienda/BCCR',
+                    'creado_en' => $ahora,
+                ];
+            }
+
+            if ($rowsToUpsert !== []) {
+                TipoCambioHistorial::upsert(
+                    $rowsToUpsert,
+                    ['fecha', 'moneda_origen', 'moneda_destino'],
+                    ['tasa_compra', 'tasa_venta', 'fuente']
+                );
+            }
+
+            if ($fechaUsd !== null) {
                 $usdRecord = TipoCambioHistorial::whereDate('fecha', $fechaUsd)
                     ->where('moneda_origen', 'USD')
                     ->where('moneda_destino', 'CRC')
                     ->first();
-
-                if ($usdRecord instanceof TipoCambioHistorial) {
-                    $usdRecord->update([
-                        'tasa_compra' => (float) $usd['compra'],
-                        'tasa_venta' => (float) $usd['venta'],
-                        'fuente' => 'Hacienda/BCCR',
-                    ]);
-                } else {
-                    $usdRecord = TipoCambioHistorial::create([
-                        'fecha' => $fechaUsd,
-                        'moneda_origen' => 'USD',
-                        'moneda_destino' => 'CRC',
-                        'tasa_compra' => (float) $usd['compra'],
-                        'tasa_venta' => (float) $usd['venta'],
-                        'fuente' => 'Hacienda/BCCR',
-                    ]);
+                if ($usdRecord !== null) {
+                    $records['USD'] = $usdRecord->toArray();
                 }
-                $records['USD'] = $usdRecord->toArray();
             }
 
-            if (($eur['colones'] ?? 0) > 0) {
-                $fechaEur = Carbon::parse((string) $eur['fecha'])->toDateString();
-                $eurColones = (float) $eur['colones'];
+            if ($fechaEur !== null) {
                 $eurRecord = TipoCambioHistorial::whereDate('fecha', $fechaEur)
                     ->where('moneda_origen', 'EUR')
                     ->where('moneda_destino', 'CRC')
                     ->first();
-
-                if ($eurRecord instanceof TipoCambioHistorial) {
-                    $eurRecord->update([
-                        'tasa_compra' => $eurColones,
-                        'tasa_venta' => $eurColones,
-                        'fuente' => 'Hacienda/BCCR',
-                    ]);
-                } else {
-                    $eurRecord = TipoCambioHistorial::create([
-                        'fecha' => $fechaEur,
-                        'moneda_origen' => 'EUR',
-                        'moneda_destino' => 'CRC',
-                        'tasa_compra' => $eurColones,
-                        'tasa_venta' => $eurColones,
-                        'fuente' => 'Hacienda/BCCR',
-                    ]);
+                if ($eurRecord !== null) {
+                    $records['EUR'] = $eurRecord->toArray();
                 }
-                $records['EUR'] = $eurRecord->toArray();
             }
 
             return $records;
@@ -459,16 +528,28 @@ class CostaRicaPublicApiService
 
         /** @var array<string, mixed>|null $cached */
         $cached = Cache::get($cacheKey);
-        if (is_array($cached) && !$sincronizarLocal) {
+        if (is_array($cached) && ! $sincronizarLocal) {
             $cached['cached'] = true;
 
             return $cached;
         }
 
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_HACIENDA)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'API pública CAByS de Hacienda suspendida temporalmente por Circuit Breaker.',
+                'data' => [],
+            ];
+        }
+
         try {
             $response = $this->client()->get($this->haciendaUrl('fe/cabys'), $params);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -477,6 +558,8 @@ class CostaRicaPublicApiService
                     'data' => [],
                 ];
             }
+
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
 
             $payload = $response->json();
             $rawItems = [];
@@ -490,7 +573,7 @@ class CostaRicaPublicApiService
 
             $items = [];
             foreach ($rawItems as $item) {
-                if (!is_array($item) || empty($item['codigo'])) {
+                if (! is_array($item) || empty($item['codigo'])) {
                     continue;
                 }
                 $items[] = [
@@ -534,6 +617,7 @@ class CostaRicaPublicApiService
 
             return $result;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
             Log::warning('Error consultando CAByS en Hacienda', [
                 'params' => $params,
                 'error' => $e->getMessage(),
@@ -558,22 +642,32 @@ class CostaRicaPublicApiService
         $endpoint = $tipo === 'plantel' ? 'ventas/precio/plantel' : 'ventas/precio/consumidor';
         $cacheKey = "cr_api:recope:{$tipo}";
 
-        if ($forzarRefresco) {
-            Cache::forget($cacheKey);
+        if (! $forzarRefresco) {
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
         }
 
-        /** @var array<string, mixed>|null $cached */
-        $cached = Cache::get($cacheKey);
-        if (is_array($cached)) {
-            $cached['cached'] = true;
-
-            return $cached;
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_RECOPE)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'API pública de RECOPE suspendida temporalmente por Circuit Breaker.',
+                'data' => [],
+            ];
         }
 
         try {
             $response = $this->client()->get($this->recopeUrl($endpoint));
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_RECOPE);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -583,12 +677,14 @@ class CostaRicaPublicApiService
                 ];
             }
 
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_RECOPE);
+
             $raw = $response->json();
             $rows = is_array($raw) ? $raw : [];
 
             $combustibles = [];
             foreach ($rows as $row) {
-                if (!is_array($row)) {
+                if (! is_array($row)) {
                     continue;
                 }
                 $combustibles[] = [
@@ -618,6 +714,7 @@ class CostaRicaPublicApiService
 
             return $result;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_RECOPE);
             Log::warning('Error consultando precios de combustible en RECOPE', [
                 'tipo' => $tipo,
                 'error' => $e->getMessage(),
@@ -643,16 +740,24 @@ class CostaRicaPublicApiService
         $endpoint = $tipo === 'pesca' ? 'fe/pesca' : 'fe/agropecuario';
         $cacheKey = "cr_api:regimen_especial:{$tipo}:{$cleanId}";
 
-        if ($forzarRefresco) {
-            Cache::forget($cacheKey);
+        if (! $forzarRefresco) {
+            /** @var array<string, mixed>|null $cached */
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached)) {
+                $cached['cached'] = true;
+
+                return $cached;
+            }
         }
 
-        /** @var array<string, mixed>|null $cached */
-        $cached = Cache::get($cacheKey);
-        if (is_array($cached)) {
-            $cached['cached'] = true;
-
-            return $cached;
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_HACIENDA)) {
+            return [
+                'found' => false,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => "API pública de Hacienda ({$tipo}) suspendida temporalmente por Circuit Breaker.",
+                'data' => null,
+            ];
         }
 
         try {
@@ -661,6 +766,8 @@ class CostaRicaPublicApiService
             ]);
 
             if ($response->status() === 404) {
+                $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 404,
@@ -669,7 +776,9 @@ class CostaRicaPublicApiService
                 ];
             }
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
+
                 return [
                     'found' => false,
                     'status' => 502,
@@ -678,6 +787,8 @@ class CostaRicaPublicApiService
                     'data' => null,
                 ];
             }
+
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_HACIENDA);
 
             /** @var array<string, mixed> $payload */
             $payload = $response->json() ?? [];
@@ -697,6 +808,7 @@ class CostaRicaPublicApiService
 
             return $result;
         } catch (\Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_HACIENDA);
             Log::warning("Error consultando registro {$tipo} en Hacienda", [
                 'identificacion' => $cleanId,
                 'error' => $e->getMessage(),

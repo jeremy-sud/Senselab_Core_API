@@ -2,9 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Empleado;
+use App\Models\Empresa;
 use App\Models\NominaEmpleado;
 use App\Models\PeriodoNomina;
-use App\Models\Empleado;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class NominaEmpleadoFactory extends Factory
@@ -23,6 +24,7 @@ class NominaEmpleadoFactory extends Factory
         $otras = $this->faker->randomFloat(2, 0, 10000);
 
         return [
+            'empresa_id' => Empresa::factory(),
             'periodo_nomina_id' => PeriodoNomina::factory(),
             'empleado_id' => Empleado::factory(),
             'salario_bruto' => $salario,

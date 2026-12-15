@@ -34,6 +34,7 @@ class MasterDataSeeder extends Seeder
             TipoImpuestoSeeder::class,                 // 6 tipos de impuesto Hacienda
             TasaImpuestoSeeder::class,                 // Tasas de IVA vigentes (13%, 4%, 2%, 1%, 0%)
             DeduccionesLegalesSeeder::class,           // 6 deducciones CCSS/INS
+            ParametrosPlanillaCrSeeder::class,         // Parámetros versionados CCSS/INS/LISR/CT CR
             CodigosActividadEconomicaSeeder::class,    // 35 códigos más comunes
             ZonasGeograficasCRSeeder::class,           // 7 provincias
             TiposClientesSeeder::class,                // 6 tipos de clientes

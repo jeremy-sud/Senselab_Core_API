@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\BusinessException;
 use App\Models\PagoNomina;
 use Illuminate\Support\Facades\DB;
 
@@ -64,6 +65,10 @@ class PagoNominaService
      */
     public function actualizar(PagoNomina $pago, array $data): PagoNomina
     {
+        if (strtolower((string) $pago->estado) === 'pagado') {
+            throw new BusinessException('No se puede modificar un pago de nómina que ya fue marcado como pagado.');
+        }
+
         return DB::transaction(static function () use ($pago, $data): PagoNomina {
             $pago->update($data);
 
@@ -73,6 +78,10 @@ class PagoNominaService
 
     public function eliminar(PagoNomina $pago): bool
     {
+        if (strtolower((string) $pago->estado) === 'pagado') {
+            throw new BusinessException('No se puede eliminar un pago de nómina que ya fue marcado como pagado.');
+        }
+
         return DB::transaction(static function () use ($pago): bool {
             $pago->update([
                 'eliminado' => 1,

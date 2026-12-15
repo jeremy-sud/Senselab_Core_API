@@ -48,13 +48,13 @@ class TransportSeatHoldingService
         $totalCapacidad = (int) ($bus->capacidad_asientos ?? 40);
         $totalPisos = (int) ($bus->cantidad_pisos ?? 1);
 
-        // 1. Tiquetes confirmados/vendidos (No cancelados)
+        // 1. Tiquetes confirmados/vendidos (excluye estados que liberan asiento: Cancelado, Cambiado, Reembolsado)
         /** @var array<int|string, int|string> $bookedSeats */
         $bookedSeats = TiqueteDetalle::withoutGlobalScopes()
             ->where('empresa_id', (int) $trip->empresa_id)
             ->where('horario_ruta_id', $tripId)
             ->where('eliminado', 0)
-            ->where('estado', '!=', 'Cancelado')
+            ->whereNotIn('estado', TiqueteDetalle::ESTADOS_ASIENTO_LIBERADO)
             ->pluck('asiento_numero')
             ->map(fn ($num) => (string) $num)
             ->flip()
@@ -232,7 +232,7 @@ class TransportSeatHoldingService
                 ->where('horario_ruta_id', $tripId)
                 ->where('asiento_numero', $seatNumber)
                 ->where('eliminado', 0)
-                ->where('estado', '!=', 'Cancelado')
+                ->whereNotIn('estado', TiqueteDetalle::ESTADOS_ASIENTO_LIBERADO)
                 ->lockForUpdate()
                 ->exists();
 

@@ -8,7 +8,7 @@ use Illuminate\Routing\Controller as BaseController;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
-    version: '5.9.0',
+    version: '5.10.0',
     title: 'Senselab Core API — Open Source ERP System',
     description: 'API completa de ERP multi-inquilino para empresas costarricenses y globales: contabilidad NIIF, facturación electrónica DGT v4.4, inventario multi-almacén, compras, ventas, nómina, transporte TIG, integraciones públicas CR (Hacienda, RECOPE, ARESEP, BCCR) y Eón AI.',
     contact: new OA\Contact(

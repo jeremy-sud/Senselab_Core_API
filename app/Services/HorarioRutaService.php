@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\BusinessException;
 use App\Models\BusUnidad;
 use App\Models\HorarioRuta;
+use App\Models\TiqueteDetalle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -158,7 +159,8 @@ class HorarioRutaService extends BaseService
     public function asientosDisponibles(HorarioRuta $horario): array
     {
         $tiquetesVendidos = $horario->tiquetesDetalle()
-            ->where('estado', '!=', 'Cancelado')
+            ->where('eliminado', 0)
+            ->whereNotIn('estado', TiqueteDetalle::ESTADOS_ASIENTO_LIBERADO)
             ->count();
 
         $capacidad = (int) ($horario->bus?->getAttribute('capacidad_asientos') ?? 0);
@@ -167,7 +169,7 @@ class HorarioRutaService extends BaseService
             'horario_id' => $horario->id,
             'capacidad_total' => $capacidad,
             'tiquetes_vendidos' => $tiquetesVendidos,
-            'asientos_disponibles' => $capacidad - $tiquetesVendidos,
+            'asientos_disponibles' => max(0, $capacidad - $tiquetesVendidos),
             'porcentaje_ocupacion' => $capacidad > 0 ? round(($tiquetesVendidos / $capacidad) * 100, 2) : 0,
         ];
     }

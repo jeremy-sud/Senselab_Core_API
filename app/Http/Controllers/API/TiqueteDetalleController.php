@@ -178,7 +178,11 @@ class TiqueteDetalleController extends Controller
         $this->authorize('create', TiqueteDetalle::class);
 
         try {
-            $tiquete = $this->tiqueteDetalleService->crear($request->validated());
+            $userId = $request->user() ? (int) $request->user()->getAuthIdentifier() : null;
+            $sessionHeader = $request->header('X-Session-Id');
+            $sessionId = is_string($sessionHeader) && trim($sessionHeader) !== '' ? trim($sessionHeader) : null;
+
+            $tiquete = $this->tiqueteDetalleService->crear($request->validated(), $userId, $sessionId);
 
             $this->flushCache();
 
@@ -492,20 +496,6 @@ class TiqueteDetalleController extends Controller
     )]
     public function mapaAsientos(int $horarioRutaId): JsonResponse
     {
-        $horario = \App\Models\HorarioRuta::with(['bus', 'tiquetesDetalle'])
-            ->findOrFail($horarioRutaId);
-
-        $asientosOcupados = $horario->tiquetesDetalle()
-            ->where('estado', '!=', 'Cancelado')
-            ->pluck('asiento_numero')
-            ->toArray();
-
-        return response()->json([
-            'horario_id' => $horario->id,
-            'capacidad_total' => $horario->bus->capacidad_asientos,
-            'asientos_ocupados' => $asientosOcupados,
-            'total_ocupados' => count($asientosOcupados),
-            'total_disponibles' => $horario->asientos_disponibles
-        ]);
+        return response()->json($this->tiqueteDetalleService->mapaAsientos($horarioRutaId));
     }
 }

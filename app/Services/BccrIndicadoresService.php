@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\TipoCambioHistorial;
+use App\Services\Http\ExternalApiCircuitBreaker;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -21,9 +22,26 @@ use Throwable;
  * Soporta series históricas de Tipo de Cambio (317 compra / 318 venta),
  * Tasa Básica Pasiva (423), Tasa de Política Monetaria (3541), IPC (25482)
  * o cualquier código numérico oficial del BCCR.
+ *
+ * Endurecimiento FASE 56 (DOM-14):
+ * - Transporte POST form-urlencoded (nunca expone Token/Correo en query string/logs).
+ * - Validación estricta de código numérico y tope de ventana histórica de 365 días.
+ * - Circuit Breaker compartido (`bccr`) + connectTimeout(3).
+ * - Persistencia concurrente atómica vía `TipoCambioHistorial::upsert()`.
  */
 class BccrIndicadoresService
 {
+    public const int MAX_RANGE_DAYS = 365;
+
+    private const string CIRCUIT_SERVICE = 'bccr';
+
+    private readonly ExternalApiCircuitBreaker $circuitBreaker;
+
+    public function __construct(?ExternalApiCircuitBreaker $circuitBreaker = null)
+    {
+        $this->circuitBreaker = $circuitBreaker ?? new ExternalApiCircuitBreaker();
+    }
+
     public function isConfigured(): bool
     {
         $token = trim((string) config('costa_rica_apis.bccr.token', ''));
@@ -56,7 +74,7 @@ class BccrIndicadoresService
         bool $subNiveles = false,
         bool $forceRefresh = false
     ): array {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [
                 'found' => false,
                 'configured' => false,
@@ -67,8 +85,18 @@ class BccrIndicadoresService
         }
 
         $codigo = $this->resolverCodigoIndicador($indicador);
-        $inicioCarbon = Carbon::parse($fechaInicio);
-        $finCarbon = Carbon::parse($fechaFin);
+        if (preg_match('/^\d{1,10}$/', $codigo) !== 1) {
+            return [
+                'found' => false,
+                'configured' => true,
+                'status' => 422,
+                'message' => 'El código de indicador económico BCCR debe ser estrictamente numérico (1 a 10 dígitos).',
+                'data' => [],
+            ];
+        }
+
+        $inicioCarbon = Carbon::parse($fechaInicio)->startOfDay();
+        $finCarbon = Carbon::parse($fechaFin)->startOfDay();
 
         if ($finCarbon->lt($inicioCarbon)) {
             return [
@@ -76,6 +104,16 @@ class BccrIndicadoresService
                 'configured' => true,
                 'status' => 422,
                 'message' => 'fecha_fin debe ser igual o posterior a fecha_inicio.',
+                'data' => [],
+            ];
+        }
+
+        if ($inicioCarbon->diffInDays($finCarbon) > self::MAX_RANGE_DAYS) {
+            return [
+                'found' => false,
+                'configured' => true,
+                'status' => 422,
+                'message' => 'El rango máximo permitido por consulta al BCCR es de ' . self::MAX_RANGE_DAYS . ' días.',
                 'data' => [],
             ];
         }
@@ -88,7 +126,7 @@ class BccrIndicadoresService
             $subNiveles ? 'S' : 'N'
         );
 
-        if (!$forceRefresh) {
+        if (! $forceRefresh) {
             /** @var array<string, mixed>|null $cached */
             $cached = Cache::get($cacheKey);
             if (is_array($cached)) {
@@ -99,21 +137,37 @@ class BccrIndicadoresService
             }
         }
 
-        $baseUrl = (string) config('costa_rica_apis.bccr.base_url');
+        if ($this->circuitBreaker->isOpen(self::CIRCUIT_SERVICE)) {
+            return [
+                'found' => false,
+                'configured' => true,
+                'status' => 503,
+                'circuit_open' => true,
+                'message' => 'Servicio Web del BCCR temporalmente suspendido por Circuit Breaker tras fallos consecutivos.',
+                'data' => [],
+            ];
+        }
+
+        $baseUrl = rtrim((string) config('costa_rica_apis.bccr.base_url'), '/');
         $url = "{$baseUrl}/ObtenerIndicadoresEconomicosXML";
 
         try {
-            $response = $this->httpClient()->get($url, [
-                'Indicador' => $codigo,
-                'FechaInicio' => $inicioCarbon->format('d/m/Y'),
-                'FechaFinal' => $finCarbon->format('d/m/Y'),
-                'Nombre' => (string) config('costa_rica_apis.bccr.nombre', 'SenselabCoreAPI'),
-                'SubNiveles' => $subNiveles ? 'S' : 'N',
-                'CorreoElectronico' => (string) config('costa_rica_apis.bccr.email'),
-                'Token' => (string) config('costa_rica_apis.bccr.token'),
-            ]);
+            // POST application/x-www-form-urlencoded evita filtrar Token y CorreoElectronico en URLs/logs
+            $response = $this->httpClient()
+                ->asForm()
+                ->post($url, [
+                    'Indicador' => $codigo,
+                    'FechaInicio' => $inicioCarbon->format('d/m/Y'),
+                    'FechaFinal' => $finCarbon->format('d/m/Y'),
+                    'Nombre' => (string) config('costa_rica_apis.bccr.nombre', 'SenselabCoreAPI'),
+                    'SubNiveles' => $subNiveles ? 'S' : 'N',
+                    'CorreoElectronico' => (string) config('costa_rica_apis.bccr.email'),
+                    'Token' => (string) config('costa_rica_apis.bccr.token'),
+                ]);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
+                $this->circuitBreaker->recordFailure(self::CIRCUIT_SERVICE);
+
                 return [
                     'found' => false,
                     'configured' => true,
@@ -122,6 +176,8 @@ class BccrIndicadoresService
                     'data' => [],
                 ];
             }
+
+            $this->circuitBreaker->recordSuccess(self::CIRCUIT_SERVICE);
 
             $series = $this->parseIndicadoresXml($response->body(), $codigo);
             $resumen = $this->calcularResumen($series);
@@ -149,6 +205,7 @@ class BccrIndicadoresService
 
             return $payload;
         } catch (Throwable $e) {
+            $this->circuitBreaker->recordFailure(self::CIRCUIT_SERVICE);
             Log::warning('Error consultando BCCR WebService', [
                 'indicador' => $codigo,
                 'error' => $e->getMessage(),
@@ -166,7 +223,7 @@ class BccrIndicadoresService
 
     /**
      * Sincronizar una serie histórica de tipo de cambio USD→CRC (compra 317 / venta 318)
-     * desde BCCR hacia la tabla tipos_cambio_historial de forma idempotente multi-DB.
+     * desde BCCR hacia la tabla tipos_cambio_historial de forma atómica e idempotente vía upsert().
      *
      * @return array<string, mixed>
      */
@@ -175,7 +232,7 @@ class BccrIndicadoresService
         string $fechaFin,
         bool $forceRefresh = true
     ): array {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [
                 'found' => false,
                 'configured' => false,
@@ -186,7 +243,7 @@ class BccrIndicadoresService
         }
 
         $compra = $this->consultarIndicador('tc_compra', $fechaInicio, $fechaFin, false, $forceRefresh);
-        if (!($compra['found'] ?? false)) {
+        if (! ($compra['found'] ?? false)) {
             return [
                 'found' => false,
                 'configured' => true,
@@ -197,7 +254,7 @@ class BccrIndicadoresService
         }
 
         $venta = $this->consultarIndicador('tc_venta', $fechaInicio, $fechaFin, false, $forceRefresh);
-        if (!($venta['found'] ?? false)) {
+        if (! ($venta['found'] ?? false)) {
             return [
                 'found' => false,
                 'configured' => true,
@@ -226,47 +283,59 @@ class BccrIndicadoresService
         $fechas = array_values(array_unique(array_merge(array_keys($porFechaCompra), array_keys($porFechaVenta))));
         sort($fechas);
 
+        $rowsToUpsert = [];
+        $fechasSincronizadas = [];
+        $ahora = now();
+
+        foreach ($fechas as $fecha) {
+            $tasaCompra = $porFechaCompra[$fecha] ?? null;
+            $tasaVenta = $porFechaVenta[$fecha] ?? null;
+
+            if ($tasaCompra === null || $tasaVenta === null) {
+                continue;
+            }
+
+            $rowsToUpsert[] = [
+                'fecha' => $fecha,
+                'moneda_origen' => 'USD',
+                'moneda_destino' => 'CRC',
+                'tasa_compra' => $tasaCompra,
+                'tasa_venta' => $tasaVenta,
+                'fuente' => 'BCCR WebService',
+                'creado_en' => $ahora,
+            ];
+            $fechasSincronizadas[] = $fecha;
+        }
+
+        /** @var array<int, array{id: int, fecha: string, tasa_compra: float, tasa_venta: float}> $sincronizados */
         $sincronizados = [];
-        DB::transaction(static function () use ($fechas, $porFechaCompra, $porFechaVenta, &$sincronizados): void {
-            foreach ($fechas as $fecha) {
-                $tasaCompra = $porFechaCompra[$fecha] ?? null;
-                $tasaVenta = $porFechaVenta[$fecha] ?? null;
 
-                if ($tasaCompra === null || $tasaVenta === null) {
-                    continue;
-                }
+        if ($rowsToUpsert !== []) {
+            DB::transaction(static function () use ($rowsToUpsert, $fechasSincronizadas, &$sincronizados): void {
+                TipoCambioHistorial::upsert(
+                    $rowsToUpsert,
+                    ['fecha', 'moneda_origen', 'moneda_destino'],
+                    ['tasa_compra', 'tasa_venta', 'fuente']
+                );
 
-                $attrs = [
-                    'moneda_origen' => 'USD',
-                    'moneda_destino' => 'CRC',
-                    'fecha' => $fecha,
-                    'tasa_compra' => $tasaCompra,
-                    'tasa_venta' => $tasaVenta,
-                    'fuente' => 'BCCR WebService',
-                ];
-
-                $existente = TipoCambioHistorial::where('moneda_origen', 'USD')
+                $registros = TipoCambioHistorial::where('moneda_origen', 'USD')
                     ->where('moneda_destino', 'CRC')
-                    ->whereDate('fecha', $fecha)
-                    ->first();
+                    ->whereIn('fecha', $fechasSincronizadas)
+                    ->orderBy('fecha')
+                    ->get();
 
-                if ($existente) {
-                    $existente->update($attrs);
-                    $registro = $existente->fresh();
-                } else {
-                    $registro = TipoCambioHistorial::create($attrs);
-                }
+                foreach ($registros as $registro) {
+                    $fechaRegistro = $registro->fecha->toDateString();
 
-                if ($registro !== null) {
                     $sincronizados[] = [
-                        'id' => $registro->id,
-                        'fecha' => $fecha,
+                        'id' => (int) $registro->id,
+                        'fecha' => $fechaRegistro,
                         'tasa_compra' => (float) $registro->tasa_compra,
                         'tasa_venta' => (float) $registro->tasa_venta,
                     ];
                 }
-            }
-        });
+            });
+        }
 
         return [
             'found' => true,
@@ -308,7 +377,7 @@ class BccrIndicadoresService
             }
 
             $nodes = $dataset->xpath('//INGC011_CAT_INDICADORECONOMIC');
-            if (!is_array($nodes)) {
+            if (! is_array($nodes)) {
                 return [];
             }
 
@@ -318,7 +387,7 @@ class BccrIndicadoresService
                 $valorRaw = trim((string) ($node->NUM_VALOR ?? ''));
                 $codigoRaw = trim((string) ($node->COD_INDICADORINTERNO ?? $codigoFallback));
 
-                if ($fechaRaw === '' || !is_numeric($valorRaw)) {
+                if ($fechaRaw === '' || ! is_numeric($valorRaw)) {
                     continue;
                 }
 
@@ -372,8 +441,9 @@ class BccrIndicadoresService
         $retries = (int) config('costa_rica_apis.retries', 2);
         $retryDelay = (int) config('costa_rica_apis.retry_delay_ms', 250);
 
-        return Http::timeout($timeout)
+        return Http::connectTimeout(3)
+            ->timeout($timeout)
             ->retry($retries, $retryDelay, null, false)
-            ->withHeaders(['User-Agent' => 'SenselabCoreAPI/5.5 (+https://api.scisenselab.com)']);
+            ->withHeaders(['User-Agent' => 'SenselabCoreAPI/5.10 (+https://api.scisenselab.com)']);
     }
 }

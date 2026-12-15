@@ -8,7 +8,7 @@
             "url": "https://github.com/jeremy-sud/Senselab_Core_API",
             "email": "contacto@scisenselab.com"
         },
-        "version": "5.9.0"
+        "version": "5.10.0"
     },
     "servers": [
         {
@@ -17920,6 +17920,49 @@
                     },
                     "404": {
                         "description": "No encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/planillas-ccss/{planillaCcss}/sicere": {
+            "get": {
+                "tags": [
+                    "Planillas CCSS"
+                ],
+                "summary": "Exportar archivo plano SICERE (CCSS)",
+                "description": "Genera y descarga el archivo plano oficial compatible con SICERE (CCSS Costa Rica) con encabezado patronal, detalle de trabajadores y control de totales.",
+                "operationId": "exportarPlanillaCcssSicere",
+                "parameters": [
+                    {
+                        "name": "planillaCcss",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Archivo plano SICERE generado exitosamente",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Planilla no encontrada"
+                    },
+                    "422": {
+                        "description": "Planilla sin período de nómina asociado"
                     }
                 },
                 "security": [

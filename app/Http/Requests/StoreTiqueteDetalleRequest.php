@@ -49,8 +49,8 @@ class StoreTiqueteDetalleRequest extends FormRequest
             // Validar que el asiento no esté ocupado
             if ($this->has('horario_ruta_id') && $this->has('asiento_numero')) {
                 $ocupado = \App\Models\TiqueteDetalle::where('horario_ruta_id', $this->horario_ruta_id)
-                    ->where('asiento_numero', $this->asiento_numero)
-                    ->where('estado', '!=', 'Cancelado')
+                    ->where('asiento_numero', (string) $this->asiento_numero)
+                    ->whereNotIn('estado', \App\Models\TiqueteDetalle::ESTADOS_ASIENTO_LIBERADO)
                     ->where('eliminado', 0)
                     ->exists();
 

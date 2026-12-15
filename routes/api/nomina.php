@@ -137,6 +137,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-planilla_ccss');
     Route::post('/planillas-ccss', [PlanillaCcssController::class, 'store'])
         ->middleware('permission:crear-planilla_ccss');
+    Route::get('/planillas-ccss/{planillaCcss}/sicere', [PlanillaCcssController::class, 'exportarSicere'])
+        ->middleware('permission:ver-planilla_ccss');
     Route::get('/planillas-ccss/{planillaCcss}', [PlanillaCcssController::class, 'show'])
         ->middleware('permission:ver-planilla_ccss');
     Route::put('/planillas-ccss/{planillaCcss}', [PlanillaCcssController::class, 'update'])

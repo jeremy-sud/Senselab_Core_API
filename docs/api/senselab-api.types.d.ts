@@ -1,8 +1,8 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Open Source ERP System v5.9.0)
- * Schemas: 34 | Paths: 454
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Open Source ERP System v5.10.0)
+ * Schemas: 34 | Paths: 455
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -953,6 +953,7 @@ export interface SenselabApiPaths {
   "/api/permisos/{permiso}": { GET: { operationId: "174302b3d5c31ca237e2bc3c6cfa1179" }; PUT: { operationId: "63b036a38432e636b02092839640bcd8" }; DELETE: { operationId: "98dca01a762466febaba56bfcd50702b" } };
   "/api/planillas-ccss": { GET: { operationId: "7c6f527ed83caadd9dad5919b6001064" }; POST: { operationId: "a1b557278024dadab03aa992819b6538" } };
   "/api/planillas-ccss/{planillaCcss}": { GET: { operationId: "9f12b69e06c50f55266e0d4192cf89f5" }; PUT: { operationId: "995313eb7bd2b268bebad3eac4f288ce" }; DELETE: { operationId: "a174a4c36f090765093f8b34257d7693" } };
+  "/api/planillas-ccss/{planillaCcss}/sicere": { GET: { operationId: "exportarPlanillaCcssSicere" } };
   "/api/presupuestos": { GET: { operationId: "7b7fa724e74bc2022a42a0605d567feb" }; POST: { operationId: "2be974a089a5517b4151ea7b9ca40c05" } };
   "/api/presupuestos/activos/list": { GET: { operationId: "37f4b3ff9252acfe544702a2945bcfa2" } };
   "/api/presupuestos/{id}/activar": { POST: { operationId: "566b750cc1b2bd16dae7ab3437783487" } };

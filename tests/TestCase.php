@@ -52,6 +52,10 @@ abstract class TestCase extends BaseTestCase
                 'descripcion' => 'Régimen Simplificado de Tributación',
             ]);
         }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('parametros_planilla') && \App\Models\ParametroPlanilla::count() === 0) {
+            (new \Database\Seeders\ParametrosPlanillaCrSeeder())->run();
+        }
     }
 
     /**
