@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ExchangeOAuthCodeRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UsuarioResource;
+use App\Models\Usuario;
 use App\Services\Auth\AuthService;
 use App\Services\Auth\OAuthProvisioningService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Laravel\Sanctum\PersonalAccessToken;
 use OpenApi\Attributes as OA;
 
 class AuthController extends Controller
@@ -262,6 +262,10 @@ class AuthController extends Controller
     public function me(Request $request): UsuarioResource
     {
         $usuario = $request->user();
+        if (! $usuario instanceof Usuario) {
+            abort(401, 'Unauthenticated.');
+        }
+
         $usuario->load(['roles.permisos', 'empresa', 'cargo']);
 
         return new UsuarioResource($usuario);
@@ -295,8 +299,13 @@ class AuthController extends Controller
     )]
     public function permissions(Request $request): JsonResponse
     {
+        $usuario = $request->user();
+        if (! $usuario instanceof Usuario) {
+            abort(401, 'Unauthenticated.');
+        }
+
         return response()->json([
-            'permissions' => $request->user()->getAllPermissions(),
+            'permissions' => $usuario->getAllPermissions(),
         ]);
     }
 }

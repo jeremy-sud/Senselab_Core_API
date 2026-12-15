@@ -7,7 +7,7 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "America/Costa_Rica"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 4
     labels:
       - "dependencies"
       - "security"
@@ -17,6 +17,21 @@ updates:
         patterns:
           - "laravel/*"
           - "symfony/*"
+        update-types:
+          - "minor"
+          - "patch"
+      composer-minor-patch:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "laravel/*"
+          - "symfony/*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "darkaonline/l5-swagger"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/"
@@ -25,11 +40,18 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "America/Costa_Rica"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
       - "security"
       - "javascript"
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "docker"
     directory: "/"
@@ -38,10 +60,13 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "America/Costa_Rica"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     labels:
       - "dependencies"
       - "docker"
+    ignore:
+      - dependency-name: "php"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -50,7 +75,14 @@ updates:
       day: "monday"
       time: "08:00"
       timezone: "America/Costa_Rica"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     labels:
       - "dependencies"
       - "ci"
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

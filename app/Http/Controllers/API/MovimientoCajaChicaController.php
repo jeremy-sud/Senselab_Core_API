@@ -147,7 +147,7 @@ class MovimientoCajaChicaController extends Controller
         return (new MovimientoCajaChicaResource($movimiento))
             ->additional([
                 'message' => 'Movimiento registrado exitosamente',
-                'saldo_actual' => $movimiento->cajaChica->fresh()->saldo_actual
+                'saldo_actual' => $movimiento->cajaChica?->fresh()?->saldo_actual,
             ])
             ->response()
             ->setStatusCode(201);

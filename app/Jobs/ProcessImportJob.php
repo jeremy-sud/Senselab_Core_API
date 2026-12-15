@@ -132,7 +132,7 @@ class ProcessImportJob implements ShouldQueue, NotTenantAware
     protected function processCsvStream($stream, Empresa $empresa): array
     {
         $rawHeaders = fgetcsv($stream, 0, ',', '"', '\\');
-        if (! is_array($rawHeaders) || $rawHeaders === []) {
+        if (! is_array($rawHeaders) || ($rawHeaders === [null])) {
             return ['imported' => 0, 'errors' => ['Archivo CSV vacío o sin encabezados'], 'total' => 0];
         }
 

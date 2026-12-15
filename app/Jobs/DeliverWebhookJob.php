@@ -53,7 +53,7 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
             ->where('empresa_id', $this->empresaId)
             ->find($this->webhookId);
 
-        if (! $webhook || ! $webhook->activo || $webhook->eliminado) {
+        if (! $webhook instanceof Webhook || ! $webhook->getAttribute('activo') || (bool) $webhook->getAttribute('eliminado')) {
             Log::info('DeliverWebhookJob: Webhook no activo o eliminado', [
                 'webhook_id' => $this->webhookId,
                 'evento' => $this->evento,
@@ -73,7 +73,6 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
             return;
         }
 
-        // @phpstan-ignore-next-line
         $payloadJson = json_encode($this->buildPayload(), JSON_THROW_ON_ERROR);
         $signature = $this->generateSignature($payloadJson, (string) $webhook->secret);
 

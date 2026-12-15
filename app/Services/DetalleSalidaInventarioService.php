@@ -65,7 +65,7 @@ class DetalleSalidaInventarioService
             ]);
 
             $diferencia = $nuevoTotal - $totalAnterior;
-            $detalle->salidaInventario->increment('monto_total', $diferencia);
+            $detalle->salidaInventario?->increment('monto_total', $diferencia);
 
             return $detalle->fresh('producto') ?? $detalle;
         });
@@ -75,7 +75,7 @@ class DetalleSalidaInventarioService
     {
         return DB::transaction(static function () use ($detalle): bool {
             $totalLinea = (float) $detalle->total_linea;
-            $detalle->salidaInventario->decrement('monto_total', $totalLinea);
+            $detalle->salidaInventario?->decrement('monto_total', $totalLinea);
 
             return (bool) $detalle->delete();
         });

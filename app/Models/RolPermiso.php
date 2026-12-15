@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasAuditFields;
 use App\Traits\HasActiveScope;
 
 class RolPermiso extends Model
 {
-    use HasAuditFields, HasActiveScope;
+    /** @use HasFactory<\Database\Factories\RolPermisoFactory> */
+    use HasFactory, HasAuditFields, HasActiveScope;
     /**
      * Tabla asociada al modelo.
      *

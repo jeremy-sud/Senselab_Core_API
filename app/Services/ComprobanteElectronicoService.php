@@ -247,7 +247,7 @@ class ComprobanteElectronicoService
             $generador = new ClaveNumericaGenerator();
             $clave = $generador->generar(
                 $fechaEmision,
-                (string) $lockedOriginal->empresa->num_identificacion_dgt,
+                (string) ($lockedOriginal->empresa?->getAttribute('num_identificacion_dgt') ?? ''),
                 $consecutivo,
                 '1'
             );

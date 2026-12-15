@@ -12,7 +12,7 @@ class RegimenTributarioFactory extends Factory
     public function definition(): array
     {
         return [
-            'codigo' => $this->faker->unique()->numerify('##'),
+            'codigo' => (string) $this->faker->unique()->numberBetween(10, 99),
             'nombre' => $this->faker->randomElement(['Tradicional', 'Simplificado', 'Especial']),
             'descripcion' => $this->faker->optional()->sentence(),
             'activo' => $this->faker->boolean(90),

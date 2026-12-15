@@ -71,8 +71,8 @@ class ComprobanteElectronicoFeResource extends JsonResource
             'fecha_respuesta_hacienda' => $this->fecha_respuesta_hacienda,
             
             // XML
-            'xml' => $this->when($request->user()?->hasPermissionTo('ver-facturacion_electronica'), $this->xml),
-            'xml_respuesta' => $this->when($request->user()?->hasPermissionTo('ver-facturacion_electronica'), $this->xml_respuesta),
+            'xml' => $this->when($request->user()?->hasPermission('ver-facturacion_electronica') ?? false, $this->xml),
+            'xml_respuesta' => $this->when($request->user()?->hasPermission('ver-facturacion_electronica') ?? false, $this->xml_respuesta),
             
             // Relaciones
             'lineas_detalle' => FeLineaDetalleResource::collection($this->whenLoaded('lineasDetalle')),

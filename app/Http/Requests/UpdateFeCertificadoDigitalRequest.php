@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Usuario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,7 +13,9 @@ class UpdateFeCertificadoDigitalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return Auth::check() && Auth::user()->hasPermissionTo('editar-facturacion_electronica');
+        $user = Auth::user();
+
+        return $user instanceof Usuario && $user->hasPermission('editar-facturacion_electronica');
     }
 
     /**

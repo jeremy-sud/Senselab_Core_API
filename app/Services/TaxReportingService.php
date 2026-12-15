@@ -53,7 +53,7 @@ class TaxReportingService
         bool $guardarBorrador = false,
         bool $incluirOrdenesCompra = false
     ): array {
-        $inicio = Carbon::create($anio, $mes, 1)->startOfMonth();
+        $inicio = Carbon::createFromDate($anio, $mes, 1)->startOfMonth();
         $fin = $inicio->copy()->endOfMonth();
         $periodoFiscal = sprintf('%04d-%02d', $anio, $mes);
 
@@ -376,8 +376,8 @@ class TaxReportingService
         float $umbralColones = self::D151_DEFAULT_THRESHOLD_CRC,
         array $operacionesEspecificas = []
     ): array {
-        $inicio = Carbon::create($anio, 1, 1)->startOfYear()->toDateString();
-        $fin = Carbon::create($anio, 12, 31)->endOfYear()->toDateString();
+        $inicio = Carbon::createFromDate($anio, 1, 1)->startOfYear()->toDateString();
+        $fin = Carbon::createFromDate($anio, 12, 31)->endOfYear()->toDateString();
         $umbralGeneralStr = number_format($umbralColones, 2, '.', '');
         $umbralServiciosStr = number_format(self::D151_SERVICES_THRESHOLD_CRC, 2, '.', '');
 

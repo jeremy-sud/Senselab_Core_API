@@ -274,6 +274,9 @@ class ComplianceDashboardService
 
         $totalDays = 0;
         foreach ($requests as $request) {
+            if ($request->created_at === null || $request->completed_at === null) {
+                continue;
+            }
             $diff = abs($request->created_at->diffInDays($request->completed_at));
             $totalDays += $diff;
         }

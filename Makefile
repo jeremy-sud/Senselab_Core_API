@@ -3,7 +3,8 @@
 
 .PHONY: help build up down restart logs logs-php logs-nginx logs-mysql ps shell shell-mysql shell-redis \
         composer-install composer-update composer-dump artisan migrate migrate-fresh seed fresh \
-        test test-local test-filter test-coverage ci-test ci-quality ci-security \
+        test test-mysql test-pgsql test-local test-filter test-coverage ci-test ci-quality ci-security \
+        phpstan phpstan-baseline-check cs-check cs-fix \
         mutation-test mutation-test-quick mutation-test-filter mutation-test-services mutation-test-rules \
         contract-test contract-test-consumer contract-test-provider \
         e2e-hacienda e2e-hacienda-verbose e2e-hacienda-filter \
@@ -25,16 +26,33 @@ help: ## Mostrar esta ayuda
 
 ci-test: ## Ejecutar tests como en CI (Docker con MySQL)
 	@echo "$(GREEN)Ejecutando tests (modo CI)...$(NC)"
-	docker exec senselab_php vendor/bin/phpunit --configuration=docker/phpunit.docker.xml --stop-on-failure --coverage-text
+	docker compose exec -T php vendor/bin/phpunit --configuration=phpunit.mysql.xml --stop-on-failure --fail-on-deprecation
 
-ci-quality: ## Verificar calidad de código
+ci-quality: ## Verificar calidad de código (PHPStan Level 8 honesto + Pint PSR-12)
 	@echo "$(GREEN)Verificando calidad de código...$(NC)"
 	@make phpstan
+	@make phpstan-baseline-check
 	@make cs-check
+
+phpstan: ## Ejecutar análisis estático PHPStan Nivel 8 (sin supresiones comodín)
+	@echo "$(GREEN)Ejecutando PHPStan Nivel 8...$(NC)"
+	docker compose exec -T php ./vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=2G --no-progress
+
+phpstan-baseline-check: ## Verificar techo de deuda PHPStan y cero comodines en phpstan.neon
+	@echo "$(GREEN)Verificando integridad de phpstan.neon y techo de baseline...$(NC)"
+	docker compose exec -T php php scripts/check-phpstan-baseline.php
+
+cs-check: ## Verificar formato PSR-12 con Laravel Pint (dry-run)
+	@echo "$(GREEN)Verificando estilo de código con Laravel Pint...$(NC)"
+	docker compose exec -T php ./vendor/bin/pint --test --dirty
+
+cs-fix: ## Corregir formato PSR-12 con Laravel Pint
+	@echo "$(GREEN)Formateando código con Laravel Pint...$(NC)"
+	docker compose exec -T php ./vendor/bin/pint --dirty
 
 ci-security: ## Verificar seguridad
 	@echo "$(GREEN)Verificando seguridad...$(NC)"
-	docker exec senselab_php composer audit
+	composer audit --locked --format=plain
 
 deploy-staging: ## Deploy a staging
 	@echo "$(GREEN)Desplegando a staging...$(NC)"
@@ -131,8 +149,14 @@ fresh: ## Resetear BD, migrar y seedear
 
 # === TESTING ===
 
-test: ## Ejecutar tests en Docker con MySQL
-	docker-compose exec php php artisan test --configuration=docker/phpunit.docker.xml
+test: ## Ejecutar tests en Docker con SQLite (rápido)
+	docker compose exec -T php php artisan test --fail-on-deprecation
+
+test-mysql: ## Ejecutar tests en Docker contra MySQL 8.0 real
+	docker compose exec -T php ./vendor/bin/phpunit --configuration=phpunit.mysql.xml --fail-on-deprecation
+
+test-pgsql: ## Ejecutar tests contra PostgreSQL 16 real
+	docker compose exec -T php ./vendor/bin/phpunit --configuration=phpunit.pgsql.xml --fail-on-deprecation
 
 test-local: ## Ejecutar tests localmente con SQLite (sin Docker)
 	php artisan test
@@ -147,11 +171,11 @@ test-coverage: ## Ejecutar tests con cobertura
 
 mutation-test: ## Ejecutar mutation testing completo (requiere pcov)
 	@echo "$(GREEN)Ejecutando mutation testing...$(NC)"
-	vendor/bin/infection --threads=4 --show-mutations --min-msi=50 --min-covered-msi=70
+	docker compose exec -T php vendor/bin/infection --threads=4 --show-mutations --min-msi=60 --min-covered-msi=70
 
 mutation-test-quick: ## Mutation testing solo en cambios git (diff)
 	@echo "$(GREEN)Ejecutando mutation testing incremental...$(NC)"
-	vendor/bin/infection --threads=4 --git-diff-lines --git-diff-base=main --min-msi=0 --min-covered-msi=0 --show-mutations --ignore-msi-with-no-mutations
+	docker compose exec -T php vendor/bin/infection --threads=4 --git-diff-lines --git-diff-base=main --min-msi=60 --min-covered-msi=70 --show-mutations --ignore-msi-with-no-mutations
 
 mutation-test-filter: ## Mutation testing filtrado (usar: make mutation-test-filter FILTER="ClaveNumerica")
 	@echo "$(GREEN)Ejecutando mutation testing para $(FILTER)...$(NC)"

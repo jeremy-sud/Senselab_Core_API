@@ -51,9 +51,10 @@ class CoreHardeningAndPortalTest extends TestCase
 
         $response = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.90'])
             ->withHeader('Authorization', 'Bearer secret-prom-token')
-            ->get('/api/metrics/health');
+            ->getJson('/api/metrics/health');
 
-        $this->assertContains($response->status(), [200, 503]);
+        $response->assertStatus(200)
+            ->assertJsonPath('healthy', true);
     }
 
     #[Test]

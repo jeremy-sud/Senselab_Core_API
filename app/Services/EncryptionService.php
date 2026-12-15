@@ -143,7 +143,7 @@ class EncryptionService
                 // Registrar el acceso al cifrado para auditoría mínima. No
                 // registramos el valor real, sólo un marcador `***` para
                 // evitar filtrar datos sensibles en los logs.
-                static::logEncryptionAccess('encryption', $value === '' ? null : '***');
+                static::logEncryptionAccess('encryption', '***');
             }
 
             return $encrypted;

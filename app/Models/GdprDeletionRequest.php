@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Carbon\Carbon;
@@ -19,7 +20,8 @@ use Carbon\Carbon;
  */
 class GdprDeletionRequest extends Model
 {
-    use BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\GdprDeletionRequestFactory> */
+    use HasFactory, BelongsToTenant;
 
     protected $table = 'gdpr_deletion_requests';
 

@@ -128,10 +128,10 @@ class PagoNomina extends Model
 
         static::saving(function (PagoNomina $p) {
             // Calcular monto neto si no viene explícito
-            if (!isset($p->monto_neto_pagado) || $p->monto_neto_pagado === null) {
-                $bruto = (float) ($p->monto_bruto ?? 0);
-                $dedu = (float) ($p->total_deducciones ?? 0);
-                $p->monto_neto_pagado = round($bruto - $dedu, 2);
+            if ($p->getAttribute('monto_neto_pagado') === null) {
+                $bruto = number_format((float) ($p->monto_bruto ?? 0), 2, '.', '');
+                $dedu = number_format((float) ($p->total_deducciones ?? 0), 2, '.', '');
+                $p->monto_neto_pagado = bcsub($bruto, $dedu, 2);
             }
 
             if (isset($p->referencia_pago)) {

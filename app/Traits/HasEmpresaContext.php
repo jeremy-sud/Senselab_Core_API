@@ -26,7 +26,7 @@ trait HasEmpresaContext
     protected function getEmpresaId(): ?int
     {
         $user = Auth::guard('sanctum')->user();
-        if ($user?->empresa_id) {
+        if ($user instanceof \App\Models\Usuario && $user->empresa_id) {
             return (int) $user->empresa_id;
         }
 

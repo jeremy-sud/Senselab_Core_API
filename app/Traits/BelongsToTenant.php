@@ -99,7 +99,9 @@ trait BelongsToTenant
         if (auth('sanctum')->check()) {
             $user = auth('sanctum')->user();
 
-            return $user && $user->empresa_id !== null ? (int) $user->empresa_id : null;
+            return $user instanceof \App\Models\Usuario && $user->empresa_id !== null
+                ? (int) $user->empresa_id
+                : null;
         }
 
         $containerKey = config('multitenancy.current_tenant_container_key');

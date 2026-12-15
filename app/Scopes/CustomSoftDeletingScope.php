@@ -63,7 +63,8 @@ class CustomSoftDeletingScope implements Scope
             }
 
             if (method_exists($model, 'supportsDeletedByColumn') && $model->supportsDeletedByColumn() && Auth::check()) {
-                $updateData[$model->getDeletedByColumn()] = Auth::id();
+                $deletedByCol = method_exists($model, 'getDeletedByColumn') ? $model->getDeletedByColumn() : 'deleted_by';
+                $updateData[$deletedByCol] = Auth::id();
             }
 
             if ($model->usesTimestamps() && $model->getUpdatedAtColumn() !== null) {
@@ -97,7 +98,8 @@ class CustomSoftDeletingScope implements Scope
             }
 
             if (method_exists($model, 'supportsDeletedByColumn') && $model->supportsDeletedByColumn()) {
-                $updateData[$model->getDeletedByColumn()] = null;
+                $deletedByCol = method_exists($model, 'getDeletedByColumn') ? $model->getDeletedByColumn() : 'deleted_by';
+                $updateData[$deletedByCol] = null;
             }
 
             if ($model->usesTimestamps() && $model->getUpdatedAtColumn() !== null) {
@@ -115,7 +117,7 @@ class CustomSoftDeletingScope implements Scope
     {
         $builder->macro('withTrashed', function (Builder $builder, bool $withTrashed = true): Builder {
             if (!$withTrashed) {
-                return $builder->withoutTrashed();
+                return $builder->withoutGlobalScope($this)->where($this->getDeletedColumn($builder), false);
             }
 
             return $builder->withoutGlobalScope($this);

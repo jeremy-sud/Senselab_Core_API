@@ -9,26 +9,26 @@ class ReservaPolicy
 {
     public function viewAny(Usuario $usuario): bool
     {
-        return $usuario->tienePermiso('ver-reservas');
+        return $usuario->hasPermission('ver-reservas');
     }
 
     public function view(Usuario $usuario, Reserva $reserva): bool
     {
-        return $usuario->empresa_id === $reserva->empresa_id && $usuario->tienePermiso('ver-reservas');
+        return $usuario->empresa_id === $reserva->empresa_id && $usuario->hasPermission('ver-reservas');
     }
 
     public function create(Usuario $usuario): bool
     {
-        return $usuario->tienePermiso('crear-reservas');
+        return $usuario->hasPermission('crear-reservas');
     }
 
     public function update(Usuario $usuario, Reserva $reserva): bool
     {
-        return $usuario->empresa_id === $reserva->empresa_id && $usuario->tienePermiso('editar-reservas');
+        return $usuario->empresa_id === $reserva->empresa_id && $usuario->hasPermission('editar-reservas');
     }
 
     public function delete(Usuario $usuario, Reserva $reserva): bool
     {
-        return $usuario->empresa_id === $reserva->empresa_id && $usuario->tienePermiso('eliminar-reservas');
+        return $usuario->empresa_id === $reserva->empresa_id && $usuario->hasPermission('eliminar-reservas');
     }
 }

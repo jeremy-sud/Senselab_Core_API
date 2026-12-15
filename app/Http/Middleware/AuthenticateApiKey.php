@@ -41,7 +41,8 @@ class AuthenticateApiKey
         }
 
         $apiKey = $this->apiKeyService->autenticar($rawKey, $requiredEnvironment);
-        if (! $apiKey || ! $apiKey->empresa) {
+        $empresa = $apiKey?->empresa;
+        if (! $apiKey || ! $empresa instanceof Empresa) {
             return response()->json([
                 'success' => false,
                 'code' => 401,
@@ -50,7 +51,7 @@ class AuthenticateApiKey
         }
 
         // Establecer el inquilino actual de forma aislada y limpiar siempre en finally (seguro para workers/Octane)
-        $apiKey->empresa->makeCurrent();
+        $empresa->makeCurrent();
 
         try {
             $request->attributes->set('api_key', $apiKey);

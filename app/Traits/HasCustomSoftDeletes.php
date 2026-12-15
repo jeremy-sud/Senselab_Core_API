@@ -40,7 +40,7 @@ trait HasCustomSoftDeletes
      */
     public function forceDelete(): ?bool
     {
-        if (is_null($this->getKeyName())) {
+        if ($this->getKeyName() === '') {
             throw new \RuntimeException('No primary key defined on model.');
         }
 
@@ -218,7 +218,7 @@ trait HasCustomSoftDeletes
     /**
      * Register a "trashed" model event callback with the dispatcher.
      *
-     * @param \Closure|string $callback
+     * @param \Illuminate\Events\QueuedClosure|\Closure|class-string|array<mixed> $callback
      */
     public static function trashedEvent($callback): void
     {
@@ -228,7 +228,7 @@ trait HasCustomSoftDeletes
     /**
      * Register a "restoring" model event callback with the dispatcher.
      *
-     * @param \Closure|string $callback
+     * @param \Illuminate\Events\QueuedClosure|\Closure|class-string|array<mixed> $callback
      */
     public static function restoring($callback): void
     {
@@ -238,7 +238,7 @@ trait HasCustomSoftDeletes
     /**
      * Register a "restored" model event callback with the dispatcher.
      *
-     * @param \Closure|string $callback
+     * @param \Illuminate\Events\QueuedClosure|\Closure|class-string|array<mixed> $callback
      */
     public static function restored($callback): void
     {
@@ -251,7 +251,7 @@ trait HasCustomSoftDeletes
      */
     public function delete(): ?bool
     {
-        if (is_null($this->getKeyName())) {
+        if ($this->getKeyName() === '') {
             throw new \RuntimeException('No primary key defined on model.');
         }
 

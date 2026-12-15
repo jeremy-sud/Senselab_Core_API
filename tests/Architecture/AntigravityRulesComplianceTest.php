@@ -126,4 +126,76 @@ class AntigravityRulesComplianceTest extends TestCase
         $this->assertSame('encrypted', (new \App\Models\FeOAuthToken())->getCasts()['access_token'] ?? null);
         $this->assertSame('encrypted', (new \App\Models\FeOAuthToken())->getCasts()['refresh_token'] ?? null);
     }
+
+    #[Test]
+    public function phpstan_level_8_is_honest_with_zero_wildcards_and_bounded_baseline(): void
+    {
+        $bannedWildcards = [
+            'Call to an undefined method .*',
+            'Access to an undefined property .*',
+            'Parameter .* expects',
+            '.* on .*\\|null',
+            '.* on (int|string|bool|float|array|null|mixed)',
+            'is always (true|false)',
+            'reportUnmatchedIgnoredErrors: false',
+        ];
+
+        foreach (['phpstan.neon', 'phpstan-no-baseline.neon'] as $file) {
+            $content = (string) file_get_contents(base_path($file));
+            $this->assertMatchesRegularExpression('/^\s*level:\s*8\s*$/m', $content, "{$file} debe mantenerse en nivel 8");
+            $this->assertMatchesRegularExpression(
+                '/^\s*reportUnmatchedIgnoredErrors:\s*true\s*$/m',
+                $content,
+                "{$file} debe activar reportUnmatchedIgnoredErrors: true"
+            );
+
+            foreach ($bannedWildcards as $pattern) {
+                $this->assertStringNotContainsString(
+                    $pattern,
+                    $content,
+                    "{$file} no puede contener la supresión comodín prohibida: {$pattern}"
+                );
+            }
+        }
+
+        $baseline = (string) file_get_contents(base_path('phpstan-baseline.neon'));
+        preg_match_all('/count:\s*(\d+)/', $baseline, $matches);
+        $totalDebt = array_sum(array_map('intval', $matches[1]));
+        $this->assertLessThanOrEqual(
+            3216,
+            $totalDebt,
+            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 3216."
+        );
+    }
+
+    #[Test]
+    public function tests_contain_zero_permissive_tautology_assertions(): void
+    {
+        $testsDir = base_path('tests');
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($testsDir));
+        $violations = [];
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            if ($file->getBasename() === 'AntigravityRulesComplianceTest.php') {
+                continue;
+            }
+
+            $relativePath = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+            $content = (string) file_get_contents($file->getPathname());
+
+            if (preg_match('/assertContains\s*\([^;]*status\(\)\s*,\s*\[[^\]]*200[^\]]*(401|403|404|422|500)/', $content)) {
+                $violations[] = "{$relativePath}: contiene aserción tautológica assertContains(status, [200, error])";
+            }
+
+            if (preg_match('/assertGreaterThanOrEqual\s*\(\s*0\s*,/', $content)) {
+                $violations[] = "{$relativePath}: contiene aserción tautológica assertGreaterThanOrEqual(0, ...)";
+            }
+        }
+
+        $this->assertSame([], $violations, "Tautologías prohibidas detectadas:\n" . implode("\n", $violations));
+    }
 }

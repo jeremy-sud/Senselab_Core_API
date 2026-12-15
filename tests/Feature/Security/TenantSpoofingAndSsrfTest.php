@@ -121,7 +121,7 @@ class TenantSpoofingAndSsrfTest extends TestCase
             'banco' => 'Banco Nacional',
         ], $userA);
 
-        $this->assertContains($res->status(), [200, 403, 422]);
+        $res->assertStatus(200);
         $cuenta->refresh();
         $this->assertSame($empresaA->id, (int) $cuenta->empresa_id);
 

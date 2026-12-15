@@ -1,24 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use App\Models\CuentaContable;
 use App\Models\Empresa;
+use App\Models\TipoCuenta;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
 /**
- * Tests del módulo financiero: Asientos Contables, Cuentas por Cobrar/Pagar
- *
- * Verifica CRUD, validaciones y reglas de negocio de los módulos contables.
- *
+ * Tests estrictos del módulo financiero (FASE 55 — QA-03 sin aserciones tautológicas).
  */
-#[CoversClass(\App\Http\Controllers\AsientoContableController::class)]
-#[CoversClass(\App\Http\Controllers\CuentaPorCobrarController::class)]
-#[CoversClass(\App\Http\Controllers\CuentaPorPagarController::class)]
+#[CoversClass(\App\Http\Controllers\API\AsientoContableController::class)]
+#[CoversClass(\App\Http\Controllers\API\CuentaPorCobrarController::class)]
+#[CoversClass(\App\Http\Controllers\API\CuentaPorPagarController::class)]
 #[Group('financial')]
 class FinancialModuleTest extends TestCase
 {
@@ -26,6 +27,8 @@ class FinancialModuleTest extends TestCase
 
     private Usuario $admin;
     private Empresa $empresa;
+    private CuentaContable $cuentaDebe;
+    private CuentaContable $cuentaHaber;
 
     protected function setUp(): void
     {
@@ -37,204 +40,203 @@ class FinancialModuleTest extends TestCase
         $this->admin = $this->createAdminUsuario([
             'empresa_id' => $this->empresa->id,
         ]);
+
+        $tipoActivo = TipoCuenta::firstOrCreate(
+            ['codigo' => '1'],
+            ['nombre' => 'Activo', 'naturaleza' => 'Deudora', 'activo' => true, 'eliminado' => false]
+        );
+        $tipoIngreso = TipoCuenta::firstOrCreate(
+            ['codigo' => '4'],
+            ['nombre' => 'Ingresos', 'naturaleza' => 'Acreedora', 'activo' => true, 'eliminado' => false]
+        );
+
+        $this->cuentaDebe = CuentaContable::createForTenant($this->empresa->id, [
+            'tipo_cuenta_id' => $tipoActivo->id,
+            'codigo' => '1101-FIN',
+            'nombre' => 'Caja General',
+            'nivel' => 1,
+            'permite_movimientos' => true,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
+
+        $this->cuentaHaber = CuentaContable::createForTenant($this->empresa->id, [
+            'tipo_cuenta_id' => $tipoIngreso->id,
+            'codigo' => '4101-FIN',
+            'nombre' => 'Ventas Gravadas',
+            'nivel' => 1,
+            'permite_movimientos' => true,
+            'activo' => true,
+            'eliminado' => false,
+        ]);
     }
 
     // ── Asientos Contables ─────────────────────────────────────
 
     #[Test]
-    public function test_puede_listar_asientos_contables()
+    public function test_puede_listar_asientos_contables(): void
     {
         $response = $this->authenticatedJson('GET', '/api/asientos-contables', [], $this->admin);
 
         $response->assertStatus(200)
-            ->assertJsonStructure([
-                'data',
-            ]);
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_requiere_autenticacion_para_asientos()
+    public function test_requiere_autenticacion_para_asientos(): void
     {
-        $response = $this->getJson('/api/asientos-contables');
-
-        $response->assertStatus(401);
+        $this->getJson('/api/asientos-contables')->assertStatus(401);
     }
 
     #[Test]
-    public function test_puede_crear_asiento_contable()
+    public function test_puede_crear_asiento_contable(): void
     {
         $data = [
-            'numero_asiento' => 'ASI-' . date('Ymd') . '-001',
             'fecha_asiento' => now()->toDateString(),
-            'tipo_asiento' => 'diario',
-            'concepto' => 'Asiento de prueba',
-            'total_debe' => 10000.00,
-            'total_haber' => 10000.00,
-            'estado' => 'borrador',
+            'concepto' => 'Asiento de venta contado balanceado',
+            'estado' => 'Borrador',
+            'detalles' => [
+                [
+                    'cuenta_contable_id' => $this->cuentaDebe->id,
+                    'debe' => 10000.00,
+                    'haber' => 0.00,
+                    'descripcion' => 'Ingreso a caja',
+                ],
+                [
+                    'cuenta_contable_id' => $this->cuentaHaber->id,
+                    'debe' => 0.00,
+                    'haber' => 10000.00,
+                    'descripcion' => 'Venta de mercadería',
+                ],
+            ],
         ];
 
         $response = $this->authenticatedJson('POST', '/api/asientos-contables', $data, $this->admin);
 
-        // Puede ser 201 (creado) o 422 (si faltan campos según la validación real)
-        $this->assertContains($response->status(), [200, 201, 422]);
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('asientos_contables', [
+            'empresa_id' => $this->empresa->id,
+            'concepto' => 'Asiento de venta contado balanceado',
+        ]);
     }
 
     #[Test]
-    public function test_asiento_debe_balancear_debe_haber()
+    public function test_asiento_debe_balancear_debe_haber(): void
     {
         $data = [
-            'numero_asiento' => 'ASI-DESBAL-001',
             'fecha_asiento' => now()->toDateString(),
-            'tipo_asiento' => 'diario',
             'concepto' => 'Asiento desbalanceado',
-            'total_debe' => 10000.00,
-            'total_haber' => 5000.00, // No balancea
-            'estado' => 'borrador',
+            'estado' => 'Borrador',
+            'detalles' => [
+                [
+                    'cuenta_contable_id' => $this->cuentaDebe->id,
+                    'debe' => 10000.00,
+                    'haber' => 0.00,
+                ],
+                [
+                    'cuenta_contable_id' => $this->cuentaHaber->id,
+                    'debe' => 0.00,
+                    'haber' => 5000.00,
+                ],
+            ],
         ];
 
         $response = $this->authenticatedJson('POST', '/api/asientos-contables', $data, $this->admin);
 
-        // Debería rechazar un asiento desbalanceado (422) o aceptar en borrador
-        // La lógica puede variar según reglas de negocio
-        $this->assertContains($response->status(), [200, 201, 422]);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['detalles']);
     }
 
     // ── Cuentas por Cobrar ─────────────────────────────────────
 
     #[Test]
-    public function test_puede_listar_cuentas_por_cobrar()
+    public function test_puede_listar_cuentas_por_cobrar(): void
     {
-        $response = $this->authenticatedJson('GET', '/api/cuentas-por-cobrar', [], $this->admin);
-
-        $response->assertStatus(200)
-            ->assertJsonStructure([
-                'data',
-            ]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-cobrar', [], $this->admin)
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_requiere_autenticacion_para_cuentas_por_cobrar()
+    public function test_requiere_autenticacion_para_cuentas_por_cobrar(): void
     {
-        $response = $this->getJson('/api/cuentas-por-cobrar');
-
-        $response->assertStatus(401);
+        $this->getJson('/api/cuentas-por-cobrar')->assertStatus(401);
     }
 
     #[Test]
-    public function test_puede_consultar_cuentas_vencidas()
+    public function test_puede_consultar_cuentas_vencidas(): void
     {
-        $response = $this->authenticatedJson(
-            'GET',
-            '/api/cuentas-por-cobrar/vencidas/list',
-            [],
-            $this->admin
-        );
-
-        $this->assertContains($response->status(), [200, 404]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-cobrar/vencidas/list', [], $this->admin)
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_puede_consultar_cuentas_por_vencer()
+    public function test_puede_consultar_cuentas_por_vencer(): void
     {
-        $response = $this->authenticatedJson(
-            'GET',
-            '/api/cuentas-por-cobrar/por-vencer/list',
-            [],
-            $this->admin
-        );
-
-        $this->assertContains($response->status(), [200, 403, 404]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-cobrar/por-vencer/list', [], $this->admin)
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_puede_consultar_resumen_por_estado()
+    public function test_puede_consultar_resumen_por_estado(): void
     {
-        $response = $this->authenticatedJson(
-            'GET',
-            '/api/cuentas-por-cobrar/resumen/por-estado',
-            [],
-            $this->admin
-        );
-
-        $this->assertContains($response->status(), [200, 403, 404]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-cobrar/resumen/por-estado', [], $this->admin)
+            ->assertStatus(200);
     }
 
     // ── Cuentas por Pagar ──────────────────────────────────────
 
     #[Test]
-    public function test_puede_listar_cuentas_por_pagar()
+    public function test_puede_listar_cuentas_por_pagar(): void
     {
-        $response = $this->authenticatedJson('GET', '/api/cuentas-por-pagar', [], $this->admin);
-
-        $response->assertStatus(200)
-            ->assertJsonStructure([
-                'data',
-            ]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-pagar', [], $this->admin)
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_requiere_autenticacion_para_cuentas_por_pagar()
+    public function test_requiere_autenticacion_para_cuentas_por_pagar(): void
     {
-        $response = $this->getJson('/api/cuentas-por-pagar');
-
-        $response->assertStatus(401);
+        $this->getJson('/api/cuentas-por-pagar')->assertStatus(401);
     }
 
     #[Test]
-    public function test_puede_consultar_cuentas_por_pagar_vencidas()
+    public function test_puede_consultar_cuentas_por_pagar_vencidas(): void
     {
-        $response = $this->authenticatedJson(
-            'GET',
-            '/api/cuentas-por-pagar/vencidas/list',
-            [],
-            $this->admin
-        );
-
-        $this->assertContains($response->status(), [200, 404]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-pagar/vencidas/list', [], $this->admin)
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Test]
-    public function test_puede_consultar_resumen_general_cuentas_por_pagar()
+    public function test_puede_consultar_resumen_general_cuentas_por_pagar(): void
     {
-        $response = $this->authenticatedJson(
-            'GET',
-            '/api/cuentas-por-pagar/resumen/general',
-            [],
-            $this->admin
-        );
-
-        $this->assertContains($response->status(), [200, 404]);
+        $this->authenticatedJson('GET', '/api/cuentas-por-pagar/resumen/general', [], $this->admin)
+            ->assertStatus(200);
     }
 
     // ── Validaciones de datos ──────────────────────────────────
 
     #[Test]
-    public function test_cuenta_por_cobrar_rechaza_datos_invalidos()
+    public function test_cuenta_por_cobrar_rechaza_datos_invalidos(): void
     {
-        $response = $this->authenticatedJson('POST', '/api/cuentas-por-cobrar', [
-            // Enviar sin campos requeridos
-        ], $this->admin);
-
-        $response->assertStatus(422);
+        $this->authenticatedJson('POST', '/api/cuentas-por-cobrar', [], $this->admin)
+            ->assertStatus(422);
     }
 
     #[Test]
-    public function test_cuenta_por_pagar_rechaza_datos_invalidos()
+    public function test_cuenta_por_pagar_rechaza_datos_invalidos(): void
     {
-        $response = $this->authenticatedJson('POST', '/api/cuentas-por-pagar', [
-            // Enviar sin campos requeridos
-        ], $this->admin);
-
-        $response->assertStatus(422);
+        $this->authenticatedJson('POST', '/api/cuentas-por-pagar', [], $this->admin)
+            ->assertStatus(422);
     }
 
     #[Test]
-    public function test_asiento_contable_rechaza_datos_invalidos()
+    public function test_asiento_contable_rechaza_datos_invalidos(): void
     {
-        $response = $this->authenticatedJson('POST', '/api/asientos-contables', [
-            // Enviar sin campos requeridos
-        ], $this->admin);
-
-        $response->assertStatus(422);
+        $this->authenticatedJson('POST', '/api/asientos-contables', [], $this->admin)
+            ->assertStatus(422);
     }
 }

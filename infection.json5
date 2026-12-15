@@ -4,10 +4,10 @@
         "directories": [
             "app/Services",
             "app/Rules",
-            "app/Exceptions"
-        ],
-        "excludes": [
-            "Services/AI"
+            "app/Exceptions",
+            "app/Policies",
+            "app/Multitenancy",
+            "app/Jobs"
         ]
     },
     "logs": {
@@ -44,7 +44,7 @@
         // Removal — detecta código muerto
         "@removal": true,
 
-        // Loops — detecta iteraciones mortas
+        // Loops — detecta iteraciones muertas
         "@loop": true,
 
         // Sort / Spaceship — para ordenamiento
@@ -66,6 +66,6 @@
     "testFramework": "phpunit",
     "timeout": 30,
     "tmpDir": "storage/framework/cache/infection",
-    "minMsi": 50,
+    "minMsi": 60,
     "minCoveredMsi": 70
 }

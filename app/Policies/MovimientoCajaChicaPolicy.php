@@ -22,7 +22,8 @@ class MovimientoCajaChicaPolicy
         return ($user->hasPermission('ver-caja_chica')
             || $user->hasPermission('ver-movimientos_caja_chica')
             || $user->hasPermission('movimientos_caja_chica.show'))
-            && $user->empresa_id === $movimiento->cajaChica->empresa_id;
+            && $movimiento->cajaChica !== null
+            && (int) $user->empresa_id === (int) $movimiento->cajaChica->getAttribute('empresa_id');
     }
 
     public function create(User $user): bool
@@ -34,7 +35,7 @@ class MovimientoCajaChicaPolicy
 
     public function update(User $user, MovimientoCajaChica $movimiento): bool
     {
-        if (in_array($movimiento->cajaChica->estado, ['Cerrada', 'Liquidada'], true)) {
+        if ($movimiento->cajaChica === null || in_array($movimiento->cajaChica->getAttribute('estado'), ['Cerrada', 'Liquidada'], true)) {
             return false;
         }
 
@@ -46,12 +47,13 @@ class MovimientoCajaChicaPolicy
         return ($user->hasPermission('editar-caja_chica')
             || $user->hasPermission('editar-movimientos_caja_chica')
             || $user->hasPermission('movimientos_caja_chica.update'))
-            && $user->empresa_id === $movimiento->cajaChica->empresa_id;
+            && $movimiento->cajaChica !== null
+            && (int) $user->empresa_id === (int) $movimiento->cajaChica->getAttribute('empresa_id');
     }
 
     public function delete(User $user, MovimientoCajaChica $movimiento): bool
     {
-        if (in_array($movimiento->cajaChica->estado, ['Cerrada', 'Liquidada'], true)) {
+        if ($movimiento->cajaChica === null || in_array($movimiento->cajaChica->getAttribute('estado'), ['Cerrada', 'Liquidada'], true)) {
             return false;
         }
 
@@ -63,7 +65,8 @@ class MovimientoCajaChicaPolicy
         return ($user->hasPermission('eliminar-caja_chica')
             || $user->hasPermission('eliminar-movimientos_caja_chica')
             || $user->hasPermission('movimientos_caja_chica.destroy'))
-            && $user->empresa_id === $movimiento->cajaChica->empresa_id
+            && $movimiento->cajaChica !== null
+            && (int) $user->empresa_id === (int) $movimiento->cajaChica->getAttribute('empresa_id')
             && $user->hasAnyRole(['Administrador', 'Super Administrador', 'Tesorero']);
     }
 }

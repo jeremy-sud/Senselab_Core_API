@@ -46,9 +46,9 @@ class RequestMetricsMiddleware
         $method = strtoupper($request->getMethod());
         // PERF-11: Patrón de ruta normalizado (sin IDs dinámicos ni explosión de cardinalidad)
         $routePattern = $request->route()?->uri() ?? 'unmatched';
-        $statusCode = method_exists($response, 'getStatusCode')
-            ? (int) $response->getStatusCode()
-            : (method_exists($response, 'status') ? (int) $response->status() : 200);
+        $statusCode = $response instanceof \Symfony\Component\HttpFoundation\Response
+            ? $response->getStatusCode()
+            : 200;
 
         $this->recordMetric($method, $routePattern, $statusCode, $durationMs, $memoryMb);
 
@@ -113,7 +113,7 @@ class RequestMetricsMiddleware
         if ($statusCode >= 500) {
             $conn->command('hincrby', [$hashKey, 'errors_5xx', 1]);
         }
-        $conn->command('hset', [$hashKey, 'last_recorded', now()->iso8601Micro()]);
+        $conn->command('hset', [$hashKey, 'last_recorded', now()->format('Y-m-d\TH:i:s.uP')]);
         $conn->command('expire', [$hashKey, self::TTL_SECONDS]);
     }
 
@@ -164,7 +164,7 @@ class RequestMetricsMiddleware
         $statusCodes = is_array($stats['status_codes'] ?? null) ? $stats['status_codes'] : [];
         $statusCodes[$statusCode] = (int) ($statusCodes[$statusCode] ?? 0) + 1;
         $stats['status_codes'] = $statusCodes;
-        $stats['last_recorded'] = now()->iso8601Micro();
+        $stats['last_recorded'] = now()->format('Y-m-d\TH:i:s.uP');
 
         Cache::put($cacheKey, $stats, self::TTL_SECONDS);
     }

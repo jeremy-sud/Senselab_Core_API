@@ -259,7 +259,7 @@ class FirmaDigitalService
         $this->validarInformacionCertificado((string) $certs['cert']);
 
         Log::debug('Certificado .p12 cargado correctamente', [
-            'certificado_id' => $this->certificado->id,
+            'certificado_id' => $this->certificado?->id,
             'tiene_clave_privada' => isset($certs['pkey']),
             'tiene_certificado' => isset($certs['cert']),
             'tiene_cadena' => isset($certs['extracerts']),

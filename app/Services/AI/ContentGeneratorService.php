@@ -342,14 +342,21 @@ PROMPT;
      */
     public function generateNotification(string $tipo, array $datos): array
     {
-        $prompts = [
-            'factura_vencida' => "Genera una notificación corta (máx 100 chars) para alertar que la factura {$datos['numero']} está vencida. Monto: ₡{$datos['monto']}. Tono urgente pero profesional.",
-            'pago_recibido' => "Genera una notificación corta (máx 100 chars) confirmando recepción de pago de ₡{$datos['monto']} del cliente {$datos['cliente']}. Tono positivo.",
-            'stock_bajo' => "Genera una notificación corta (máx 100 chars) alertando stock bajo del producto {$datos['producto']}. Stock actual: {$datos['stock']} unidades. Tono informativo.",
-            'meta_alcanzada' => "Genera una notificación corta (máx 100 chars) celebrando que se alcanzó la meta de ventas. Monto: ₡{$datos['monto']}. Usar emoji celebratorio.",
-        ];
+        $numero = (string) ($datos['numero'] ?? 'N/D');
+        $monto = (string) ($datos['monto'] ?? '0');
+        $cliente = (string) ($datos['cliente'] ?? 'cliente');
+        $producto = (string) ($datos['producto'] ?? 'producto');
+        $stock = (string) ($datos['stock'] ?? '0');
 
-        $prompt = $prompts[$tipo] ?? "Genera una notificación corta sobre: " . json_encode($datos);
+        $prompt = match ($tipo) {
+            'factura_vencida' => "Genera una notificación corta (máx 100 chars) para alertar que la factura {$numero} está vencida. Monto: ₡{$monto}. Tono urgente pero profesional.",
+            'pago_recibido' => "Genera una notificación corta (máx 100 chars) confirmando recepción de pago de ₡{$monto} del cliente {$cliente}. Tono positivo.",
+            'stock_bajo' => "Genera una notificación corta (máx 100 chars) alertando stock bajo del producto {$producto}. Stock actual: {$stock} unidades. Tono informativo.",
+            'meta_alcanzada' => !empty($datos['prompt'])
+                ? 'Genera una notificación corta (máx 100 chars) sobre: ' . (string) $datos['prompt']
+                : "Genera una notificación corta (máx 100 chars) celebrando que se alcanzó la meta de ventas. Monto: ₡{$monto}. Usar emoji celebratorio.",
+            default => 'Genera una notificación corta sobre: ' . (json_encode($datos) ?: ''),
+        };
         $prompt .= "\n\nResponde SOLO con el texto de la notificación, sin explicaciones.";
 
         $result = $this->aiService->chat($prompt, [], [

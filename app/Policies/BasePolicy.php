@@ -37,11 +37,12 @@ abstract class BasePolicy
         // SEC-21: Comparación estricta con array_key_exists + cast (int) (evita fallos cuando empresa_id es string o null)
         $attributes = $model->getAttributes();
         if (array_key_exists('empresa_id', $attributes)) {
-            if ($attributes['empresa_id'] === null || $user->empresa_id === null) {
+            $userEmpresaId = $user->getAttribute('empresa_id');
+            if ($attributes['empresa_id'] === null || $userEmpresaId === null) {
                 return false;
             }
 
-            return (int) $user->empresa_id === (int) $attributes['empresa_id'];
+            return (int) $userEmpresaId === (int) $attributes['empresa_id'];
         }
 
         // Si el modelo ES una empresa, verificar que sea la suya

@@ -1,19 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
 /**
- * Tests para el endpoint /metrics (Prometheus format) y /metrics/health
- *
- * Verifica que el MetricsController reescrito retorna métricas reales
- * sin dependencia de Prometheus SDK.
- *
+ * Tests estrictos (sin tautologías — FASE 55 QA-03) para /api/metrics y /api/metrics/health.
  */
 #[CoversClass(\App\Http\Controllers\MetricsController::class)]
 #[Group('monitoring')]
@@ -22,50 +20,54 @@ class MetricsControllerTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function test_metrics_endpoint_retorna_formato_prometheus()
+    public function test_metrics_endpoint_retorna_formato_prometheus(): void
     {
-        $admin = $this->createAdminUsuario();
+        config()->set('trustedproxy.metrics_allowed_ips', ['127.0.0.1']);
 
-        $response = $this->authenticatedJson('GET', '/api/metrics', [], $admin);
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->get('/api/metrics');
 
-        // Debe retornar 200 con content-type text/plain
-        if ($response->status() === 200) {
-            $content = $response->getContent();
-            // Verificar que contiene al menos un comentario HELP o TYPE de Prometheus
-            $this->assertTrue(
-                str_contains($content, '# HELP') || str_contains($content, '# TYPE'),
-                'Metrics output should contain Prometheus format comments'
-            );
-        } else {
-            // Si el endpoint no está registrado, skip
-            $this->assertContains($response->status(), [200, 404, 401, 403]);
-        }
+        $response->assertStatus(200);
+        $this->assertStringContainsString('text/plain', (string) $response->headers->get('Content-Type'));
+
+        $content = (string) $response->getContent();
+        $this->assertTrue(
+            str_contains($content, '# HELP') || str_contains($content, '# TYPE'),
+            'Metrics output must contain Prometheus format comments'
+        );
     }
 
     #[Test]
-    public function test_health_endpoint_retorna_json_status()
+    public function test_health_endpoint_retorna_json_status(): void
     {
-        $admin = $this->createAdminUsuario();
+        config()->set('trustedproxy.metrics_allowed_ips', ['127.0.0.1']);
 
-        $response = $this->authenticatedJson('GET', '/api/metrics/health', [], $admin);
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->getJson('/api/metrics/health');
 
-        if ($response->status() === 200) {
-            $response->assertJsonStructure([
+        $response->assertStatus(200)
+            ->assertJsonStructure([
                 'healthy',
                 'timestamp',
-            ]);
-        } else {
-            // En test env (SQLite), health check puede fallar con 500/503
-            $this->assertContains($response->status(), [200, 404, 401, 403, 500, 503]);
-        }
+            ])
+            ->assertJsonPath('healthy', true);
     }
 
     #[Test]
-    public function test_metrics_requiere_autenticacion()
+    public function test_metrics_bloquea_ip_externa_sin_token_y_permite_con_bearer_valido(): void
     {
-        $response = $this->getJson('/api/metrics');
+        config()->set('trustedproxy.metrics_allowed_ips', ['127.0.0.1']);
+        config()->set('trustedproxy.metrics_bearer_token', 'prometheus-scrape-secret-v510');
 
-        // El endpoint /metrics usa throttle pero no auth:sanctum, puede devolver 200
-        $this->assertContains($response->status(), [200, 401, 403, 404]);
+        // Sin token desde IP externa → 403 obligatorio
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77'])
+            ->get('/api/metrics')
+            ->assertStatus(403);
+
+        // Con token Bearer válido desde IP externa → 200 obligatorio
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77'])
+            ->withHeader('Authorization', 'Bearer prometheus-scrape-secret-v510')
+            ->get('/api/metrics')
+            ->assertStatus(200);
     }
 }

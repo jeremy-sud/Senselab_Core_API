@@ -111,7 +111,7 @@ class ConsecutivoFeServiceTest extends TestCase
             'estado' => 'Activo',
         ]);
 
-        $this->assertGreaterThanOrEqual(0, $resultado->total());
+        $this->assertGreaterThanOrEqual(1, $resultado->total());
     }
 
     // ─── crear() ────────────────────────────────────────────────

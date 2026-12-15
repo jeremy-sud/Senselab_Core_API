@@ -144,7 +144,11 @@ abstract class BaseService
         return DB::transaction(function () use ($model): bool {
             $this->beforeDelete($model);
 
-            if (in_array(HasCustomSoftDeletes::class, class_uses_recursive($model), true)) {
+            $traits = class_uses_recursive($model);
+            if (
+                in_array(HasCustomSoftDeletes::class, $traits, true)
+                || in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, $traits, true)
+            ) {
                 $model->delete();
             } else {
                 $model->forceFill(['activo' => false, 'eliminado' => true])->save();

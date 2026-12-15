@@ -89,6 +89,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Build base query for movimientos bancarios
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<MovimientoBancario>
      */
     private function buildBaseQuery(int $empresaId): \Illuminate\Database\Eloquent\Builder
     {
@@ -114,6 +116,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply all filters to query
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyFilters(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {
@@ -127,6 +131,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply search filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applySearchFilter(\Illuminate\Database\Eloquent\Builder $query, ?string $search): void
     {
@@ -143,6 +149,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply cuenta bancaria filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyCuentaBancariaFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {
@@ -153,6 +161,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply tipo movimiento filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyTipoMovimientoFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {
@@ -163,6 +173,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply conciliacion filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyConciliacionFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {
@@ -179,6 +191,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply fecha filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyFechaFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {
@@ -189,6 +203,8 @@ class MovimientoBancarioController extends Controller
 
     /**
      * Apply monto filter
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
      */
     private function applyMontoFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
     {

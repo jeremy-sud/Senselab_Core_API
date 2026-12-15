@@ -383,11 +383,14 @@ class CreditScoringService
             ? ($pagosPuntuales / $totalPagos) * 100
             : 100; // Si no hay pagos, asumimos bien
 
+        $totalCompras = (int) ($compras->total ?? 0);
+        $montoTotal = (float) ($compras->monto ?? 0);
+
         return [
             'dias_cliente' => $diasCliente,
-            'total_compras' => (int) ($compras->total ?? 0),
-            'monto_total' => (float) ($compras->monto ?? 0),
-            'promedio_compra' => ($compras->total ?? 0) > 0 ? ((float) $compras->monto / (int) $compras->total) : 0,
+            'total_compras' => $totalCompras,
+            'monto_total' => $montoTotal,
+            'promedio_compra' => $totalCompras > 0 ? ($montoTotal / $totalCompras) : 0,
             'compras_6_meses' => $comprasRecientes,
             'deuda_actual' => $deudaActual,
             'facturas_vencidas' => $facturasVencidas,

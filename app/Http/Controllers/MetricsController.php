@@ -97,7 +97,7 @@ class MetricsController extends Controller
 
             return response((string) json_encode([
                 'healthy' => $isHealthy,
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
             ]))->header('Content-Type', 'application/json')
                 ->setStatusCode($status);
         } catch (\Throwable) {

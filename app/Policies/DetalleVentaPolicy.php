@@ -22,7 +22,8 @@ class DetalleVentaPolicy
         return ($user->hasPermission('ver-detalle_ventas')
             || $user->hasPermission('ver-ventas')
             || $user->hasPermission('detalle_ventas.show'))
-            && $user->empresa_id === $detalleVenta->venta->empresa_id;
+            && $detalleVenta->venta !== null
+            && (int) $user->empresa_id === (int) $detalleVenta->venta->getAttribute('empresa_id');
     }
 
     public function create(User $user): bool
@@ -34,25 +35,27 @@ class DetalleVentaPolicy
 
     public function update(User $user, DetalleVenta $detalleVenta): bool
     {
-        if ($detalleVenta->venta && $detalleVenta->venta->estado === 'Facturada') {
+        if ($detalleVenta->venta !== null && in_array($detalleVenta->venta->getAttribute('estado_venta') ?? $detalleVenta->venta->getAttribute('estado'), ['Facturada', 'facturada'], true)) {
             return false;
         }
 
         return ($user->hasPermission('editar-detalle_ventas')
             || $user->hasPermission('editar-ventas')
             || $user->hasPermission('detalle_ventas.update'))
-            && $user->empresa_id === $detalleVenta->venta->empresa_id;
+            && $detalleVenta->venta !== null
+            && (int) $user->empresa_id === (int) $detalleVenta->venta->getAttribute('empresa_id');
     }
 
     public function delete(User $user, DetalleVenta $detalleVenta): bool
     {
-        if ($detalleVenta->venta && $detalleVenta->venta->estado === 'Facturada') {
+        if ($detalleVenta->venta !== null && in_array($detalleVenta->venta->getAttribute('estado_venta') ?? $detalleVenta->venta->getAttribute('estado'), ['Facturada', 'facturada'], true)) {
             return false;
         }
 
         return ($user->hasPermission('eliminar-detalle_ventas')
             || $user->hasPermission('eliminar-ventas')
             || $user->hasPermission('detalle_ventas.destroy'))
-            && $user->empresa_id === $detalleVenta->venta->empresa_id;
+            && $detalleVenta->venta !== null
+            && (int) $user->empresa_id === (int) $detalleVenta->venta->getAttribute('empresa_id');
     }
 }

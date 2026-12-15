@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\ConfiguracionApi;
+use App\Models\Empresa;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ConfiguracionApiFactory extends Factory
@@ -12,6 +13,7 @@ class ConfiguracionApiFactory extends Factory
     public function definition(): array
     {
         return [
+            'empresa_id' => Empresa::factory(),
             'clave' => $this->faker->unique()->slug(),
             'valor' => $this->faker->word(),
             'tipo' => $this->faker->randomElement(['string', 'number', 'boolean', 'json']),

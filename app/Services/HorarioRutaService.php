@@ -161,7 +161,7 @@ class HorarioRutaService extends BaseService
             ->where('estado', '!=', 'Cancelado')
             ->count();
 
-        $capacidad = $horario->bus->capacidad_asientos;
+        $capacidad = (int) ($horario->bus?->getAttribute('capacidad_asientos') ?? 0);
 
         return [
             'horario_id' => $horario->id,

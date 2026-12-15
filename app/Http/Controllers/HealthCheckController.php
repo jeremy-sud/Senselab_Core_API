@@ -39,7 +39,7 @@ class HealthCheckController extends Controller
     {
         return response()->json([
             'status' => 'alive',
-            'timestamp' => now()->iso8601Micro(),
+            'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
             'version' => config('app.version', '1.0.0'),
             'environment' => app()->environment(),
         ], 200);
@@ -132,14 +132,14 @@ class HealthCheckController extends Controller
             return response()->json([
                 'status' => 'ready',
                 'checks' => $checks,
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
                 'uptime_seconds' => $this->getServerUptimeSeconds(),
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'not_ready',
                 'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
                 'checks' => $checks,
             ], 503);
         }
@@ -206,14 +206,14 @@ class HealthCheckController extends Controller
                     'load_average' => $this->getLoadAverage(),
                     'disk_space_percent' => $this->getDiskUsagePercent(),
                 ],
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
                 'checked_at' => now()->format('Y-m-d H:i:s'),
             ], 200);
         } catch (\Throwable $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor',
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
             ], 500);
         }
     }
@@ -244,7 +244,7 @@ class HealthCheckController extends Controller
                     'cache_ok' => $this->isCacheConnected(),
                     'storage_writable' => is_writable(storage_path()),
                 ],
-                'timestamp' => now()->iso8601Micro(),
+                'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
             ], 200);
         } catch (\Exception $e) {
             return response()->json([

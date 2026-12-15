@@ -25,7 +25,8 @@ class SesionUsuarioPolicy
             || $user->hasPermission('ver-usuarios')
             || $user->hasPermission('sesiones_usuarios.show'))
             && $user->hasAnyRole(['Administrador', 'Super Administrador'])
-            && $user->empresa_id === $sesion->usuario->empresa_id;
+            && $sesion->usuario !== null
+            && (int) $user->empresa_id === (int) $sesion->usuario->empresa_id;
     }
 
     public function create(User $user): bool
@@ -48,6 +49,7 @@ class SesionUsuarioPolicy
             || $user->hasPermission('eliminar-usuarios')
             || $user->hasPermission('sesiones_usuarios.destroy'))
             && $user->hasAnyRole(['Administrador', 'Super Administrador'])
-            && $user->empresa_id === $sesion->usuario->empresa_id;
+            && $sesion->usuario !== null
+            && (int) $user->empresa_id === (int) $sesion->usuario->empresa_id;
     }
 }

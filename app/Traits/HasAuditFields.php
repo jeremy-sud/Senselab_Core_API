@@ -3,6 +3,8 @@
 namespace App\Traits;
 
 use App\Models\AuditoriaActividad;
+use App\Models\Usuario;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -39,36 +41,42 @@ trait HasAuditFields
 
     protected static function bootHasAuditFields(): void
     {
-        static::creating(function ($model): void {
+        static::creating(function (Model $model): void {
             if (Auth::check()) {
+                /** @var static $model */
                 if ($model->hasColumn('created_by')) {
-                    $model->created_by = Auth::id();
+                    $model->setAttribute('created_by', Auth::id());
                 }
                 if ($model->hasColumn('updated_by')) {
-                    $model->updated_by = Auth::id();
+                    $model->setAttribute('updated_by', Auth::id());
                 }
             }
         });
 
-        static::updating(function ($model): void {
+        static::updating(function (Model $model): void {
+            /** @var static $model */
             if (Auth::check() && $model->hasColumn('updated_by')) {
-                $model->updated_by = Auth::id();
+                $model->setAttribute('updated_by', Auth::id());
             }
         });
 
-        static::deleting(function ($model): void {
+        static::deleting(function (Model $model): void {
+            /** @var static $model */
             if (Auth::check() && $model->hasColumn('deleted_by')) {
-                if (method_exists($model, 'trashed') && !$model->isForceDeleting()) {
-                    $model->deleted_by = Auth::id();
+                $isForceDeleting = method_exists($model, 'isForceDeleting') && (bool) $model->isForceDeleting();
+                if (method_exists($model, 'trashed') && ! $isForceDeleting) {
+                    $model->setAttribute('deleted_by', Auth::id());
                 }
             }
         });
 
-        static::created(function ($model): void {
+        static::created(function (Model $model): void {
+            /** @var static $model */
             $model->registrarAuditoria('crear', null, $model->getAttributes());
         });
 
-        static::updated(function ($model): void {
+        static::updated(function (Model $model): void {
+            /** @var static $model */
             $cambios = $model->getChanges();
             unset($cambios['updated_at'], $cambios['created_at'], $cambios['actualizado_en'], $cambios['creado_en']);
             if ($cambios !== []) {
@@ -76,7 +84,8 @@ trait HasAuditFields
             }
         });
 
-        static::deleted(function ($model): void {
+        static::deleted(function (Model $model): void {
+            /** @var static $model */
             $model->registrarAuditoria('eliminar', $model->getAttributes(), null);
         });
 
@@ -85,7 +94,8 @@ trait HasAuditFields
             || isset($traits[\Illuminate\Database\Eloquent\SoftDeletes::class]);
         if ($hasSoftDeletes) {
             /** @phpstan-ignore-next-line staticMethod.notFound */
-            static::restored(function ($model): void {
+            static::restored(function (Model $model): void {
+                /** @var static $model */
                 $model->registrarAuditoria('restaurar', ['eliminado' => true], ['eliminado' => false]);
             });
         }
@@ -111,11 +121,11 @@ trait HasAuditFields
             }
 
             $usuario = Auth::user();
-            if ($usuario === null) {
+            if (! $usuario instanceof Usuario) {
                 return;
             }
 
-            $empresaId = $this->getAttribute('empresa_id') ?? $usuario->empresa_id ?? null;
+            $empresaId = $this->getAttribute('empresa_id') ?? $usuario->empresa_id;
             if (!$empresaId) {
                 return;
             }

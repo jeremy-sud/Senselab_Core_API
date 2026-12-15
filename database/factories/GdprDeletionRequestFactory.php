@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Empresa;
 use App\Models\GdprDeletionRequest;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -13,9 +14,10 @@ class GdprDeletionRequestFactory extends Factory
     public function definition(): array
     {
         return [
+            'empresa_id' => Empresa::factory(),
             'user_id' => Usuario::factory(),
             'email' => $this->faker->safeEmail(),
-            'request_type' => $this->faker->randomElement(['deletion', 'anonymization', 'export']),
+            'request_type' => $this->faker->randomElement(['account', 'data', 'all']),
             'status' => $this->faker->randomElement(['pending', 'approved', 'completed', 'rejected']),
             'approved_at' => null,
             'completed_at' => null,

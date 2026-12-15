@@ -44,7 +44,8 @@ class MovimientoCajaChicaService extends BaseService
     public function crear(array $data): Model
     {
         return DB::transaction(function () use ($data) {
-            $cajaChica = CajaChica::findOrFail($data['caja_chica_id']);
+            /** @var CajaChica $cajaChica */
+            $cajaChica = CajaChica::findOrFail((int) $data['caja_chica_id']);
 
             if (!$cajaChica->estaAbierta()) {
                 throw new BusinessException('Solo se pueden registrar movimientos en fondos abiertos');

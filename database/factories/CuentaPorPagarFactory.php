@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\CuentaPorPagar;
+use App\Models\Empresa;
 use App\Models\Proveedor;
 use App\Models\OrdenCompra;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -14,6 +15,7 @@ class CuentaPorPagarFactory extends Factory
     public function definition(): array
     {
         return [
+            'empresa_id' => Empresa::factory(),
             'proveedor_id' => Proveedor::factory(),
             'orden_compra_id' => OrdenCompra::factory(),
             'numero_documento' => $this->faker->unique()->numerify('CXP-######'),

@@ -9,6 +9,7 @@ use App\Support\Compliance\StatutoryRetentionRegistry;
 use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -30,7 +31,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class DataRetentionPolicy extends Model
 {
-    use BelongsToTenant;
+    /** @use HasFactory<\Database\Factories\DataRetentionPolicyFactory> */
+    use HasFactory, BelongsToTenant;
 
     protected $table = 'data_retention_policies';
 

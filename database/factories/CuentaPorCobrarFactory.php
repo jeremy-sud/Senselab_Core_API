@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\CuentaPorCobrar;
 use App\Models\Cliente;
+use App\Models\Empresa;
 use App\Models\Venta;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -14,6 +15,7 @@ class CuentaPorCobrarFactory extends Factory
     public function definition(): array
     {
         return [
+            'empresa_id' => Empresa::factory(),
             'cliente_id' => Cliente::factory(),
             'venta_id' => Venta::factory(),
             'numero_documento' => $this->faker->unique()->numerify('CXC-######'),

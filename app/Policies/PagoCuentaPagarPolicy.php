@@ -22,7 +22,8 @@ class PagoCuentaPagarPolicy
         return ($user->hasPermission('ver-cuentas_por_pagar')
             || $user->hasPermission('ver-pagos_cuentas_pagar')
             || $user->hasPermission('pagos_cuentas_pagar.show'))
-            && $user->empresa_id === $pago->cuentaPorPagar->empresa_id;
+            && $pago->cuentaPorPagar !== null
+            && (int) $user->empresa_id === (int) $pago->cuentaPorPagar->getAttribute('empresa_id');
     }
 
     public function create(User $user): bool
@@ -41,7 +42,8 @@ class PagoCuentaPagarPolicy
         return ($user->hasPermission('editar-cuentas_por_pagar')
             || $user->hasPermission('editar-pagos_cuentas_pagar')
             || $user->hasPermission('pagos_cuentas_pagar.update'))
-            && $user->empresa_id === $pago->cuentaPorPagar->empresa_id;
+            && $pago->cuentaPorPagar !== null
+            && (int) $user->empresa_id === (int) $pago->cuentaPorPagar->getAttribute('empresa_id');
     }
 
     public function delete(User $user, PagoCuentaPagar $pago): bool
@@ -56,6 +58,7 @@ class PagoCuentaPagarPolicy
         return ($user->hasPermission('eliminar-cuentas_por_pagar')
             || $user->hasPermission('eliminar-pagos_cuentas_pagar')
             || $user->hasPermission('pagos_cuentas_pagar.destroy'))
-            && $user->empresa_id === $pago->cuentaPorPagar->empresa_id;
+            && $pago->cuentaPorPagar !== null
+            && (int) $user->empresa_id === (int) $pago->cuentaPorPagar->getAttribute('empresa_id');
     }
 }

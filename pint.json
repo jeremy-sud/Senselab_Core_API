@@ -1,0 +1,10 @@
+{
+    "preset": "psr12",
+    "exclude": [
+        "bootstrap/cache",
+        "docs",
+        "storage",
+        "vendor",
+        "node_modules"
+    ]
+}
