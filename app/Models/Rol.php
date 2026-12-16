@@ -82,6 +82,8 @@ class Rol extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -90,6 +92,8 @@ class Rol extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -98,6 +102,7 @@ class Rol extends Model
 
     /**
      * Relación muchos a muchos con Usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Usuario, $this>
      */
     public function usuarios(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -109,6 +114,7 @@ class Rol extends Model
 
     /**
      * Relación muchos a muchos con Permiso.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Permiso, $this>
      */
     public function permisos(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {

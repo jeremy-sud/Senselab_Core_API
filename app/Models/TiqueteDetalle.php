@@ -91,6 +91,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el modelo Empresa (Multi-Tenancy).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -99,6 +100,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el modelo DetalleVenta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\DetalleVenta, $this>
      */
     public function detalleVenta(): BelongsTo
     {
@@ -107,6 +109,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el modelo HorarioRuta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\HorarioRuta, $this>
      */
     public function horarioRuta(): BelongsTo
     {
@@ -115,6 +118,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con la parada de origen (embarque).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
      */
     public function paradaOrigen(): BelongsTo
     {
@@ -123,6 +127,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con la parada de destino (desembarque).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
      */
     public function paradaDestino(): BelongsTo
     {
@@ -131,6 +136,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el bloqueo temporal que reservó este boleto.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\AsientoBloqueoTemporal, $this>
      */
     public function bloqueoTemporal(): BelongsTo
     {
@@ -139,6 +145,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el nuevo tiquete emitido en caso de cambio de viaje.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TiqueteDetalle, $this>
      */
     public function tiqueteReemplazo(): BelongsTo
     {
@@ -147,6 +154,8 @@ class TiqueteDetalle extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(Builder $query): Builder
     {
@@ -155,6 +164,8 @@ class TiqueteDetalle extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(Builder $query): Builder
     {

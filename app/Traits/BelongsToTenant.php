@@ -99,7 +99,7 @@ trait BelongsToTenant
         if (auth('sanctum')->check()) {
             $user = auth('sanctum')->user();
 
-            return $user instanceof \App\Models\Usuario && $user->empresa_id !== null
+            return $user instanceof \App\Models\Usuario && $user->empresa_id > 0
                 ? (int) $user->empresa_id
                 : null;
         }

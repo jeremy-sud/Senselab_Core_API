@@ -1,21 +1,22 @@
 # 🗺️ ROADMAP MAESTRO DE IMPLEMENTACIÓN Y CERTIFICACIÓN — `Senselab_Core_API`
 
-> **Hoja de ruta técnica definitiva (`v5.7.0 → v6.0.0 Enterprise Production Certified`)**, elaborada a partir de la **[Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** y de la **verificación forense en código fuente de las 43 fases históricas**.
+> **Hoja de ruta técnica definitiva (`v5.7.0 → v6.0.0 Enterprise Production Certified` ✅ · ampliada `v6.1.0 → v6.3.0` con foco prioritario en Erradicación de Deuda Técnica)**, elaborada a partir de la **[Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** y de la **radiografía forense de deuda técnica post-GA del 16 de diciembre de 2026**.
 
 | Control del Roadmap | Estado Verificado |
 |---|---|
-| **Fecha de Emisión** | 11 de diciembre de 2026 (sobre baseline forense del 9 de diciembre de 2026) |
-| **Versión Base Actual** | `v6.0.0 GA` (**14/14 FASES MAESTRAS `44–57` COMPLETADAS** · `1,971` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real certificado · FrankenPHP `v1.14` + `laravel/octane v2.28` no-root · Kubernetes validado en Kustomize v5.4.3 · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,034 / 3,034 max`) · `0/81` Resources con N+1 · `63/63` modelos `BelongsToTenant` · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops) · `0` CVEs · `0` archivos `vendor/` en Git) |
-| **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos verificados**) |
+| **Fecha de Emisión / Ampliación** | 11 de diciembre de 2026 (`v5.7.0 → v6.0.0`) · Ampliado **16 de diciembre de 2026 (`v6.1.0 → v6.3.0` — Deuda Técnica & Evolución)** |
+| **Versión Base Actual** | `v6.0.0 GA` (**14/14 FASES MAESTRAS `44–57` COMPLETADAS** · SSOT SemVer `VERSION` + `AppVersion` + `X-API-Version` · `1,976+` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real certificado · FrankenPHP `v1.14` + `laravel/octane v2.28` no-root · Kubernetes validado en Kustomize v5.4.3 · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,034 / 3,034 max`) · `0/81` Resources con N+1 · `63/63` modelos `BelongsToTenant` · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops) · `0` CVEs · `0` archivos `vendor/` en Git) |
+| **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Forense Post-GA (§12) |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → 🏆 **`9.6 / 10` (`v6.0.0 Enterprise Production Certified`)** — ver [docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md) |
-| **Alcance del Nuevo Roadmap** | **14 Fases Maestras (`FASES 44–57`)** en **5 Releases (`v5.7.0` → `v6.0.0`)** · Esfuerzo total estimado: **~300 horas** (1–2 ingenieros senior, 6–7 semanas) |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → 🏆 **`9.6 / 10` (`v6.0.0 GA` ✅)** → 🎯 **`9.9 / 10` (`v6.3.0` — Deuda Técnica Cero)** |
+| **Alcance del Roadmap** | **Parte I (`v5.7.0 → v6.0.0` ✅):** 14 Fases (`FASES 44–57`, ~302 h) · **Parte II (`v6.1.0 → v6.3.0` 📐 Diseñado):** 8 Fases (`FASES 58–65`, ~166 h) con **foco #1 en Deuda Técnica** |
 
 ---
 
 ## 📑 Índice Navegable
 
+### Parte I — Certificación Enterprise GA (`v5.7.0 → v6.0.0` · ✅ 14/14 Completadas)
 1. [Resumen Ejecutivo y Trayectoria de Madurez (`v5.6.1 → v6.0.0`)](#1-resumen-ejecutivo-y-trayectoria-de-madurez-v561--v600)
 2. [Auditoría Forense de Fases Históricas 1–43 (¿Realmente Están Completas?)](#2-auditoría-forense-de-fases-históricas-143-realmente-están-completas)
 3. [Mapa Maestro de las 14 Nuevas Fases (`FASES 44–57`)](#3-mapa-maestro-de-las-14-nuevas-fases-fases-4457)
@@ -25,8 +26,16 @@
 7. [Bloque 4 — Release `v5.10.0`: QA Honesto, CI MySQL/PG y Dominio Regulatorio CR (`FASES 55–56`)](#7-bloque-4--release-v5100-qa-honesto-ci-mysqlpg-y-dominio-regulatorio-cr-fases-5556)
 8. [Bloque 5 — Release `v6.0.0`: FrankenPHP/Octane, Kubernetes, Repo y Certificación GA (`FASE 57`)](#8-bloque-5--release-v600-frankenphpoctane-kubernetes-repo-y-certificación-ga-fase-57)
 9. [Matriz de Trazabilidad 100% (74 Grupos de Auditoría + Pendientes Legacy → Fases 44–57)](#9-matriz-de-trazabilidad-100-74-grupos-de-auditoría--pendientes-legacy--fases-4457)
-10. [Tablero de KPIs y Criterios de Certificación por Release](#10-tablero-de-kpis-y-criterios-de-certificación-por-release)
+10. [Tablero de KPIs y Criterios de Certificación por Release (`v5.6.1 → v6.0.0`)](#10-tablero-de-kpis-y-criterios-de-certificación-por-release)
 11. [Protocolo de Gobernanza Anti-"Teatro de Calidad"](#11-protocolo-de-gobernanza-anti-teatro-de-calidad)
+
+### Parte II — Erradicación de Deuda Técnica y Evolución Post-GA (`v6.1.0 → v6.3.0` · 📐 Diseñado)
+12. [Radiografía Forense de la Deuda Técnica Vigente (`v6.0.0 GA` — 16 dic 2026)](#12-radiografía-forense-de-la-deuda-técnica-vigente-v600-ga--16-dic-2026)
+13. [Mapa Maestro Post-GA: Bloques 6–8 (`FASES 58–65`)](#13-mapa-maestro-post-ga-bloques-68-fases-5865)
+14. [Bloque 6 — Release `v6.1.0`: Erradicación de Deuda Estática, Tipado Estricto y Higiene CI (`FASES 58–60` — Foco Principal)](#14-bloque-6--release-v610-erradicación-de-deuda-estática-tipado-estricto-y-higiene-ci-fases-5860--foco-principal)
+15. [Bloque 7 — Release `v6.2.0`: Deuda Estructural, Descomposición de God Services y Unificación HTTP (`FASES 61–63`)](#15-bloque-7--release-v620-deuda-estructural-descomposición-de-god-services-y-unificación-http-fases-6163)
+16. [Bloque 8 — Release `v6.3.0` / Pre-`v7.0.0`: OpenTelemetry OTLP, Escalabilidad, Cutover y Sunset (`FASES 64–65`)](#16-bloque-8--release-v630--pre-v700-opentelemetry-otlp-escalabilidad-cutover-y-sunset-fases-6465)
+17. [Tablero de KPIs de Deuda Técnica (`v6.0.0 GA → v6.3.0`)](#17-tablero-de-kpis-de-deuda-técnica-v600-ga--v630)
 
 ---
 
@@ -546,4 +555,280 @@ Para impedir que vuelvan a aparecer brechas entre lo marcado como `✅ COMPLETAD
 
 ---
 
-*Roadmap Maestro generado el 11 de diciembre de 2026 con trazabilidad 100% contra [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md). Roadmap histórico v1–v5 preservado en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md).*
+# PARTE II — ROADMAP POST-GA: ERRADICACIÓN DE DEUDA TÉCNICA Y EVOLUCIÓN (`v6.1.0 → v6.3.0`)
+
+> **Principio rector:** Con la seguridad P0, Hacienda v4.4, precisión financiera CRC, aislamiento multi-tenant (`63/63`), runtime FrankenPHP/Octane, Kubernetes endurecido y SSOT SemVer ya certificados en **`v6.0.0 GA` (`9.6 / 10`)**, el siguiente ciclo prioriza **eliminar de raíz la deuda técnica estructural, estática y de CI** antes de introducir nuevas capacidades de observabilidad avanzada y escalabilidad horizontal.
+
+---
+
+## 12. Radiografía Forense de la Deuda Técnica Vigente (`v6.0.0 GA` — 16 dic 2026)
+
+Medición directa ejecutada sobre el código fuente en `v6.0.0 GA` (`3c2cbf07`, PHP `8.4.28` en Docker):
+
+### 12.1 Inventario Cuantificado por Dimensión
+
+| Código | Dimensión de Deuda Técnica | Medición Real en `v6.0.0 GA` | Impacto en Mantenibilidad / Riesgo | Fase Destino |
+|---|---|---|---|---|
+| **TD-01** | **Deuda Estática `phpstan-baseline.neon`** | **`3,034` errores** en `899` archivos (`1,329` Resources · `835` Models · `519` Services · `255` Controllers · `96` capas periféricas) | Oculta regresiones de tipado en archivos legados tocados parcialmente y bloquea la eliminación definitiva del baseline | **FASES 58, 60** |
+| **TD-02** | **Ausencia de `declare(strict_types=1);`** | **`719 / 899` archivos (`80.0%`)** en `app/` sin modo estricto (`180` con `strict_types`, `20.0%`) | Permite coerción silenciosa `string ↔ int/float` en capas de dominio, riesgo en cálculos fiscales/financieros | **FASE 59** |
+| **TD-03** | **Deriva PSR-12 (Laravel Pint)** | **`317` archivos** con issues de estilo en `app/` (`899`) + **`72` archivos** en `tests/` (`217`) | Diffs ruidosos en PRs; CI solo corre Pint sobre archivos cambiados o 2 subcarpetas en `push` | **FASE 59** |
+| **TD-04** | **Desalineación de Workflows CI & Metadatos** | `phpstan.yml` invoca `phpstan-no-baseline.neon`; `ci-cd.yml`/`code-analysis.yml` no validan Pint global; `ParametroPlanilla` es el único modelo (`1/110`) sin factory; `composer.json`/`package.json` mezclan `SenseLab-dev` vs `jeremy-sud` y `senselab.com` vs `scisenselab.com`; `KNOWN_WARNINGS.md` conserva cifras `v5.10.0` | Falsos rojos en workflow `phpstan.yml`, drift silencioso de formato y fricción operativa | **FASE 59** |
+| **TD-05** | **"God Services" y Modelos Gordos (`>= 500 LOC`)** | **`31` archivos `>= 500 LOC`** en `app/` — top 5: `XmlComprobanteBuilder` (`1,723`), `VentaService` (`1,244`), `OrdenCompraService` (`1,023`), `TaxReportingService` (`1,015`), `PredictionService` (`916`); `DataRetentionPolicy` (`583 LOC`) mezcla modelo + motor de ejecución | Alta carga cognitiva, cambios acoplados de alto riesgo y baja testabilidad unitaria aislada | **FASE 61** |
+| **TD-06** | **Dualidad de Namespaces HTTP (`API/` vs `Api/V1/`)** | Conviven `Controllers/API/` (`94`), `Controllers/Api/V1/` (`5`: `HaciendaController` + 4 IA), raíz (`11`) y `Testing/` (`1`) | Riesgo de colisión/confusión case-sensitive en Linux vs macOS/Windows y reglas de autoload inconsistentes | **FASE 62** |
+| **TD-07** | **Fragmentación de Envelopes HTTP (`ApiResponse`)** | Solo **`10` controladores** usan helpers de `ApiResponse`; **`95`** construyen `response()->json(...)` manualmente | Variación entre `{success, data}`, `{status: 'success', data}` y formatos de paginación para frontends | **FASE 62** |
+| **TD-08** | **Telemetría Pre-Sunset de Alias Deprecados (`ADR-002`)** | **`14` patrones deprecados** en `SunsetMonitorMiddleware` (Sunset `2027-03-14`) sin contadores Prometheus ni endpoint de diagnóstico | Imposible certificar tráfico cero por inquilino/alias antes de apagar las rutas legadas | **FASE 62** |
+| **TD-09** | **Legado Retirable y Brechas QA Avanzadas** | Tabla `hacienda_comprobantes` deprecada desde FASE 47; Pact PHP requiere `ext-ffi` (causa de tests skipped en Docker); k6 fuera de CI staging; Mutation Testing MSI mínimo en `60%` | Código/esquema muerto arrastrado y verificación de contratos/rendimiento manual | **FASES 60, 63** |
+| **TD-10** | **Diferidos `ADR-003` & Deuda Operativa de Producción** | `OpenTelemetry SDK` OTLP/HTTP y `Database Partitioning` (`PARTITION BY`) diferidos en ADR-003; host vivo `api.scisenselab.com` aún en PHP-FPM/Nginx (cutover FrankenPHP/Octane + rotación D6 pendientes); `0` tags SemVer en `origin` (solo `v1.0.0` local) | Observabilidad limitada a logs/trazas ligeras y brecha entre runtime certificado y host vivo | **FASES 64, 65** |
+
+### 12.2 Desglose Exacto de `phpstan-baseline.neon` (`3,034` errores)
+
+| Capa / Directorio | Errores | % del Total | Causa Dominante Verificada | Meta `v6.1.0` |
+|---|---:|---:|---|---:|
+| `app/Http/Resources` | **1,329** | 43.8% | `property.notFound` por ausencia de `@mixin \App\Models\...` en ~71 Resources | **`0`** (`FASE 58`) |
+| `app/Models` | **835** | 27.5% | `missingType.generics` en relaciones (`BelongsTo`/`HasMany`/`HasOne`/`BelongsToMany`), scopes `Builder<static>` y `HasFactory` | **`0`** (`FASES 58/60`) |
+| `app/Services` | **519** | 17.1% | `argument.type` (`numeric-string` en `bcmath`), `property.nonObject` (`XmlComprobanteBuilder`: `128`, `VentaService`: `64`, `OrdenCompraService`: `57`, `Pago*Service`: `76`) | **`0`** (`FASE 60`) |
+| `app/Http/Controllers` | **255** | 8.4% | Tipos de retorno / propiedades de modelos y requests sin estrechar | **`0`** (`FASE 60`) |
+| **10 Capas Periféricas** (`Requests` `38`, `Policies` `32`, `Console` `9`, `Scopes` `6`, `Rules` `4`, `Jobs` `2`, `Traits` `2`, `Middleware` `1`, `Observers` `1`, `Providers` `1`) | **96** | 3.2% | Anotaciones de genéricos y chequeos de nulabilidad | **`0`** (`FASE 58`) |
+| **TOTAL BASELINE** | **`3,034`** | **100.0%** | **`1,432` `property.notFound` · `877` `missingType.generics` · `473` `argument.type` · `146` `property.nonObject` · `106` otros** | **`0` (Baseline eliminado)** |
+
+---
+
+## 13. Mapa Maestro Post-GA: Bloques 6–8 (`FASES 58–65`)
+
+```mermaid
+flowchart LR
+    V600["v6.0.0 GA Certificado\nNota: 9.6 / 10\nPHPStan Baseline: 3,034\nstrict_types: 20% | Pint: 389"] --> V610["Bloque 6 - v6.1.0\nFASES 58-60 (~58h)\nFOCO #1: DEUDA TECNICA\nBaseline 3,034 -> 0\nstrict_types 100% | Pint 0\nCI Reparado | MSI >= 75%"]
+    V610 --> V620["Bloque 7 - v6.2.0\nFASES 61-63 (~58h)\nDEUDA ESTRUCTURAL & API\nDescomposicion God Services\nApi/V1 -> API | ApiResponse\nTelemetria Pre-Sunset ADR-002\nRetiro Legado & Pact/k6 CI"]
+    V620 --> V630["Bloque 8 - v6.3.0 / Pre-v7\nFASES 64-65 (~50h)\nOBSERVABILIDAD & OPERACION\nOpenTelemetry OTLP/HTTP\nPartitioning & Cold Archive\nCutover Octane | Tags | Sunset"]
+```
+
+| Fase | Bloque / Release | Prioridad | Nombre de la Fase | Esfuerzo | Depende de | IDs de Deuda Cerrados |
+|---|---|---|---|:---:|---|---|
+| **FASE 58** | Bloque 6 (`v6.1.0`) | ✅ **COMPLETADA** | Reducción Masiva `phpstan-baseline.neon` Oleada 1: `Resources`, Capas Periféricas y `Models` (`3,034 → 596`, `-80.4%`) | 20 h | `v6.0.0 GA` | `TD-01 [Oleada 1]` |
+| **FASE 59** | Bloque 6 (`v6.1.0`) | 🔴 **P1 — Foco Inmediato** | `declare(strict_types=1)` al `100%`, Pint PSR-12 Global (`0` issues), Reparación CI y Saneamiento de Metadatos | 16 h | FASE 58 | `TD-02`, `TD-03`, `TD-04` |
+| **FASE 60** | Bloque 6 (`v6.1.0`) | 🟠 **P1 — Cierre Deuda Estática** | Erradicación Total `phpstan-baseline.neon` (`≤ 900 → 0`: `Services` + `Controllers`) y Mutation Testing `MSI ≥ 75%` | 22 h | FASE 59 | `TD-01 [Cierre 0]`, `TD-09 [MSI]` |
+| **FASE 61** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Deuda Estructural** | Descomposición Modular de "God Services" (`XmlComprobanteBuilder`, `Venta`, `OrdenCompra`, `TaxReporting`, `DataRetentionPolicy`) | 26 h | FASE 60 | `TD-05` |
+| **FASE 62** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Cohesión HTTP** | Consolidación `Api/V1` → `API`, Adopción Uniforme `ApiResponse` y Telemetría Pre-Sunset (`ADR-002`) | 18 h | FASE 60 | `TD-06`, `TD-07`, `TD-08` |
+| **FASE 63** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Higiene & QA Avanzado** | Retiro de Tabla Legada `hacienda_comprobantes`, Pact CI (`ext-ffi`), k6 Automatizado en Staging y Limpieza Tests Skipped | 14 h | FASES 61, 62 | `TD-09` |
+| **FASE 64** | Bloque 8 (`v6.3.0`) | 🟢 **P3 — Diferidos ADR-003** | OpenTelemetry SDK + Exportador OTLP/HTTP Real (`traceparent` W3C) y Partitioning / Archivado Frío S3 | 28 h | FASE 62 | `TD-10 [ADR-003]` |
+| **FASE 65** | Bloque 8 (`v6.3.0` / `v7.0.0`) | 🟢 **P3 — Operación & Sunset** | Cutover Productivo FrankenPHP/Octane (`api.scisenselab.com`), Rotación D6, Tags SemVer Git y Apagado Sunset (`2027-03-14`) | 22 h | FASES 62, 64 | `TD-10 [Operación]`, `ADR-002 [Sunset]` |
+| | | | **TOTAL ROADMAP POST-GA (`v6.1.0 → v6.3.0`)** | **~166 h** | | **10/10 Dimensiones de Deuda Técnica (`TD-01`–`TD-10`)** |
+
+---
+
+## 14. Bloque 6 — Release `v6.1.0`: Erradicación de Deuda Estática, Tipado Estricto y Higiene CI (`FASES 58–60` — Foco Principal)
+
+> **Meta del Release (`v6.1.0` · Foco Exclusivo en Deuda Técnica · ~58 horas):** Eliminar el **100% de la deuda estática (`phpstan-baseline.neon` de `3,034 → 0`)**, llevar `declare(strict_types=1);` de `20% → 100%`, erradicar los `389` issues de formato Pint PSR-12, reparar todos los workflows CI desalineados y elevar el Mutation Testing (`MSI ≥ 75%`) en el núcleo financiero/fiscal — **sin introducir cambios rupturistas en contratos HTTP**.
+
+---
+
+### ✅ FASE 58 — Reducción Masiva `phpstan-baseline.neon` Oleada 1: `Resources`, Capas Periféricas y `Models` (`v6.1.0` — COMPLETADA 2026-12-16)
+
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `20 h` · **Depende de:** `v6.0.0 GA`
+- **IDs cerrados:** `TD-01 [Oleada 1: 3,034 → 596, reducción -80.4%]`
+- **Reglas impactadas:** Regla 4 (Zero Placeholders) + Protocolo Anti-Comodines PHPStan L8
+
+#### Tareas Completadas
+- [x] **58.1 Cero Errores en `app/Http/Resources` (`1,329 → 0`, `-43.8%` del baseline):**
+  - Añadido `@mixin \App\Models\<Modelo>` exacto en los 70+ API Resources restantes (y `LengthAwarePaginator` en `HaciendaComprobanteCollection`), guardas de nulabilidad en `whenLoaded()`, casts explícitos en `number_format()` / `str_pad()` / `json_decode()`, y acceso seguro vía `getAttribute()` en atributos legados y timestamps `creado_en`/`actualizado_en` para preservar al 100% los contratos JSON.
+  - Mantenidas intactas la estructura JSON serializada y las guardas `whenLoaded()` / `relationLoaded()` verificadas por `ResourcesZeroNPlusOneTest`.
+- [x] **58.2 Capas Periféricas a CERO Errores de Tipado (`96 → 2` avisos `trait.unused`, `0` errores de tipado):**
+  - Llevadas a `0` absoluto: `app/Http/Requests` (`38 → 0`), `app/Policies` (`32 → 0`), `app/Console/Commands` (`9 → 0`), `app/Scopes` (`6 → 0`, corrigiendo bug real en `CustomSoftDeletingScope::addWithTrashed(false)`), `app/Rules` (`4 → 0`), `app/Jobs` (`2 → 0`), `app/Http/Middleware` (`1 → 0`), `app/Observers` (`1 → 0`) y `app/Providers` (`1 → 0`).
+  - Limpiados los errores de tipado en `app/Traits` (`BelongsToTenant`, `HasPermissionCache` + `Usuario::loadPermissionsFromDatabase()`, `HasCacheableQueries`); únicamente permanecen 2 avisos `trait.unused` (`HasAuditableEvents` opt-in y `HasSafeErrorHandling` legado a retirar en FASE 60/62).
+- [x] **58.3 Genéricos Eloquent y PHPDocs Reales en `app/Models` (`835 → 0`, superando la meta `≤ 120`):**
+  - Tipadas 552 relaciones y scopes locales en 102 modelos con genéricos estándar Larastan (`BelongsTo<Related, $this>`, `HasMany<Related, $this>`, `HasOne<Related, $this>`, `BelongsToMany<Related, $this>`, `MorphTo<Model, $this>`, `Builder<static>`) y corregidos los 30 errores restantes en 15 modelos (incluyendo nulabilidad de cadena padre en `CuentaContable`), reduciendo adicionalmente `app/Services` de `519 → 344` (`-175`) por inferencia de tipos.
+- [x] **58.4 Ratchet Intermedio:** Regenerado `phpstan-baseline.neon` (`3,034 → 596` errores) y rebajado `MAX_ALLOWED_BASELINE_ERRORS` en `scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest` de `3,034` → **`596`** (muy por debajo del techo `≤ 900`).
+
+#### Criterios de Aceptación (Definition of Done)
+- ✅ `phpstan-baseline.neon` contiene **`0` entradas** en `app/Http/Resources/`, `app/Models/`, `app/Http/Requests/`, `app/Policies/`, `app/Console/`, `app/Scopes/`, `app/Rules/`, `app/Jobs/`, `app/Http/Middleware/`, `app/Observers/` y `app/Providers/` (y `0` errores de tipado en `app/Traits/`).
+- ✅ `vendor/bin/phpstan analyse --memory-limit=2G` retorna `[OK] No errors` con `0` comodines y techo rebajado a **`596`**.
+- ✅ Suite completa PHPUnit (`--fail-on-deprecation`) 100% en verde.
+
+---
+
+### 📐 FASE 59 — `declare(strict_types=1)` al `100%`, Pint PSR-12 Global y Saneamiento CI/Metadatos (`v6.1.0` — PLANIFICADA)
+
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `16 h` · **Depende de:** FASE 58
+- **IDs cerrados:** `TD-02`, `TD-03`, `TD-04`
+
+#### Tareas Planificadas
+- [ ] **59.1 Adopción Progresiva de `declare(strict_types=1);` al `100%` en `app/` (`180 → 899` archivos):**
+  - Activar `declare(strict_types=1);` por oleadas (`Models` → `Http/Requests` & `Resources` → `Policies` & `Rules` → `Services` → `Http/Controllers`), ejecutando la suite PHPUnit completa en SQLite y MySQL 8.0 tras cada oleada para capturar y corregir cualquier coerción implícita real (ej. `int` vs `string` en parámetros `route()` o `bcmath`).
+  - Añadir regla de verificación en `AntigravityRulesComplianceTest` exigiendo `declare(strict_types=1);` en el 100% de `app/**/*.php`.
+- [ ] **59.2 Limpieza Total PSR-12 con Laravel Pint (`317 + 72 → 0` issues):**
+  - Ejecutar `vendor/bin/pint app/ tests/ database/ config/ routes/ scripts/` en un commit de formato aislado y determinista para no mezclar diffs de estilo con lógica.
+  - Actualizar `.github/workflows/ci-cd.yml` y `.github/workflows/code-analysis.yml` para ejecutar `vendor/bin/pint --test` sobre todo el árbol PHP en `push` y `pull_request` (retirando el alcance parcial `app/Services/Payroll app/Services/Http`).
+- [ ] **59.3 Reparación de `.github/workflows/phpstan.yml`, `ParametroPlanillaFactory` y Metadatos:**
+  - Corregir `.github/workflows/phpstan.yml` para ejecutar `php scripts/check-phpstan-baseline.php` + `vendor/bin/phpstan analyse --configuration=phpstan.neon` (eliminando el job roto que corría `--configuration=phpstan-no-baseline.neon` contra deuda legada no resuelta) y mantener reporte métrico informativo sin fallos espurios.
+  - Crear `database/factories/ParametroPlanillaFactory.php` alcanzando **`110/110` modelos con factory verificada**.
+  - Unificar metadatos y URLs en `composer.json` y `package.json` (`scisenselab.com`, repositorio oficial único) y actualizar `docs/KNOWN_WARNINGS.md` retirando métricas antiguas `v5.10.0` / `3,190`.
+
+#### Criterios de Aceptación (Definition of Done)
+- `docker compose exec -T php vendor/bin/pint --test app/ tests/ config/ routes/ scripts/` retorna `PASS (0 style issues)`.
+- `100%` de archivos en `app/` declaran `declare(strict_types=1);`, blindado por `AntigravityRulesComplianceTest`.
+- `110/110` modelos poseen factory funcional verificada en SQLite y MySQL 8.0.
+
+---
+
+### 📐 FASE 60 — Erradicación Total `phpstan-baseline.neon` (`≤ 900 → 0`) y Mutation Testing `MSI ≥ 75%` (`v6.1.0` — PLANIFICADA)
+
+- **Prioridad:** ALTA (P1) · **Esfuerzo:** `22 h` · **Depende de:** FASE 59
+- **IDs cerrados:** `TD-01 [Cierre definitivo: 0 baseline]`, `TD-09 [Mutation Testing]`
+
+#### Tareas Planificadas
+- [ ] **60.1 Cero Errores en `app/Services` (`519 → 0`):**
+  - Tipar `numeric-string`, DTOs/arrays de forma estricta (`array{...}`) y guards nulos en `XmlComprobanteBuilder.php` (`128`), `VentaService.php` (`64`), `OrdenCompraService.php` (`57`), `ComprobanteElectronicoService.php` (`26`), `PagoCuentaPagarService.php` (`26`), `PagoCuentaCobrarService.php` (`25`), `PagoService.php` (`25`), `Services/AI/*` (`20`) y el resto de servicios.
+- [ ] **60.2 Cero Errores en `app/Http/Controllers` (`255 → 0`) y Remanente `app/Models` (`→ 0`):**
+  - Cerrar las últimas anotaciones de tipos en controladores (`@var Usuario $user`, tipado de paginadores y colecciones) y cualquier remanente en modelos.
+- [ ] **60.3 Eliminación Definitiva de `phpstan-baseline.neon` (`MAX_ALLOWED_BASELINE_ERRORS = 0`):**
+  - Retirar `includes: [phpstan-baseline.neon]` de `phpstan.neon` (unificando `phpstan.neon` y `phpstan-no-baseline.neon`), verificar `vendor/bin/phpstan analyse --level=8 --memory-limit=2G` con **`[OK] No errors` y `0` supresiones**, y fijar el techo en `0` en `scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest`.
+- [ ] **60.4 Endurecimiento de Mutation Testing (`Infection PHP`) en Núcleo Crítico:**
+  - Ejecutar `infection` sobre `app/Services/Hacienda/`, `app/Services/Payroll/`, `app/Services/Auth/`, `app/Services/Http/` y `app/Policies/`, cerrando mutantes escapados con tests unitarios deterministas hasta superar **`MSI ≥ 75%` (`Covered MSI ≥ 85%`)**.
+- [ ] **60.5 Cierre SemVer `v6.1.0`:** Ejecutar `make version-bump VERSION=6.1.0`, regenerar OpenAPI/TS, correr `make version-check`, PHPStan L8 (`0` baseline), Pint global, SQLite completo y MySQL 8.0 real.
+
+#### Criterios de Aceptación (Definition of Done)
+- **`phpstan-baseline.neon` = `0` errores** (`vendor/bin/phpstan analyse --level=8` = `[OK] No errors` sin baseline y `0` comodines).
+- Mutation Testing Infection alcanza `MSI ≥ 75%` en Hacienda, Planilla CR, Auth/OAuth, Anti-SSRF y Policies.
+- `php scripts/check-version-consistency.php` valida `6.1.0` en 25 archivos y `composer audit` / `pnpm audit` = `0` CVEs.
+
+---
+
+## 15. Bloque 7 — Release `v6.2.0`: Deuda Estructural, Descomposición de God Services y Unificación HTTP (`FASES 61–63`)
+
+> **Meta del Release (`v6.2.0` · ~58 horas):** Atacar la deuda arquitectónica interna que impacta la velocidad de evolución: descomponer los servicios monolíticos de >1,000 LOC, eliminar la dualidad de namespaces y envelopes HTTP, instrumentar telemetría real para el Sunset de alias `ADR-002`, y retirar código/tablas legadas.
+
+---
+
+### 📐 FASE 61 — Descomposición Modular de "God Services" y Modelos Gordos (`v6.2.0` — PLANIFICADA)
+
+- **Prioridad:** MEDIA-ALTA (P2) · **Esfuerzo:** `26 h` · **Depende de:** FASE 60
+- **IDs cerrados:** `TD-05`
+
+#### Tareas Planificadas
+- [ ] **61.1 Modularización de `XmlComprobanteBuilder` (`1,723 LOC → módulos ≤ 300 LOC`):**
+  - Extraer builders cohesivos bajo `app/Services/Hacienda/Xml/Sections/`: `EmisorReceptorSectionBuilder`, `DetalleLineaSectionBuilder`, `ResumenFacturaSectionBuilder`, `InformacionReferenciaSectionBuilder`, `RepReciboPagoSectionBuilder` (manteniendo 100% validación contra los 9 XSD v4.4).
+- [ ] **61.2 Descomposición de Orquestadores ERP (`VentaService` `1,244`, `OrdenCompraService` `1,023`, `TaxReportingService` `1,015`):**
+  - `VentaService`: separar `VentaAccountingRecorder`, `VentaElectronicInvoiceOrchestrator`, `VentaPdfReportBuilder` y `VentaCancellationService`, conservando `VentaService` como fachada transaccional delgada.
+  - `OrdenCompraService`: extraer `OrdenCompraReceptionService` y `KardexReplayService`.
+  - `TaxReportingService`: separar `DeclaracionD104Calculator`, `DeclaracionD151Exporter` y `ResumenAnualTributarioAggregator`.
+- [ ] **61.3 Adelgazamiento de `DataRetentionPolicy` (`583 LOC`) y `PredictionService` (`916 LOC`):**
+  - Extraer lógica de ejecución (`executeHardDelete`, `executeSoftDelete`, `executeAnonymize`, `executeArchive`) desde el modelo `DataRetentionPolicy` hacia `App\Services\Compliance\DataRetentionExecutionService` (dejando el modelo Eloquent limpio con relaciones, casts y scopes).
+  - Dividir `PredictionService` en `DemandForecastCalculator` y `InventoryAlertAnalyzer`.
+
+#### Criterios de Aceptación (Definition of Done)
+- Ningún servicio core supera `600 LOC` sin justificación arquitectónica documentada; `DataRetentionPolicy` modelo `< 200 LOC`.
+- `100%` de tests financieros, Hacienda XSD/XAdES, inventario, compliance GDPR/CNPT e IA en verde en SQLite y MySQL 8.0 sin romper firmas públicas de servicios.
+
+---
+
+### 📐 FASE 62 — Consolidación `Api/V1` → `API`, Uniformidad `ApiResponse` y Telemetría Pre-Sunset (`v6.2.0` — PLANIFICADA)
+
+- **Prioridad:** MEDIA-ALTA (P2) · **Esfuerzo:** `18 h` · **Depende de:** FASE 60
+- **IDs cerrados:** `TD-06`, `TD-07`, `TD-08`
+- **Reglas impactadas:** Regla 2 (Service Layer), Regla 3 (OpenAPI/Swagger)
+
+#### Tareas Planificadas
+- [ ] **62.1 Unificación de Namespace de Controladores (`Api/V1/` → `API/`):**
+  - Migrar las 5 clases en `app/Http/Controllers/Api/V1/` (`HaciendaController` y los 4 controladores IA `AnomalyController`, `CabysController`, `ContentController`, `CreditController`) al árbol único `app/Http/Controllers/API/` (manteniendo intactas las URIs HTTP canónicas `/api/v1/hacienda/*` y `/api/ai/*` y actualizando `routes/api/*.php`, tests y `OpenApiRouterParityTest`).
+  - Eliminar la carpeta `app/Http/Controllers/Api/` para erradicar el riesgo case-sensitive en Linux.
+- [ ] **62.2 Estandarización Progresiva de `ApiResponse` (sin breaking changes para clientes activos):**
+  - Auditar y documentar el contrato de respuesta único en `ApiResponse` (`success`, `data`, `meta`, `links`, `message`), migrando controladores internos/nuevos que hoy construyen `response()->json(...)` ad-hoc manteniendo compatibilidad retroactiva de claves consumidas por `app.scisenselab.com` y `portal.scisenselab.com`.
+- [ ] **62.3 Telemetría Pre-Sunset de los 14 Alias Deprecados (`ADR-002`):**
+  - Crear `App\Services\Observability\DeprecationTelemetryService` con almacenamiento de cardinalidad acotada (`≤ 14` patrones) en Redis DB 1 (`HINCRBY`/`SADD`, fallback `Cache`), conectado a `SunsetMonitorMiddleware`.
+  - Publicar métricas Prometheus `senselab_api_deprecated_requests_total{alias,successor}` y `senselab_api_deprecated_days_until_sunset` en `MetricsController` (`GET /api/metrics`).
+  - Crear controlador delgado `DeprecationObservabilityController` (`GET /api/observabilidad/deprecations`, protegido por `auth:sanctum` + `permission:ver-configuracion` + `#[OA\Get]`), regenerar OpenAPI/TS y cubrir con `DeprecationTelemetryTest`.
+
+#### Criterios de Aceptación (Definition of Done)
+- `0` archivos bajo `app/Http/Controllers/Api/` (árbol único `API/`).
+- `GET /api/metrics` y `GET /api/observabilidad/deprecations` reportan en tiempo real los hits por alias y conteo de tenants activos pre-Sunset (`2027-03-14`).
+- `OpenApiRouterParityTest` pasa con `0` ops fantasma y `0` colisiones.
+
+---
+
+### 📐 FASE 63 — Retiro Limpio de Legado y Automatización QA Avanzada (`v6.2.0` — PLANIFICADA)
+
+- **Prioridad:** MEDIA (P2) · **Esfuerzo:** `14 h` · **Depende de:** FASES 61, 62
+- **IDs cerrados:** `TD-09`
+
+#### Tareas Planificadas
+- [ ] **63.1 Retiro Seguro de la Tabla Legada `hacienda_comprobantes`:**
+  - Verificar `0` referencias activas en código/queries/reportes a `HaciendaComprobante` tras la consolidación en `comprobantes_electronicos_fe` (FASE 47), respaldar/migrar cualquier registro histórico residual y ejecutar migración reversible de retiro formal del modelo/tabla/factory legados.
+- [ ] **63.2 Habilitar Pact PHP (`ext-ffi`) en CI Dedicado y k6 Nocturno en Staging:**
+  - Activar `ext-ffi` exclusivamente en el workflow `.github/workflows/contract-tests.yml` (manteniendo deshabilitado `ext-ffi` en la imagen de producción por superficie de ataque) para ejecutar Consumer + Provider Pact sin `markTestSkipped`.
+  - Crear workflow programado semanal/nightly para ejecutar `tests/Load/smoke-test.js` contra `staging.scisenselab.com` con umbrales p95/error-rate verificados.
+- [ ] **63.3 Auditoría y Limpieza de Tests Skipped:**
+  - Revisar los `markTestSkipped` comentados/heredados en `FacturacionElectronicaE2ECasosEdgeTest` y `FacturacionElectronicaE2ETest`, convirtiendo en tests deterministas con mocks locales todo lo que no requiera credenciales reales de Hacienda Sandbox.
+
+#### Criterios de Aceptación (Definition of Done)
+- `contract-tests.yml` ejecuta Pact Consumer + Provider en verde (0 skipped en suite Contract).
+- `0` referencias a la tabla legada `hacienda_comprobantes` en `app/`.
+
+---
+
+## 16. Bloque 8 — Release `v6.3.0` / Pre-`v7.0.0`: OpenTelemetry OTLP, Escalabilidad, Cutover y Sunset (`FASES 64–65`)
+
+> **Meta del Release (`v6.3.0` → preparación `v7.0.0` · ~50 horas):** Cerrar formalmente los dos diferidos de [ADR-003](docs/architecture/ADR-003-runtime-queues-scalability-v6.md), ejecutar el cutover controlado del host productivo a FrankenPHP/Octane, normalizar tags SemVer en Git y completar el apagado planificado de alias deprecados (`2027-03-14`).
+
+---
+
+### 📐 FASE 64 — OpenTelemetry SDK OTLP/HTTP Real y Escalabilidad de Datos (`v6.3.0` — PLANIFICADA)
+
+- **Prioridad:** MEDIA (P3) · **Esfuerzo:** `28 h` · **Depende de:** FASE 62
+- **IDs cerrados:** `TD-10 [Cierre diferidos ADR-003]`
+
+#### Tareas Planificadas
+- [ ] **64.1 OpenTelemetry SDK + Exportador OTLP/HTTP Real (`ADR-003`):**
+  - Instalar `open-telemetry/sdk` y `open-telemetry/exporter-otlp` (transporte OTLP/HTTP `application/json` sobre PSR-18/Guzzle, sin `ext-grpc` ni `ext-protobuf`, `0` CVEs).
+  - Crear `App\Services\Observability\OpenTelemetryTracerService` con soporte `traceparent` W3C en `TracingMiddleware`, atributos semánticos normalizados (`http.route`, `senselab.api.version`, `senselab.tenant.id`, `senselab.api.deprecated`), redacción PII, fail-open ante caídas del colector y limpieza explícita de scope en `ResetSenselabRequestState` (FrankenPHP/Octane).
+  - Cubrir con `OpenTelemetryTracingTest` sobre `InMemoryExporter` real y sincronizar `.env.example` (100%) + `kubernetes/base/configmap.yaml` + `ADR-003`.
+- [ ] **64.2 Estrategia de Escalabilidad de Datos (`PARTITION BY` & Archivado Frío S3 — `ADR-003`):**
+  - Evaluar volúmenes reales de producción y diseñar/implementar particionamiento por rango anual (`RANGE (YEAR(creado_en))` / compatible con FK `RESTRICT` y retención CNPT 5 años) o archivado frío cifrado S3 para `audit_logs`, `auditoria_actividades` y `webhook_logs` con comando programado `onOneServer()` y pruebas de restauración verificada.
+  - Benchmark reproducible con k6 validando `DB_READ_WRITE_SPLIT=true` (`sticky => true`) en arquitectura primario + réplica.
+
+#### Criterios de Aceptación (Definition of Done)
+- `OpenTelemetryTracingTest` certifica exportación de spans OTel con `traceparent` W3C, `0` PII y aislamiento Octane; `composer audit --locked` = `0` CVEs.
+- Política de retención/archivado/particionamiento probada en MySQL 8.0 sin violar CNPT (5 años) ni FKs `RESTRICT`.
+
+---
+
+### 📐 FASE 65 — Cutover Operativo FrankenPHP/Octane, Etiquetado Git y Apagado Sunset (`v6.3.0` / `v7.0.0` — PLANIFICADA)
+
+- **Prioridad:** OPERATIVA / PROGRAMADA (P3) · **Esfuerzo:** `22 h` · **Depende de:** FASES 62, 64
+- **IDs cerrados:** `TD-10 [Operación]`, `ADR-002 [Ventana Sunset 2027-03-14]`
+
+#### Tareas Planificadas
+- [ ] **65.1 Normalización de Tags SemVer en Git & Limpieza de Ramas:**
+  - Crear y publicar tags anotados SemVer (`v6.0.0`, `v6.1.0`, `v6.2.0`, `v6.3.0`) alineados a `VERSION` (habilitando el gate de paridad de `deploy-production.yml`), y archivar/depurar ramas `release/v5.*` ya fusionadas.
+- [ ] **65.2 Cutover Controlado del Host Productivo (`api.scisenselab.com`) a FrankenPHP/Octane + Rotación D6:**
+  - Ejecutar ventana programada de migración de `senselab_php` + `senselab_nginx` hacia `Dockerfile.frankenphp` (`octane:frankenphp` no-root `uid=1000`), validando métricas de latencia/memoria p95, cero fugas cross-tenant y rollback `< 30 s`.
+  - Completar rotación operativa D6 de credenciales/secretos vivos (`APP_KEY` vía `APP_PREVIOUS_KEYS`, contraseñas de BD/Redis y cuentas fundadoras vía `php artisan senselab:admin-reset-password`).
+- [ ] **65.3 Apagado Definitivo de Alias Deprecados (`2027-03-14` → `v7.0.0`):**
+  - Una vez que `GET /api/observabilidad/deprecations` confirme **0 hits durante ≥ 30 días continuos** tras la fecha Sunset (`2027-03-14T23:59:59Z`), retirar las rutas alias heredadas de `routes/api/` y preparar el major release `v7.0.0` con contrato 100% canónico.
+
+#### Criterios de Aceptación (Definition of Done)
+- `api.scisenselab.com` operando en producción sobre FrankenPHP/Octane con `0` incidencias en 72 h y secretos rotados.
+- Tags SemVer sincronizados en `origin` y consistentes con `VERSION` (`make version-check`).
+- Retiro de alias deprecados respaldado por telemetría de tráfico cero.
+
+---
+
+## 17. Tablero de KPIs de Deuda Técnica (`v6.0.0 GA → v6.3.0`)
+
+| Indicador de Deuda Técnica | Baseline `v6.0.0 GA` (Hoy) | Meta `v6.1.0` (Bloque 6) | Meta `v6.2.0` (Bloque 7) | Meta `v6.3.0` (Bloque 8) |
+|---|---:|---:|---:|---:|
+| **Errores en `phpstan-baseline.neon` (L8, 0 comodines)** | `3,034` | **`0` (eliminado)** | `0` | `0` |
+| **Archivos en `app/` con `declare(strict_types=1);`** | `180 / 899` (`20.0%`) | **`100%`** | `100%` | `100%` |
+| **Issues de estilo PSR-12 (`Pint` en `app/` + `tests/`)** | `389` (`317` + `72`) | **`0` (gate CI global)** | `0` | `0` |
+| **Modelos con Factory verificada** | `109 / 110` | **`110 / 110`** | `110 / 110` | `110 / 110` |
+| **Mutation Score Indicator (`Infection`, núcleo crítico)** | `≥ 60%` | **`≥ 75%`** | `≥ 75%` | `≥ 80%` |
+| **Servicios monolíticos `> 750 LOC`** | `8` (`max 1,723`) | `8` | **`0` (`max ≤ 600`)** | `0` |
+| **Dualidad de carpetas `Controllers/Api/` vs `API/`** | `5` en `Api/V1/` | `5` | **`0` (árbol único `API/`)** | `0` |
+| **Telemetría en vivo de los 14 alias Sunset (`ADR-002`)** | `0%` | `0%` | **`100%` (Prometheus + API)** | **`100%` → Sunset `v7.0`** |
+| **Tabla legada `hacienda_comprobantes` activa** | Sí (deprecada) | Sí | **`No` (retirada)** | No |
+| **OpenTelemetry OTLP/HTTP Real (`ADR-003`)** | Diferido (`W3C` ligero) | Diferido | Diferido | **`Activo (OTLP/HTTP)`** |
+| **Tags SemVer en `origin` & Cutover Octane prod** | `0` tags / PHP-FPM | Opcional tag `v6.0/6.1` | Opcional | **`100%` en prod + tags** |
+| **Calificación Técnica Global** | `9.6 / 10` | **`9.75 / 10`** | **`9.85 / 10`** | **`9.9+ / 10`** |
+
+---
+
+*Roadmap Maestro generado el 11 de diciembre de 2026 (Parte I, `FASES 44–57`, 100% trazable contra [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)) y ampliado el 16 de diciembre de 2026 (Parte II, `FASES 58–65`, enfocado en erradicación de deuda técnica post-GA). Roadmap histórico v1–v5 preservado en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md).*

@@ -41,6 +41,7 @@ class Subscription extends Model
 
     /**
      * Relación con la empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -49,6 +50,7 @@ class Subscription extends Model
 
     /**
      * Relación con el usuario administrador titular
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

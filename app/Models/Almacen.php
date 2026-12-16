@@ -58,6 +58,7 @@ class Almacen extends Model
 
     /**
      * Relación con la empresa propietaria del almacén.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -67,6 +68,7 @@ class Almacen extends Model
 
     /**
      * Relación con la sucursal a la que pertenece el almacén.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Sucursal, $this>
      */
     public function sucursal(): BelongsTo
     {
@@ -76,6 +78,7 @@ class Almacen extends Model
 
     /**
      * Relación con el empleado responsable del almacén.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empleado, $this>
      */
     public function responsable(): BelongsTo
     {
@@ -85,6 +88,7 @@ class Almacen extends Model
 
     /**
      * Relación con las entradas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\EntradaInventario, $this>
      */
     public function entradasInventario(): HasMany
     {
@@ -93,6 +97,7 @@ class Almacen extends Model
 
     /**
      * Relación con las salidas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\SalidaInventario, $this>
      */
     public function salidasInventario(): HasMany
     {
@@ -101,6 +106,7 @@ class Almacen extends Model
 
     /**
      * Relación con los inventarios de productos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\InventarioProducto, $this>
      */
     public function inventariosProductos(): HasMany
     {
@@ -109,6 +115,8 @@ class Almacen extends Model
 
     /**
      * Scope para filtrar almacenes activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -118,6 +126,8 @@ class Almacen extends Model
 
     /**
      * Scope para filtrar por sucursal.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeDeSucursal(Builder $query, mixed $sucursalId): Builder{
         return $query->where('sucursal_id', $sucursalId);

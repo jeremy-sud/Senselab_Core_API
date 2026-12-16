@@ -59,12 +59,18 @@ class Webhook extends Model
         'secret',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id')
                     ->withoutGlobalScopes();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\WebhookLog, $this>
+     */
     public function logs(): HasMany
     {
         return $this->hasMany(WebhookLog::class, 'webhook_id');

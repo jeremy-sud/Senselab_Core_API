@@ -38,6 +38,7 @@ class AuditoriaActividad extends Model
 
     /**
      * Relación con el usuario que realizó la acción
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -46,6 +47,7 @@ class AuditoriaActividad extends Model
 
     /**
      * Relación con la empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -54,6 +56,8 @@ class AuditoriaActividad extends Model
 
     /**
      * Scope para filtrar por acción
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAccion(Builder $query, mixed $accion): Builder{
         return $query->where('accion', $accion);
@@ -61,6 +65,8 @@ class AuditoriaActividad extends Model
 
     /**
      * Scope para filtrar por tabla
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeTabla(Builder $query, mixed $tabla): Builder{
         return $query->where('tabla', $tabla);
@@ -68,6 +74,8 @@ class AuditoriaActividad extends Model
 
     /**
      * Scope para filtrar por usuario
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder{
         return $query->where('usuario_id', $usuarioId);
@@ -75,6 +83,8 @@ class AuditoriaActividad extends Model
 
     /**
      * Scope para filtrar por empresa
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder{
         return $query->where('empresa_id', $empresaId);
@@ -82,6 +92,8 @@ class AuditoriaActividad extends Model
 
     /**
      * Scope para filtrar por rango de fechas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeEntreFechas(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder{
         return $query->whereBetween('creado_en', [$fechaInicio, $fechaFin]);

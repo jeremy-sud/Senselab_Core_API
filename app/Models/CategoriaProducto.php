@@ -51,6 +51,7 @@ class CategoriaProducto extends Model
 
     /**
      * Relación con la categoría padre.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CategoriaProducto, $this>
      */
     public function categoriaPadre(): BelongsTo
     {
@@ -59,6 +60,7 @@ class CategoriaProducto extends Model
 
     /**
      * Relación con las categorías hijas.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CategoriaProducto, $this>
      */
     public function categoriasHijas(): HasMany
     {
@@ -68,6 +70,7 @@ class CategoriaProducto extends Model
     /**
     /**
      * Relación con los productos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
      */
     public function productos(): HasMany
     {
@@ -75,6 +78,8 @@ class CategoriaProducto extends Model
     }
     /**
      * Scope para obtener categorías activas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -84,6 +89,8 @@ class CategoriaProducto extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorNombre(Builder $query, mixed $nombre): Builder{
         return $query->where('nombre', 'LIKE', "%{$nombre}%");

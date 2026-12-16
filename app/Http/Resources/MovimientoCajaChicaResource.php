@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\MovimientoCajaChica
+ */
 class MovimientoCajaChicaResource extends JsonResource
 {
     /**
@@ -30,6 +33,10 @@ class MovimientoCajaChicaResource extends JsonResource
             
             // Relaciones
             'caja_chica' => $this->whenLoaded('cajaChica', function () {
+                if (!$this->cajaChica) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cajaChica->id,
                     'nombre' => $this->cajaChica->nombre,
@@ -38,6 +45,10 @@ class MovimientoCajaChicaResource extends JsonResource
             }),
             
             'cuenta_contable' => $this->whenLoaded('cuentaContable', function () {
+                if (!$this->cuentaContable) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cuentaContable->id,
                     'codigo' => $this->cuentaContable->codigo,

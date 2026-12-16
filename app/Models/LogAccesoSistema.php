@@ -47,6 +47,9 @@ class LogAccesoSistema extends Model
 
     /* --------------------- Relaciones --------------------- */
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
+     */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Usuario::class);
@@ -54,29 +57,53 @@ class LogAccesoSistema extends Model
 
     /* --------------------- Scopes --------------------- */
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeLoginExitoso(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('tipo_evento', 'login_exitoso');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeLoginFallido(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('tipo_evento', 'login_fallido');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeLogout(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('tipo_evento', 'logout');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder{
         return $query->where('usuario_id', $usuarioId);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorIP(Builder $query, mixed $ip): Builder{
         return $query->where('ip_address', $ip);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeUltimos(Builder $query, mixed $dias = 30): Builder{
         return $query->where('creado_en', '>=', now()->subDays($dias));
     }

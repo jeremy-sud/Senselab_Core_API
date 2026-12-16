@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\CodigoActividadEconomica
+ */
 class CodigoActividadEconomicaResource extends JsonResource
 {
     /**
@@ -22,7 +25,7 @@ class CodigoActividadEconomicaResource extends JsonResource
             'activo' => (bool) $this->activo,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            'deleted_at' => $this->deleted_at?->toISOString(),
+            'deleted_at' => ($deletedAt = $this->getAttribute('deleted_at')) instanceof \Carbon\CarbonInterface ? $deletedAt->toISOString() : null,
         ];
     }
 }

@@ -112,12 +112,13 @@ class ExtractoBancarioLinea extends Model
         int $lineSeq
     ): string {
         $ref50 = substr(trim((string) $referencia), 0, 50);
+        $montoNormalizado = is_numeric($monto) ? $monto : '0';
 
         return hash('sha256', implode('|', [
             (string) $cuentaBancariaId,
             $fecha,
             strtolower(trim($tipoMovimiento)),
-            bcadd($monto, '0', 2),
+            bcadd($montoNormalizado, '0', 2),
             $ref50,
             (string) $lineSeq,
         ]));

@@ -33,7 +33,7 @@ class StoreCuentaContableRequest extends FormRequest
      */
     public function rules(): array
     {
-        $empresaId = $this->user()->empresa_id;
+        $empresaId = $this->user()?->empresa_id;
 
         return [
             'nombre' => ['required', 'string', 'max:255'],

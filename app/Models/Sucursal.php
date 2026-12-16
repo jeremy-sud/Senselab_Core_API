@@ -71,6 +71,7 @@ class Sucursal extends Model
 
     /**
      * Relación con el modelo Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -79,6 +80,7 @@ class Sucursal extends Model
 
     /**
      * Relación con almacenes de la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Almacen, $this>
      */
     public function almacenes(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -87,6 +89,7 @@ class Sucursal extends Model
 
     /**
      * Relación con ventas de la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Venta, $this>
      */
     public function ventas(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -95,6 +98,7 @@ class Sucursal extends Model
 
     /**
      * Relación con cajas de la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Caja, $this>
      */
     public function cajas(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -103,6 +107,7 @@ class Sucursal extends Model
 
     /**
      * Relación con consecutivos FE de la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\ConsecutivoFe, $this>
      */
     public function consecutivosFe(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -111,6 +116,8 @@ class Sucursal extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -119,6 +126,8 @@ class Sucursal extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

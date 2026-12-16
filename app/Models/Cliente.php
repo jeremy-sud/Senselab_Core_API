@@ -77,6 +77,7 @@ class Cliente extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -86,6 +87,7 @@ class Cliente extends Model
 
     /**
      * Relación con las ventas.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Venta, $this>
      */
     public function ventas(): HasMany
     {
@@ -94,6 +96,7 @@ class Cliente extends Model
 
     /**
      * Relación con cuentas por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaPorCobrar, $this>
      */
     public function cuentasPorCobrar(): HasMany
     {
@@ -102,6 +105,7 @@ class Cliente extends Model
 
     /**
      * Relación con salidas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\SalidaInventario, $this>
      */
     public function salidasInventario(): HasMany
     {
@@ -110,6 +114,8 @@ class Cliente extends Model
 
     /**
      * Scope para obtener clientes activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -119,6 +125,8 @@ class Cliente extends Model
 
     /**
      * Scope para buscar por nombre o apellido.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorNombre(Builder $query, mixed $nombre): Builder{
         return $query->where(function($q) use ($nombre) {
@@ -129,6 +137,8 @@ class Cliente extends Model
 
     /**
      * Scope para buscar por identificación.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorIdentificacion(Builder $query, mixed $identificacion): Builder{
         return $query->where('numero_identificacion', 'LIKE', "%{$identificacion}%");
@@ -136,6 +146,8 @@ class Cliente extends Model
 
     /**
      * Scope para buscar por tipo de identificación.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTipoIdentificacion(Builder $query, mixed $tipo): Builder{
         return $query->where('tipo_identificacion', $tipo);
@@ -143,6 +155,8 @@ class Cliente extends Model
 
     /**
      * Scope para buscar por email.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorEmail(Builder $query, mixed $email): Builder{
         return $query->where('email', 'LIKE', "%{$email}%");

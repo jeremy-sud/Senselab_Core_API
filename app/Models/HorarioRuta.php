@@ -69,6 +69,7 @@ class HorarioRuta extends Model
 
     /**
      * Relación con la ruta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Ruta, $this>
      */
     public function ruta(): BelongsTo
     {
@@ -77,6 +78,7 @@ class HorarioRuta extends Model
 
     /**
      * Relación con el bus asignado.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusUnidad, $this>
      */
     public function bus(): BelongsTo
     {
@@ -85,6 +87,7 @@ class HorarioRuta extends Model
 
     /**
      * Ventas/tiquetes asociados a este horario (si existe tabla ventas/tiquetes).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Venta, $this>
      */
     public function ventas(): HasMany
     {
@@ -94,12 +97,16 @@ class HorarioRuta extends Model
     /**
      * Relación con los detalles de tiquetes vendidos para este horario.
      * Alias para ventas o relación directa con TiqueteDetalle si existe.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\AsientoBloqueoTemporal, $this>
      */
     public function bloqueosTemporales(): HasMany
     {
         return $this->hasMany(AsientoBloqueoTemporal::class, 'horario_ruta_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\TiqueteDetalle, $this>
+     */
     public function tiquetesDetalle(): HasMany
     {
         // Asumiendo que TiqueteDetalle es el modelo correcto para los tiquetes individuales
@@ -109,21 +116,37 @@ class HorarioRuta extends Model
     }
 
     // Scopes
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeProgramados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'Programado')->orWhere('estado', 'Programado');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeEnViaje(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'En Viaje');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeCancelados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'Cancelado');
@@ -159,7 +182,7 @@ class HorarioRuta extends Model
     {
         parent::boot();
 
-        static::saving(function ($model) {
+        static::saving(function (self $model): void {
             // Normalizar estado por defecto
             $model->estado = $model->estado ?? 'Programado';
 

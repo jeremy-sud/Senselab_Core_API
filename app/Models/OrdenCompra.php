@@ -74,21 +74,33 @@ class OrdenCompra extends Model
     ];
 
     /* ------------------------- Relaciones ------------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
+     */
     public function proveedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Proveedor::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DetalleOrdenCompra, $this>
+     */
     public function detalles(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(DetalleOrdenCompra::class, 'orden_compra_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Pago, $this>
+     */
     public function pagos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Pago::class, 'orden_compra_id');
@@ -96,6 +108,7 @@ class OrdenCompra extends Model
 
     /**
      * Relación con usuario que creó la orden.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -104,6 +117,7 @@ class OrdenCompra extends Model
 
     /**
      * Relación con cuentas por pagar generadas.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaPorPagar, $this>
      */
     public function cuentasPorPagar(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -112,6 +126,7 @@ class OrdenCompra extends Model
 
     /**
      * Relación con entradas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\EntradaInventario, $this>
      */
     public function entradasInventario(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -119,18 +134,30 @@ class OrdenCompra extends Model
     }
 
     /* ------------------------- Scopes útiles ------------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivas(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorProveedor(mixed $q, mixed $proveedorId): Builder{
         return $q->where('proveedor_id', $proveedorId);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
         return $q->where('empresa_id', $empresaId);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePendientes(mixed $q): Builder{
         return $q->whereIn('estado', ['pendiente', 'parcial']);
     }

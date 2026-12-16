@@ -58,6 +58,7 @@ class CuentaContable extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -67,6 +68,7 @@ class CuentaContable extends Model
 
     /**
      * Relación con el tipo de cuenta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TipoCuenta, $this>
      */
     public function tipoCuenta(): BelongsTo
     {
@@ -75,6 +77,7 @@ class CuentaContable extends Model
 
     /**
      * Relación con la cuenta padre.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaContable, $this>
      */
     public function cuentaPadre(): BelongsTo
     {
@@ -83,6 +86,7 @@ class CuentaContable extends Model
 
     /**
      * Relación con las cuentas hijas.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaContable, $this>
      */
     public function cuentasHijas(): HasMany
     {
@@ -112,6 +116,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para obtener cuentas activas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -121,6 +127,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para buscar por código.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
         return $query->where('codigo', 'LIKE', "%{$codigo}%");
@@ -128,6 +136,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorNombre(Builder $query, mixed $nombre): Builder{
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
@@ -135,6 +145,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para filtrar por tipo de cuenta.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTipoCuenta(Builder $query, mixed $tipoId): Builder{
         return $query->where('tipo_cuenta_id', $tipoId);
@@ -142,6 +154,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para obtener solo cuentas que permiten movimientos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeConMovimientos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -150,6 +164,8 @@ class CuentaContable extends Model
 
     /**
      * Scope para obtener cuentas raíz (sin padre).
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeCuentasRaiz(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -180,7 +196,7 @@ class CuentaContable extends Model
         $nivel = 1;
         $cuenta = $this;
 
-        while ($cuenta->cuenta_padre_id) {
+        while ($cuenta !== null && $cuenta->cuenta_padre_id) {
             $nivel++;
             $cuenta = $cuenta->cuentaPadre;
         }
@@ -196,9 +212,11 @@ class CuentaContable extends Model
         $codigos = [$this->codigo];
         $cuenta = $this;
 
-        while ($cuenta->cuenta_padre_id) {
+        while ($cuenta !== null && $cuenta->cuenta_padre_id) {
             $cuenta = $cuenta->cuentaPadre;
-            array_unshift($codigos, $cuenta->codigo);
+            if ($cuenta !== null) {
+                array_unshift($codigos, $cuenta->codigo);
+            }
         }
 
         return implode('.', $codigos);
@@ -211,7 +229,7 @@ class CuentaContable extends Model
     {
         parent::boot();
 
-        static::saving(function ($cuenta) {
+        static::saving(function (self $cuenta): void {
             // Validar código único por empresa
             $exists = static::where('id', '!=', $cuenta->id)
                 ->where('empresa_id', $cuenta->empresa_id)
@@ -224,8 +242,8 @@ class CuentaContable extends Model
 
             // Validar que no se asigne como padre una cuenta que no permite movimientos
             if ($cuenta->cuenta_padre_id) {
-                $padre = static::find($cuenta->cuenta_padre_id);
-                if (!$padre->permite_movimientos) {
+                $padre = static::find((int) $cuenta->cuenta_padre_id);
+                if ($padre instanceof self && !$padre->permite_movimientos) {
                     throw new \Exception('No se puede asignar como padre una cuenta que no permite movimientos.');
                 }
             }

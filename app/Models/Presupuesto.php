@@ -65,25 +65,40 @@ class Presupuesto extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DetallePresupuesto, $this>
+     */
     public function detalles(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(DetallePresupuesto::class, 'presupuesto_id');
     }
 
     /* --------------------- Scopes --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
         return $q->where('empresa_id', $empresaId);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEstado(mixed $q, mixed $estado): Builder{
         return $q->where('estado', $estado);
     }
@@ -111,7 +126,7 @@ class Presupuesto extends Model
     /* --------------------- Helpers --------------------- */
     public function duracionDias(): mixed
     {
-        if (!$this->periodo_inicio || !$this->periodo_fin) {
+        if ($this->getAttribute('periodo_inicio') === null || $this->getAttribute('periodo_fin') === null) {
             return null;
         }
         return (int) abs($this->periodo_inicio->diffInDays($this->periodo_fin)) + 1;

@@ -67,6 +67,7 @@ class CajaChica extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -76,6 +77,7 @@ class CajaChica extends Model
 
     /**
      * Relación con el empleado responsable.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empleado, $this>
      */
     public function responsable(): BelongsTo
     {
@@ -84,6 +86,7 @@ class CajaChica extends Model
 
     /**
      * Relación con los movimientos de caja chica.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\MovimientoCajaChica, $this>
      */
     public function movimientos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -92,6 +95,8 @@ class CajaChica extends Model
 
     /**
      * Scope para obtener fondos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -101,6 +106,8 @@ class CajaChica extends Model
 
     /**
      * Scope para filtrar por estado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorEstado(Builder $query, mixed $estado): Builder{
         return $query->where('estado', $estado);
@@ -108,6 +115,8 @@ class CajaChica extends Model
 
     /**
      * Scope para filtrar fondos abiertos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAbiertas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -116,6 +125,8 @@ class CajaChica extends Model
 
     /**
      * Scope para filtrar por responsable.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorResponsable(Builder $query, mixed $responsableId): Builder{
         return $query->where('responsable_id', $responsableId);

@@ -103,6 +103,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación con el modelo Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -111,6 +112,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación con el modelo Cargo.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cargo, $this>
      */
     public function cargo(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -119,6 +121,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación muchos a muchos con Rol.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Rol, $this>
      */
     public function roles(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -130,6 +133,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación con Ventas creadas por el usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Venta, $this>
      */
     public function ventas(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -138,6 +142,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación con Órdenes de Compra creadas por el usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\OrdenCompra, $this>
      */
     public function ordenesCompra(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -146,6 +151,7 @@ class Usuario extends Authenticatable
 
     /**
      * Relación con Asientos Contables creados por el usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\AsientoContable, $this>
      */
     public function asientosContables(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -154,6 +160,8 @@ class Usuario extends Authenticatable
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -162,6 +170,8 @@ class Usuario extends Authenticatable
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -208,6 +218,14 @@ class Usuario extends Authenticatable
             ->where('roles.activo', true)
             ->where('roles.eliminado', false)
             ->exists();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function loadPermissionsFromDatabase(): array
+    {
+        return $this->getAllPermissions();
     }
 
     /**

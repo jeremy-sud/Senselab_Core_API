@@ -72,7 +72,7 @@ class UrlShortener extends Model
     /**
      * Relación con Empresa.
      *
-     * @return BelongsTo
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -82,7 +82,7 @@ class UrlShortener extends Model
     /**
      * Relación con Usuario.
      *
-     * @return BelongsTo
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): BelongsTo
     {
@@ -92,8 +92,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar solo URLs activas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -103,8 +103,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar URLs no eliminadas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -114,8 +114,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar URLs no expiradas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoExpirados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -156,6 +156,8 @@ class UrlShortener extends Model
      */
     public function isAvailable(): bool
     {
-        return $this->activo && !$this->eliminado && !$this->isExpired();
+        return (bool) $this->getAttribute('activo')
+            && ! (bool) $this->getAttribute('eliminado')
+            && ! $this->isExpired();
     }
 }

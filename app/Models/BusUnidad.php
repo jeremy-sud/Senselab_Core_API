@@ -57,6 +57,7 @@ class BusUnidad extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -66,6 +67,7 @@ class BusUnidad extends Model
 
     /**
      * Relación con el modelo del bus.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ModeloBus, $this>
      */
     public function modelo(): BelongsTo
     {
@@ -74,6 +76,8 @@ class BusUnidad extends Model
 
     /**
      * Scope para obtener unidades activas (no eliminadas).
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -83,6 +87,8 @@ class BusUnidad extends Model
 
     /**
      * Scope para buscar por placa.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorPlaca(Builder $query, mixed $placa): Builder{
         return $query->where('placa', 'LIKE', "%{$placa}%");
@@ -90,6 +96,8 @@ class BusUnidad extends Model
 
     /**
      * Scope para buscar por identificador interno.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorIdentificador(Builder $query, mixed $identificador): Builder{
         return $query->where('identificador_interno', 'LIKE', "%{$identificador}%");
@@ -97,6 +105,8 @@ class BusUnidad extends Model
 
     /**
      * Scope para filtrar por capacidad de asientos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorCapacidad(Builder $query, mixed $minimo, mixed $maximo = null): Builder{
         $query = $query->where('capacidad_asientos', '>=', $minimo);
@@ -128,17 +138,24 @@ class BusUnidad extends Model
 
     /**
      * Relación: horarios/viajes programados asociados a la unidad.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusPlantillaAsiento, $this>
      */
     public function plantilla(): BelongsTo
     {
         return $this->belongsTo(BusPlantillaAsiento::class, 'plantilla_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\BusAsiento, $this>
+     */
     public function asientos(): HasMany
     {
         return $this->hasMany(BusAsiento::class, 'bus_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\HorarioRuta, $this>
+     */
     public function horariosRuta(): HasMany
     {
         return $this->hasMany(HorarioRuta::class, 'bus_id');

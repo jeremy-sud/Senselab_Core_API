@@ -77,6 +77,7 @@ class ConsecutivoFe extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -86,6 +87,7 @@ class ConsecutivoFe extends Model
 
     /**
      * Relación con la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Sucursal, $this>
      */
     public function sucursal(): BelongsTo
     {
@@ -94,6 +96,8 @@ class ConsecutivoFe extends Model
 
     /**
      * Scope para obtener consecutivos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -103,6 +107,8 @@ class ConsecutivoFe extends Model
 
     /**
      * Scope para filtrar por tipo de comprobante.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTipoComprobante(Builder $query, mixed $tipo): Builder{
         return $query->where('tipo_comprobante', $tipo);
@@ -122,7 +128,7 @@ class ConsecutivoFe extends Model
             throw new \Exception('Se alcanzó el consecutivo final autorizado.');
         }
 
-        $siguiente = str_pad($this->consecutivo_actual, 10, '0', STR_PAD_LEFT);
+        $siguiente = str_pad((string) $this->consecutivo_actual, 10, '0', STR_PAD_LEFT);
         $this->increment('consecutivo_actual');
 
         return $siguiente;

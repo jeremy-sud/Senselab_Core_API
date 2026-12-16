@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Sucursal
+ */
 class SucursalResource extends JsonResource
 {
     /**
@@ -17,19 +20,23 @@ class SucursalResource extends JsonResource
         return [
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
-            'codigo' => $this->codigo,
+            'codigo' => $this->getAttribute('codigo'),
             'nombre' => $this->nombre,
             'telefono' => $this->telefono,
             'email' => $this->email,
             'direccion' => $this->direccion,
-            'provincia' => $this->provincia,
-            'canton' => $this->canton,
-            'distrito' => $this->distrito,
+            'provincia' => $this->getAttribute('provincia'),
+            'canton' => $this->getAttribute('canton'),
+            'distrito' => $this->getAttribute('distrito'),
             'es_principal' => (bool) $this->es_principal,
             'activo' => (bool) $this->activo,
             
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', function () {
+                if (!$this->empresa) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->empresa->id,
                     'nombre_comercial' => $this->empresa->nombre_comercial,

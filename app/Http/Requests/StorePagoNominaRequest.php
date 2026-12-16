@@ -61,7 +61,7 @@ class StorePagoNominaRequest extends FormRequest
 
             // Validar que no exista duplicado para el mismo empleado y período
             if ($this->has('empleado_id') && $this->has('periodo_nomina_id')) {
-                $empresaId = $this->user()->empresa_id;
+                $empresaId = $this->user()?->empresa_id;
                 
                 $duplicado = \App\Models\PagoNomina::where('empresa_id', $empresaId)
                     ->where('empleado_id', $this->empleado_id)

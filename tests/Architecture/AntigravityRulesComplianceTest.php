@@ -163,9 +163,9 @@ class AntigravityRulesComplianceTest extends TestCase
         preg_match_all('/count:\s*(\d+)/', $baseline, $matches);
         $totalDebt = array_sum(array_map('intval', $matches[1]));
         $this->assertLessThanOrEqual(
-            3034,
+            596,
             $totalDebt,
-            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 3034."
+            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 596."
         );
     }
 

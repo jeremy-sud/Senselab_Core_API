@@ -107,6 +107,7 @@ class Venta extends Model
 
     /**
      * Relación con el modelo Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -115,6 +116,7 @@ class Venta extends Model
 
     /**
      * Relación con el modelo Sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Sucursal, $this>
      */
     public function sucursal(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -123,6 +125,7 @@ class Venta extends Model
 
     /**
      * Relación con el modelo Cliente.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cliente, $this>
      */
     public function cliente(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -131,6 +134,7 @@ class Venta extends Model
 
     /**
      * Relación con el modelo Usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -139,6 +143,7 @@ class Venta extends Model
 
     /**
      * Relación con el modelo FormaPago.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
      */
     public function formaPago(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -147,6 +152,7 @@ class Venta extends Model
 
     /**
      * Relación con los detalles de venta.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DetalleVenta, $this>
      */
     public function detalles(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -155,6 +161,7 @@ class Venta extends Model
 
     /**
      * Relación con las cuentas por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaPorCobrar, $this>
      */
     public function cuentasPorCobrar(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -163,6 +170,7 @@ class Venta extends Model
 
     /**
      * Relación con las salidas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\SalidaInventario, $this>
      */
     public function salidasInventario(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -181,6 +189,7 @@ class Venta extends Model
 
     /**
      * Relación con el comprobante electrónico (Facturación Electrónica DGT).
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<\App\Models\ComprobanteElectronicoFe, $this>
      */
     public function facturaElectronica(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
@@ -189,6 +198,8 @@ class Venta extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -197,6 +208,8 @@ class Venta extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

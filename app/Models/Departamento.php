@@ -55,6 +55,7 @@ class Departamento extends Model
 
     /**
      * Empleados asignados a este departamento.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Empleado, $this>
      */
     public function empleados(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -63,6 +64,8 @@ class Departamento extends Model
 
     /**
      * Scope: departamentos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(Builder $query): Builder
     {

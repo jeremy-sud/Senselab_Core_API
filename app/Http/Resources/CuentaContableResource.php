@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\CuentaContable
  */
 class CuentaContableResource extends JsonResource
 {
@@ -48,6 +49,10 @@ class CuentaContableResource extends JsonResource
             
             // Relaciones
             'tipo_cuenta' => $this->whenLoaded('tipoCuenta', function () {
+                if (!$this->tipoCuenta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->tipoCuenta->id,
                     'nombre' => $this->tipoCuenta->nombre,
@@ -55,6 +60,10 @@ class CuentaContableResource extends JsonResource
                 ];
             }),
             'cuenta_padre' => $this->whenLoaded('cuentaPadre', function () {
+                if (!$this->cuentaPadre) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cuentaPadre->id,
                     'nombre' => $this->cuentaPadre->nombre,

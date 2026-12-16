@@ -184,6 +184,9 @@ class InstallSecurityFeatures extends Command
         }
 
         $content = file_get_contents($path);
+        if (! is_string($content)) {
+            return false;
+        }
 
         // Verificar si ya tiene los traits
         $alreadyHasTraits = true;
@@ -199,20 +202,18 @@ class InstallSecurityFeatures extends Command
         }
 
         // Buscar dónde insertar los use statements
-        $useStatementInserted = false;
         foreach ($this->traits as $traitName => $traitPath) {
             if (strpos($content, "use {$traitPath}") === false) {
                 // Insertar import
-                $content = preg_replace(
+                $replaced = preg_replace(
                     '/^(namespace\s+[^;]+;)/m',
                     "$1\n\nuse {$traitPath};",
                     $content,
-                    1,
-                    $count
+                    1
                 );
 
-                if ($count > 0) {
-                    $useStatementInserted = true;
+                if (is_string($replaced)) {
+                    $content = $replaced;
                 }
             }
         }
@@ -222,7 +223,8 @@ class InstallSecurityFeatures extends Command
 
         if (strpos($content, $traitUses) === false) {
             // Buscar la apertura de clase y agregar traits después
-            $content = preg_replace(
+            $count = 0;
+            $replaced = preg_replace(
                 '/^(class\s+\w+\s+extends\s+Model\s*\n\s*\{)/m',
                 "$1{$traitUses}",
                 $content,
@@ -230,7 +232,7 @@ class InstallSecurityFeatures extends Command
                 $count
             );
 
-            if ($count > 0 && file_put_contents($path, $content)) {
+            if ($count > 0 && is_string($replaced) && file_put_contents($path, $replaced) !== false) {
                 return true;
             }
         }

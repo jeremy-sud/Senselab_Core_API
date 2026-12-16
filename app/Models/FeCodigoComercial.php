@@ -33,6 +33,9 @@ class FeCodigoComercial extends Model
         'orden' => 'integer',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FeLineaDetalle, $this>
+     */
     public function lineaDetalle(): BelongsTo
     {
         return $this->belongsTo(FeLineaDetalle::class, 'linea_detalle_id');

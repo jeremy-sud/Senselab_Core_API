@@ -49,11 +49,17 @@ class WebhookLog extends Model
         'creado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Webhook, $this>
+     */
     public function webhook(): BelongsTo
     {
         return $this->belongsTo(Webhook::class, 'webhook_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id')

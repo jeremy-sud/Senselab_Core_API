@@ -19,6 +19,10 @@ class SalidaInventarioResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'almacen' => $this->whenLoaded('almacen', function () {
+                if (!$this->almacen) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->almacen->id,
                     'nombre' => $this->almacen->nombre,
@@ -34,7 +38,7 @@ class SalidaInventarioResource extends JsonResource
             'venta' => $this->whenLoaded('venta', function () {
                 return $this->venta ? [
                     'id' => $this->venta->id,
-                    'numero_factura' => $this->venta->numero_factura
+                    'numero_factura' => $this->venta->getAttribute('numero_factura')
                 ] : null;
             }),
             'venta_id' => $this->venta_id,
@@ -42,7 +46,7 @@ class SalidaInventarioResource extends JsonResource
                 return $this->cliente ? [
                     'id' => $this->cliente->id,
                     'nombre' => $this->cliente->nombre,
-                    'apellido' => $this->cliente->apellido
+                    'apellido' => $this->cliente->getAttribute('apellido')
                 ] : null;
             }),
             'cliente_id' => $this->cliente_id,
@@ -56,22 +60,22 @@ class SalidaInventarioResource extends JsonResource
             'documento_referencia' => $this->documento_referencia,
             'estado' => $this->estado,
             'monto_total' => (float) $this->monto_total,
-            'monto_total_formateado' => number_format($this->monto_total, 2, '.', ','),
+            'monto_total_formateado' => number_format((float) $this->monto_total, 2, '.', ','),
             'observaciones' => $this->observaciones,
             'descripcion' => $this->descripcion,
             'detalles' => $this->whenLoaded('detalles', function () {
-                return $this->detalles->map(function ($detalle) {
+                return $this->detalles->map(function (\App\Models\DetalleSalidaInventario $detalle): array {
                     return [
                         'id' => $detalle->id,
                         'producto' => $detalle->relationLoaded('producto') && $detalle->producto ? [
                             'id' => $detalle->producto->id,
                             'nombre' => $detalle->producto->nombre,
                             'codigo_barras' => $detalle->producto->codigo_barras,
-                            'sku' => $detalle->producto->sku,
+                            'sku' => $detalle->producto->getAttribute('sku'),
                         ] : null,
                         'cantidad' => (float) $detalle->cantidad,
                         'costo_unitario' => (float) $detalle->costo_unitario,
-                        'subtotal' => (float) $detalle->subtotal,
+                        'subtotal' => (float) $detalle->getAttribute('subtotal'),
                         'lote' => $detalle->lote
                     ];
                 });

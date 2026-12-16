@@ -9,6 +9,8 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  * API Resource Collection para HaciendaComprobante
  *
  * Formatea la respuesta JSON para listados de comprobantes Hacienda
+ *
+ * @mixin \Illuminate\Pagination\LengthAwarePaginator<int, \App\Models\HaciendaComprobante>
  */
 class HaciendaComprobanteCollection extends ResourceCollection
 {

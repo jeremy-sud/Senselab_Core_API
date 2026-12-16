@@ -73,16 +73,25 @@ class PagoNomina extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empleado, $this>
+     */
     public function empleado(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empleado::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\PeriodoNomina, $this>
+     */
     public function periodoNomina(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(PeriodoNomina::class, 'periodo_nomina_id');
@@ -90,6 +99,7 @@ class PagoNomina extends Model
 
     /**
      * Relación con la forma de pago.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
      */
     public function formaPago(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -98,6 +108,7 @@ class PagoNomina extends Model
 
     /**
      * Alias: relación con método de pago (misma FK metodo_pago_id).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
      */
     public function metodoPago(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -105,18 +116,30 @@ class PagoNomina extends Model
     }
 
     /* --------------------- Scopes --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEmpleado(mixed $q, mixed $empleadoId): Builder{
         return $q->where('empleado_id', $empleadoId);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorPeriodo(mixed $q, mixed $periodoId): Builder{
         return $q->where('periodo_nomina_id', $periodoId);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeRecientes(mixed $q, mixed $limit = 10): Builder{
         return $q->orderBy('fecha_pago', 'desc')->limit($limit);
     }

@@ -84,6 +84,7 @@ class DetallePresupuesto extends Model
 
     /**
      * Get the presupuesto that owns the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Presupuesto, $this>
      */
     public function presupuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -92,6 +93,7 @@ class DetallePresupuesto extends Model
 
     /**
      * Get the cuenta contable associated with the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaContable, $this>
      */
     public function cuentaContable(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -100,6 +102,7 @@ class DetallePresupuesto extends Model
 
     /**
      * Get the movimientos relacionados con este detalle de presupuesto.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\MovimientoPresupuesto, $this>
      */
     public function movimientos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -135,8 +138,8 @@ class DetallePresupuesto extends Model
     /**
      * Scope para filtrar detalles activos.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -147,9 +150,9 @@ class DetallePresupuesto extends Model
     /**
      * Scope para filtrar por exceso de presupuesto.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
      * @param  float  $porcentaje
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeExcedidos(Builder $query, mixed $porcentaje = 100): Builder{
         return $query->whereHas('movimientos', function ($query) use ($porcentaje) {
@@ -161,10 +164,10 @@ class DetallePresupuesto extends Model
     /**
      * Scope para filtrar por porcentaje de ejecución.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
      * @param  float  $minimo
      * @param  float  $maximo
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorPorcentajeEjecucion(Builder $query, mixed $minimo = 0, mixed $maximo = 100): Builder{
         return $query->whereHas('movimientos', function ($query) use ($minimo, $maximo) {

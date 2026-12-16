@@ -101,6 +101,7 @@ class FeLineaDetalle extends Model
 
     /**
      * Relación: Pertenece a un Comprobante Electrónico.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
      */
     public function comprobante(): BelongsTo
     {
@@ -109,6 +110,7 @@ class FeLineaDetalle extends Model
 
     /**
      * Relación: Tiene muchos impuestos (tabla normalizada).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaImpuesto, $this>
      */
     public function impuestos(): HasMany
     {
@@ -117,6 +119,7 @@ class FeLineaDetalle extends Model
 
     /**
      * Relación: Tiene muchos descuentos (tabla normalizada).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaDescuento, $this>
      */
     public function descuentos(): HasMany
     {
@@ -125,6 +128,7 @@ class FeLineaDetalle extends Model
 
     /**
      * Relación: Tiene muchos códigos comerciales (tabla normalizada, hasta 5).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeCodigoComercial, $this>
      */
     public function codigosComerciales(): HasMany
     {
@@ -133,6 +137,7 @@ class FeLineaDetalle extends Model
 
     /**
      * Relación: Tiene muchos items de detalle surtido (hasta 20).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeDetalleSurtido, $this>
      */
     public function detalleSurtido(): HasMany
     {

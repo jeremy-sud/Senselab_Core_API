@@ -47,7 +47,7 @@ class StorePeriodoNominaRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que no exista solapamiento de fechas para la misma empresa
             if ($this->has('fecha_inicio') && $this->has('fecha_fin')) {
-                $empresaId = $this->user()->empresa_id;
+                $empresaId = $this->user()?->empresa_id;
                 
                 $solapamiento = \App\Models\PeriodoNomina::where('empresa_id', $empresaId)
                     ->where('eliminado', 0)

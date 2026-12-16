@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\FeLineaDetalle
+ */
 class FeLineaDetalleResource extends JsonResource
 {
     /**
@@ -16,7 +19,7 @@ class FeLineaDetalleResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'comprobante_electronico_id' => $this->comprobante_electronico_id,
+            'comprobante_electronico_id' => $this->getAttribute('comprobante_electronico_id'),
             'comprobante' => new ComprobanteElectronicoFeResource($this->whenLoaded('comprobante')),
             
             // Número de línea
@@ -28,7 +31,7 @@ class FeLineaDetalleResource extends JsonResource
             
             // Descripción
             'detalle' => $this->detalle,
-            'detalle_adicional' => $this->detalle_adicional,
+            'detalle_adicional' => $this->getAttribute('detalle_adicional'),
             
             // Cantidades y unidades
             'cantidad' => $this->cantidad,
@@ -44,7 +47,7 @@ class FeLineaDetalleResource extends JsonResource
             'naturaleza_descuento' => $this->naturaleza_descuento,
             
             // Subtotales
-            'sub_total' => $this->sub_total,
+            'sub_total' => $this->getAttribute('sub_total'),
             
             // Impuestos
             'impuesto_neto' => $this->impuesto_neto,
@@ -54,21 +57,21 @@ class FeLineaDetalleResource extends JsonResource
             'impuestos' => $this->impuestos,
             
             // Exoneraciones (JSON)
-            'exoneraciones' => $this->exoneraciones,
+            'exoneraciones' => $this->getAttribute('exoneraciones'),
             
             // CAByS (Catálogo de Bienes y Servicios)
-            'cabys_codigo' => $this->cabys_codigo,
+            'cabys_codigo' => $this->getAttribute('cabys_codigo'),
             'cabys' => new CabyResource($this->whenLoaded('cabys')),
             
             // Producto (si está vinculado)
-            'producto_id' => $this->producto_id,
+            'producto_id' => $this->getAttribute('producto_id'),
             'producto' => new ProductoResource($this->whenLoaded('producto')),
             
             // Otros cargos
-            'otros_cargos' => $this->otros_cargos,
+            'otros_cargos' => $this->getAttribute('otros_cargos'),
             
             // Observaciones
-            'observaciones' => $this->observaciones,
+            'observaciones' => $this->getAttribute('observaciones'),
             
             // Timestamps
             'created_at' => $this->created_at,

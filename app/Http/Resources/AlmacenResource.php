@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Almacen
+ */
 class AlmacenResource extends JsonResource
 {
     /**
@@ -28,6 +31,10 @@ class AlmacenResource extends JsonResource
 
             // Relaciones
             'sucursal' => $this->whenLoaded('sucursal', function () {
+                if (!$this->sucursal) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->sucursal->id,
                     'nombre' => $this->sucursal->nombre,
@@ -52,8 +59,8 @@ class AlmacenResource extends JsonResource
             ),
             
             // Timestamps
-            'creado_en' => $this->creado_en?->toISOString(),
-            'actualizado_en' => $this->actualizado_en?->toISOString(),
+            'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,
         ];
     }
 }

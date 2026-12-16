@@ -74,16 +74,18 @@ class StoreEntradaInventarioRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
+            $empresaId = auth()->user()?->empresa_id;
+
             if ($this->filled('almacen_id')) {
-                $almacen = \App\Models\Almacen::find($this->almacen_id);
-                if ($almacen && $almacen->empresa_id != auth()->user()->empresa_id) {
+                $almacen = \App\Models\Almacen::find((int) $this->almacen_id);
+                if ($almacen instanceof \App\Models\Almacen && $almacen->empresa_id != $empresaId) {
                     $validator->errors()->add('almacen_id', 'El almacén no pertenece a tu empresa');
                 }
             }
 
             if ($this->filled('orden_compra_id')) {
-                $orden = \App\Models\OrdenCompra::find($this->orden_compra_id);
-                if ($orden && $orden->empresa_id != auth()->user()->empresa_id) {
+                $orden = \App\Models\OrdenCompra::find((int) $this->orden_compra_id);
+                if ($orden instanceof \App\Models\OrdenCompra && $orden->empresa_id != $empresaId) {
                     $validator->errors()->add('orden_compra_id', 'La orden de compra no pertenece a tu empresa');
                 }
             }

@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Venta
+ */
 class VentaResource extends JsonResource
 {
     /**
@@ -19,18 +22,26 @@ class VentaResource extends JsonResource
             'empresa_id' => $this->empresa_id,
             'sucursal_id' => $this->sucursal_id,
             'numero_venta' => $this->numero_comprobante,
-            'fecha_venta' => $this->fecha_venta?->toISOString(),
+            'fecha_venta' => $this->getAttribute('fecha_venta') !== null ? $this->fecha_venta->toISOString() : null,
             'cliente_id' => $this->cliente_id,
             'cliente' => $this->whenLoaded('cliente', function () {
+                if (!$this->cliente) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cliente->id,
                     'nombre' => $this->cliente->nombre,
-                    'identificacion' => $this->cliente->identificacion,
+                    'identificacion' => $this->cliente->getAttribute('identificacion'),
                     'email' => $this->cliente->email,
                 ];
             }),
             'usuario_id' => $this->usuario_id,
             'usuario' => $this->whenLoaded('usuario', function () {
+                if (!$this->usuario) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->usuario->id,
                     'nombre' => $this->usuario->nombre,
@@ -40,6 +51,10 @@ class VentaResource extends JsonResource
             'tipo_venta' => $this->tipo_comprobante,
             'forma_pago_id' => $this->forma_pago_id,
             'forma_pago' => $this->whenLoaded('formaPago', function () {
+                if (!$this->formaPago) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->formaPago->id,
                     'nombre' => $this->formaPago->nombre,
@@ -62,26 +77,30 @@ class VentaResource extends JsonResource
                         'producto_codigo' => $detalle->producto->codigo ?? null,
                         'cantidad' => (float) $detalle->cantidad,
                         'precio_unitario' => (float) $detalle->precio_unitario,
-                        'descuento' => (float) $detalle->descuento,
-                        'impuesto' => (float) $detalle->impuesto,
-                        'subtotal' => (float) $detalle->subtotal,
-                        'total' => (float) $detalle->total,
+                        'descuento' => (float) $detalle->getAttribute('descuento'),
+                        'impuesto' => (float) $detalle->getAttribute('impuesto'),
+                        'subtotal' => (float) $detalle->getAttribute('subtotal'),
+                        'total' => (float) $detalle->getAttribute('total'),
                     ];
                 });
             }),
             
             // Factura electrónica
             'factura_electronica' => $this->whenLoaded('facturaElectronica', function () {
+                if (!$this->facturaElectronica) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->facturaElectronica->id,
-                    'clave_numerica' => $this->facturaElectronica->clave_numerica,
+                    'clave_numerica' => $this->facturaElectronica->getAttribute('clave_numerica'),
                     'estado' => $this->facturaElectronica->estado,
                 ];
             }),
             
             // Timestamps
-            'creado_en' => $this->creado_en?->toISOString(),
-            'actualizado_en' => $this->actualizado_en?->toISOString(),
+            'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,
         ];
     }
 }

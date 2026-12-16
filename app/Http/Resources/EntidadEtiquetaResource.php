@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\EntidadEtiqueta
+ */
 class EntidadEtiquetaResource extends JsonResource
 {
     /**
@@ -26,6 +29,10 @@ class EntidadEtiquetaResource extends JsonResource
             
             // Relación con la etiqueta
             'etiqueta' => $this->whenLoaded('etiqueta', function () {
+                if (!$this->etiqueta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->etiqueta->id,
                     'nombre' => $this->etiqueta->nombre,

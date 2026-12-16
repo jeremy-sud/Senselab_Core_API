@@ -40,7 +40,7 @@ class FixModelTimestamps extends Command
                 
                 $newContent = preg_replace($pattern, $replacement, $content);
                 
-                if ($newContent !== $content) {
+                if (is_string($newContent) && $newContent !== $content) {
                     File::put($file->getPathname(), $newContent);
                     $this->info("✓ Actualizado: {$file->getFilename()}");
                     $updated++;

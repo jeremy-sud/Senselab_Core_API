@@ -79,6 +79,7 @@ class AuditLog extends Model
 
     /**
      * Relación: Empresa inquilina propietaria del log de auditoría (SEC-07)
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -87,6 +88,7 @@ class AuditLog extends Model
 
     /**
      * Relación: Usuario que realizó el cambio
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function user(): BelongsTo
     {
@@ -107,6 +109,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Registros recientes
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeRecent(Builder $query): Builder{
         return $query->orderBy('created_at', 'desc');
@@ -114,6 +118,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Solo cambios de datos sensibles
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeSensitiveOnly(Builder $query): Builder{
         return $query->where('involves_sensitive_data', true);
@@ -121,6 +127,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Registros vencidos para retención
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeExpiredRetention(Builder $query): Builder{
         return $query->where('retention_expires_at', '<=', Carbon::now())
@@ -129,6 +137,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por usuario
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByUser(Builder $query, mixed $userId): Builder{
         return $query->where('user_id', $userId);
@@ -136,6 +146,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por modelo
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeForModel(Builder $query, string $modelType, ?int $modelId = null): Builder{
         $query->where('auditable_type', $modelType);
@@ -149,6 +161,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por acción
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByAction(Builder $query, string $action): Builder{
         return $query->where('action', $action);
@@ -156,6 +170,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Rango de fechas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeDateRange(Builder $query, Carbon $from, Carbon $to): Builder{
         return $query->whereBetween('created_at', [$from, $to]);
@@ -163,6 +179,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por dirección IP
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByIp(Builder $query, string $ip): Builder{
         return $query->where('ip_address', $ip);
@@ -170,6 +188,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por empresa (columna directa empresa_id)
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByEmpresa(Builder $query, int $empresaId): Builder{
         return $query->where('empresa_id', $empresaId);
@@ -177,6 +197,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Por campo cambiado
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeChangedField(Builder $query, string $field): Builder{
         return $query->where(function (Builder $q) use ($field) {
@@ -187,6 +209,8 @@ class AuditLog extends Model
 
     /**
      * Scope: Búsqueda general
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeSearch(Builder $query, string $term): Builder{
         return $query->where(function (Builder $q) use ($term) {

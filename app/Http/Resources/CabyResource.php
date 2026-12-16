@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\Cabys
  */
 class CabyResource extends JsonResource
 {
@@ -31,7 +32,7 @@ class CabyResource extends JsonResource
             'actualizado_en' => $this->actualizado_en,
             
             // Información adicional
-            'tiene_iva' => $this->impuesto_iva_predeterminado !== null && $this->impuesto_iva_predeterminado > 0,
+            'tiene_iva' => $this->getAttribute('impuesto_iva_predeterminado') !== null && (float) $this->impuesto_iva_predeterminado > 0,
             'productos_count' => $this->whenCounted('productos'),
             
             // Relaciones

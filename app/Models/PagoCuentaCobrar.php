@@ -42,29 +42,51 @@ class PagoCuentaCobrar extends Model
         'actualizado_en' => 'datetime'
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaPorCobrar, $this>
+     */
     public function cuentaPorCobrar(): BelongsTo
     {
         return $this->belongsTo(CuentaPorCobrar::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
+     */
     public function formaPago(): BelongsTo
     {
         return $this->belongsTo(FormaPago::class);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorCuenta(Builder $query, mixed $cuentaId): Builder{
         return $query->where('cuenta_por_cobrar_id', $cuentaId);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorFormaPago(Builder $query, mixed $formaPagoId): Builder{
         return $query->where('forma_pago_id', $formaPagoId);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeFechaBetween(Builder $query, mixed $desde, mixed $hasta): Builder{
         return $query->whereBetween('fecha_pago', [$desde, $hasta]);
     }

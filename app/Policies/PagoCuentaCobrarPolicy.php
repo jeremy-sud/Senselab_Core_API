@@ -35,7 +35,7 @@ class PagoCuentaCobrarPolicy
 
     public function update(User $user, PagoCuentaCobrar $pago): bool
     {
-        if ($pago->estado === 'Aplicado') {
+        if ($pago->getAttribute('estado') === 'Aplicado') {
             return false;
         }
 

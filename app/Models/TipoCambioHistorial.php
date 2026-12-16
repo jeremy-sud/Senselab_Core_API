@@ -65,6 +65,8 @@ class TipoCambioHistorial extends Model
 
     /**
      * Scope para filtrar por moneda origen y destino.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorMonedas(Builder $query, mixed $origen, mixed $destino): Builder{
         return $query->where('moneda_origen', $origen)->where('moneda_destino', $destino);
@@ -72,6 +74,8 @@ class TipoCambioHistorial extends Model
 
     /**
      * Scope para filtrar por rango de fechas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorRangoFechas(Builder $query, mixed $inicio, mixed $fin): Builder{
         return $query->whereBetween('fecha', [$inicio, $fin]);

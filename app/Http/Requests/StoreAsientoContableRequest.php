@@ -49,8 +49,10 @@ class StoreAsientoContableRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que debe = haber
             if ($this->has('detalles')) {
-                $totalDebe = collect($this->detalles)->sum('debe');
-                $totalHaber = collect($this->detalles)->sum('haber');
+                /** @var array<int, array<string, mixed>> $detalles */
+                $detalles = is_array($this->detalles) ? $this->detalles : [];
+                $totalDebe = (float) collect($detalles)->sum('debe');
+                $totalHaber = (float) collect($detalles)->sum('haber');
                 
                 if (abs($totalDebe - $totalHaber) > 0.01) {
                     $validator->errors()->add('detalles', 'El total del debe debe ser igual al total del haber');

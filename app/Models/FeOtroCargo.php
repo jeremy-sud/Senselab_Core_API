@@ -35,6 +35,9 @@ class FeOtroCargo extends Model
         'monto_cargo' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
+     */
     public function comprobante(): BelongsTo
     {
         return $this->belongsTo(ComprobanteElectronicoFe::class, 'comprobante_id');

@@ -57,13 +57,15 @@ class UpdateAlmacenRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            $almacenId = $this->route('almacene');
-            $almacen = \App\Models\Almacen::find($almacenId);
+            $routeAlmacen = $this->route('almacene');
+            $almacen = $routeAlmacen instanceof \App\Models\Almacen
+                ? $routeAlmacen
+                : \App\Models\Almacen::find((int) $routeAlmacen);
 
-            if ($this->has('es_principal') && $this->es_principal) {
+            if ($almacen instanceof \App\Models\Almacen && $this->has('es_principal') && $this->es_principal) {
                 $existe = \App\Models\Almacen::where('sucursal_id', $almacen->sucursal_id)
                     ->where('es_principal', true)
-                    ->where('id', '!=', $almacenId)
+                    ->where('id', '!=', $almacen->id)
                     ->exists();
 
                 if ($existe) {

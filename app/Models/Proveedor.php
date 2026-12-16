@@ -70,11 +70,17 @@ class Proveedor extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
+     */
     public function productos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Producto::class, 'proveedor_id');
@@ -82,6 +88,7 @@ class Proveedor extends Model
 
     /**
      * Relación con órdenes de compra.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\OrdenCompra, $this>
      */
     public function ordenesCompra(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -90,6 +97,7 @@ class Proveedor extends Model
 
     /**
      * Relación con cuentas por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaPorPagar, $this>
      */
     public function cuentasPorPagar(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -98,6 +106,7 @@ class Proveedor extends Model
 
     /**
      * Relación con entradas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\EntradaInventario, $this>
      */
     public function entradasInventario(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -106,6 +115,7 @@ class Proveedor extends Model
 
     /**
      * Relación con comprobantes recibidos electrónicos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\ComprobanteRecibidoElectronico, $this>
      */
     public function comprobantesRecibidos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -113,10 +123,16 @@ class Proveedor extends Model
     }
 
     /* --------------------- Scopes --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
         return $q->where('empresa_id', $empresaId);
     }

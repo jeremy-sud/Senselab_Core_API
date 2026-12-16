@@ -51,16 +51,25 @@ class RutaParada extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Ruta, $this>
+     */
     public function ruta(): BelongsTo
     {
         return $this->belongsTo(Ruta::class, 'ruta_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\RutaTarifaTramo, $this>
+     */
     public function tarifasOrigen(): HasMany
     {
         return $this->hasMany(RutaTarifaTramo::class, 'parada_origen_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\RutaTarifaTramo, $this>
+     */
     public function tarifasDestino(): HasMany
     {
         return $this->hasMany(RutaTarifaTramo::class, 'parada_destino_id');

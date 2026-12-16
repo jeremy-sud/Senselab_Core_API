@@ -31,11 +31,11 @@ class TipoCuentaResource extends JsonResource
             'cuentas_contables' => $this->when(
                 $request->has('include_cuentas') && $this->relationLoaded('cuentasContables'),
                 function () {
-                    return $this->cuentasContables->map(function ($cuenta) {
+                    return $this->cuentasContables->map(function (\App\Models\CuentaContable $cuenta): array {
                         return [
                             'id' => $cuenta->id,
-                            'numero_cuenta' => $cuenta->numero_cuenta,
-                            'nombre_cuenta' => $cuenta->nombre_cuenta,
+                            'numero_cuenta' => $cuenta->getAttribute('numero_cuenta'),
+                            'nombre_cuenta' => $cuenta->getAttribute('nombre_cuenta'),
                         ];
                     });
                 }

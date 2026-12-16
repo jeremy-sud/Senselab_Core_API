@@ -62,7 +62,7 @@ class CrIdentificacion implements ValidationRule
         $formato = self::FORMATOS[$tipo];
 
         // Limpiar guiones y espacios del número
-        $cleaned = preg_replace('/[\s\-]+/', '', $value);
+        $cleaned = (string) preg_replace('/[\s\-]+/', '', $value);
 
         if (!preg_match($formato['pattern'], $cleaned)) {
             $fail("El :attribute no tiene formato válido de {$formato['label']}.");

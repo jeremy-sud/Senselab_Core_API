@@ -63,6 +63,7 @@ class RolPermiso extends Model
 
     /**
      * Relación con el modelo Permiso.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Permiso, $this>
      */
     public function permiso(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -71,6 +72,8 @@ class RolPermiso extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

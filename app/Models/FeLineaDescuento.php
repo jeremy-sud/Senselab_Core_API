@@ -33,6 +33,9 @@ class FeLineaDescuento extends Model
         'monto_descuento' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FeLineaDetalle, $this>
+     */
     public function lineaDetalle(): BelongsTo
     {
         return $this->belongsTo(FeLineaDetalle::class, 'linea_detalle_id');

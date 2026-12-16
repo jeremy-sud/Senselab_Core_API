@@ -73,6 +73,7 @@ class EntidadEtiqueta extends Model
 
     /**
      * Relación con la etiqueta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Etiqueta, $this>
      */
     public function etiqueta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -104,15 +105,27 @@ class EntidadEtiqueta extends Model
     }
 
     // Scopes útiles
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEtiqueta(Builder $query, mixed $etiquetaId): Builder{
         return $query->where('etiqueta_id', $etiquetaId);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorEntidad(Builder $query, mixed $tipo, mixed $id): Builder{
         return $query->where('entidad_tipo', $tipo)->where('entidad_id', $id);
     }

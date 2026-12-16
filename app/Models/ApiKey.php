@@ -44,6 +44,7 @@ class ApiKey extends Model
 
     /**
      * Relación con la empresa/inquilino propietaria de esta llave de API.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {

@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\PeriodoNomina
  */
 class PeriodoNominaResource extends JsonResource
 {
@@ -24,6 +25,10 @@ class PeriodoNominaResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'empresa' => $this->whenLoaded('empresa', function () {
+                if (!$this->empresa) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->empresa->id,
                     'nombre' => $this->empresa->nombre
@@ -58,8 +63,8 @@ class PeriodoNominaResource extends JsonResource
                 ];
             }),
             'pagos' => PagoNominaResource::collection($this->whenLoaded('pagosNomina')),
-            'creado_en' => $this->creado_en?->toISOString(),
-            'actualizado_en' => $this->actualizado_en?->toISOString()
+            'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null
         ];
     }
 }

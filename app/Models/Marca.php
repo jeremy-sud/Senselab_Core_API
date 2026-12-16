@@ -52,17 +52,28 @@ class Marca extends Model
     ];
 
     // Relaciones
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
+     */
     public function productos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Producto::class, 'marca_id');
     }
 
     // Scopes
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorNombre(Builder $query, mixed $nombre): Builder{
         return $query->where('nombre', 'like', "%{$nombre}%");
     }

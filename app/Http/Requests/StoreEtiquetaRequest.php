@@ -33,7 +33,7 @@ class StoreEtiquetaRequest extends FormRequest
                 'string',
                 'max:100',
                 Rule::unique('etiquetas')->where(function ($query) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
+                    return $query->where('empresa_id', auth()->user()?->empresa_id)
                                  ->where('eliminado', 0);
                 }),
             ],

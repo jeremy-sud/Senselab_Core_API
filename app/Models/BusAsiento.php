@@ -43,11 +43,17 @@ class BusAsiento extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusPlantillaAsiento, $this>
+     */
     public function plantilla(): BelongsTo
     {
         return $this->belongsTo(BusPlantillaAsiento::class, 'plantilla_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusUnidad, $this>
+     */
     public function bus(): BelongsTo
     {
         return $this->belongsTo(BusUnidad::class, 'bus_id');

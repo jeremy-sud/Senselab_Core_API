@@ -34,6 +34,9 @@ class FeInformacionReferencia extends Model
         'fecha_emision' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
+     */
     public function comprobante(): BelongsTo
     {
         return $this->belongsTo(ComprobanteElectronicoFe::class, 'comprobante_id');

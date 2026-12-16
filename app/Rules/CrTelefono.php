@@ -23,7 +23,7 @@ class CrTelefono implements ValidationRule
         }
 
         // Eliminar espacios, guiones y paréntesis
-        $cleaned = preg_replace('/[\s\-\(\)]+/', '', $value);
+        $cleaned = (string) preg_replace('/[\s\-\(\)]+/', '', $value);
 
         // Remover prefijo +506 si existe
         if (str_starts_with($cleaned, '+506')) {

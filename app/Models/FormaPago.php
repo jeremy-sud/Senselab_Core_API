@@ -57,16 +57,27 @@ class FormaPago extends Model
     ];
 
     // Scopes
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
         return $query->where('codigo_dgt', $codigo);
     }
 
     // Relaciones de ejemplo: pagos que usaron esta forma (si existe tabla pagos)
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Pago, $this>
+     */
     public function pagos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Pago::class, 'forma_pago_id');

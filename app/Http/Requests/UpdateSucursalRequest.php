@@ -64,13 +64,15 @@ class UpdateSucursalRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            $sucursalId = $this->route('sucursale');
-            $sucursal = \App\Models\Sucursal::find($sucursalId);
+            $routeSucursal = $this->route('sucursale');
+            $sucursal = $routeSucursal instanceof \App\Models\Sucursal
+                ? $routeSucursal
+                : \App\Models\Sucursal::find((int) $routeSucursal);
 
-            if ($this->has('es_principal') && $this->es_principal) {
+            if ($sucursal instanceof \App\Models\Sucursal && $this->has('es_principal') && $this->es_principal) {
                 $existe = \App\Models\Sucursal::where('empresa_id', $sucursal->empresa_id)
                     ->where('es_principal', true)
-                    ->where('id', '!=', $sucursalId)
+                    ->where('id', '!=', $sucursal->id)
                     ->exists();
 
                 if ($existe) {

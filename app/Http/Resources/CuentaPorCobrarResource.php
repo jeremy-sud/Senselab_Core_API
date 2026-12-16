@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\CuentaPorCobrar
  */
 class CuentaPorCobrarResource extends JsonResource
 {
@@ -25,15 +26,15 @@ class CuentaPorCobrarResource extends JsonResource
             'empresa_id' => $this->empresa_id,
             'cliente_id' => $this->cliente_id,
             'venta_id' => $this->venta_id,
-            'documento_referencia' => $this->documento_referencia,
+            'documento_referencia' => $this->getAttribute('documento_referencia'),
             'fecha_emision' => $this->fecha_emision,
             'fecha_vencimiento' => $this->fecha_vencimiento,
-            'dias_vencimiento' => $this->fecha_vencimiento ? now()->diffInDays($this->fecha_vencimiento, false) : null,
-            'esta_vencida' => $this->fecha_vencimiento && now()->isAfter($this->fecha_vencimiento),
+            'dias_vencimiento' => $this->getAttribute('fecha_vencimiento') !== null ? now()->diffInDays($this->fecha_vencimiento, false) : null,
+            'esta_vencida' => $this->getAttribute('fecha_vencimiento') !== null && now()->isAfter($this->fecha_vencimiento),
             'moneda' => $this->moneda,
             'monto_original' => (float) $this->monto_original,
             'monto_pagado' => (float) $this->monto_pagado,
-            'saldo_pendiente' => (float) $this->saldo_pendiente,
+            'saldo_pendiente' => (float) $this->getAttribute('saldo_pendiente'),
             'porcentaje_pagado' => $this->monto_original > 0 ? round(($this->monto_pagado / $this->monto_original) * 100, 2) : 0,
             'estado' => $this->estado,
             'observaciones' => $this->observaciones,
@@ -44,20 +45,32 @@ class CuentaPorCobrarResource extends JsonResource
             
             // Relaciones
             'cliente' => $this->whenLoaded('cliente', function () {
+                if (!$this->cliente) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cliente->id,
                     'nombre' => $this->cliente->nombre,
-                    'identificacion' => $this->cliente->identificacion
+                    'identificacion' => $this->cliente->getAttribute('identificacion'),
                 ];
             }),
             'venta' => $this->whenLoaded('venta', function () {
+                if (!$this->venta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->venta->id,
-                    'numero_factura' => $this->venta->numero_factura,
-                    'total' => (float) $this->venta->total
+                    'numero_factura' => $this->venta->getAttribute('numero_factura'),
+                    'total' => (float) $this->venta->getAttribute('total'),
                 ];
             }),
             'empresa' => $this->whenLoaded('empresa', function () {
+                if (!$this->empresa) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->empresa->id,
                     'nombre' => $this->empresa->nombre

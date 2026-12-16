@@ -49,6 +49,7 @@ class Cargo extends Model
 
     /**
      * Obtiene los empleados que tienen este cargo.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Empleado, $this>
      */
     public function empleados(): HasMany
     {
@@ -57,6 +58,8 @@ class Cargo extends Model
 
     /**
      * Scope para obtener cargos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -66,6 +69,8 @@ class Cargo extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorNombre(Builder $query, mixed $nombre): Builder{
         return $query->where('nombre', 'LIKE', "%{$nombre}%");

@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\FeCertificadoDigital
+ */
 class FeCertificadoDigitalResource extends JsonResource
 {
     /**
@@ -36,7 +39,7 @@ class FeCertificadoDigitalResource extends JsonResource
             'ambiente' => $this->ambiente,
             
             // Archivo (oculto por seguridad, solo metadata)
-            'nombre_archivo_original' => $this->nombre_archivo_original,
+            'nombre_archivo_original' => $this->getAttribute('nombre_archivo_original'),
             'ruta_archivo' => $this->when(
                 $request->user() && $request->user()->hasAnyRole(['Administrador', 'Gerente']),
                 $this->ruta_archivo
@@ -49,11 +52,18 @@ class FeCertificadoDigitalResource extends JsonResource
             'comprobantes_firmados' => $this->whenCounted('comprobantes'),
             'ultimo_uso' => $this->when(
                 $this->relationLoaded('comprobantes'),
-                fn() => $this->comprobantes()->latest()->first()?->created_at
+                function () {
+                    $comprobantes = $this->getRelation('comprobantes');
+                    if ($comprobantes instanceof \Illuminate\Support\Collection) {
+                        return $comprobantes->max('created_at');
+                    }
+
+                    return null;
+                }
             ),
             
             // Observaciones
-            'observaciones' => $this->observaciones,
+            'observaciones' => $this->getAttribute('observaciones'),
             
             // Timestamps
             'created_at' => $this->created_at,

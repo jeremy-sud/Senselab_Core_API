@@ -62,6 +62,7 @@ class AsientoContable extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -71,6 +72,8 @@ class AsientoContable extends Model
 
     /**
      * Scope para filtrar por fecha de asiento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeFechaAsientoBetween(Builder $query, mixed $start, mixed $end): Builder{
         return $query->whereBetween('fecha_asiento', [$start, $end]);
@@ -78,6 +81,8 @@ class AsientoContable extends Model
 
     /**
      * Scope para filtrar por estado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorEstado(Builder $query, mixed $estado): Builder{
         return $query->where('estado', $estado);
@@ -85,6 +90,8 @@ class AsientoContable extends Model
 
     /**
      * Scope para obtener asientos activos (no eliminados).
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -94,6 +101,8 @@ class AsientoContable extends Model
 
     /**
      * Scope para obtener asientos descuadrados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeDescuadrados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

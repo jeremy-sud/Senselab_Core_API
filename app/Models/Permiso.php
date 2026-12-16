@@ -62,6 +62,7 @@ class Permiso extends Model
     
     /**
      * Relación muchos a muchos con Rol.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Rol, $this>
      */
     public function roles(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -71,10 +72,16 @@ class Permiso extends Model
     }
 
     /* --------------------- Scopes --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(mixed $q): Builder{
         return $q->where('activo', true)->where('eliminado', false);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePorModulo(mixed $q, mixed $modulo): Builder{
         return $q->where('modulo', $modulo);
     }

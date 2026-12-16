@@ -43,11 +43,17 @@ class BusPlantillaAsiento extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\BusAsiento, $this>
+     */
     public function asientos(): HasMany
     {
         return $this->hasMany(BusAsiento::class, 'plantilla_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\BusUnidad, $this>
+     */
     public function buses(): HasMany
     {
         return $this->hasMany(BusUnidad::class, 'plantilla_id');

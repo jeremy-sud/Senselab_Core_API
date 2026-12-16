@@ -33,7 +33,7 @@ class UpdateCuentaContableRequest extends FormRequest
      */
     public function rules(): array
     {
-        $empresaId = $this->user()->empresa_id;
+        $empresaId = $this->user()?->empresa_id;
         $cuentaId = $this->route('cuentas_contable');
 
         return [

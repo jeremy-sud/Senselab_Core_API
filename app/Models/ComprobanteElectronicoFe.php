@@ -138,6 +138,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Pertenece a una Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -146,6 +147,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Venta ERP asociada (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Venta, $this>
      */
     public function venta(): BelongsTo
     {
@@ -154,6 +156,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchas líneas de detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaDetalle, $this>
      */
     public function lineasDetalle(): HasMany
     {
@@ -162,6 +165,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Alias para lineasDetalle (compatibilidad).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaDetalle, $this>
      */
     public function lineas(): HasMany
     {
@@ -170,6 +175,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchos medios de pago.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeMedioPago, $this>
      */
     public function mediosPago(): HasMany
     {
@@ -178,6 +184,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchas referencias.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeInformacionReferencia, $this>
      */
     public function informacionReferencia(): HasMany
     {
@@ -186,6 +193,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchos otros cargos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeOtroCargo, $this>
      */
     public function otrosCargos(): HasMany
     {
@@ -194,6 +202,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Filtrar por estado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeEstado(Builder $query, string $estado): Builder{
         return $query->where('estado', $estado);
@@ -201,6 +211,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Comprobantes pendientes de envío.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePendientes(Builder $query): Builder{
         return $query->where('estado', 'pendiente');
@@ -208,6 +220,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Comprobantes aceptados por Hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAceptados(Builder $query): Builder{
         return $query->where('estado', 'aceptado');
@@ -215,6 +229,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Comprobantes rechazados por Hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeRechazados(Builder $query): Builder{
         return $query->where('estado', 'rechazado');
@@ -222,6 +238,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Filtrar por tipo de documento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeTipoDocumento(Builder $query, string $tipo): Builder{
         return $query->where('tipo_documento', $tipo);
@@ -229,6 +247,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Filtrar por rango de fechas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeFechaEmisionEntre(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder{
         return $query->whereBetween('fecha_emision', [$fechaInicio, $fechaFin]);

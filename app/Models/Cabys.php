@@ -49,6 +49,7 @@ class Cabys extends Model
     /**
     /**
      * Obtiene los productos asociados a este código CAByS.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
      */
     public function productos(): HasMany
     {
@@ -56,6 +57,8 @@ class Cabys extends Model
     }
     /**
      * Scope para buscar por código CAByS.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
         return $query->where('codigo', 'LIKE', "%{$codigo}%");
@@ -63,6 +66,8 @@ class Cabys extends Model
 
     /**
      * Scope para buscar por descripción.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorDescripcion(Builder $query, mixed $descripcion): Builder{
         return $query->where('descripcion', 'LIKE', "%{$descripcion}%");
@@ -70,6 +75,8 @@ class Cabys extends Model
 
     /**
      * Scope para filtrar por tasa de IVA.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTasaIva(Builder $query, mixed $tasa): Builder{
         return $query->where('impuesto_iva_predeterminado', $tasa);
@@ -77,6 +84,8 @@ class Cabys extends Model
 
     /**
      * Scope para obtener códigos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

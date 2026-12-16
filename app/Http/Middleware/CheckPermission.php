@@ -52,7 +52,7 @@ class CheckPermission
             $hasPermission = $this->permissionService->userHasPermission($user, $permissions[0]);
         } else {
             // Múltiples permisos - verificar si tiene alguno con cache
-            $hasPermission = $this->permissionService->userHasAnyPermission($user, $permissions);
+            $hasPermission = $this->permissionService->userHasAnyPermission($user, array_values($permissions));
         }
 
         if (!$hasPermission) {

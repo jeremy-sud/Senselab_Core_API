@@ -73,8 +73,8 @@ class StorePagoCuentaPagarRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que el monto no exceda el saldo pendiente
             if ($this->has('monto_pago') && $this->has('cuenta_por_pagar_id')) {
-                $cuentaPorPagar = \App\Models\CuentaPorPagar::find($this->cuenta_por_pagar_id);
-                if ($cuentaPorPagar) {
+                $cuentaPorPagar = \App\Models\CuentaPorPagar::find((int) $this->cuenta_por_pagar_id);
+                if ($cuentaPorPagar instanceof \App\Models\CuentaPorPagar) {
                     $calculado = max(0.0, (float) $cuentaPorPagar->monto_original - (float) $cuentaPorPagar->monto_pagado);
                     $saldoPendiente = max((float) $cuentaPorPagar->monto_pendiente, $calculado);
 

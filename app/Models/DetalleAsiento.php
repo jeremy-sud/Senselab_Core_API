@@ -79,6 +79,7 @@ class DetalleAsiento extends Model
 
     /**
      * Get the asiento contable that owns the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\AsientoContable, $this>
      */
     public function asientoContable(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -87,6 +88,7 @@ class DetalleAsiento extends Model
 
     /**
      * Get the cuenta contable associated with the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaContable, $this>
      */
     public function cuentaContable(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -96,8 +98,8 @@ class DetalleAsiento extends Model
     /**
      * Scope para filtrar detalles activos.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

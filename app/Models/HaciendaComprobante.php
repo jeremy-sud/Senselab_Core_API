@@ -76,6 +76,7 @@ class HaciendaComprobante extends Model
 
     /**
      * Relación: Pertenece a un Comprobante
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
      */
     public function comprobante(): BelongsTo
     {
@@ -84,6 +85,7 @@ class HaciendaComprobante extends Model
 
     /**
      * Relación: Pertenece a una Empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -94,6 +96,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por estado
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByEstado(Builder $query, string $estado): Builder{
         return $query->where('estado', $estado);
@@ -107,6 +111,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por tipo de comprobante
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByTipo(Builder $query, string $tipo): Builder{
         return $query->where('tipo_comprobante', $tipo);
@@ -114,6 +120,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por empresa
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByEmpresa(Builder $query, int $empresaId): Builder{
         return $query->where('empresa_id', $empresaId);
@@ -121,6 +129,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por clave
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByClave(Builder $query, string $clave): Builder{
         return $query->where('clave', $clave);
@@ -128,6 +138,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes pendientes
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePending(Builder $query): Builder{
         return $query->where('estado', 'pending');
@@ -135,6 +147,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes firmados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeSigned(Builder $query): Builder{
         return $query->where('estado', 'signed');
@@ -142,6 +156,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes enviados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeSent(Builder $query): Builder{
         return $query->where('estado', 'sent');
@@ -149,6 +165,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes aceptados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAccepted(Builder $query): Builder{
         return $query->where('estado', 'accepted');
@@ -156,6 +174,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes rechazados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeRejected(Builder $query): Builder{
         return $query->where('estado', 'rejected');
@@ -163,6 +183,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Ordenar por fecha de creación descendente (más recientes primero)
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeLatest(Builder $query): Builder{
         return $query->orderBy('created_at', 'desc');
@@ -170,6 +192,8 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Comprobantes de los últimos N días
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeLastDays(Builder $query, int $days): Builder{
         return $query->where('created_at', '>=', now()->subDays($days));

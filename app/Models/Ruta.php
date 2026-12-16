@@ -76,6 +76,7 @@ class Ruta extends Model
 
     /**
      * Relación con el modelo Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -84,6 +85,8 @@ class Ruta extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -92,6 +95,8 @@ class Ruta extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -100,6 +105,7 @@ class Ruta extends Model
 
     /**
      * Relación: horarios/viajes programados para esta ruta.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\HorarioRuta, $this>
      */
     public function horariosRuta(): HasMany
     {

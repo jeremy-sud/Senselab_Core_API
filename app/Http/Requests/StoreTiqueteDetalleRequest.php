@@ -61,8 +61,8 @@ class StoreTiqueteDetalleRequest extends FormRequest
 
             // Validar que haya asientos disponibles
             if ($this->has('horario_ruta_id')) {
-                $horario = \App\Models\HorarioRuta::find($this->horario_ruta_id);
-                if ($horario && $horario->asientos_disponibles <= 0) {
+                $horario = \App\Models\HorarioRuta::find((int) $this->horario_ruta_id);
+                if ($horario instanceof \App\Models\HorarioRuta && $horario->asientos_disponibles <= 0) {
                     $validator->errors()->add('horario_ruta_id', 'No hay asientos disponibles para este viaje');
                 }
             }

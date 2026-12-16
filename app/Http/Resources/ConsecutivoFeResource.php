@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\ConsecutivoFe
+ */
 class ConsecutivoFeResource extends JsonResource
 {
     /**
@@ -18,13 +21,13 @@ class ConsecutivoFeResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'sucursal_id' => $this->sucursal_id,
-            'tipo_documento_dgt' => $this->tipo_documento_dgt,
+            'tipo_documento_dgt' => $this->getAttribute('tipo_documento_dgt'),
             'tipo_documento_nombre' => $this->obtenerNombreTipoDocumento(),
             'prefijo' => $this->prefijo,
             'consecutivo_actual' => $this->consecutivo_actual,
-            'consecutivo_formateado' => $this->prefijo . str_pad($this->consecutivo_actual, 10, '0', STR_PAD_LEFT),
+            'consecutivo_formateado' => $this->prefijo . str_pad((string) $this->consecutivo_actual, 10, '0', STR_PAD_LEFT),
             'estado' => $this->estado,
-            'fecha_autorizacion' => $this->fecha_autorizacion,
+            'fecha_autorizacion' => $this->getAttribute('fecha_autorizacion'),
             'activo' => (bool) $this->activo,
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
@@ -50,6 +53,10 @@ class ConsecutivoFeResource extends JsonResource
             '09' => 'Factura Electrónica de Exportación',
         ];
 
-        return $tipos[$this->tipo_documento_dgt] ?? 'Desconocido';
+        $tipoDocumento = $this->getAttribute('tipo_documento_dgt');
+
+        return is_string($tipoDocumento) || is_int($tipoDocumento)
+            ? ($tipos[$tipoDocumento] ?? 'Desconocido')
+            : 'Desconocido';
     }
 }

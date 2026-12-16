@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\OrdenCompra
+ */
 class OrdenCompraResource extends JsonResource
 {
     /**
@@ -18,12 +21,16 @@ class OrdenCompraResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'numero_orden' => $this->numero_orden,
-            'fecha_orden' => $this->fecha_orden?->toISOString(),
+            'fecha_orden' => $this->getAttribute('fecha_orden') !== null ? $this->fecha_orden->toISOString() : null,
             'fecha_entrega_esperada' => $this->fecha_entrega_esperada?->toISOString(),
             'fecha_entrega_estimada' => $this->fecha_entrega_esperada?->toISOString(),
             'moneda' => $this->moneda,
             'proveedor_id' => $this->proveedor_id,
             'proveedor' => $this->whenLoaded('proveedor', function () {
+                if (!$this->proveedor) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->proveedor->id,
                     'nombre' => $this->proveedor->nombre,
@@ -34,6 +41,10 @@ class OrdenCompraResource extends JsonResource
             }),
             'usuario_id' => $this->usuario_id,
             'usuario' => $this->whenLoaded('usuario', function () {
+                if (!$this->usuario) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->usuario->id,
                     'nombre' => $this->usuario->nombre,
@@ -73,8 +84,8 @@ class OrdenCompraResource extends JsonResource
             }),
 
             // Timestamps
-            'creado_en' => $this->creado_en?->toISOString(),
-            'actualizado_en' => $this->actualizado_en?->toISOString(),
+            'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,
         ];
     }
 }

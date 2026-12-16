@@ -72,6 +72,7 @@ class TasaImpuesto extends Model
 
     /**
      * Relación con el modelo TipoImpuesto.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TipoImpuesto, $this>
      */
     public function tipoImpuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -80,6 +81,8 @@ class TasaImpuesto extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -88,6 +91,8 @@ class TasaImpuesto extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

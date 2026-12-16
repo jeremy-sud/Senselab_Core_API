@@ -59,6 +59,7 @@ class MovimientoPresupuesto extends Model
 
     /**
      * Get the detalle de presupuesto associated with the movimiento.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\DetallePresupuesto, $this>
      */
     public function detallePresupuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -67,6 +68,7 @@ class MovimientoPresupuesto extends Model
 
     /**
      * Get the parent referencia model (factura, compra, etc).
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo<\Illuminate\Database\Eloquent\Model, $this>
      */
     public function referencia(): \Illuminate\Database\Eloquent\Relations\MorphTo
     {

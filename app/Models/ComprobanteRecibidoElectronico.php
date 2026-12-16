@@ -87,6 +87,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -96,6 +97,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con el proveedor.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
      */
     public function proveedor(): BelongsTo
     {
@@ -104,6 +106,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con la entrada de inventario asociada (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\EntradaInventario, $this>
      */
     public function entradaInventario(): BelongsTo
     {
@@ -112,6 +115,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con el usuario que realizó la confirmación (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuarioConfirmacion(): BelongsTo
     {
@@ -120,6 +124,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para obtener comprobantes activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -129,6 +135,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por estado de validación.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorEstadoValidacion(Builder $query, mixed $estado): Builder{
         return $query->where('estado_validacion', $estado);
@@ -136,6 +144,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por contabilizado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeContabilizados(Builder $query, mixed $contabilizado = true): Builder{
         return $query->where('contabilizado', $contabilizado);
@@ -143,6 +153,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por mensaje de hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorMensajeHacienda(Builder $query, mixed $mensaje): Builder{
         return $query->where('mensaje_hacienda', $mensaje);
@@ -150,6 +162,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por tipo de documento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTipoDocumento(Builder $query, mixed $tipo): Builder{
         return $query->where('tipo_documento', $tipo);
@@ -157,6 +171,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por rango de fechas de emisión.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorFechaEmision(Builder $query, mixed $start, mixed $end): Builder{
         return $query->whereBetween('fecha_emision', [$start, $end]);
@@ -164,6 +180,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para buscar por clave numérica.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorClaveNumerica(Builder $query, mixed $clave): Builder{
         return $query->where('clave_numerica', 'LIKE', "%{$clave}%");

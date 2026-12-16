@@ -103,6 +103,7 @@ class CuentaPorCobrar extends Model
 
     /**
      * Get the empresa that owns the cuenta por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -111,6 +112,7 @@ class CuentaPorCobrar extends Model
 
     /**
      * Get the cliente that owns the cuenta por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cliente, $this>
      */
     public function cliente(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -119,6 +121,7 @@ class CuentaPorCobrar extends Model
 
     /**
      * Get the venta associated with the cuenta por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Venta, $this>
      */
     public function venta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -127,6 +130,7 @@ class CuentaPorCobrar extends Model
 
     /**
      * Get the pagos for the cuenta por cobrar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\PagoCuentaCobrar, $this>
      */
     public function pagos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -148,8 +152,8 @@ class CuentaPorCobrar extends Model
     /**
      * Scope para filtrar cuentas por cobrar activas.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -160,8 +164,8 @@ class CuentaPorCobrar extends Model
     /**
      * Scope para filtrar cuentas por cobrar pendientes.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePendientes(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -172,8 +176,8 @@ class CuentaPorCobrar extends Model
     /**
      * Scope para filtrar cuentas por cobrar vencidas.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeVencidas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

@@ -25,6 +25,10 @@ class TiqueteDetalleResource extends JsonResource
             'id' => $this->id,
             'detalle_venta_id' => $this->detalle_venta_id,
             'detalle_venta' => $this->whenLoaded('detalleVenta', function () {
+                if (!$this->detalleVenta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->detalleVenta->id,
                     'venta_id' => $this->detalleVenta->venta_id
@@ -32,6 +36,10 @@ class TiqueteDetalleResource extends JsonResource
             }),
             'horario_ruta_id' => $this->horario_ruta_id,
             'horario_ruta' => $this->whenLoaded('horarioRuta', function () {
+                if (!$this->horarioRuta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->horarioRuta->id,
                     'fecha_salida' => $this->horarioRuta->fecha_salida,
@@ -51,11 +59,11 @@ class TiqueteDetalleResource extends JsonResource
             'asiento_numero' => $this->asiento_numero,
             'nombre_pasajero' => $this->nombre_pasajero,
             'identificacion_pasajero' => $this->identificacion_pasajero,
-            'precio_final_tiquete' => number_format($this->precio_final_tiquete, 2),
+            'precio_final_tiquete' => number_format((float) $this->precio_final_tiquete, 2),
             'estado' => $this->estado,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString()
+            'created_at' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'updated_at' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null
         ];
     }
 }

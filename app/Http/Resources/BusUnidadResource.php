@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\BusUnidad
  */
 class BusUnidadResource extends JsonResource
 {
@@ -24,6 +25,10 @@ class BusUnidadResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'empresa' => $this->whenLoaded('empresa', function () {
+                if (!$this->empresa) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->empresa->id,
                     'nombre' => $this->empresa->nombre
@@ -32,6 +37,10 @@ class BusUnidadResource extends JsonResource
             'placa' => $this->placa,
             'modelo_id' => $this->modelo_id,
             'modelo' => $this->whenLoaded('modelo', function () {
+                if (!$this->modelo) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->modelo->id,
                     'nombre' => $this->modelo->nombre

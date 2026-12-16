@@ -67,6 +67,7 @@ class FeCertificadoDigital extends Model
 
     /**
      * Relación: Pertenece a una Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -75,6 +76,8 @@ class FeCertificadoDigital extends Model
 
     /**
      * Scope: Certificados activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(Builder $query): Builder{
         return $query->where('activo', true);
@@ -82,6 +85,8 @@ class FeCertificadoDigital extends Model
 
     /**
      * Scope: Certificados válidos (no expirados).
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeValidos(Builder $query): Builder{
         return $query->where('valido', true)
@@ -90,6 +95,8 @@ class FeCertificadoDigital extends Model
 
     /**
      * Scope: Filtrar por ambiente.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAmbiente(Builder $query, string $ambiente): Builder{
         return $query->where('ambiente', $ambiente);

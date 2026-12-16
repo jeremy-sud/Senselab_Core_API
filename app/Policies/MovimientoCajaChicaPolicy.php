@@ -40,14 +40,13 @@ class MovimientoCajaChicaPolicy
         }
 
         $fechaCreacion = $movimiento->creado_en;
-        if ($fechaCreacion && !$fechaCreacion->isToday()) {
+        if (! $fechaCreacion->isToday()) {
             return false;
         }
 
         return ($user->hasPermission('editar-caja_chica')
             || $user->hasPermission('editar-movimientos_caja_chica')
             || $user->hasPermission('movimientos_caja_chica.update'))
-            && $movimiento->cajaChica !== null
             && (int) $user->empresa_id === (int) $movimiento->cajaChica->getAttribute('empresa_id');
     }
 
@@ -58,14 +57,13 @@ class MovimientoCajaChicaPolicy
         }
 
         $fechaCreacion = $movimiento->creado_en;
-        if ($fechaCreacion && !$fechaCreacion->isToday()) {
+        if (! $fechaCreacion->isToday()) {
             return false;
         }
 
         return ($user->hasPermission('eliminar-caja_chica')
             || $user->hasPermission('eliminar-movimientos_caja_chica')
             || $user->hasPermission('movimientos_caja_chica.destroy'))
-            && $movimiento->cajaChica !== null
             && (int) $user->empresa_id === (int) $movimiento->cajaChica->getAttribute('empresa_id')
             && $user->hasAnyRole(['Administrador', 'Super Administrador', 'Tesorero']);
     }

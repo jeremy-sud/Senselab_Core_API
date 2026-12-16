@@ -11,6 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\TasaImpuesto
  */
 class TasaImpuestoResource extends JsonResource
 {
@@ -29,13 +30,17 @@ class TasaImpuestoResource extends JsonResource
             'id' => $this->id,
             'tipo_impuesto_id' => $this->tipo_impuesto_id,
             'tipo_impuesto' => $this->whenLoaded('tipoImpuesto', function () {
+                if (!$this->tipoImpuesto) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->tipoImpuesto->id,
                     'nombre' => $this->tipoImpuesto->nombre,
-                    'codigo' => $this->tipoImpuesto->codigo
+                    'codigo' => $this->tipoImpuesto->getAttribute('codigo')
                 ];
             }),
-            'tasa_porcentaje' => number_format($this->tasa_porcentaje, 2),
+            'tasa_porcentaje' => number_format((float) $this->tasa_porcentaje, 2),
             'tasa_decimal' => number_format($this->tasa_porcentaje / 100, 4),
             'fecha_inicio_vigencia' => $this->fecha_inicio_vigencia,
             'fecha_fin_vigencia' => $this->fecha_fin_vigencia,
@@ -46,8 +51,8 @@ class TasaImpuestoResource extends JsonResource
             }),
             'descripcion' => $this->descripcion,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString()
+            'created_at' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'updated_at' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null
         ];
     }
 }

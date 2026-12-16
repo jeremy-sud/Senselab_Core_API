@@ -64,6 +64,7 @@ class MovimientoCajaChica extends Model
 
     /**
      * Relación con la caja chica.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CajaChica, $this>
      */
     public function cajaChica(): BelongsTo
     {
@@ -72,6 +73,7 @@ class MovimientoCajaChica extends Model
 
     /**
      * Relación con la cuenta contable.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaContable, $this>
      */
     public function cuentaContable(): BelongsTo
     {
@@ -80,6 +82,8 @@ class MovimientoCajaChica extends Model
 
     /**
      * Scope para obtener movimientos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -89,6 +93,8 @@ class MovimientoCajaChica extends Model
 
     /**
      * Scope para filtrar por caja chica.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorCaja(Builder $query, mixed $cajaChicaId): Builder{
         return $query->where('caja_chica_id', $cajaChicaId);
@@ -96,6 +102,8 @@ class MovimientoCajaChica extends Model
 
     /**
      * Scope para filtrar por tipo de movimiento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePorTipo(Builder $query, mixed $tipo): Builder{
         return $query->where('tipo_movimiento', $tipo);
@@ -103,6 +111,8 @@ class MovimientoCajaChica extends Model
 
     /**
      * Scope para filtrar por rango de fechas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeFechaBetween(Builder $query, mixed $start, mixed $end): Builder{
         return $query->whereBetween('fecha_movimiento', [$start, $end]);

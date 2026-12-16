@@ -70,6 +70,7 @@ class GdprDeletionRequest extends Model
 
     /**
      * Empresa inquilina propietaria de la solicitud GDPR (SEC-18)
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -78,6 +79,7 @@ class GdprDeletionRequest extends Model
 
     /**
      * Usuario que solicita eliminación
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function user(): BelongsTo
     {
@@ -86,6 +88,7 @@ class GdprDeletionRequest extends Model
 
     /**
      * Admin que aprobó la solicitud
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function approver(): BelongsTo
     {
@@ -98,6 +101,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Solicitudes pendientes de aprobación
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePending(Builder $query): Builder{
         return $query->where('status', 'pending');
@@ -105,6 +110,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Solicitudes aprobadas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeApproved(Builder $query): Builder{
         return $query->where('status', 'approved');
@@ -112,6 +119,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Solicitudes completadas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeCompleted(Builder $query): Builder{
         return $query->where('status', 'completed');
@@ -119,6 +128,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Solicitudes que vencen hoy
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeDueToday(Builder $query): Builder{
         return $query->where('delete_after', '<=', Carbon::now())
@@ -128,6 +139,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Por usuario
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeByUser(Builder $query, mixed $userId): Builder{
         return $query->where('user_id', $userId);
@@ -135,6 +148,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Por intervalo de fechas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeDateRange(Builder $query, Carbon $from, Carbon $to): Builder{
         return $query->whereBetween('created_at', [$from, $to]);
@@ -142,6 +157,8 @@ class GdprDeletionRequest extends Model
 
     /**
      * Scope: Con identidad verificada
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeVerified(Builder $query): Builder{
         return $query->where('verified_identity', true);

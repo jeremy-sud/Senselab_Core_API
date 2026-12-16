@@ -58,10 +58,6 @@ trait HasPermissionCache
      */
     protected function loadPermissionsFromDatabase(): array
     {
-        if (method_exists($this, 'getAllPermissions')) {
-            return $this->getAllPermissions();
-        }
-        
         return [];
     }
 
@@ -158,15 +154,15 @@ trait HasPermissionCache
     public static function bootHasPermissionCache(): void
     {
         // Limpiar cache cuando se guarda el modelo
-        static::saved(function ($model) {
-            if (method_exists($model, 'clearPermissionCache')) {
+        static::saved(function (mixed $model): void {
+            if (is_object($model) && method_exists($model, 'clearPermissionCache')) {
                 $model->clearPermissionCache();
             }
         });
 
         // Limpiar cache cuando se elimina el modelo
-        static::deleted(function ($model) {
-            if (method_exists($model, 'clearPermissionCache')) {
+        static::deleted(function (mixed $model): void {
+            if (is_object($model) && method_exists($model, 'clearPermissionCache')) {
                 $model->clearPermissionCache();
             }
         });

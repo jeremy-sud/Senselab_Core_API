@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\Configuracion
  */
 class ConfiguracionResource extends JsonResource
 {
@@ -29,8 +30,8 @@ class ConfiguracionResource extends JsonResource
             'tipo_dato' => $this->tipo_dato,
             'descripcion' => $this->descripcion,
             'activo' => (bool) $this->activo,
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString()
+            'created_at' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'updated_at' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null
         ];
     }
 
@@ -42,7 +43,7 @@ class ConfiguracionResource extends JsonResource
             case 'booleano':
                 return filter_var($this->valor, FILTER_VALIDATE_BOOLEAN);
             case 'json':
-                return json_decode($this->valor, true);
+                return is_string($this->valor) ? json_decode($this->valor, true) : null;
             default:
                 return $this->valor;
         }

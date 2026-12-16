@@ -29,16 +29,24 @@ class HorarioRutaResource extends JsonResource
             'id' => $this->id,
             'ruta_id' => $this->ruta_id,
             'ruta' => $this->whenLoaded('ruta', function () {
+                if (!$this->ruta) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->ruta->id,
                     'nombre' => $this->ruta->nombre,
                     'origen' => $this->ruta->origen,
                     'destino' => $this->ruta->destino,
-                    'tarifa_base' => number_format($this->ruta->tarifa_base, 2)
+                    'tarifa_base' => number_format((float) $this->ruta->tarifa_base, 2)
                 ];
             }),
             'bus_id' => $this->bus_id,
             'bus' => $this->whenLoaded('bus', function () {
+                if (!$this->bus) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->bus->id,
                     'placa' => $this->bus->placa,

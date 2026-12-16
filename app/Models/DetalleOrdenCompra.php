@@ -93,6 +93,7 @@ class DetalleOrdenCompra extends Model
 
     /**
      * Get the orden de compra that owns the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\OrdenCompra, $this>
      */
     public function ordenCompra(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -101,6 +102,7 @@ class DetalleOrdenCompra extends Model
 
     /**
      * Get the producto associated with the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Producto, $this>
      */
     public function producto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -110,8 +112,8 @@ class DetalleOrdenCompra extends Model
     /**
      * Scope para filtrar detalles activos.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

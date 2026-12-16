@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\Presupuesto
  */
 class PresupuestoResource extends JsonResource
 {
@@ -31,7 +32,7 @@ class PresupuestoResource extends JsonResource
             'periodo_inicio' => $this->periodo_inicio,
             'periodo_fin' => $this->periodo_fin,
             'estado' => $this->estado,
-            'total_presupuestado' => is_numeric($totalPresupuestado) ? number_format($totalPresupuestado, 2) : '0.00',
+            'total_presupuestado' => is_numeric($totalPresupuestado) ? number_format((float) $totalPresupuestado, 2) : '0.00',
             'total_cuentas' => $this->whenCounted('detalles'),
             'detalles' => DetallePresupuestoResource::collection($this->whenLoaded('detalles')),
             'activo' => (bool) $this->activo,
