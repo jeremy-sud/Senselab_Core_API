@@ -32,7 +32,7 @@ class PagoCuentaCobrarController extends Controller
         summary: 'Listar pagos de cuentas por cobrar',
         description: 'Obtiene un listado paginado de pagos con filtros',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Cobrar'],
+        tags: ['Pagos Cuentas por Cobrar'],
         parameters: [
             new OA\Parameter(
                 name: 'per_page',
@@ -105,7 +105,7 @@ class PagoCuentaCobrarController extends Controller
         summary: 'Registrar pago de cuenta por cobrar',
         description: 'Registra un nuevo pago y actualiza el saldo de la cuenta',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Cobrar'],
+        tags: ['Pagos Cuentas por Cobrar'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -156,7 +156,7 @@ class PagoCuentaCobrarController extends Controller
         summary: 'Obtener pago específico',
         description: 'Obtiene los detalles de un pago',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Cobrar'],
+        tags: ['Pagos Cuentas por Cobrar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaCobrar',
@@ -194,7 +194,7 @@ class PagoCuentaCobrarController extends Controller
         summary: 'Actualizar pago',
         description: 'Actualiza la información de un pago existente',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Cobrar'],
+        tags: ['Pagos Cuentas por Cobrar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaCobrar',
@@ -242,7 +242,7 @@ class PagoCuentaCobrarController extends Controller
         summary: 'Anular pago',
         description: 'Anula un pago y revierte el monto en la cuenta',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Cobrar'],
+        tags: ['Pagos Cuentas por Cobrar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaCobrar',

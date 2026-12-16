@@ -1,6 +1,6 @@
 # 🤖 Funcionalidades de Inteligencia Artificial - Senselab Core API
 
-**Última Actualización:** 30 de Mayo 2026
+**Última Actualización:** 15 de Diciembre 2026 — `v5.10.0` *(endurecido en FASE 54 con `AiPiiRedactor`, `AiQuotaGuardService` y aislamiento multi-tenant estricto)*
 
 ## 🎉 ¡AHORA CON IA GRATUITA!
 
@@ -16,9 +16,9 @@ El sistema utiliza **Google Gemini API** por defecto, que es **completamente gra
 
 ## 📊 Resumen Ejecutivo
 
-Se han implementado **10 servicios de IA** y **32 endpoints API** que potencian las capacidades del ERP:
+Se han implementado **12 servicios concretos de IA** (+ `AIServiceInterface`), **7 controladores** y **38 endpoints API** bajo `/api/ai/*` (`routes/api/ai.php`) que potencian las capacidades del ERP con protección de privacidad y control de costos por inquilino:
 
-### Servicios Implementados (10 total)
+### Servicios Implementados (`13` archivos en `app/Services/AI/`: `12` servicios + `1` interfaz)
 
 | Servicio | Archivo | Descripción |
 |----------|---------|-------------|
@@ -29,9 +29,12 @@ Se han implementado **10 servicios de IA** y **32 endpoints API** que potencian 
 | `PredictionService` | `app/Services/AI/PredictionService.php` | Predicciones de demanda e inventario |
 | `AnomalyDetectionService` | `app/Services/AI/AnomalyDetectionService.php` | Detección de fraudes y anomalías |
 | `ContentGeneratorService` | `app/Services/AI/ContentGeneratorService.php` | Generación de emails, reportes, notificaciones |
+| `ContentContextService` | `app/Services/AI/ContentContextService.php` | Preparación de contexto ERP aislado por tenant para generación de contenido |
 | `CabysClassifierService` | `app/Services/AI/CabysClassifierService.php` | Clasificación tributaria CABYS (Costa Rica) |
 | `CreditScoringService` | `app/Services/AI/CreditScoringService.php` | Scoring crediticio de clientes (0-100) |
-| `AIServiceInterface` | `app/Services/AI/AIServiceInterface.php` | Interfaz base para todos los servicios |
+| `AiPiiRedactor` | `app/Services/AI/AiPiiRedactor.php` | Redacción automática de PII (cédulas CR, correos, teléfonos, tarjetas) antes de enviar prompts a LLMs *(FASE 54)* |
+| `AiQuotaGuardService` | `app/Services/AI/AiQuotaGuardService.php` | Control atómico de cuotas diarias/mensuales de IA por `empresa_id` vía Redis *(FASE 54)* |
+| `AIServiceInterface` | `app/Services/AI/AIServiceInterface.php` | Interfaz base para proveedores LLM |
 
 ### Alta Prioridad (Impacto Inmediato) ✅
 
@@ -58,26 +61,32 @@ Se han implementado **10 servicios de IA** y **32 endpoints API** que potencian 
 - `config/gemini.php` - Configuración de Google Gemini (GRATUITO)
 - `config/openai.php` - Configuración de OpenAI (alternativa de pago)
 
-### Servicios (`app/Services/AI/`) - 10 archivos
-- `AIServiceInterface.php` - Interfaz base para servicios de IA
+### Servicios (`app/Services/AI/`) - 13 archivos (`12` servicios concretos + `AIServiceInterface`)
+- `AIServiceInterface.php` - Interfaz base para proveedores LLM
+- `AiPiiRedactor.php` - Redacción automática de datos personales (PII) previa al envío a LLMs *(FASE 54)*
+- `AiQuotaGuardService.php` - Cuotas atómicas de uso IA por tenant (`empresa_id`) *(FASE 54)*
 - `GeminiService.php` - **Integración con Google Gemini (GRATUITO)**
 - `OpenAIService.php` - Integración con OpenAI (alternativa de pago)
 - `OCRService.php` - Procesamiento de facturas con visión por computadora
 - `ChatbotService.php` - Chatbot con detección de intenciones y RAG
 - `PredictionService.php` - Predicciones de demanda e inventario
 - `AnomalyDetectionService.php` - Detección de anomalías y fraudes
+- `ContentContextService.php` - Construcción de contexto seguro por tenant para prompts de contenido
 - `ContentGeneratorService.php` - Generación de contenido automático
 - `CabysClassifierService.php` - Clasificación de códigos CABYS
 - `CreditScoringService.php` - Scoring crediticio de clientes
 
-### Controladores (`app/Http/Controllers/Api/V1/AI/`) - 4 archivos
-- `AnomalyController.php` - Endpoints para detección de anomalías
-- `ContentController.php` - Endpoints para generación de contenido
-- `CabysController.php` - Endpoints para clasificación CABYS
-- `CreditController.php` - Endpoints para credit scoring
+### Controladores (`7` archivos en total)
+- `app/Http/Controllers/API/AI/OCRController.php` - Escaneo OCR de facturas (tag OpenAPI: `AI - OCR`)
+- `app/Http/Controllers/API/AI/ChatbotController.php` - Asistente virtual ERP (tag OpenAPI: `AI - Chatbot`)
+- `app/Http/Controllers/API/AI/PredictionController.php` - Predicciones de demanda e inventario
+- `app/Http/Controllers/Api/V1/AI/AnomalyController.php` - Endpoints para detección de anomalías
+- `app/Http/Controllers/Api/V1/AI/ContentController.php` - Endpoints para generación de contenido
+- `app/Http/Controllers/Api/V1/AI/CabysController.php` - Endpoints para clasificación CABYS
+- `app/Http/Controllers/Api/V1/AI/CreditController.php` - Endpoints para credit scoring
 
 ### Rutas
-- `routes/api.php` - **32 endpoints** bajo `/api/ai/`
+- `routes/api/ai.php` - **38 endpoints** bajo `/api/ai/` (registrado desde `routes/api.php`)
 
 ---
 

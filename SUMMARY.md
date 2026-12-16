@@ -12,6 +12,7 @@
 * [📚 Documentación del Proyecto Senselab Core API](docs/README.md)
   * [🛡️ AUDITORÍA MAESTRA INTEGRAL — Senselab Core API (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)
   * [🧭 PLAN DE IMPLEMENTACIÓN MAESTRO — Senselab Core API (2026-12-11)](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)
+  * [🏛️ ADR-002 — Estrategia Canónica de Versionado API](docs/architecture/ADR-002-api-versioning-canonical-strategy.md)
   * [🔍 AUDITORÍA INTEGRAL DE DEUDA TÉCNICA — Senselab Core API](docs/AUDITORIA_DEUDA_TECNICA_2026-05-01.md)
   * [AUDITORÍA TÉCNICA INTEGRAL — Senselab Core API](docs/AUDITORIA_TECNICA_2026-03-09.md)
   * [AUDITORÍA TÉCNICA INTEGRAL — Senselab Core API](docs/AUDITORIA_TECNICA_2026-03-24.md)

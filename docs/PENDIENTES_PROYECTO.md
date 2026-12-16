@@ -1,31 +1,31 @@
 # PENDIENTES DEL PROYECTO — Senselab Core API
 
-**Última actualización:** 11 de diciembre de 2026  
-**Versión actual:** `v5.6.2` (`0 CVEs` · `1,800` tests passing)  
+**Última actualización:** 15 de diciembre de 2026  
+**Versión actual:** `v5.10.0` (`0 CVEs` · `1,970` tests SQLite + `123/123` MySQL 8.0 · PHPStan L8 Honesto)  
 **Referencia:** [ROADMAP.md](../ROADMAP.md) | [Auditoría Maestra Integral (2026-12-09)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) | [Plan de Implementación Maestro (2026-12-11)](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)
 
 ---
 
-## 📊 Resumen Ejecutivo (`v5.6.2` — 11 dic 2026)
+## 📊 Resumen Ejecutivo (`v5.10.0` — 15 dic 2026)
 
 | Categoría | Estado Actual | Referencia |
 |---|---|---|
-| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`86 advisories → 0` en `v5.6.2`) | [SECURITY.md](../SECURITY.md) |
-| **Hallazgos P0 (Críticos) — Auditoría Maestra** | 🧭 **Pendientes en Fases 44–50** (seguridad auth/tenancy, Hacienda v4.4, BD CRC, contabilidad/bancos) | [ROADMAP.md](../ROADMAP.md) |
-| **Hallazgos P1/P2/P3 — Auditoría Maestra** | 🧭 **Planificados en Fases 51–57** (colas/Redis, OpenAPI 0-Ghost, Regla 2, QA MySQL/PG, Planilla CCSS, FrankenPHP/K8s) | [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) |
+| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`86 advisories → 0` en `v5.6.2`, verificado en `v5.10.0`) | [SECURITY.md](../SECURITY.md) |
+| **Bloques 1–4 (`FASES 44–56`, `v5.7.0 → v5.10.0`)** | ✅ **13/14 Fases Maestras completadas y mergeadas en `main`** (seguridad P0, Hacienda v4.4, BD CRC, motor financiero, colas/Redis Dual, OpenAPI 0-Ghost, Regla 2, IA/GDPR, PHPStan L8 Honesto, CI MySQL/PG, Planilla CCSS CR, Transporte/APIs CR) | [ROADMAP.md](../ROADMAP.md) |
+| **Bloque 5 (`FASE 57`, `v6.0.0 GA`)** | 🧭 **Único pendiente activo:** FrankenPHP/Octane, Kubernetes endurecido, 0 N+1 en Resources, desversionado de `vendor/` en Git y certificación final Go/No-Go (`9.5+/10`) | [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) |
 | **Fases Históricas 1–43** | 📦 Verificadas y archivadas (13 completas, 21 con deuda, 11 parciales, 4 fantasmas/rotas reabsorbidas en Fases 44–57) | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) |
 
-> **Estado general:** Tras la [Auditoría Maestra Integral (2026-12-09)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (calificación forense real `5.4/10`) y la remediación inmediata de `86 CVEs → 0` en `v5.6.2`, todos los pendientes técnicos vigentes quedaron unificados y trazados al 100% en las **14 Fases Maestras (`FASES 44–57`, `v5.7.0 → v6.0.0`)** de [ROADMAP.md](../ROADMAP.md).
+> **Estado general:** Tras ejecutar y mergear en `main` los **Bloques 1–4 (`FASES 44–56`, `v5.7.0 → v5.10.0`)** con `1,970` tests SQLite + `123/123` tests en MySQL 8.0 real, PHPStan Level 8 Honesto (`0` comodines) y `0` CVEs, el único hito técnico pendiente del Roadmap Maestro es **Bloque 5 / `FASE 57` (`v6.0.0 GA`)**.
 
-## 🧭 Pendientes Activos por Release (`FASES 44–57`)
+## 🧭 Estado de Releases del Roadmap Maestro (`FASES 44–57`)
 
 | Release | Fases | Objetivo Principal | Estado |
 |---|---|---|---|
-| **`v5.7.0`** | **Fases 44–46** | Seguridad P0 (Apple JWT, SSO/RBAC, `BelongsToTenant`, SSRF webhooks, `.dockerignore`, secretos y deploy seguro) *(sub-fase `46.1` CVEs ya completada en `v5.6.2`)* | 🧭 Listo para iniciar |
-| **`v5.8.0`** | **Fases 47–50** | Hacienda v4.4 real (XSD/XAdES/clave 50 dígitos), BD CRC `DECIMAL(18,2)` + `RESTRICT`, integridad contable, CxC/CxP, D-104/D-151, bancos e inventario | ⏳ Pendiente |
-| **`v5.9.0`** | **Fases 51–54** | Colas tenant-aware + Redis dual-store, OpenAPI 0-Ghost, Regla 2 completa, IA segura y GDPR/CNPT/telemetría | ⏳ Pendiente |
-| **`v5.10.0`** | **Fases 55–56** | PHPStan honesto (retiro de supresiones comodín), CI MySQL 8.0/PostgreSQL, motor Planilla CCSS/Renta CR y Transporte/APIs CR | ⏳ Pendiente |
-| **`v6.0.0 GA`** | **Fase 57** | FrankenPHP/Octane, Kubernetes endurecido, 0 N+1, desversionado de `vendor/` en Git y certificación `9.5+/10` | ⏳ Pendiente |
+| **`v5.7.0`** | **Fases 44–46** | Seguridad P0 (Apple JWT/JWKS, SSO/RBAC `391` permisos, `BelongsToTenant` `57 → 63`, SSRF `SafeHttpClient`, `.dockerignore`, secretos y deploy seguro) | ✅ Completada y en `main` |
+| **`v5.8.0`** | **Fases 47–50** | Hacienda v4.4 real (`proc_open` `pass:fd`, XSD, clave 50 dígitos, `HaciendaWorkflowService`), BD CRC `DECIMAL(18,2)` + `RESTRICT`, integridad contable (`SecuenciaContable`), CxC/CxP, D-104/D-151, bancos (`ExtractoBancarioLinea`) e inventario | ✅ Completada y en `main` |
+| **`v5.9.0`** | **Fases 51–54** | Colas tenant-aware + Redis Dual (`senselab_redis` / `senselab_redis_queue`), OpenAPI 0-Ghost (`455` paths / `680` ops), Regla 2 completa (`136` servicios, `17` DTOs activos), IA segura (`AiPiiRedactor`, `AiQuotaGuardService`) y GDPR/CNPT (`StatutoryRetentionRegistry`) | ✅ Completada y en `main` |
+| **`v5.10.0`** | **Fases 55–56** | PHPStan L8 Honesto (`0` comodines, `baseline = 3,190`), Laravel Pint, CI MySQL 8.0 (`123/123`) / PostgreSQL, Planilla CCSS/Renta/SICERE CR (`ParametroPlanilla`, `CostaRicaPayrollCalculatorService`) y Transporte ARESEP / APIs CR (`ExternalApiCircuitBreaker`) | ✅ Completada y en `main` |
+| **`v6.0.0 GA`** | **Fase 57** | FrankenPHP/Octane, Kubernetes endurecido (`kubernetes/`), 0 N+1 en Resources, desversionado de `vendor/` en Git y re-auditoría Go/No-Go `9.5+/10` | 🧭 Listo para iniciar |
 
 ---
 
@@ -83,15 +83,15 @@
 
 ---
 
-## ✅ FASES COMPLETADAS
+## ✅ FASES HISTÓRICAS COMPLETADAS (`v4.0 → v5.10.0`)
 
 | FASE | Descripción | Versión |
-|------|-------------|-------------|
-| ~~18~~ | ~~API Versionado (v1/v2)~~ | ✅ v4.0.0 |
-| ~~20~~ | ~~Webhooks + Event-Driven Architecture~~ | ✅ v4.2.0 |
+|------|-------------|---------|
+| ~~18~~ | ~~Estrategia de API (`/api/*` canónica formalizada en [ADR-002](architecture/ADR-002-api-versioning-canonical-strategy.md); `/api/v2` nunca existió en router)~~ | ✅ v4.0.0 / ADR-002 v5.9.0 |
+| ~~20~~ | ~~Webhooks + Event-Driven Architecture (endurecido contra SSRF con `SafeHttpClient` en FASE 45)~~ | ✅ v4.2.0 / v5.7.0 |
 | ~~21~~ | ~~Reporting Engine avanzado~~ | ✅ v4.3.0 |
-| ~~22~~ | ~~Escalabilidad (read replicas, Horizon, OpenTelemetry)~~ | ✅ v5.0.0 |
-| ~~Post-auditoría~~ | ~~SSRF webhooks, Swagger reporting, test UseReadReplica, DT-7/8/9~~ | ✅ v5.0.1 |
+| ~~22~~ | ~~Escalabilidad (read replicas + ETags + tracing W3C; nota forense: Horizon/OpenTelemetry nunca estuvieron instalados — Redis Dual implementado en FASE 51)~~ | ✅ v5.0.0 / v5.9.0 |
+| ~~44–56~~ | ~~Bloques 1–4 del Roadmap Maestro (Seguridad P0, Hacienda v4.4, BD CRC, Finanzas, Redis Dual, OpenAPI 0-Ghost, Regla 2, IA/GDPR, PHPStan L8 Honesto, CI MySQL/PG, Planilla CCSS CR, Transporte/APIs CR)~~ | ✅ v5.7.0 → v5.10.0 |
 
 ---
 

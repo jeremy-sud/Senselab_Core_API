@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://github.com/SenseLab-dev/Senselab_Core_API"><img src="https://img.shields.io/badge/GitHub-SenseLab-dev-blue" alt="GitHub"></a> <a href="https://scisenselab.com"><img src="https://img.shields.io/badge/Web-scisenselab.com-green" alt="Web"></a> <a href="https://scisenselab.com"><img src="https://img.shields.io/badge/Web-scisenselab.com-green" alt="Web Alt"></a> <a href="mailto:deadmooncr@gmail.com"><img src="https://img.shields.io/badge/Email-sistemas%40senselab.com-red" alt="Email"></a></p>
 
-<div align="center"><img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/tests.yml/badge.svg" alt="Tests"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/phpstan.yml/badge.svg" alt="PHPStan"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/mutation-testing.yml/badge.svg" alt="Mutation Testing"> <img src="https://codecov.io/gh/SenseLab-dev/Senselab_Core_API/branch/main/graph/badge.svg" alt="Coverage"> <img src="https://img.shields.io/badge/PHPStan-level%208-blue" alt="PHPStan Level 8"> <img src="https://img.shields.io/badge/PSR--12-compliant-green" alt="PSR-12"> <img src="https://img.shields.io/badge/Laravel-12.77-red" alt="Laravel 12.77"> <img src="https://img.shields.io/badge/PHP-8.4+-blue" alt="PHP 8.4+"> <img src="https://img.shields.io/badge/MySQL-8.0+-336791" alt="MySQL 8.0+"> <img src="https://img.shields.io/badge/version-5.6.2-brightgreen" alt="v5.6.2"> <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs"> <img src="https://img.shields.io/badge/Tests-1800%20Passing-success" alt="1800 Passing"> <img src="https://img.shields.io/badge/OpenAPI%20PHP%208-457%20paths-teal" alt="OpenAPI 457 paths"> <img src="https://img.shields.io/badge/Hacienda%20v4.4-XAdES--EPES-teal" alt="Hacienda v4.4"> <img src="https://img.shields.io/badge/AI%20Services-10%20Active-purple" alt="AI Services"> <img src="https://img.shields.io/badge/Roadmap%20v6.0-Fases%2044--57-blue" alt="Roadmap v6.0"></div>
+<div align="center"><img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/tests.yml/badge.svg" alt="Tests"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/phpstan.yml/badge.svg" alt="PHPStan"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/mutation-testing.yml/badge.svg" alt="Mutation Testing"> <img src="https://codecov.io/gh/SenseLab-dev/Senselab_Core_API/branch/main/graph/badge.svg" alt="Coverage"> <img src="https://img.shields.io/badge/PHPStan-level%208%20honest-blue" alt="PHPStan Level 8 Honest"> <img src="https://img.shields.io/badge/Pint-PSR--12-green" alt="Pint PSR-12"> <img src="https://img.shields.io/badge/Laravel-12.77-red" alt="Laravel 12.77"> <img src="https://img.shields.io/badge/PHP-8.4+-blue" alt="PHP 8.4+"> <img src="https://img.shields.io/badge/MySQL-8.0%20%2B%20PG%2016-336791" alt="MySQL 8.0 + PG 16"> <img src="https://img.shields.io/badge/version-5.10.0-brightgreen" alt="v5.10.0"> <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs"> <img src="https://img.shields.io/badge/Tests-1970%20Passing-success" alt="1970 Passing"> <img src="https://img.shields.io/badge/OpenAPI%20PHP%208-455%20paths%20(0%20ghost)-teal" alt="OpenAPI 455 paths"> <img src="https://img.shields.io/badge/Hacienda%20v4.4-XSD%20%2B%20XAdES--EPES-teal" alt="Hacienda v4.4"> <img src="https://img.shields.io/badge/Multi--Tenant-63%2F63%20Certified-purple" alt="Multi-Tenant 63/63"> <img src="https://img.shields.io/badge/Roadmap%20v6.0-Fases%2044--56%20Done-blue" alt="Fases 44-56 Completadas"></div>
 
 ***
 
@@ -74,27 +74,27 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 ### 📊 Estado del Proyecto
 
-**🔍 ÚLTIMA AUDITORÍA: [Auditoría Maestra Integral (9 de diciembre 2026)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** — Evaluación forense de caja blanca (`5.4/10` pre-remediación sobre 74 grupos / 118 hallazgos), base del **[Roadmap Maestro v6.0 (Fases 44–57)](ROADMAP.md)** y del **[Plan de Implementación Maestro](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)** con meta de certificación **`9.5+ / 10`**.
+**🔍 ÚLTIMA AUDITORÍA Y AVANCE DEL ROADMAP:** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos), ya se completaron y certificaron **13 de las 14 fases (`FASES 44–56`, Bloques 1–4)** en **`v5.10.0`** — ver detalle completo en **[ROADMAP.md](ROADMAP.md)** y **[CHANGELOG.md](CHANGELOG.md)**. Solo resta el **Bloque 5 (`v6.0.0 GA` — FASE 57)**.
 
-**🛡️ Remediación de Seguridad Aplicada (11 de diciembre 2026 — `v5.6.2`):** **`0 CVEs activos`** en `composer audit --locked` y `pnpm audit` (`86 advisories → 0`, eliminación de `doctrine/annotations` y `surge`/`node-tar`, actualización a `laravel/framework v12.77.0`, `robrichards/xmlseclibs 4.0.2`, `darkaonline/l5-swagger 10.1.0` y `symfony/* v7.4.26`).
+**🛡️ Seguridad & Calidad Certificada (`v5.10.0` — 15 de diciembre 2026):** **`0 CVEs activos`** (`composer audit` + `pnpm audit`), Apple JWT RS256 + OAuth opaco + MFA, **63/63 modelos `BelongsToTenant` fail-closed**, SSRF cero-bypass IPv4/IPv6, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, precisión BD CRC `DECIMAL(18,2)` + FKs `RESTRICT`, Redis Dual (`redis-cache` + `redis-queue`), cumplimiento GDPR vs. CNPT (5 años), **PHPStan Nivel 8 Honesto (`0` comodines)** y motor regulatorio completo de **Planilla CR CCSS/LISR/SICERE** en `bcmath`.
 
-**📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — 11 de diciembre 2026 — `v5.6.2`):**
+**📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — 15 de diciembre 2026 — `v5.10.0`):**
 
-* **✅ 112 Archivos de Controladores** (`111` controladores concretos excluyendo `Controller.php` base; 0 `$request->validate()` inline, 0 `DB::beginTransaction()` en controladores)
-* **✅ 82 Policies RBAC** (`81` políticas + `BasePolicy`, registradas al 100% en `AuthServiceProvider`) + **378 permisos** idempotentes en `PermisosSeeder` y **8 roles** en `RolesSeeder`
-* **✅ 703 Rutas API `/api/*`** (`710` rutas totales, `route:cache` OK) particionadas en **19 archivos** (`routes/api/`)
-* **✅ 109 Modelos Eloquent** (`57` con `BelongsToTenant`, `66` `HasActiveScope`, `65` `HasCustomSoftDeletes`, `64` `HasAuditFields`)
-* **✅ 119 Migraciones** reversibles en `database/migrations/` (compatibles con MySQL / PostgreSQL / SQLite)
-* **✅ 103 Servicios** (10 Eón AI + Hacienda FE v4.4 + APIs Públicas CR + ERP Core) y **232 FormRequests**
-* **✅ 81 API Resources**, **76 DTOs**, **34 Schemas OpenAPI** y **94 Factories** (`74` Seeders)
-* **✅ 188 Archivos de Tests** (`73` Unit + `108` Feature + `7` Contract) + `6` scripts Load k6 — **`1,800` tests pasando (`5,584` aserciones, `35` skipped, `0` fallos)**
-* **✅ PHPStan Level 8 (`2.2.8` / Larastan `3.10.0`)** — **0 errores** *(endurecimiento de supresiones comodín planificado en Fase 55)*
-* **✅ OpenAPI PHP 8 al 100%** (`darkaonline/l5-swagger 10.1.0` + `zircote/swagger-php 6.x`, 0 bloques `@OA\` legacy) + contratos TypeScript autogenerados ([senselab-api.types.d.ts](docs/api/senselab-api.types.d.ts): **34 schemas / 457 paths / 684 operaciones**)
-* **✅ Facturación Electrónica v4.4** (XAdES-EPES con `xmlseclibs 4.0.2`) + validación en vivo de exoneraciones (`/fe/ex`) *(remediación XSD/XAdES P0 programada en Fase 47)*
-* **✅ Integraciones Públicas CR (`v5.5`):** Ministerio de Hacienda (`/fe/ae`, `/fe/ex`, `/indicadores/tc`, `/fe/cabys`, `/fe/agropecuario`, `/fe/pesca`), RECOPE (precios de combustibles + estimador de rutas), ARESEP (pliego tarifario y auditoría de tarifas de rutas) y BCCR (`wsindicadoreseconomicos.asmx` histórico multi-indicador)
-* **✅ Módulo de IA (Eón AI):** 10 servicios, 7 controladores (`API/AI` + `Api/V1/AI`) y 32+ endpoints (Google Gemini + fallback OpenAI)
-* **✅ Entorno Docker completo** (`senselab_php` PHP `8.4.28`, `senselab_nginx`, `senselab_mysql`, `senselab_redis`, `queue`, `scheduler`) + autenticación B2B `X-API-Key` y On-Demand TLS Caddy
-* **✅ Roadmap Activo v6.0** — Fases 1–43 históricas verificadas y archivadas en [ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md); nuevo plan maestro de **14 Fases (`FASES 44–57`, `v5.7.0 → v6.0.0`)** en [ROADMAP.md](ROADMAP.md)
+* **✅ 111 Controladores** (`94` en `app/Http/Controllers/API/`, 100% delgados cumpliendo Regla 2: `0` `$request->validate()`, `0` `Validator::make()`, `0` `DB::transaction()` — blindado por `AntigravityRulesComplianceTest`)
+* **✅ 82 Policies RBAC** (`81` políticas + `BasePolicy`, 100% registradas en `AuthServiceProvider`) + **391 permisos** canónicos (`{acción}-{módulo}`) en `PermisosSeeder` y **8 roles** segregados Plataforma vs. Tenant en `RolesSeeder`
+* **✅ 773 Rutas API `/api/*`** (`779` rutas totales, `route:cache` OK, sin closures) particionadas en **19 archivos** (`routes/api/`)
+* **✅ 110 Modelos Eloquent** (**`63` con `BelongsToTenant`** certificados `63/63` en SQLite y MySQL 8.0, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
+* **✅ 129 Migraciones** reversibles multi-DB (`MySQL 8.0`, `PostgreSQL 16`, `SQLite`) con `DECIMAL(18,2)` / `DECIMAL(18,4)` y FKs `ON DELETE RESTRICT`
+* **✅ 136 Servicios** (ERP Core + Eón AI seguro + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR con Circuit Breaker) y **246 FormRequests**
+* **✅ 81 API Resources**, **17 DTOs activos** (59 muertos retirados), **34 Schemas OpenAPI**, **109 Factories verificadas (`109/109`)** y **75 Seeders**
+* **✅ 205 Archivos PHPUnit** (`74` Unit + `130` Feature + `1` Architecture) + Pact Contract + `5` scripts Load k6 — **`1,970` tests pasando (`7,733` aserciones, `35` skipped, `0` fallos, `0` deprecaciones)** en SQLite + **`123/123` passing (`1,012` aserciones)** en **MySQL 8.0 real**
+* **✅ PHPStan Nivel 8 Honesto** (`0` supresiones comodín, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en `897` archivos (`baseline = 3,190 / 3,190 max` verificado en CI) + formateador único **Laravel Pint** (PSR-12)
+* **✅ OpenAPI PHP 8 al 100% (0 Operaciones Fantasma)** (`darkaonline/l5-swagger 10.1.0`, `0` `@OA\` legacy) + contratos TypeScript autogenerados ([senselab-api.types.d.ts](docs/api/senselab-api.types.d.ts): **34 schemas / 455 paths / 680 operaciones**, verificado por `OpenApiRouterParityTest`)
+* **✅ Facturación Electrónica v4.4 Completa** (9 XSD locales + firma XAdES-EPES `MH-DGT-RES-0027-2024` + `xmlseclibs 4.0.2` + tipos `01, 02, 03, 04, 08, 09, 10` + validación en vivo `/fe/ex` fail-closed)
+* **✅ Planilla Regulatoria CR & SICERE (`v5.10.0`):** `parametros_planilla` versionada, `CostaRicaPayrollCalculatorService` 100% `bcmath` (CCSS `10.67%`/`26.67%`, INS, LISR Art. 33–34, aguinaldo, vacaciones, cesantía Art. 29) y exportación plana SICERE (`GET /api/planillas-ccss/{planillaCcss}/sicere`)
+* **✅ Integraciones Públicas CR Resilientes (`v5.10.0`):** Ministerio de Hacienda, RECOPE, ARESEP (`parseFloat` decimal CR + auditoría exacta) y BCCR (`POST` sin credenciales en URL + `upsert()`), todas protegidas con `ExternalApiCircuitBreaker`
+* **✅ Entorno Docker con Redis Dual** (`senselab_php` PHP `8.4.28`, `senselab_nginx`, `senselab_mysql` 8.0, `senselab_redis` cache + `senselab_redis_queue` colas AOF) + Caddy On-Demand TLS
+* **✅ Roadmap Activo v6.0** — Fases 1–43 archivadas en [ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md); **FASES 44–56 completadas** en [ROADMAP.md](ROADMAP.md) (solo pendiente FASE 57 para `v6.0.0 GA`)
 
 **✅ FUNCIONALIDADES IA IMPLEMENTADAS (Eón AI):**
 
@@ -117,7 +117,7 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 * ✅ **Laravel Sanctum (`4.3`) + Socialite (`5.27`)** para autenticación API por tokens Bearer y SSO
 * ✅ **Autenticación B2B (`X-API-Key`)** mediante llaves `sl_live_` / `sl_sandbox_` hasheadas con SHA-256 (`AuthenticateApiKey`)
-* ✅ **Sistema RBAC** (Role-Based Access Control) con **378 permisos granulares** idempotentes (`89` módulos CRUD + `22` permisos especiales en `PermisosSeeder`) y **82 Policies** registradas en `AuthServiceProvider`
+* ✅ **Sistema RBAC** (Role-Based Access Control) con **391 permisos canónicos** (`{acción}-{módulo}` en `PermisosSeeder`) y **82 Policies** registradas en `AuthServiceProvider`
 * ✅ **8 Roles predefinidos** en `RolesSeeder` con permisos configurables:
   * 🛡️ Super Administrador (acceso total multi-tenant y plataforma)
   * 👑 Administrador (acceso total operativo)
@@ -199,7 +199,7 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 ### 🏢 Multi-Tenancy Avanzada
 
 * ✅ **Soporte para múltiples empresas** en una sola instalación (`spatie/laravel-multitenancy ^4.0`)
-* ✅ **Aislamiento de datos por empresa** con esquema compartido (`empresa_id` + trait `BelongsToTenant` en 57 modelos)
+* ✅ **Aislamiento de datos por empresa** con esquema compartido (`empresa_id` + trait `BelongsToTenant` fail-closed en **63 modelos** certificados)
 * ✅ **Configuraciones y dominios independientes** por empresa (`TenantDomain`, On-Demand TLS Caddy)
 * ✅ **Identificación flexible** vía headers (`X-Empresa-Id`, `X-Tenant-Id`, `X-Tenant`, `X-Senselab-Tenant-Id`) o subdominio (`HeaderSubdomainTenantFinder`)
 * ✅ **Soporte opcional multi-BD** configurable mediante tasks en [config/multitenancy.php](config/multitenancy.php) y comando `tenant:migrate-all`
@@ -246,11 +246,11 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 * **Nginx / Caddy** - Proxy inverso, compresión Gzip y On-Demand TLS (`docker/caddy/`)
 * **FrankenPHP** - Imagen alternativa disponible (`Dockerfile.frankenphp`)
 * **GitHub Actions** - 9 workflows CI/CD automatizados (`.github/workflows/`)
-* **Kubernetes** - Manifiestos de despliegue base disponibles (`k8s/`)
+* **Kubernetes** - Manifiestos de despliegue base disponibles (`kubernetes/`)
 
 ### Testing & Quality
 
-* **PHPUnit 11.5** - Suite de 188 archivos (`1,800` tests pasando)
+* **PHPUnit 11.5** - Suite de 205 archivos (`1,970` tests pasando en SQLite + matriz MySQL 8.0 / PG 16)
 * **PHPStan 2.2 + Larastan 3.10** - Análisis estático de código (nivel 8)
 * **Laravel Pint & PHP CS Fixer** - Formateo automático PSR-12
 * **Pact PHP 10.2** - Contract testing consumidor/proveedor (`ext-ffi`)
@@ -344,9 +344,9 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 | Versión     | Rama / Plan      | Status             | Lanzamiento | Soporte                           |
 | ----------- | ---------------- | ------------------ | ----------- | --------------------------------- |
-| **5.6.2**   | `main` / activa  | 🟢 Activa (0 CVEs) | Dic 2026    | Soporte activo y parches          |
-| **5.7–6.0** | Roadmap v6.0     | 🧭 En planificación | 2026–2027   | Fases 44–57 ([ROADMAP.md](ROADMAP.md)) |
-| **5.0–5.5** | `v5.x`           | 🟡 Superada        | Abr–Dic 2026 | Actualizar a `5.6.2`              |
+| **5.10.0**  | `main` / activa  | 🟢 Activa (0 CVEs · Fases 44–56) | Dic 2026     | Soporte activo y parches          |
+| **6.0.0**   | Roadmap v6.0 GA  | 🧭 Bloque 5 (FASE 57)            | 2026–2027    | FrankenPHP, K8s y GA ([ROADMAP.md](ROADMAP.md)) |
+| **5.0–5.9** | `v5.x`           | 🟡 Superada                      | Abr–Dic 2026 | Actualizar a `5.10.0`             |
 | **4.x**     | `v4.x`           | 🔴 EOL             | Mar 2026    | Finalizado                        |
 | **1.x–3.x** | `v1–v3`          | 🔴 EOL             | Ene–Mar 2026 | Finalizado                        |
 
@@ -366,7 +366,7 @@ Para acceso a Swagger UI y dashboards:
 * **Laravel**: `12.77+` (`^12.77`)
 * **PHP**: `8.4+` (`8.4.28` en Docker `senselab_php`)
 * **MySQL**: `8.0+` (`8.4` recomendado como motor principal)
-* **PostgreSQL**: Migraciones compatibles multi-DB (validación CI dedicada planificada en Fase 55)
+* **PostgreSQL**: Migraciones compatibles multi-DB con matriz CI dedicada sobre PostgreSQL 16 (`phpunit.pgsql.xml`)
 * **SQLite**: Soportado para ejecución rápida de tests locales
 
 ### 🔑 Credenciales de Prueba (Desarrollo Local)
@@ -379,7 +379,7 @@ Cofundador / CTO:        deadmooncr@gmail.com
 Password demo (local):   Senselab2024! (configurable por env)
 ```
 
-Estas cuentas poseen rol `Super Administrador` con acceso completo a los **378 permisos** del sistema (`PermisosSeeder`). Nunca utilices credenciales demo en producción.
+Estas cuentas poseen rol `Super Administrador` con acceso completo a los **391 permisos** del sistema (`PermisosSeeder`). Nunca utilices credenciales demo en producción.
 
 ### 🏢 Sobre Senselab
 
@@ -398,7 +398,7 @@ En SenseLab no vendemos software a la fuerza. Escuchamos, exploramos y luego con
 
 Este ERP proporciona gestión integral de:
 
-* **Autenticación y Autorización** (Laravel Sanctum + Socialite + B2B `X-API-Key` + RBAC con **378 permisos** y **82 Policies**)
+* **Autenticación y Autorización** (Laravel Sanctum + Socialite + Apple RS256 + MFA + B2B `X-API-Key` + RBAC con **391 permisos** y **82 Policies**)
 * **Facturación Electrónica** (integración DGT/Hacienda Costa Rica v4.4 con firma XAdES-EPES)
 * **Integraciones Públicas CR** (Hacienda, RECOPE, ARESEP, BCCR)
 * **Inventario Multi-Almacén y Compras B2B** (control en tiempo real, kardex y órdenes de compra)
@@ -408,7 +408,7 @@ Este ERP proporciona gestión integral de:
 * **Inteligencia Artificial (Eón AI)** (10 servicios especializados con Gemini y fallback OpenAI)
 * **Multi-Tenancy SaaS** (aislamiento por empresa, portal de tenants, dominios personalizados y facturación Stripe)
 
-El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares PSR-12 y reglas de ingeniería documentadas en [.antigravity-rules.md](.antigravity-rules.md).
+El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares PSR-12 y reglas de ingeniería documentadas en [AGENTS.md](AGENTS.md).
 
 ## 🔧 Instalación
 
@@ -543,7 +543,7 @@ php artisan migrate:fresh --seed
 
 * `MasterDataSeeder` — Datos maestros idempotentes seguros para producción
 * `RegimenesTributariosSeeder`, `FormasPagoSeeder`, `TiposCuentasSeeder`, `UnidadesMedidaSeeder`, `TiposImpuestoSeeder` — Catálogos base de Costa Rica
-* `PermisosSeeder` — **378 permisos idempotentes** (`89` módulos CRUD + `22` permisos especiales)
+* `PermisosSeeder` — **391 permisos idempotentes** canónicos (`{acción}-{módulo}`)
 * `RolesSeeder` — **8 roles** (`Super Administrador`, `Administrador`, `Gerente`, `Contador`, `Vendedor`, `Comprador`, `Bodeguero`, `Usuario`) con asignación automática de permisos
 * `EmpresaDemoSeeder` & `UsuarioAdminSeeder` — Empresa demo y cuentas administrativas de desarrollo
 
@@ -578,7 +578,7 @@ Email: admin@scisenselab.com
 Password: Senselab2024! (configurable por variable de entorno)
 ```
 
-Este usuario posee rol `Super Administrador` con acceso completo a todos los módulos (**378 permisos**).
+Este usuario posee rol `Super Administrador` con acceso completo a todos los módulos (**391 permisos**).
 
 ***
 
@@ -648,7 +648,7 @@ Cada empresa debe cargar su certificado de firma digital `.p12` en el sistema (`
 
 ### Patrón de Diseño (Service Layer)
 
-El proyecto sigue una arquitectura en capas regida por [.antigravity-rules.md](.antigravity-rules.md):
+El proyecto sigue una arquitectura en capas regida por [AGENTS.md](AGENTS.md):
 
 * **Controllers (`app/Http/Controllers/`)**: Capa HTTP delgada con atributos OpenAPI PHP 8 (`#[OA\*]`) que delega la lógica a servicios
 * **FormRequests (`app/Http/Requests/`)**: Validación estricta desacoplada (`232` clases)
@@ -808,7 +808,7 @@ Route::post('/ventas', [VentaController::class, 'store'])
     ->middleware('permission:crear-ventas');
 ```
 
-**Permisos disponibles (378 idempotentes en `PermisosSeeder`):**
+**Permisos disponibles (391 canónicos en `PermisosSeeder`):**
 
 * `ver-{módulo}` — Consultar/listar registros
 * `crear-{módulo}` — Crear registros
@@ -902,32 +902,34 @@ Senselab_Core_API/
 │   └── providers.php
 ├── config/                          # Configuración (hacienda, multitenancy, costa_rica_apis, trustedproxy...)
 ├── database/
-│   ├── migrations/                  # 119 migraciones reversibles multi-DB
-│   ├── factories/                   # Model factories para testing (94)
-│   └── seeders/                     # Data seeders (74; MasterDataSeeder / DemoDataSeeder)
+│   ├── migrations/                  # 129 migraciones reversibles multi-DB
+│   ├── factories/                   # Model factories para testing (109 verificadas)
+│   └── seeders/                     # Data seeders (75; MasterDataSeeder / DemoDataSeeder)
 ├── routes/
-│   ├── api.php                      # Cargador de rutas API (703 rutas /api/*)
+│   ├── api.php                      # Cargador de rutas API (773 rutas /api/*)
 │   ├── api/                         # Rutas particionadas (19 archivos)
-│   ├── web.php                      # Rutas web
-│   └── console.php                  # Scheduler y comandos programados
+│   ├── web.php                      # Rutas web (incl. /pact/provider-states en testing)
+│   └── console.php                  # Scheduler y comandos programados (onOneServer)
 ├── storage/
 │   ├── logs/                        # Archivos de log
-│   └── api-docs/                    # OpenAPI JSON generado (457 paths / 684 ops)
-├── tests/                           # 188 archivos de test + 6 scripts Load k6
-│   ├── Feature/                     # 108 archivos
-│   ├── Unit/                        # 73 archivos
+│   └── api-docs/                    # OpenAPI JSON generado (455 paths / 680 ops, 0 fantasma)
+├── tests/                           # 205 archivos PHPUnit + Pact Contract + 5 scripts Load k6
+│   ├── Feature/                     # 130 archivos
+│   ├── Unit/                        # 74 archivos
+│   ├── Architecture/                # 1 archivo (AntigravityRulesComplianceTest)
 │   ├── Contract/                    # 7 archivos (Pact PHP)
-│   └── Load/                        # 6 scripts k6
-├── docker/                          # Nginx, PHP, MySQL, Redis y Caddy (tunnel/production)
+│   └── Load/                        # 5 scripts k6
+├── docker/                          # Nginx, PHP, MySQL, Redis Dual y Caddy (tunnel/production)
 ├── docs/                            # Documentación, auditorías, contratos TS y diagramas
-├── .antigravity-rules.md            # Reglas arquitectónicas obligatorias (1–4)
+├── AGENTS.md                        # Reglas arquitectónicas obligatorias (1–4)
 ├── composer.json                    # Dependencias PHP (^8.4, Laravel ^12.77)
 ├── package.json                     # Tooling Vite/Tailwind y contracts:generate (pnpm 9.15)
 ├── Dockerfile & Dockerfile.frankenphp
 ├── docker-compose.yml
 ├── Makefile
-├── phpunit.xml
-├── phpstan.neon
+├── phpunit.xml / phpunit.mysql.xml / phpunit.pgsql.xml
+├── phpstan.neon / phpstan-baseline.neon
+├── pint.json
 └── README.md
 ```
 
@@ -935,13 +937,13 @@ Senselab_Core_API/
 
 ## 🧪 Testing
 
-El proyecto cuenta con una **suite completa de 1,800 tests pasando (`5,584` aserciones)** verificada en el contenedor Docker `senselab_php` (`PHP 8.4.28`).
+El proyecto cuenta con una **suite completa de 1,970 tests pasando (`7,733` aserciones, `0` deprecaciones)** verificada en el contenedor Docker `senselab_php` (`PHP 8.4.28`), complementada con matriz real sobre **MySQL 8.0** (`123/123` passed, `1,012` aserciones en Bloque 4) y **PostgreSQL 16**.
 
-**Estado Actual (`v5.6.2` — 11 dic 2026):** ✅ **`1,800` passed (`5,584` assertions), `35` skipped** *(contratos Pact sin `ext-ffi` y tests E2E sandbox Hacienda sin credenciales)*, **`0` failed**.
+**Estado Actual (`v5.10.0` — 15 dic 2026):** ✅ **`1,970` passed (`7,733` assertions), `35` skipped** *(contratos Pact sin `ext-ffi` y tests E2E sandbox Hacienda sin credenciales)*, **`0` failed**, **`0` deprecations**.
 
 ### Base de Datos de Testing
 
-Por defecto `phpunit.xml` utiliza SQLite en memoria para velocidad local (en Fase 55 del [ROADMAP.md](ROADMAP.md) se habilita matriz CI dedicada sobre MySQL 8.0 / PostgreSQL):
+Por defecto `phpunit.xml` utiliza SQLite en memoria para velocidad local, mientras que `phpunit.mysql.xml` y `phpunit.pgsql.xml` ejecutan la suite contra **MySQL 8.0** y **PostgreSQL 16** reales en CI y verificación local (`make test-mysql` / `make test-pgsql`):
 
 ```env
 DB_CONNECTION=testing
@@ -973,37 +975,39 @@ make ci-test
 
 ```
 tests/
-├── TestCase.php                                    # Base con helpers
-├── Feature/                                        # Tests de integración (108 archivos)
-├── Unit/                                           # Tests unitarios (73 archivos)
+├── TestCase.php                                    # Base con helpers (PermisosSeeder)
+├── Feature/                                        # Tests de integración (130 archivos)
+├── Unit/                                           # Tests unitarios (74 archivos)
+├── Architecture/                                   # Guardianes arquitectónicos (1 archivo)
 ├── Contract/                                       # Contract tests Pact PHP (7 archivos)
-└── Load/                                           # Tests de carga k6 (6 archivos)
+└── Load/                                           # Tests de carga k6 (5 archivos)
 ```
 
 ## 🔄 CI/CD Pipeline
 
 El proyecto utiliza **GitHub Actions** con **9 workflows** automatizados en `.github/workflows/`:
 
-* `ci-cd.yml` — Pipeline principal de integración continua
-* `tests.yml` — Suite automatizada de PHPUnit
-* `phpstan.yml` — Análisis estático PHPStan Level 8
-* `code-analysis.yml` — Calidad de código y formateo PSR-12
+* `ci-cd.yml` — Pipeline principal con MySQL 8.0 real (`phpunit.mysql.xml`)
+* `tests.yml` — Matriz automatizada PHPUnit (SQLite + MySQL 8.0 + PostgreSQL 16 + `--fail-on-deprecation`)
+* `phpstan.yml` — Análisis estático PHPStan Nivel 8 Honesto + `scripts/check-phpstan-baseline.php`
+* `code-analysis.yml` — Calidad de código SonarQube y formateo PSR-12 con Laravel Pint (`pint --test`)
 * `contract-tests.yml` — Contratos Pact PHP
-* `mutation-testing.yml` — Mutation testing con Infection PHP
+* `mutation-testing.yml` — Mutation testing con Infection PHP (`--min-msi=60`)
 * `e2e-hacienda.yml` — Pruebas E2E Hacienda Sandbox
 * `deploy-staging.yml` — Despliegue a staging
 * `deploy-production.yml` — Despliegue a producción
 
-### Quality Gates Verificados (`v5.6.2`)
+### Quality Gates Verificados (`v5.10.0`)
 
-| Métrica                    | Umbral  | Actual (`2026-12-11`) |
+| Métrica                    | Umbral  | Actual (`2026-12-15`) |
 | -------------------------- | ------- | --------------------- |
-| Tests Passing (`PHPUnit`)  | 100%    | ✅ `1,800` passed / `0` failed (`35` skipped) |
-| PHPStan                    | Nivel 8 | ✅ `0` errores *(endurecimiento de supresiones en Fase 55)* |
+| Tests Passing (`PHPUnit`)  | 100%    | ✅ `1,970` passed / `0` failed / `0` deprecations (SQLite) · `123/123` MySQL 8.0 |
+| PHPStan Honesto            | Nivel 8 | ✅ `[OK] No errors` (`897` archivos, `0` comodines, `baseline = 3,190 / 3,190`) |
 | `composer audit --locked`  | 0 CVEs  | ✅ **0 vulnerabilidades / 0 abandonados** |
 | `pnpm audit`               | 0 CVEs  | ✅ **0 vulnerabilidades** |
-| `route:cache`              | OK      | ✅ `710` rutas (`703` `/api/*`) |
-| OpenAPI / Contratos TS     | Sync    | ✅ `457` paths / `684` ops / `34` schemas |
+| `route:cache`              | OK      | ✅ `779` rutas (`773` `/api/*`, `0` closures) |
+| OpenAPI / Contratos TS     | Sync    | ✅ `455` paths / `680` ops / `34` schemas (`0` fantasma, `OpenApiRouterParityTest`) |
+| Multi-Tenant Isolation     | 100%    | ✅ **63/63 modelos `BelongsToTenant`** certificados |
 
 ### Comandos Locales
 
@@ -1648,7 +1652,7 @@ gzip_vary on;
 
 * ✅ **Laravel Sanctum (`4.3`) + Socialite (`5.27`)** para tokens Bearer y SSO
 * ✅ **Autenticación B2B (`X-API-Key`)** con hash SHA-256 (`AuthenticateApiKey`)
-* ✅ **RBAC granular** (**378 permisos** idempotentes + **82 Policies** registradas en `AuthServiceProvider`)
+* ✅ **RBAC granular** (**391 permisos** canónicos + **82 Policies** registradas en `AuthServiceProvider`)
 * ✅ **Middleware `CheckPermission` + `ProtectMetricsEndpoint` + `TrustCloudflareProxy`**
 * ✅ **Token expiration** configurable y revocación inmediata
 * ✅ **Rate limiting** granular por contexto (7 limitadores independientes)
@@ -1745,7 +1749,7 @@ Para facturación electrónica:
 ### Scanning de Seguridad
 
 ```bash
-# Verificar vulnerabilidades conocidas (0 CVEs en v5.6.2)
+# Verificar vulnerabilidades conocidas (0 CVEs en v5.10.0)
 composer audit --locked
 pnpm audit
 
@@ -2067,7 +2071,7 @@ Sí, con **arquitectura multi-tenant** basada en `spatie/laravel-multitenancy` (
 
 ### ¿Puedo usar PostgreSQL?
 
-Las **119 migraciones** son compatibles multi-DB (MySQL 8.0+, PostgreSQL y SQLite). El motor principal validado hoy es **MySQL 8.0+**; la matriz de CI dedicada sobre MySQL 8.0 + PostgreSQL está programada en la **Fase 55** del [ROADMAP.md](ROADMAP.md).
+Las **129 migraciones** son compatibles y reversibles multi-DB (**MySQL 8.0+**, **PostgreSQL 16** y **SQLite**), verificadas en la matriz CI (`phpunit.mysql.xml` / `phpunit.pgsql.xml`) y con corrida real de rollback/re-migración sobre MySQL 8.0.
 
 ### ¿Qué tan madura es la IA?
 
@@ -2079,7 +2083,7 @@ El módulo **Eón AI** cuenta con:
 
 ### ¿Cuál es el estado actual para producción?
 
-La versión **`v5.6.2`** cuenta con **`0 CVEs`** en dependencias (`composer audit` y `pnpm audit` en verde) y **`1,800` tests pasando**. Tras la **[Auditoría Maestra Integral (9 dic 2026)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)**, el proyecto se encuentra listo para ejecutar el plan de certificación **`v5.7.0 → v6.0.0`** ([ROADMAP.md](ROADMAP.md), Fases 44–57) antes del despliegue GA enterprise.
+La versión **`v5.10.0`** cuenta con **`0 CVEs`** en dependencias (`composer audit` y `pnpm audit`), **`1,970` tests pasando (`0` deprecaciones)** en SQLite, **`123/123` passing** en MySQL 8.0 real, **PHPStan Nivel 8 Honesto (`0` comodines)** y **13 de 14 fases (`FASES 44–56`) completadas** del **[Roadmap v6.0](ROADMAP.md)**. Solo resta el **Bloque 5 (`FASE 57`)** para la certificación GA `v6.0.0`.
 
 ### ¿Cuánto tiempo toma instalar?
 
@@ -2248,21 +2252,16 @@ redis-cli FLUSHDB
 > Ver detalle completo en **[ROADMAP.md](ROADMAP.md)** y plan ejecutable en **[PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)**.  
 > El historial de Fases 1–43 se conserva como documentación secundaria en **[ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)**.
 
-### ✅ Recientemente Completado (`v5.4 – v5.6.2`)
+### ✅ Completado en el Roadmap Maestro (`v5.7.0 – v5.10.0`, FASES 44–56)
 
-* [x] **Seguridad Perimetral, Caddy On-Demand TLS, B2B `X-API-Key` y Contratos TS** (`v5.4.0`, FASE 26)
-* [x] **Service Layer + RBAC 378 Permisos + Integridad de Rutas + Hardening Multi-DB/Carbon 3** (`v5.4.1–v5.4.12`, FASES 27–38)
-* [x] **Integraciones Públicas CR (`routes/api/cr.php`)** — Hacienda, RECOPE, ARESEP y BCCR histórico (`v5.5.0–v5.5.2`, FASES 39–41)
-* [x] **Legacy Sweep OpenAPI PHP 8 al 100% y Saneamiento Documental** (`v5.6.0–v5.6.1`, FASES 42–43)
-* [x] **Remediación Integral de Supply Chain / Dependabot (`86 CVEs → 0`)** — Laravel `12.77.0`, `xmlseclibs 4.0.2` (+ `verify === 1`), `l5-swagger 10.1.0`, eliminación de `doctrine/annotations` y `surge`/`node-tar` (`v5.6.2`, 11 dic 2026)
+* [x] **Release `v5.7.0` (`FASES 44–46`):** Contención de seguridad P0 (Apple JWT RS256, OAuth opaco + MFA, segregación RBAC Plataforma vs. Tenant, SSRF IPv4/IPv6 cero-bypass), aislamiento multi-tenant fail-closed (`BelongsToTenant`), Supply Chain `0 CVEs` y saneamiento Docker/CI.
+* [x] **Release `v5.8.0` (`FASES 47–50`):** Hacienda v4.4 real (9 XSD locales + XAdES-EPES + clave 50 dígitos `506`), precisión financiera CRC `DECIMAL(18,2)` + `ON DELETE RESTRICT`, integridad contable inmutable (`reversar`), CxC/CxP, D-104/D-151, conciliación bancaria aislada e inventario/ventas atómicos.
+* [x] **Release `v5.9.0` (`FASES 51–54`):** Colas `NotTenantAware` + Redis Dual (`redis-cache`/`redis-queue`), OpenAPI 0-Ghost (`OpenApiRouterParityTest`) + ADR-002, cierre real 100% Regla 2 + RBAC canónico (`391` permisos) + IA segura (`AiPiiRedactor`/`AiQuotaGuardService`), GDPR vs. CNPT (5 años) y telemetría real W3C.
+* [x] **Release `v5.10.0` (`FASES 55–56`):** PHPStan Nivel 8 Honesto (`0` comodines, `baseline = 3,190`), matriz CI MySQL 8.0 / PostgreSQL 16 + Pint único, `63/63` modelos `BelongsToTenant`, motor regulatorio Planilla CR CCSS/LISR/SICERE en `bcmath`, Transporte blindado (Nota de Crédito FE tipo `03` real) y Circuit Breaker en APIs públicas CR.
 
-### 🧭 Roadmap Activo de Certificación Enterprise (`v5.7.0 → v6.0.0`)
+### 🧭 Pendiente para Certificación GA (`v6.0.0`)
 
-* [ ] **Release `v5.7.0` (`FASES 44–46`):** Contención de seguridad P0 (Apple JWT, SSO/RBAC, SSRF webhooks), aislamiento multi-tenant estricto (`BelongsToTenant` + modelos faltantes) y saneamiento de secretos *(sub-fase `46.3` Dependabot ya completada en `v5.6.2`)*
-* [ ] **Release `v5.8.0` (`FASES 47–50`):** Certificación real de Hacienda v4.4 (XSD + XAdES-EPES + `ClaveNumericaGenerator`), precisión financiera CRC `DECIMAL(18,2)` + `ON DELETE RESTRICT`, integridad contable, CxC/CxP, conciliación bancaria e inventario
-* [ ] **Release `v5.9.0` (`FASES 51–54`):** Colas tenant-aware + Redis dual-store, OpenAPI 0-Ghost y contratos TS estrictos, Regla 2 completa + IA segura, GDPR/CNPT y telemetría real
-* [ ] **Release `v5.10.0` (`FASES 55–56`):** PHPStan honesto (retiro de supresiones comodín), matriz CI MySQL 8.0 / PostgreSQL, motor de Planilla CCSS/Renta CR y endurecimiento de Transporte/APIs CR
-* [ ] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP/Octane, manifiestos Kubernetes endurecidos, 0 N+1, limpieza de `vendor/` en Git y certificación Enterprise (`9.5+ / 10`)
+* [ ] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP/Octane, manifiestos Kubernetes endurecidos, 0 N+1 en los 10 API Resources pendientes, des-rastreo de `vendor/` en Git y acta final Go/No-Go (`9.5+ / 10`).
 
 ### Votación Comunitaria
 
@@ -2297,7 +2296,7 @@ Toda la documentación del proyecto vive en [`docs/`](docs/). A continuación lo
 
 | Archivo                                                  | Descripción                                                       |
 | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| [CHANGELOG.md](CHANGELOG.md)                             | Historial de cambios por versión (`v5.6.2` actual)                |
+| [CHANGELOG.md](CHANGELOG.md)                             | Historial de cambios por versión (`v5.10.0` actual)               |
 | [ROADMAP.md](ROADMAP.md)                                 | Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–57`, 100% trazable)  |
 | [ESTADO\_ACTUAL\_PROYECTO.md](ESTADO_ACTUAL_PROYECTO.md) | Estado actual del proyecto, comandos útiles y métricas verificadas |
 | [SECURITY.md](SECURITY.md)                               | Política de seguridad, OWASP y remediaciones Dependabot           |
@@ -2322,12 +2321,12 @@ Toda la documentación del proyecto vive en [`docs/`](docs/). A continuación lo
 
 | Documento                                                       | Descripción                                            |
 | --------------------------------------------------------------- | ------------------------------------------------------ |
-| [Índice de API y Contratos TS](docs/api/README.md)              | Flujo OpenAPI PHP 8 y contratos TypeScript (`457` paths) |
-| [Modelos y Relaciones](docs/api/MODELS_RELATIONS.md)            | Mapa de relaciones Eloquent de los 109 modelos         |
-| [Modelos con Traits](docs/api/MODELS_WITH_TRAITS.md)            | Inventario verificado de `BelongsToTenant` y traits    |
-| [Policies Guide](docs/api/POLICIES_GUIDE.md)                    | Las 82 policies y 378 permisos del sistema RBAC        |
-| [FormRequests Summary](docs/api/FORMREQUESTS_SUMMARY.md)        | Referencia de las 232 validaciones FormRequest         |
-| [Controllers Summary](docs/api/CONTROLLERS_COMPLETE_SUMMARY.md) | Referencia de los 111 controladores concretos          |
+| [Índice de API y Contratos TS](docs/api/README.md)              | Flujo OpenAPI PHP 8 y contratos TypeScript (`455` paths, `0` fantasma) |
+| [Modelos y Relaciones](docs/api/MODELS_RELATIONS.md)            | Mapa de relaciones Eloquent de los 110 modelos         |
+| [Modelos con Traits](docs/api/MODELS_WITH_TRAITS.md)            | Inventario verificado de `BelongsToTenant` (`63`) y traits |
+| [Policies Guide](docs/api/POLICIES_GUIDE.md)                    | Las 82 policies y 391 permisos canónicos RBAC          |
+| [FormRequests Summary](docs/api/FORMREQUESTS_SUMMARY.md)        | Referencia de las 246 validaciones FormRequest         |
+| [Controllers Summary](docs/api/CONTROLLERS_COMPLETE_SUMMARY.md) | Referencia de los 111 controladores (Regla 2 al 100%)  |
 | [API Resources](docs/api/API_RESOURCES.md)                      | Los 81 API Resources del sistema                       |
 | [Database Config](docs/database/DATABASE_CONFIG.md)             | Configuración de MySQL, read replicas y Redis          |
 
@@ -2750,8 +2749,8 @@ Estamos siempre buscando:
 
 ***
 
-**Última actualización:** 11 de Diciembre 2026
+**Última actualización:** 15 de Diciembre 2026
 
-**Versión:** `5.6.2` (0 CVEs · `1,800` tests passing)
+**Versión:** `5.10.0` (0 CVEs · `1,970` tests passing · `123/123` MySQL 8.0 · PHPStan L8 Honesto)
 
-**Estado:** 🛡️ Dependencias Hardened (`0 CVEs`) · 🧭 Roadmap `v5.7.0 → v6.0.0` ([ROADMAP.md](ROADMAP.md)) listo para ejecución
+**Estado:** 🛡️ Bloques 1–4 (`FASES 44–56`) Completados · 🧭 Solo pendiente Bloque 5 (`FASE 57` → `v6.0.0 GA`, [ROADMAP.md](ROADMAP.md))

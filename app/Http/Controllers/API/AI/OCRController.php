@@ -17,7 +17,7 @@ use OpenApi\Attributes as OA;
  *
  * @package App\Http\Controllers\API\AI
  */
-#[OA\Tag(name: 'IA - OCR', description: 'Reconocimiento óptico de caracteres para facturas')]
+#[OA\Tag(name: 'AI - OCR', description: 'Reconocimiento óptico de caracteres (Gemini Vision / OpenAI) para facturas y comprobantes')]
 class OCRController extends Controller
 {
     protected OCRService $ocrService;
@@ -34,7 +34,7 @@ class OCRController extends Controller
         path: '/api/ai/ocr/scan',
         summary: 'Escanear factura de proveedor',
         description: 'Analiza una imagen o PDF de factura y extrae automáticamente los datos estructurados',
-        tags: ['IA - OCR'],
+        tags: ['AI - OCR'],
         security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
@@ -139,7 +139,7 @@ class OCRController extends Controller
         path: '/api/ai/ocr/scan-multiple',
         summary: 'Escanear múltiples facturas',
         description: 'Analiza múltiples archivos de facturas en una sola petición',
-        tags: ['IA - OCR'],
+        tags: ['AI - OCR'],
         security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
@@ -190,7 +190,7 @@ class OCRController extends Controller
         path: '/api/ai/ocr/schema',
         summary: 'Obtener schema de extracción',
         description: 'Retorna la estructura de datos que el OCR extrae de las facturas',
-        tags: ['IA - OCR'],
+        tags: ['AI - OCR'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(
@@ -219,7 +219,7 @@ class OCRController extends Controller
         path: '/api/ai/ocr/status',
         summary: 'Estado del servicio OCR',
         description: 'Verifica si el servicio de OCR está disponible y configurado',
-        tags: ['IA - OCR'],
+        tags: ['AI - OCR'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(

@@ -32,7 +32,7 @@ class PagoCuentaPagarController extends Controller
         summary: 'Listar pagos de cuentas por pagar',
         description: 'Obtiene un listado paginado de pagos a proveedores',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Pagar'],
+        tags: ['Pagos Cuentas por Pagar'],
         parameters: [
             new OA\Parameter(
                 name: 'per_page',
@@ -105,7 +105,7 @@ class PagoCuentaPagarController extends Controller
         summary: 'Registrar pago a proveedor',
         description: 'Registra un nuevo pago y actualiza el saldo de la cuenta',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Pagar'],
+        tags: ['Pagos Cuentas por Pagar'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -155,7 +155,7 @@ class PagoCuentaPagarController extends Controller
         summary: 'Obtener pago específico',
         description: 'Obtiene los detalles de un pago',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Pagar'],
+        tags: ['Pagos Cuentas por Pagar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaPagar',
@@ -192,7 +192,7 @@ class PagoCuentaPagarController extends Controller
         summary: 'Actualizar pago',
         description: 'Actualiza información de un pago existente',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Pagar'],
+        tags: ['Pagos Cuentas por Pagar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaPagar',
@@ -240,7 +240,7 @@ class PagoCuentaPagarController extends Controller
         summary: 'Anular pago',
         description: 'Anula un pago y revierte el monto',
         security: [['sanctum' => []]],
-        tags: ['Pagos Cuentas Pagar'],
+        tags: ['Pagos Cuentas por Pagar'],
         parameters: [
             new OA\Parameter(
                 name: 'pagoCuentaPagar',

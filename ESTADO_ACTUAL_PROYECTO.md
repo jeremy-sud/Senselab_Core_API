@@ -1,11 +1,15 @@
 # Estado Actual del Proyecto - Senselab Core API
 
-**Fecha de actualización:** 11 de diciembre 2026  
+**Fecha de actualización:** 15 de diciembre 2026  
 **Desarrollado por:** Senselab  
 **Desarrollador principal:** Jeremy Arias Solano  
-**Versión actual:** `v5.6.2` (Remediación Dependabot `86 CVEs → 0` + Auditoría Maestra Integral + Nuevo Roadmap v6.0 `Fases 44–57` — `703` rutas `/api/*` / `457` paths OpenAPI / `1,800` tests passing / PHPStan Level 8 `0` errores)
+**Versión actual:** `v5.10.0` (Bloques 1–4 **FASES 44–56 COMPLETADAS** — `773` rutas `/api/*` / `455` paths OpenAPI `0` fantasma / `1,970` tests SQLite `--fail-on-deprecation` + `123/123` MySQL 8.0 real / PHPStan Nivel 8 Honesto `0` comodines / `63/63` modelos `BelongsToTenant` / `0 CVEs`)
 
 > **Historial de versiones:**
+> - v5.10.0 (2026-12-15): **Bloque 4 (`FASES 55–56`) — PHPStan L8 Honesto, CI MySQL 8/PG 16, Cobertura Sin Tautologías y Dominio Regulatorio CR:** Eliminadas todas las supresiones comodín en `phpstan.neon` (`0` comodines, `reportUnmatchedIgnoredErrors: true`, `baseline = 3,190 / 3,190 max`, `[OK] No errors` en `897` archivos); matriz CI real SQLite + MySQL 8.0 + PostgreSQL 16 (`phpunit.mysql.xml`/`phpunit.pgsql.xml`) con `--fail-on-deprecation` y formateador único Laravel Pint (`pint.json`, retiro de `php-cs-fixer`/`phpcpd`); `MultiTenantIsolationTest` ampliado a **`63/63` modelos `BelongsToTenant`**; 4 suites de puntos ciegos + `109/109` factories verificadas + `/pact/provider-states`; motor regulatorio **Planilla CR CCSS/LISR/SICERE** en `bcmath` (`parametros_planilla`, `CostaRicaPayrollCalculatorService`, `SicereExportService` en `GET /api/planillas-ccss/{planillaCcss}/sicere`, `PeriodoNominaService::procesar()` atómico con asiento balanceado, `BelongsToTenant` en `NominaEmpleado`); endurecimiento de concurrencia/estados en Transporte (`ESTADOS_ASIENTO_LIBERADO`, `changeTrip()` con `lockForUpdate()` determinístico y **Nota de Crédito Electrónica real tipo `03`**); `ExternalApiCircuitBreaker` compartido + BCCR `POST` + ARESEP `parseFloat` CR exacto + Hacienda/RECOPE preservando caché en 5xx y exoneraciones fail-closed. Verificado: **`1,970 passed (7,733 assertions), 0 failed, 0 deprecations`** en SQLite + **`123/123 passed (1,012 assertions)`** en MySQL 8.0 real (`129` migraciones + rollback/re-migración).
+> - v5.9.0 (2026-12-14): **Bloque 3 (`FASES 51–54`) — Colas `NotTenantAware`, Redis Dual, OpenAPI 0-Ghost, Regla 2 100%, RBAC 391 Permisos, IA Segura y GDPR/CNPT:** Los 12 jobs implementan `NotTenantAware` con contexto explícito + `retry_after=660` + `after_commit=true`; Redis Dual (`redis-cache` + `redis-queue`); `TenantCacheVersion` sin `Cache::flush()`; `OpenApiRouterParityTest` con `0` operaciones fantasma + ADR-002 + RFC 8594 `SunsetMonitorMiddleware`; cierre real 100% Regla 2 (+22 servicios, -59 DTOs muertos, `AntigravityRulesComplianceTest`), RBAC canónico (`391` permisos), casts `'encrypted'` nativos + blind index; `AiPiiRedactor` + `AiQuotaGuardService`; `StatutoryRetentionRegistry` (CNPT 5 años) + `ExecuteApprovedGdprRequestsJob`; telemetría post-auth W3C `X-Trace-Id`.
+> - v5.8.0 (2026-12-13): **Bloque 2 (`FASES 47–50`) — Hacienda v4.4 Real (9 XSD + XAdES-EPES), BD CRC `DECIMAL(18,2)` + `RESTRICT`, Contabilidad Inmutable y Orquestación Atómica:** Clave 50 dígitos `506`, XAdES-EPES `MH-DGT-RES-0027-2024` + `proc_open` `pass:fd`, 9 XSD oficiales locales + tipos `01–10`; migraciones CRC `18,2`/`18,4`, 38+ FKs `RESTRICT`, unicidad soft-delete; partida doble inmutable (`reversar`, `SecuenciaContable`), D-104/D-151 `bcmath`, `ExtractoBancarioLinea`, inventario/compras/ventas/bancos atómicos bajo `lockForUpdate()`.
+> - v5.7.0 (2026-12-11): **Bloque 1 (`FASES 44–46`) — Seguridad P0, Multi-Tenancy Fail-Closed, SSRF Cero-Bypass y Supply Chain:** `AppleOAuthService` RS256 JWKS, `OAuthProvisioningService` con código opaco + MFA, segregación RBAC Plataforma vs. Tenant, anti-fraude Transporte/Billing, `BelongsToTenant` fail-closed (`1 = 0`), `SafeHttpClient` IPv4/IPv6 sin redirects, `.dockerignore` y saneamiento CI/Docker.
 > - v5.6.2 (2026-12-11): **Remediación Integral de Seguridad Dependabot (`86 CVEs → 0`), Hardening `XMLSecLibs 4.x`, Auditoría Maestra Integral y Sincronización Documental:** Actualizados `laravel/framework` (`12.70.2 → 12.77.0`), `robrichards/xmlseclibs` (`3.1.5 → 4.0.2`, 1 CRITICAL RSA-to-HMAC + 2 High), `darkaonline/l5-swagger` (`9.0.1 → 10.1.0`, eliminando el paquete abandonado `doctrine/annotations`), `symfony/*` (`7.4.22 → 7.4.26` y `filesystem 8.2.1`), `guzzlehttp/guzzle` (`7.18.0`), `phpseclib/phpseclib` (`3.0.59`), `league/commonmark` (`2.10.12`) y `nesbot/carbon` (`3.15.2`); eliminada la `devDependency` sin uso `surge@0.27.3` y el override `tar` en `package.json`/`pnpm-lock.yaml` (`23` alertas `node-tar → 0`); endurecido `FirmaDigitalService::verificarFirma()` a comparación estricta `=== 1`; publicada [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (74 grupos / 118 hallazgos, nota forense real `5.4/10`), nuevo [ROADMAP.md](ROADMAP.md) (`FASES 44–57`, `v5.7.0 → v6.0.0`, con Fases 1–43 archivadas en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)) y [docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md). Verificado en `senselab_php` (`PHP 8.4.28`): `composer audit --locked` = `0`, `pnpm audit` = `0`, `l5-swagger:generate` OK (`457` paths / `684` ops), PHPStan Level 8 `0` errores, suite completa **`1,800 passed (5,584 assertions), 35 skipped, 0 failed`**.
 > - v5.6.1: **FASE 43 — Saneamiento y Actualización de Documentación Antigua (43/43 Fases del Roadmap Completadas):** Renovados `docs/api/MODELS_WITH_TRAITS.md` (109 modelos verificados, 57 `BelongsToTenant`), `docs/api/README.md` y `docs/README.md`; sincronizados `README.md`, `ROADMAP.md` y `ESTADO_ACTUAL_PROYECTO.md` con conteos exactos verificados en código y Docker (`110` controllers, `109` modelos, `100` servicios, `230` FormRequests, `82` policies / 378 permisos, `119` migraciones, `704` rutas `/api/*`, `184` archivos de test, `457` endpoints OpenAPI/TS); corregidos 6 enlaces rotos en `README.md` (**0 enlaces rotos** en los 3 índices principales) y verificados comandos Artisan/Docker/Swagger/TS/PHPStan (**0 errores en 909/909 archivos**).
 > - v5.6.0: **FASE 42 — Legacy Sweep de Código Más Antiguo (nov 2025 – mar 2026):** Eliminado el último bloque `@OA\*` docblock del proyecto en `Controller.php` (migrado a `#[OA\Info]` v5.6.0 + `#[OA\SecurityScheme]` `sanctum` & `apiKey`) y removido `password_hash` de `UsuarioSchema.php`; corregidos 6 `API Resources` antiguos con desalineaciones de esquema y N+1 (`Almacen`, `Cliente`, `Proveedor`, `OrdenCompra`, `Producto` + `Producto::inventarios()`, `Caja`); corregidos bugs reales en 6 servicios antiguos (`AuditService` contra esquema real `audit_logs` + `(clone $query)` en `getStatistics()`, `EncryptionService` precedencia PHP + HMAC determinístico + `chunkById`, `RateLimitingService` `resetIn()`, `SentryService` `withScope()`, `AlmacenService`/`PeriodoNominaService` `eliminado`); modernizados `PlanillaCcssController` (nuevo `PlanillaCcssService` + `FormRequest`), `MensajeHaciendaController` (`FormRequest`) y `FeCertificadoDigitalController` (+5 `#[OA\*]`); añadido disco `'private'` faltante en `config/filesystems.php` + hardening en `config/mail.php` y `config/cache.php`; nueva suite `LegacySweepRegressionTest` (**84/84 tests passing, 341 aserciones**), PHPStan Level 8 **0 errores en 909/909 archivos** y contratos TypeScript actualizados (**34 schemas / 457 endpoints**).
@@ -39,63 +43,64 @@
 
 ---
 
-## Estadísticas generales (conteos VERIFICADOS en código y Docker — 11 dic 2026 — `v5.6.2`)
-- **Controladores implementados:** 112 archivos (`111` controladores concretos excluyendo `Controller.php` base; 0 `$request->validate()`, 0 `DB::beginTransaction()`)
-- **Policies RBAC:** 82 (`81` políticas + `BasePolicy`, 100% registradas explícitamente en `AuthServiceProvider`, **378 permisos** idempotentes en `PermisosSeeder`)
-- **Modelos Eloquent:** 109 (`57` con `BelongsToTenant`, `66` `HasActiveScope`, `65` `HasCustomSoftDeletes`, `64` `HasAuditFields`)
-- **Migraciones:** 119 (en `database/migrations/`, reversibles multi-DB MySQL/PostgreSQL/SQLite)
-- **FormRequests:** 232 (validación desacoplada)
+## Estadísticas generales (conteos VERIFICADOS en código y Docker — 15 dic 2026 — `v5.10.0`)
+- **Controladores implementados:** 111 archivos (`94` en `API/`, 100% delgados Regla 2: `0` `$request->validate()`, `0` `Validator::make()`, `0` `DB::transaction()` — verificado por `AntigravityRulesComplianceTest`)
+- **Policies RBAC:** 82 (`81` políticas + `BasePolicy`, 100% registradas explícitamente en `AuthServiceProvider`, **391 permisos** canónicos en `PermisosSeeder`)
+- **Modelos Eloquent:** 110 (**`63` con `BelongsToTenant`** certificados `63/63`, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
+- **Migraciones:** 129 (en `database/migrations/`, reversibles multi-DB MySQL 8.0 / PostgreSQL 16 / SQLite)
+- **FormRequests:** 246 (validación desacoplada)
 - **API Resources:** 81 (transformación JSON)
 - **Schemas OpenAPI:** 34 (`app/Http/Schemas/`, 0 `@OA\` legacy)
-- **DTOs:** 76
-- **Jobs/Queues:** 10 (7 colas activas supervisadas vía `/api/observabilidad/colas*`)
-- **Traits Reutilizables:** 13
+- **DTOs:** 17 activos (59 DTOs código muerto retirados en FASE 53)
+- **Jobs/Queues:** 12 (100% `NotTenantAware`, Redis Dual `senselab_redis_queue` `noeviction` + AOF, supervisados vía `/api/observabilidad/colas*`)
+- **Traits Reutilizables:** 11 (`EncryptsAttributes` y `HasEncryptedAttributes` retirados en favor de casts nativos `'encrypted'`)
 - **Observers:** 4
-- **Services:** 103 (10 AI + Hacienda FE v4.4 + APIs Públicas CR + ERP Core)
-- **Comandos Artisan:** 9 (incl. `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
-- **Tests (archivos y ejecución):** 188 archivos (`73` Unit + `108` Feature + `7` Contract) + `6` scripts Load k6 → **`1,800` passed (`5,584` assertions), `35` skipped, `0` failed**
+- **Services:** 136 (ERP Core + Eón AI + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR)
+- **Comandos Artisan:** 10 (incl. `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
+- **Tests (archivos y ejecución):** 205 archivos PHPUnit (`74` Unit + `130` Feature + `1` Architecture) + Pact Contract + `5` scripts Load k6 → **`1,970` passed (`7,733` assertions), `35` skipped, `0` failed, `0` deprecations** (SQLite `--fail-on-deprecation`) + **`123/123` passed (`1,012` assertions)** en **MySQL 8.0 real**
 - **Providers:** 3 (`AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider`)
-- **Factories:** 94
-- **Seeders:** 74
-- **Events:** 6 (dominio) + **Listeners:** 1 (`DispatchWebhookListener`)
-- **Middleware:** 14
-- **Exceptions:** 15 (tipadas por dominio)
-- **PHPStan:** Level 8 (`2.2.8` / Larastan `3.10.0`), **0 errores** *(endurecimiento de supresiones comodín en Fase 55)*
+- **Factories:** 109 (`109/109` verificadas, incluyendo `ENUM` estrictos MySQL 8)
+- **Seeders:** 75 (incl. `ParametrosPlanillaCrSeeder`)
+- **Events:** 6 (dominio) + **Listeners:** 1 (`DispatchWebhookListener` `ShouldQueue`)
+- **Middleware:** 13
+- **Exceptions:** 12 (tipadas por dominio, renderizadas uniformemente en `bootstrap/app.php`)
+- **PHPStan:** **Nivel 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`), **`[OK] No errors`** en `897` archivos (`baseline = 3,190 / 3,190 max` en `scripts/check-phpstan-baseline.php`) + formateador único **Laravel Pint** (`pint.json`)
 - **Seguridad Supply Chain:** `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit` = **0 CVEs**
-- **Rutas API:** **703 rutas `/api/*`** (`710` totales, `route:cache` OK) particionadas en **19 archivos** en `routes/api/`
-- **Swagger/OpenAPI y Contratos TS:** 100% PHP 8 Attributes (`darkaonline/l5-swagger 10.1.0`, 0 `@OA\` legacy) — **34 schemas / 457 paths / 684 operaciones** sincronizados en `docs/api/senselab-api.types.d.ts`
-- **CI/CD Workflows:** 9 (`.github/workflows/`)
+- **Rutas API:** **773 rutas `/api/*`** (`779` totales, `route:cache` OK, 0 closures) particionadas en **19 archivos** en `routes/api/`
+- **Swagger/OpenAPI y Contratos TS:** 100% PHP 8 Attributes (`darkaonline/l5-swagger 10.1.0`, 0 `@OA\` legacy) — **34 schemas / 455 paths / 680 operaciones** (`0` operaciones fantasma verificadas por `OpenApiRouterParityTest`) sincronizados en `docs/api/senselab-api.types.d.ts`
+- **CI/CD Workflows:** 9 (`.github/workflows/`, matriz SQLite + MySQL 8.0 + PostgreSQL 16)
 - **CQRS:** ❌ Eliminado en v3.0.0 (dead code retirado en FASE 13)
 
-### Desglose de controladores (por carpeta — 112 archivos totales)
-- `app/Http/Controllers/API` (incluye `API/AI/`): 95
+### Desglose de controladores (por carpeta — 111 archivos totales)
+- `app/Http/Controllers/API` (incluye `API/AI/`): 94
 - `app/Http/Controllers/Api` (incluye `Api/V1/AI/`): 6
-- `app/Http/Controllers` (raíz, incluye `Controller.php` base): 11
+- `app/Http/Controllers/Testing`: 1 (`PactProviderStateController`, solo `APP_ENV=testing`)
+- `app/Http/Controllers` (raíz, incluye `Controller.php` base): 10
 
-### Arquitectura y dependencias bloqueadas (`composer.lock` & `package.json` — `v5.6.2`)
+### Arquitectura y dependencias bloqueadas (`composer.lock` & `package.json` — `v5.10.0`)
 - **Framework:** Laravel `v12.77.0` (`^12.77`)
 - **PHP (requerido / Docker):** `^8.4` (`PHP 8.4.28` en `senselab_php`)
-- **PHPUnit:** `11.5.56`
-- **PHPStan / Larastan:** `2.2.8` / `v3.10.0`
-- **Swagger/OpenAPI:** `darkaonline/l5-swagger` `10.1.0` (`zircote/swagger-php 6.20.4`)
-- **XMLDSig / XAdES:** `robrichards/xmlseclibs` `4.0.2`
-- **Autenticación:** Laravel Sanctum `v4.3.3` + Socialite `^5.27`
-- **Multi-tenancy:** `spatie/laravel-multitenancy` `^4.0`
-- **Observabilidad:** `sentry/sentry-laravel` `^4.20`
+- **PHPUnit:** `11.5.56` (`--fail-on-deprecation` en 0 deprecaciones)
+- **PHPStan / Larastan:** Nivel 8 Honesto (`0` comodines, `baseline = 3,190`) + **Laravel Pint** (PSR-12)
+- **Swagger/OpenAPI:** `darkaonline/l5-swagger` `10.1.0` (`zircote/swagger-php 6.x`)
+- **XMLDSig / XAdES:** `robrichards/xmlseclibs` `4.0.2` + 9 XSD DGT v4.4 locales
+- **Autenticación:** Laravel Sanctum `v4.3.3` + Socialite + `firebase/php-jwt v7.1.0` (Apple RS256) + MFA TOTP
+- **Multi-tenancy:** `spatie/laravel-multitenancy` `4.2.0` (`63` modelos `BelongsToTenant`)
+- **Pagos & Observabilidad:** `stripe/stripe-php 20.3.1` + `sentry/sentry-laravel 4.27.0`
 - **Node / pnpm:** `>=20.0.0` / `pnpm@9.15.0` (Vite `^7.3.7`, Tailwind `^4.3.1`, Axios `^1.21.0`)
 
-### Módulo de IA (verificado en código)
-- **Servicios IA (10):** `GeminiService`, `OpenAIService`, `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AIServiceInterface`
-- **Controllers IA (7):** `ChatbotController`, `OCRController`, `PredictionController` (`API/AI/`) + `AnomalyController`, `CabysController`, `ContentController`, `CreditController` (`Api/V1/AI/`)
+### Módulo de IA (Eón AI — verificado en código)
+- **Servicios IA (12):** `GeminiService`, `OpenAIService`, `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AiPiiRedactor`, `AiQuotaGuardService`, `AIServiceInterface`
+- **Controllers IA (7):** `ChatbotController`, `OCRController`, `PredictionController` (`API/AI/`) + `AnomalyController`, `CabysController`, `ContentController`, `CreditController` (`Api/V1/AI/`) + 15 `FormRequest` dedicados
 
 ### RBAC (según `PermisosSeeder` y `RolesSeeder`)
-- **Permisos totales:** **378 permisos idempotentes** (`89` módulos CRUD × 4 acciones `ver`/`crear`/`editar`/`eliminar` + `22` permisos especiales/de middleware)
-- **Roles definidos (8):** `Super Administrador`, `Administrador`, `Gerente`, `Contador`, `Vendedor`, `Comprador`, `Bodeguero`, `Usuario`
+- **Permisos totales:** **391 permisos canónicos idempotentes** (`{acción}-{módulo}`, 0 dot-notation legacy, 0 listas `OR`)
+- **Roles definidos (8):** `Super Administrador` (Plataforma) + `Administrador`, `Gerente`, `Contador`, `Vendedor`, `Comprador`, `Bodeguero`, `Usuario` (Tenant)
 - **Policies registradas:** **82** (`81` políticas + `BasePolicy`, 100% en `AuthServiceProvider`)
 
 ### Evaluación Forense y Ciclo Activo (`v5.7.0 → v6.0.0`)
-- **Auditoría Maestra Integral (2026-12-09):** [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) — **74 grupos / 118 hallazgos verificados** (calificación forense pre-remediación: **`5.4/10`**; objetivo post-certificación: **`9.5+ / 10`**).
-- **Roadmap Maestro Activo:** [ROADMAP.md](ROADMAP.md) (`FASES 44–57`, 5 releases `v5.7.0 → v6.0.0`, ~300h). Sub-fase `46.1` de supply chain (`86 CVEs → 0`) ya adelantada y verificada en `v5.6.2`.
+- **Auditoría Maestra Integral (2026-12-09):** [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) — **74 grupos / 118 hallazgos verificados** (calificación forense inicial `5.4/10` → **`9.3/10` proyectada en `v5.10.0`** tras cerrar FASES 44–56).
+- **Roadmap Maestro Activo:** [ROADMAP.md](ROADMAP.md) — **13/14 Fases completadas (`FASES 44–56`, Releases `v5.7.0 → v5.10.0`)**; solo resta **FASE 57 (`v6.0.0 GA`)**.
 - **Plan de Implementación Detallado:** [docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md).
 - **Roadmap Histórico (Fases 1–43):** Archivado como documentación secundaria en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md).
 
@@ -146,7 +151,7 @@ php artisan route:cache
 - `README.md` — Documentación principal
 - `ROADMAP.md` — Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–57`)
 - `ESTADO_ACTUAL_PROYECTO.md` — Este documento
-- `CHANGELOG.md` — Historial de cambios (`v5.6.2` actual)
+- `CHANGELOG.md` — Historial de cambios (`v5.10.0` actual)
 - `SECURITY.md` — Políticas de seguridad y remediaciones Dependabot
 - `SUMMARY.md` — Índice GitBook / navegación completa
 

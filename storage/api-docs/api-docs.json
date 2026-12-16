@@ -1,12 +1,16 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "Senselab Core API — Open Source ERP System",
-        "description": "API completa de ERP multi-inquilino para empresas costarricenses y globales: contabilidad NIIF, facturación electrónica DGT v4.4, inventario multi-almacén, compras, ventas, nómina, transporte TIG, integraciones públicas CR (Hacienda, RECOPE, ARESEP, BCCR) y Eón AI.",
+        "title": "Senselab Core API — Enterprise ERP System (Costa Rica & Global)",
+        "description": "API REST multi-inquilino empresarial (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC y 82 Policies): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) y Eón AI con redacción PII.",
         "contact": {
             "name": "Senselab Engineering Team",
             "url": "https://github.com/jeremy-sud/Senselab_Core_API",
             "email": "contacto@scisenselab.com"
+        },
+        "license": {
+            "name": "AGPL-3.0-or-later",
+            "url": "https://www.gnu.org/licenses/agpl-3.0.html"
         },
         "version": "5.10.0"
     },
@@ -24,7 +28,7 @@
         "/api/ai/chat": {
             "post": {
                 "tags": [
-                    "IA - Chatbot"
+                    "AI - Chatbot"
                 ],
                 "summary": "Enviar mensaje al chatbot",
                 "description": "Envía un mensaje en lenguaje natural y recibe una respuesta contextualizada con datos del ERP",
@@ -123,7 +127,7 @@
         "/api/ai/chat/suggestions": {
             "get": {
                 "tags": [
-                    "IA - Chatbot"
+                    "AI - Chatbot"
                 ],
                 "summary": "Obtener sugerencias de preguntas",
                 "description": "Retorna una lista de preguntas sugeridas que el usuario puede hacer",
@@ -172,7 +176,7 @@
         "/api/ai/chat/quick-stats": {
             "get": {
                 "tags": [
-                    "IA - Chatbot"
+                    "AI - Chatbot"
                 ],
                 "summary": "Obtener estadísticas rápidas",
                 "description": "Retorna estadísticas clave del negocio para mostrar en dashboard",
@@ -221,7 +225,7 @@
         "/api/ai/chat/status": {
             "get": {
                 "tags": [
-                    "IA - Chatbot"
+                    "AI - Chatbot"
                 ],
                 "summary": "Estado del servicio de chatbot",
                 "description": "Verifica si el chatbot está disponible y configurado",
@@ -259,7 +263,7 @@
         "/api/ai/chat/history": {
             "delete": {
                 "tags": [
-                    "IA - Chatbot"
+                    "AI - Chatbot"
                 ],
                 "summary": "Limpiar historial de conversación del chatbot",
                 "description": "Elimina el historial en caché del chatbot para el usuario autenticado dentro de su tenant.",
@@ -282,7 +286,7 @@
         "/api/ai/ocr/scan": {
             "post": {
                 "tags": [
-                    "IA - OCR"
+                    "AI - OCR"
                 ],
                 "summary": "Escanear factura de proveedor",
                 "description": "Analiza una imagen o PDF de factura y extrae automáticamente los datos estructurados",
@@ -414,7 +418,7 @@
         "/api/ai/ocr/scan-multiple": {
             "post": {
                 "tags": [
-                    "IA - OCR"
+                    "AI - OCR"
                 ],
                 "summary": "Escanear múltiples facturas",
                 "description": "Analiza múltiples archivos de facturas en una sola petición",
@@ -487,7 +491,7 @@
         "/api/ai/ocr/schema": {
             "get": {
                 "tags": [
-                    "IA - OCR"
+                    "AI - OCR"
                 ],
                 "summary": "Obtener schema de extracción",
                 "description": "Retorna la estructura de datos que el OCR extrae de las facturas",
@@ -519,7 +523,7 @@
         "/api/ai/ocr/status": {
             "get": {
                 "tags": [
-                    "IA - OCR"
+                    "AI - OCR"
                 ],
                 "summary": "Estado del servicio OCR",
                 "description": "Verifica si el servicio de OCR está disponible y configurado",
@@ -16212,7 +16216,7 @@
         "/api/pagos-cuentas-cobrar": {
             "get": {
                 "tags": [
-                    "Pagos Cuentas Cobrar"
+                    "Pagos Cuentas por Cobrar"
                 ],
                 "summary": "Listar pagos de cuentas por cobrar",
                 "description": "Obtiene un listado paginado de pagos con filtros",
@@ -16298,7 +16302,7 @@
             },
             "post": {
                 "tags": [
-                    "Pagos Cuentas Cobrar"
+                    "Pagos Cuentas por Cobrar"
                 ],
                 "summary": "Registrar pago de cuenta por cobrar",
                 "description": "Registra un nuevo pago y actualiza el saldo de la cuenta",
@@ -16384,7 +16388,7 @@
         "/api/pagos-cuentas-cobrar/{pagoCuentaCobrar}": {
             "get": {
                 "tags": [
-                    "Pagos Cuentas Cobrar"
+                    "Pagos Cuentas por Cobrar"
                 ],
                 "summary": "Obtener pago específico",
                 "description": "Obtiene los detalles de un pago",
@@ -16425,7 +16429,7 @@
             },
             "put": {
                 "tags": [
-                    "Pagos Cuentas Cobrar"
+                    "Pagos Cuentas por Cobrar"
                 ],
                 "summary": "Actualizar pago",
                 "description": "Actualiza la información de un pago existente",
@@ -16472,7 +16476,7 @@
             },
             "delete": {
                 "tags": [
-                    "Pagos Cuentas Cobrar"
+                    "Pagos Cuentas por Cobrar"
                 ],
                 "summary": "Anular pago",
                 "description": "Anula un pago y revierte el monto en la cuenta",
@@ -16535,7 +16539,7 @@
         "/api/pagos-cuentas-pagar": {
             "get": {
                 "tags": [
-                    "Pagos Cuentas Pagar"
+                    "Pagos Cuentas por Pagar"
                 ],
                 "summary": "Listar pagos de cuentas por pagar",
                 "description": "Obtiene un listado paginado de pagos a proveedores",
@@ -16621,7 +16625,7 @@
             },
             "post": {
                 "tags": [
-                    "Pagos Cuentas Pagar"
+                    "Pagos Cuentas por Pagar"
                 ],
                 "summary": "Registrar pago a proveedor",
                 "description": "Registra un nuevo pago y actualiza el saldo de la cuenta",
@@ -16703,7 +16707,7 @@
         "/api/pagos-cuentas-pagar/{pagoCuentaPagar}": {
             "get": {
                 "tags": [
-                    "Pagos Cuentas Pagar"
+                    "Pagos Cuentas por Pagar"
                 ],
                 "summary": "Obtener pago específico",
                 "description": "Obtiene los detalles de un pago",
@@ -16732,7 +16736,7 @@
             },
             "put": {
                 "tags": [
-                    "Pagos Cuentas Pagar"
+                    "Pagos Cuentas por Pagar"
                 ],
                 "summary": "Actualizar pago",
                 "description": "Actualiza información de un pago existente",
@@ -16779,7 +16783,7 @@
             },
             "delete": {
                 "tags": [
-                    "Pagos Cuentas Pagar"
+                    "Pagos Cuentas por Pagar"
                 ],
                 "summary": "Anular pago",
                 "description": "Anula un pago y revierte el monto",
@@ -35104,12 +35108,12 @@
     },
     "tags": [
         {
-            "name": "IA - Chatbot",
-            "description": "Asistente virtual con IA para consultas del ERP"
+            "name": "AI - Chatbot",
+            "description": "Asistente virtual Eón AI con redacción PII para consultas en lenguaje natural del ERP"
         },
         {
-            "name": "IA - OCR",
-            "description": "Reconocimiento óptico de caracteres para facturas"
+            "name": "AI - OCR",
+            "description": "Reconocimiento óptico de caracteres (Gemini Vision / OpenAI) para facturas y comprobantes"
         },
         {
             "name": "AI - Predicciones",
@@ -35384,16 +35388,8 @@
             "description": "Pagos"
         },
         {
-            "name": "Pagos Cuentas Cobrar",
-            "description": "Pagos Cuentas Cobrar"
-        },
-        {
             "name": "Pagos Cuentas por Cobrar",
             "description": "Pagos Cuentas por Cobrar"
-        },
-        {
-            "name": "Pagos Cuentas Pagar",
-            "description": "Pagos Cuentas Pagar"
         },
         {
             "name": "Pagos Cuentas por Pagar",
@@ -35467,5 +35463,9 @@
             "name": "Webhooks",
             "description": "Webhooks"
         }
-    ]
+    ],
+    "externalDocs": {
+        "description": "Glosario Completo, Guías Técnicas y Contratos TypeScript de Senselab Core API",
+        "url": "https://github.com/jeremy-sud/Senselab_Core_API/blob/main/docs/GLOSARIO_COMPLETO_SENSELAB_CORE_API.md"
+    }
 }

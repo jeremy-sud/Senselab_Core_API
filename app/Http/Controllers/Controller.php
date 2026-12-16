@@ -9,13 +9,21 @@ use OpenApi\Attributes as OA;
 
 #[OA\Info(
     version: '5.10.0',
-    title: 'Senselab Core API — Open Source ERP System',
-    description: 'API completa de ERP multi-inquilino para empresas costarricenses y globales: contabilidad NIIF, facturación electrónica DGT v4.4, inventario multi-almacén, compras, ventas, nómina, transporte TIG, integraciones públicas CR (Hacienda, RECOPE, ARESEP, BCCR) y Eón AI.',
+    title: 'Senselab Core API — Enterprise ERP System (Costa Rica & Global)',
+    description: 'API REST multi-inquilino empresarial (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC y 82 Policies): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) y Eón AI con redacción PII.',
     contact: new OA\Contact(
         name: 'Senselab Engineering Team',
         url: 'https://github.com/jeremy-sud/Senselab_Core_API',
         email: 'contacto@scisenselab.com'
+    ),
+    license: new OA\License(
+        name: 'AGPL-3.0-or-later',
+        url: 'https://www.gnu.org/licenses/agpl-3.0.html'
     )
+)]
+#[OA\ExternalDocumentation(
+    description: 'Glosario Completo, Guías Técnicas y Contratos TypeScript de Senselab Core API',
+    url: 'https://github.com/jeremy-sud/Senselab_Core_API/blob/main/docs/GLOSARIO_COMPLETO_SENSELAB_CORE_API.md'
 )]
 #[OA\Server(
     url: 'https://api.scisenselab.com',

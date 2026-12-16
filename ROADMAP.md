@@ -5,7 +5,7 @@
 | Control del Roadmap | Estado Verificado |
 |---|---|
 | **Fecha de Emisión** | 11 de diciembre de 2026 (sobre baseline forense del 9 de diciembre de 2026) |
-| **Versión Base Actual** | `v5.10.0` (Bloques 1, 2, 3 y 4 **FASES 44–56 COMPLETADAS** en rama `release/v5.10.0` · `1,970` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real `123/123` pruebas (`1,012` aserciones) + `129` migraciones + rollback/re-migración · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,190` techo) · `63/63` modelos `BelongsToTenant` certificados · `0` operaciones OpenAPI fantasma (`455` endpoints)) |
+| **Versión Base Actual** | `v5.10.0` (Bloques 1, 2, 3 y 4 **FASES 44–56 COMPLETADAS** y mergeadas en `main` · `1,970` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real `123/123` pruebas (`1,012` aserciones) + `129` migraciones + rollback/re-migración · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,190` techo) · `63/63` modelos `BelongsToTenant` certificados · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops)) |
 | **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos verificados**) |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |

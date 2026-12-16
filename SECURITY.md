@@ -1,13 +1,33 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 11 de Diciembre de 2026  
-> **Versión:** 5.6.2 (`0 CVEs activos`)  
+> **Última actualización:** 15 de Diciembre de 2026  
+> **Versión:** `5.10.0` (`0 CVEs activos` · Bloques 1–4 / FASES 44–56 completados)  
 > **Clasificación:** Documento Interno de Seguridad  
-> **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [Roadmap Seguridad Fases 44–46](ROADMAP.md)
+> **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md)
 
 ---
 
-## 🛡️ REMEDIACIÓN DEPENDABOT Y HARDENING CRIPTOGRÁFICO (v5.6.2 — DICIEMBRE 2026) ✅
+## 🛡️ BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v5.10.0`, FASES 44–56) ✅
+
+- **Identidad, OAuth/SSO y RBAC (FASE 44 & FASE 53):**
+  - `AppleOAuthService` verifica criptográficamente `id_token` con RS256 contra el JWKS oficial de Apple (`firebase/php-jwt v7.1.0`), rechazando `alg: none`/HS256; `OAuthProvisioningService` exige allowlist de `redirect_origin`, código opaco SHA-256 de un solo uso (`POST /api/oauth/exchange`, TTL 60 s), reto MFA y `empresa.activo`.
+  - Segregación estricta Plataforma (`Super Administrador`) vs. Tenant (`Administrador` y 6 roles operativos); **391 permisos canónicos** (`{acción}-{módulo}` sin listas `OR` ni dot-notation) y **82 Policies** verificadas por `AntigravityRulesComplianceTest`.
+  - Swagger exige `auth:sanctum` automáticamente en `APP_ENV=production` (`config/l5-swagger.php`).
+- **Multi-Tenancy Fail-Closed & SSRF Cero-Bypass (FASE 45, 54 & 56):**
+  - **`63/63` modelos `BelongsToTenant`** certificados en SQLite y MySQL 8.0 (`MultiTenantIsolationTest`): `qualifyColumn('empresa_id')`, modo fail-closed `1 = 0` sin tenant HTTP, bloqueo de mutación cross-tenant y exclusión de `empresa_id` de `$fillable` y FormRequests.
+  - `SafeHttpClient` bloquea SSRF en **IPv4 e IPv6** (loopback, privadas, link-local, metadata cloud) y desactiva redirects automáticos en webhooks (`DeliverWebhookJob`).
+- **Cifrado en Reposo, Firma Digital y Privacidad IA (FASE 47, 53 & 54):**
+  - Casts nativos `'encrypted'` de Laravel en `Webhook.secret`, `CuentaBancaria.{numero_cuenta,iban}` (con blind-index HMAC `iban_hash`/`numero_cuenta_hash`), `FeCertificadoDigital.password_encrypted`, `FeOAuthToken` y `ConfiguracionApi`; retirados los traits muertos `EncryptsAttributes` y `HasEncryptedAttributes`.
+  - `FirmaDigitalService` convierte certificados `.p12` legacy RC2-40 mediante **`proc_open` con PIN en descriptor `pass:fd`** (cero `shell_exec`, cero exposición en argumentos CLI) y verifica firmas XMLDSig/XAdES-EPES con comparación estricta `$resultado === 1` + `LIBXML_NONET` + `validateReference()` sobre `robrichards/xmlseclibs 4.0.2` y 9 esquemas XSD DGT v4.4 locales.
+  - `AiPiiRedactor` enmascara PII de Costa Rica antes de llamadas LLM; `AiQuotaGuardService` bloquea Gemini Free Tier en producción sin `GEMINI_ENTERPRISE_ZERO_RETENTION=true` y exige `empresas.ai_data_processing_consent`.
+  - `StatutoryRetentionRegistry` impone retención fiscal mínima de **5 años (`1,826` días CNPT)** sobre `audit_logs` y registros fiscales en `DataRetentionPolicy` y `ExecuteApprovedGdprRequestsJob` (GDPR Art. 17(3)(b)).
+- **APIs Públicas CR y Supply Chain (`0 CVEs`):**
+  - `BccrIndicadoresService` envía credenciales exclusivamente por `POST` form-urlencoded (nunca en query string/logs); `CostaRicaPublicApiService::consultarExoneracion()` opera en modo **fail-closed (`vigente = false`)** si falta `fechaVencimiento`; `ExternalApiCircuitBreaker` protege todas las integraciones externas.
+  - `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit --audit-level=moderate` = **0 CVEs**.
+
+---
+
+## 🛡️ REMEDIACIÓN DEPENDABOT Y HARDENING CRIPTOGRÁFICO BASE (`v5.6.2` — DICIEMBRE 2026) ✅
 
 - **Supply Chain 0 CVEs (`86 advisories → 0` + 0 paquetes abandonados):**
   - Actualización integral de Composer (`laravel/framework v12.77.0`, `robrichards/xmlseclibs 4.0.2`, `symfony/* v7.4.26`, `symfony/filesystem v8.2.1`, `darkaonline/l5-swagger 10.1.0`, `guzzlehttp/guzzle 7.18.0`, `phpseclib/phpseclib 3.0.59`, `league/commonmark 2.10.12`, `nesbot/carbon 3.15.2`) y eliminación del paquete abandonado `doctrine/annotations`.
@@ -102,18 +122,18 @@ Payment:          3 transacciones/hora
 | **16** | **BaseService abstracto** con hooks tipados | Lógica de negocio aislada de controladores |
 | **16** | **63 DTOs** con `readonly` y `fromRequest()` | Validación de tipos en capa de transferencia (~65% cobertura) |
 | **17** | Rate limiting normalizado + SecurityHeaders middleware | Headers OWASP aplicados globalmente |
-| **18** | API Versionado `/api/v1/` y `/api/v2/` | Middleware Sunset para deprecación controlada |
+| **18 / 52** | Estrategia Canónica ADR-002 (`/api/*`) + RFC 8594 `SunsetMonitorMiddleware` | Retirados alias inconsistentes; 0 rutas fantasma |
 | **18.5** | Seeders MasterData/DemoData separados | Datos de producción aislados de datos demo |
-| **19.2** | Contract Testing con Pact PHP | Verificación de contratos entre consumidor/proveedor |
-| **19.3** | Mutation Testing con Infection PHP | MSI ≥50%, cobertura mutaciones ≥70% |
-| **19.4** | CI Pipeline Mejorado (Codecov, PHPStan L8) | 9 workflows CI/CD con umbrales de calidad |
-| **19.6** | Hacienda v4.4 — 38/38 brechas cerradas | Compliance normativo 100% |
-| **19.7** | PHPStan 0 errores + DTO 65% + DT limpia | Type safety real + factories verificadas |
-| **20** | Webhooks + Event-Driven | HMAC-SHA256, SSRF validation, backoff exponencial |
-| **21** | Reporting Engine (P&L, Balance, KPIs) | Reportes financieros + exportación PDF/Excel/CSV |
-| **22** | Escalabilidad (Read Replicas, Horizon, ETag, Tracing) | OpenTelemetry, ETags 304, distributed tracing |
+| **19.2 / 55** | Contract Testing con Pact PHP + `/pact/provider-states` (solo `testing`) | Verificación de contratos entre consumidor/proveedor |
+| **19.3 / 55** | Mutation Testing con Infection PHP | `--min-msi=60` incluyendo `Services/AI`, `Policies`, `Multitenancy`, `Jobs` |
+| **19.4 / 55** | CI Multi-Motor (SQLite + MySQL 8.0 + PostgreSQL 16 + Pint) | 9 workflows CI/CD + PHPStan L8 Honesto (`0` comodines) |
+| **19.6 / 47** | Hacienda v4.4 — 9 XSD locales + XAdES-EPES real | Compliance normativo 100% |
+| **19.7 / 53** | Cierre real Regla 2 + limpieza de 59 DTOs muertos | 0 lógica de negocio en controladores (`AntigravityRulesComplianceTest`) |
+| **20 / 45** | Webhooks + Event-Driven (`SafeHttpClient` anti-SSRF IPv4/IPv6) | HMAC-SHA256, `secret` cifrado `'encrypted'`, sin redirects |
+| **21 / 51** | Reporting Engine + Redis Dual (`redis-cache` / `redis-queue`) | Colas `NotTenantAware`, `retry_after=660`, exportaciones aisladas por tenant |
+| **22 / 54** | Observabilidad real (`X-Trace-Id` W3C, `/api/observabilidad/colas`, ETag seguro) | Logging JSON post-auth sin paquetes fantasma (sin Horizon ni OpenTelemetry) |
 
-**Resultado acumulado:** 1270+ tests passing, PHPStan L8 0 errors, 9 workflows CI/CD, 80 policies RBAC.
+**Resultado acumulado (`v5.10.0`):** `1,970` tests passing en SQLite + `123/123` en MySQL 8.0 real, PHPStan Nivel 8 Honesto (`0` comodines), 9 workflows CI/CD, 82 Policies RBAC y 391 permisos canónicos.
 
 ---
 
@@ -124,24 +144,23 @@ Payment:          3 transacciones/hora
 **Estado:** IMPLEMENTADO
 
 **Medidas aplicadas:**
-- **Policies Laravel:** 80+ políticas de autorización implementadas
-- **Multi-tenancy:** Aislamiento completo de datos por empresa
-- **Middleware:** `EmpresaMiddleware` para validación de contexto
-- **Scopes globales:** `EmpresaScope` aplicado automáticamente a queries
+- **Policies Laravel:** **82** políticas de autorización registradas en `AuthServiceProvider` (`391` permisos canónicos)
+- **Multi-tenancy:** Aislamiento fail-closed (`1 = 0`) por `empresa_id` en **63/63 modelos `BelongsToTenant`**
+- **Tenant Finder & Contexto:** `HeaderSubdomainTenantFinder` + `HasEmpresaContext` + middleware `CheckPermission`
 
 ```php
 // Ejemplo de protección en controladores
-public function show(Factura $factura): JsonResponse
+public function show(Venta $venta): VentaResource
 {
-    $this->authorize('view', $factura); // Policy check
+    $this->authorize('view', $venta); // Policy check + BelongsToTenant fail-closed
     // ...
 }
 ```
 
 **Archivos clave:**
-- `app/Policies/*` - 80+ archivos de políticas
-- `app/Models/Scopes/EmpresaScope.php`
-- `app/Http/Middleware/EmpresaMiddleware.php`
+- `app/Policies/*` — 82 archivos de políticas RBAC
+- `app/Traits/BelongsToTenant.php` — Global scope calificado y bloqueo cross-tenant
+- `app/Multitenancy/TenantFinder/HeaderSubdomainTenantFinder.php` — Resolución segura de inquilino activo
 
 ---
 
@@ -178,7 +197,7 @@ HACIENDA_P12_PASSWORD=... # Certificado digital
 **Medidas aplicadas:**
 - **SQL Injection:** Eloquent ORM con bindings
 - **XSS:** Blade escaping automático
-- **Command Injection:** `shell_exec()` presente SOLO en `FirmaDigitalService::convertirP12Legacy()` con `escapeshellarg()` estricto (conversión de certificados .p12 legacy). `HealthCheckController` ya NO usa `shell_exec()` (resuelto DT-7).
+- **Command Injection:** **0 usos de `shell_exec()`** en todo `app/`; `FirmaDigitalService::convertirP12Legacy()` ejecuta `openssl` mediante `proc_open()` con arreglo de argumentos y PIN transferido vía descriptor `pass:fd` (nunca expuesto en CLI ni variables de entorno del proceso).
 - **LDAP Injection:** No aplica
 
 ```php
@@ -473,7 +492,7 @@ class FacturaPolicy
 
 ### Roles y Permisos
 
-El sistema implementa RBAC (Role-Based Access Control) con **378 permisos idempotentes** (`PermisosSeeder`: 89 módulos CRUD + 22 permisos especiales) y **8 roles** definidos en `RolesSeeder`:
+El sistema implementa RBAC (Role-Based Access Control) con **391 permisos canónicos idempotentes** (`PermisosSeeder`, formato `{acción}-{módulo}`) y **8 roles** segregados Plataforma vs. Tenant en `RolesSeeder`:
 
 - **Super Administrador:** Acceso total de plataforma y administración multi-tenant
 - **Administrador:** Acceso total operativo
@@ -662,21 +681,23 @@ Respondemos en máximo 48 horas hábiles.
 
 ---
 
-## 📊 Estado de Seguridad (Diciembre 2026 — `v5.6.2`)
+## 📊 Estado de Seguridad (Diciembre 2026 — `v5.10.0`)
 
-| Métrica | Valor Verificado (`2026-12-11`) |
+| Métrica | Valor Verificado (`2026-12-15`) |
 |---|---|
-| Vulnerabilidades Dependabot (`composer` + `pnpm`) | **0 vulnerabilidades activas** (`86` resueltas en `v5.6.2`, `0` paquetes abandonados) |
-| PHPStan | Level 8, **0 errores** *(endurecimiento de supresiones en Fase 55)* |
-| Tests (`senselab_php`, PHP `8.4.28`) | **`1,800` passing (`5,584` assertions), `35` skipped, `0` failed** |
-| Políticas RBAC / Permisos | **82** Policies registradas + **378** permisos idempotentes |
-| Autenticación | Sanctum `4.3` + Socialite `5.27` + B2B `X-API-Key` SHA-256 |
-| Firma XML / Hacienda | `robrichards/xmlseclibs 4.0.2` + `FirmaDigitalService` (`verify === 1`) |
-| Rate limiters | **7** independientes + `TrustCloudflareProxy` + `ProtectMetricsEndpoint` |
-| CI/CD workflows | **9** workflows en `.github/workflows/` |
-| Excepciones de dominio | **15** tipadas (`app/Exceptions/`) |
-| Auditoría Forense & Roadmap P0 | [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) → Fases 44–46 en [ROADMAP.md](ROADMAP.md) |
+| Vulnerabilidades Dependabot (`composer` + `pnpm`) | **0 vulnerabilidades activas** (`0` paquetes abandonados) |
+| PHPStan Honesto | **Nivel 8, `[OK] No errors`** (`0` comodines, `897` archivos, `baseline = 3,190 / 3,190`) |
+| Tests (`senselab_php`, PHP `8.4.28`) | **`1,970` passing (`7,733` assertions, `0` deprecations)** SQLite + **`123/123`** MySQL 8.0 |
+| Aislamiento Multi-Tenant (`BelongsToTenant`) | **`63/63` modelos certificados** (fail-closed `1 = 0`, `empresa_id` fuera de `$fillable`) |
+| Políticas RBAC / Permisos | **82** Policies registradas + **391** permisos canónicos (`{acción}-{módulo}`) |
+| Autenticación | Sanctum `4.3.3` + Apple RS256 JWKS (`php-jwt 7.1`) + Google OAuth opaco + MFA TOTP + B2B `X-API-Key` SHA-256 |
+| Firma XML / Hacienda v4.4 | `robrichards/xmlseclibs 4.0.2` + 9 XSD locales + `proc_open` `pass:fd` (`verify === 1`) |
+| Protección SSRF & APIs CR | `SafeHttpClient` (IPv4/IPv6, sin redirects) + `ExternalApiCircuitBreaker` + BCCR `POST` |
+| Compliance GDPR vs. CNPT | `StatutoryRetentionRegistry` (piso obligatorio 5 años / `1,826` días) + `ExecuteApprovedGdprRequestsJob` |
+| CI/CD workflows | **9** workflows en `.github/workflows/` (matriz SQLite + MySQL 8.0 + PostgreSQL 16 + Pint) |
+| Excepciones de dominio | **12** tipadas (`app/Exceptions/`, render centralizado en `bootstrap/app.php`) |
+| Auditoría Forense & Roadmap | [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) → **FASES 44–56 cerradas** en [ROADMAP.md](ROADMAP.md) |
 
 ---
 
-*Documento mantenido por Senselab — Actualizado `v5.6.2`, 11 de diciembre de 2026*
+*Documento mantenido por Senselab — Actualizado `v5.10.0`, 15 de diciembre de 2026*

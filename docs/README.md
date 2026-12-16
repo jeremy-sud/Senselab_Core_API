@@ -1,6 +1,6 @@
 # 📚 Documentación del Proyecto Senselab Core API
 
-**Última actualización:** 11 de Diciembre 2026 — `v5.6.2` (`0 CVEs` · `1,800` tests passing)
+**Última actualización:** 15 de Diciembre 2026 — `v5.10.0` (`0 CVEs` · `1,970` tests SQLite + `123/123` MySQL 8.0 · PHPStan L8 Honesto)
 
 ![PHPStan Level 8](../.gitbook/assets/phpstan-level8.svg) ![Audit Score 9.2/10](../.gitbook/assets/audit-score-9.2.svg) ![Hacienda v4.4 Compliance](../.gitbook/assets/hacienda-v44-compliance.svg) ![AI Services](../.gitbook/assets/ai-services-10.svg) ![Multi-Tenant](../.gitbook/assets/multi-tenant-spatie.svg)
 
@@ -11,6 +11,7 @@ Este directorio contiene toda la documentación organizada del proyecto.
 ```
 docs/
 ├── api/           # Documentación de la API y contratos TypeScript (senselab-api.types.d.ts)
+├── architecture/  # ADRs arquitectónicos vigentes (ADR-002 estrategia canónica /api/*)
 ├── archive/       # Documentación histórica (fases completadas, sprints, sesiones)
 ├── database/      # Configuración y esquema de base de datos
 ├── diagrams/      # 📊 Diagramas de arquitectura, ERDs, flujos, benchmarks (Mermaid)
@@ -26,11 +27,11 @@ docs/
 
 | Archivo | Descripción |
 | --- | --- |
-| [README.md](../README.md) | Documentación principal del proyecto (`v5.6.2`) |
-| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–57`, trazabilidad 100%) |
-| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker |
-| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v5.6.2` actual) |
-| [SECURITY.md](../SECURITY.md) | Políticas de seguridad, OWASP y remediaciones Dependabot (`0 CVEs`) |
+| [README.md](../README.md) | Documentación principal del proyecto (`v5.10.0`) |
+| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–56 ✅`, `FASE 57 🧭`) |
+| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker (`v5.10.0`) |
+| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v5.10.0` actual) |
+| [SECURITY.md](../SECURITY.md) | Políticas de seguridad, hardening Fases 44–56 y remediaciones Dependabot (`0 CVEs`) |
 | [SUMMARY.md](../SUMMARY.md) | Tabla de contenidos completa para navegación / GitBook |
 
 ## 📘 Curso y Glosario
@@ -38,7 +39,7 @@ docs/
 | Archivo | Descripción |
 | --- | --- |
 | [Curso Completo: De Cero a Experto](curso_completo_senselab_core_api.md) | Curso autodidacta integral — arquitectura, módulos, seguridad, testing, despliegue, IA, facturación electrónica y roadmap |
-| [Glosario Completo de Terminología](GLOSARIO_COMPLETO_SENSELAB_CORE_API.md) | Referencia exhaustiva de toda la terminología: modelos, servicios, DTOs, traits, eventos, jobs, observers, config y más |
+| [Glosario Completo de Terminología](GLOSARIO_COMPLETO_SENSELAB_CORE_API.md) | Referencia exhaustiva `v2.0.0` (`v5.10.0`): 110 modelos, 136 servicios, 17 DTOs activos, 11 traits, Hacienda v4.4, Planilla CCSS, IA y ADR-002 |
 
 ## 📐 Diagramas de Arquitectura
 
@@ -60,35 +61,36 @@ docs/
 | Archivo | Descripción |
 | --- | --- |
 | [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) | 🛡️ Auditoría forense integral de caja blanca (74 grupos / 118 hallazgos, nota `5.4/10` pre-remediación) |
-| [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) | 🧭 Plan maestro de ejecución detallado para Fases 44–57 (`v5.7.0 → v6.0.0`) |
-| [INDICE\_AUDITORIAS.md](INDICE_AUDITORIAS.md) | 📚 Índice cronológico y comparativa histórica de todas las auditorías |
+| [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) | 🧭 Plan maestro de ejecución detallado para Fases 44–57 (`FASES 44–56 ✅` ejecutadas, `FASE 57` pendiente) |
+| [architecture/ADR-002-api-versioning-canonical-strategy.md](architecture/ADR-002-api-versioning-canonical-strategy.md) | 🏛️ ADR-002: Estrategia canónica de versionado HTTP `/api/*` + `SunsetMonitorMiddleware` |
+| [INDICE\_AUDITORIAS.md](INDICE_AUDITORIAS.md) | 📚 Índice cronológico y comparativa histórica de todas las auditorías (hasta `v5.10.0`) |
 | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) | 📦 Roadmap histórico `v1–v5` (Fases 1–43 archivadas como documentación secundaria) |
-| [IA\_FUNCIONALIDADES.md](IA_FUNCIONALIDADES.md) | Módulo de Inteligencia Artificial (10 servicios, 7 controllers, 32+ endpoints) |
+| [IA\_FUNCIONALIDADES.md](IA_FUNCIONALIDADES.md) | Módulo de Inteligencia Artificial (`12` servicios concretos + interfaz, `7` controllers, `38` endpoints, PII redactor y quota guard) |
 | [VALORACION\_COMERCIAL\_Y\_PRICING.md](VALORACION_COMERCIAL_Y_PRICING.md) | 💰 Valoración comercial, estudio de mercado y estrategia de pricing (4 tiers) |
-| [KNOWN\_WARNINGS.md](KNOWN_WARNINGS.md) | Warnings conocidos y aceptados (PHPStan/SonarQube/PHPUnit) |
-| [PENDIENTES\_PROYECTO.md](PENDIENTES_PROYECTO.md) | Registro vivo de pendientes activos (`FASES 44–57`) e historial resuelto |
+| [KNOWN\_WARNINGS.md](KNOWN_WARNINGS.md) | Warnings conocidos y aceptados (PHPStan L8 Honesto / SonarQube `5.10.0` / PHPUnit 12) |
+| [PENDIENTES\_PROYECTO.md](PENDIENTES_PROYECTO.md) | Registro vivo de pendientes activos (`FASE 57 / v6.0.0 GA`) e historial resuelto (`FASES 44–56 ✅`) |
 | [MAPA\_ESTRUCTURAL\_API.txt](MAPA_ESTRUCTURAL_API.txt) | Mapa estructural de la arquitectura |
-| [api/senselab-api.types.d.ts](api/senselab-api.types.d.ts) | Contratos TypeScript autogenerados (34 schemas / 457 paths) |
+| [api/senselab-api.types.d.ts](api/senselab-api.types.d.ts) | Contratos TypeScript autogenerados (`34` schemas / `455` paths / `680` operaciones · 0-Ghost) |
 | [guides/rutina-diaria-ecosistema.md](guides/rutina-diaria-ecosistema.md) | Rutina diaria de verificación y sincronización del ecosistema Senselab |
 | [examples.http](examples.http) | Ejemplos REST Client para probar endpoints |
 
-## 📊 Estado Actual Verificado (11 de Diciembre 2026 — `v5.6.2`)
+## 📊 Estado Actual Verificado (15 de Diciembre 2026 — `v5.10.0`)
 
 | Métrica | Valor Verificado |
 | --- | --- |
-| **Controladores API** | 112 archivos (`111` concretos excluyendo `Controller.php`) |
-| **Modelos Eloquent** | 109 (`57` con `BelongsToTenant`, `66` `HasActiveScope`, `65` `HasCustomSoftDeletes`, `64` `HasAuditFields`) |
-| **Servicios** | 103 (10 IA + Hacienda FE v4.4 + APIs Públicas CR + ERP Core) |
-| **FormRequests / API Resources / DTOs** | 232 FormRequests · 81 API Resources · 76 DTOs |
-| **Policies RBAC / Permisos** | 82 Policies registradas (`AuthServiceProvider`) · 378 permisos (`PermisosSeeder`) · 8 roles (`RolesSeeder`) |
-| **Migraciones** | 119 (en `database/migrations/`, multi-DB MySQL/PostgreSQL/SQLite reversibles) |
-| **Tests (`senselab_php`)** | 188 archivos (`73` Unit + `108` Feature + `7` Contract) + `6` Load k6 → **`1,800` passed (`5,584` assertions), `35` skipped, `0` failed** |
-| **PHPStan** | Level 8 (`2.2.8` / Larastan `3.10.0`) — 0 errores *(endurecimiento en Fase 55)* |
-| **Seguridad Supply Chain** | `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit` = **0 CVEs** (`v5.6.2`) |
-| **OpenAPI / Contratos TS** | `darkaonline/l5-swagger 10.1.0` (100% PHP 8 `#[OA\*]`) — **34 schemas / 457 paths / 684 operaciones** |
-| **Hacienda v4.4 + APIs CR** | XAdES-EPES (`xmlseclibs 4.0.2`, `verify === 1`) + Hacienda/RECOPE/ARESEP/BCCR |
-| **Rutas API** | 19 archivos en `routes/api/` (**703 rutas `/api/*`**, `710` totales, `route:cache` OK) |
-| **Roadmap Activo** | Fases 1–43 archivadas (`archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md`) · **Fases 44–57 (`v5.7.0 → v6.0.0`)** listas en [ROADMAP.md](../ROADMAP.md) |
+| **Controladores API** | **111** archivos (`94` en `API/`, `6` en `Api/`, `1` en `Testing/`, `10` raíz incl. `Controller.php`) |
+| **Modelos Eloquent** | **110** (`63` con `BelongsToTenant`, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes` estándar) |
+| **Servicios** | **136** (`12` servicios IA + interfaz, Hacienda FE v4.4, Planilla CCSS/Renta CR, APIs Públicas CR, ERP Core) |
+| **FormRequests / API Resources / DTOs** | **246** FormRequests · **81** API Resources · **17** DTOs activos *(59 DTOs muertos eliminados en FASE 53)* |
+| **Policies RBAC / Permisos** | **82** Policies (`81` + `BasePolicy`) · **391** permisos canónicos (`PermisosSeeder::TOTAL_PERMISOS`) · **8** roles |
+| **Migraciones / Factories / Seeders** | **129** migraciones (MySQL/PostgreSQL/SQLite reversibles) · **109** factories · **75** seeders |
+| **Tests (`senselab_php` + MySQL 8.0)** | **205** archivos PHPUnit (`74` Unit + `130` Feature + `1` Architecture) + Pact Contract + `5` k6 Load → **`1,970` passed (`7,733` assertions), `35` skipped, `0` failed, `0` deprecations** (SQLite) + **`123/123` passed (`1,012` assertions)** en MySQL 8.0 real |
+| **PHPStan & Formato** | **Level 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`, `897` archivos, `0` errores, `baseline = 3,190`) · **Laravel Pint** (`pint.json`) |
+| **Seguridad Supply Chain** | `composer audit --locked` = **0 CVEs** · `pnpm audit --audit-level=moderate` = **0 CVEs** (`v5.10.0`) |
+| **OpenAPI / Contratos TS** | `darkaonline/l5-swagger 10.1.0` (100% PHP 8 `#[OA\*]`) — **34 schemas / 455 paths / 680 operaciones** (`0` ghost ops, paridad verificada por `OpenApiRouterParityTest`) |
+| **Hacienda v4.4 + Planilla + APIs CR** | XAdES-EPES (`xmlseclibs 4.0.2`, `proc_open` `pass:fd`, XSD) + Planilla CCSS/Renta/SICERE (`ParametroPlanilla`) + Hacienda/RECOPE/ARESEP/BCCR (`ExternalApiCircuitBreaker`) |
+| **Rutas API** | **19** archivos en `routes/api/` (**773 rutas `/api/*`**, `779` totales, `route:cache` OK, `0` closures) |
+| **Roadmap Activo** | **Fases 44–56 ✅ Completadas** (`v5.7.0 → v5.10.0`) · Única fase pendiente: **FASE 57 (`v6.0.0 GA`)** en [ROADMAP.md](../ROADMAP.md) |
 
 ## 🚀 Guías Rápidas
 
@@ -125,8 +127,8 @@ docs/
 ### Inteligencia Artificial 🤖
 
 * [IA Funcionalidades](IA_FUNCIONALIDADES.md) - Documentación completa
-* **10 Servicios**: OCR, Chatbot, Predicciones, Anomalías, Contenido, CABYS, Credit Scoring
-* **32 Endpoints** bajo `/api/ai/`
+* **12 Servicios Concretos** (+ `AIServiceInterface`): OCR, Chatbot, Predicciones, Anomalías, Contenido, `ContentContextService`, CABYS, Credit Scoring, Gemini, OpenAI, `AiPiiRedactor` y `AiQuotaGuardService`
+* **38 Endpoints** bajo `/api/ai/` (`routes/api/ai.php`, `7` controladores)
 
 ### Hacienda Costa Rica y APIs Públicas CR
 
@@ -166,7 +168,11 @@ Los documentos de sprints completados están en `sprints/`:
 | FASE 10 | ✅ | Service Layer (CQRS retirado en FASE 13) |
 | FASE 11 | ✅ | Test fixes + Production bugs |
 | FASES 12–43 | ✅ (Histórico) | Hardening v5.4, APIs Públicas CR v5.5 y Legacy Sweep v5.6 ([ROADMAP\_LEGACY](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)) |
-| **FASES 44–57** | 🧭 Planificado | Certificación Enterprise `v5.7.0 → v6.0.0` ([ROADMAP.md](../ROADMAP.md) · [Plan Maestro](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)) |
+| **FASES 44–46** | ✅ (`v5.7.0`) | Bloque 1: Seguridad P0, Auth Apple JWT/SSO, `BelongsToTenant`, SSRF webhooks, secretos |
+| **FASES 47–50** | ✅ (`v5.8.0`) | Bloque 2: Hacienda v4.4 real, BD CRC `DECIMAL(18,2)` + `RESTRICT`, motor financiero |
+| **FASES 51–54** | ✅ (`v5.9.0`) | Bloque 3: Colas tenant-aware + Redis Dual, OpenAPI 0-Ghost, Regla 2 completa, IA segura & GDPR/CNPT |
+| **FASES 55–56** | ✅ (`v5.10.0`) | Bloque 4: PHPStan L8 Honesto, CI MySQL 8.0/PG, Planilla CCSS/Renta CR, Transporte & APIs CR |
+| **FASE 57** | 🧭 Pendiente | Bloque 5 (`v6.0.0 GA`): FrankenPHP/Octane, Kubernetes endurecido, 0 N+1, desversionado `vendor/` ([ROADMAP.md](../ROADMAP.md)) |
 
 ## 📦 Archivos Históricos
 

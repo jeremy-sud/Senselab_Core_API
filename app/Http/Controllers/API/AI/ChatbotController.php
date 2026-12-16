@@ -17,7 +17,7 @@ use OpenApi\Attributes as OA;
  *
  * @package App\Http\Controllers\API\AI
  */
-#[OA\Tag(name: 'IA - Chatbot', description: 'Asistente virtual con IA para consultas del ERP')]
+#[OA\Tag(name: 'AI - Chatbot', description: 'Asistente virtual Eón AI con redacción PII para consultas en lenguaje natural del ERP')]
 class ChatbotController extends Controller
 {
     protected ChatbotService $chatbotService;
@@ -34,7 +34,7 @@ class ChatbotController extends Controller
         path: '/api/ai/chat',
         summary: 'Enviar mensaje al chatbot',
         description: 'Envía un mensaje en lenguaje natural y recibe una respuesta contextualizada con datos del ERP',
-        tags: ['IA - Chatbot'],
+        tags: ['AI - Chatbot'],
         security: [['sanctum' => []]],
         requestBody: new OA\RequestBody(
             required: true,
@@ -130,7 +130,7 @@ class ChatbotController extends Controller
         path: '/api/ai/chat/suggestions',
         summary: 'Obtener sugerencias de preguntas',
         description: 'Retorna una lista de preguntas sugeridas que el usuario puede hacer',
-        tags: ['IA - Chatbot'],
+        tags: ['AI - Chatbot'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(
@@ -225,7 +225,7 @@ class ChatbotController extends Controller
         path: '/api/ai/chat/quick-stats',
         summary: 'Obtener estadísticas rápidas',
         description: 'Retorna estadísticas clave del negocio para mostrar en dashboard',
-        tags: ['IA - Chatbot'],
+        tags: ['AI - Chatbot'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(
@@ -274,7 +274,7 @@ class ChatbotController extends Controller
         path: '/api/ai/chat/status',
         summary: 'Estado del servicio de chatbot',
         description: 'Verifica si el chatbot está disponible y configurado',
-        tags: ['IA - Chatbot'],
+        tags: ['AI - Chatbot'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(
@@ -307,7 +307,7 @@ class ChatbotController extends Controller
         operationId: 'clearAiChatHistory',
         summary: 'Limpiar historial de conversación del chatbot',
         description: 'Elimina el historial en caché del chatbot para el usuario autenticado dentro de su tenant.',
-        tags: ['IA - Chatbot'],
+        tags: ['AI - Chatbot'],
         security: [['sanctum' => []]],
         responses: [
             new OA\Response(response: 200, description: 'Historial limpiado exitosamente'),
@@ -327,4 +327,3 @@ class ChatbotController extends Controller
         ]);
     }
 }
-

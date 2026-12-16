@@ -9,17 +9,24 @@
 ### 2026
 
 #### Diciembre 2026 — AUDITORÍA MAESTRA INTEGRAL (Caja Blanca Forense 100%)
-**Status:** ✅ COMPLETADA | **Calificación Forense Real:** **`5.4/10`** (pre-remediación) → Meta **`9.5+/10`** (`v6.0.0`) | **Esfuerzo planificado:** ~300h (`FASES 44–57`)
+**Status:** ✅ COMPLETADA | **Calificación Forense Inicial:** **`5.4/10`** (9 dic) → **Bloques 1–4 (`v5.7.0 → v5.10.0`, FASES 44–56) ✅ EJECUTADOS** → Meta **`9.5+/10`** (`v6.0.0 GA`)
 
 | Documento | Descripción | Alcance |
 |---|---|---|
-| [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) | 🛡️ Auditoría adversarial de caja blanca sobre el 100% del repositorio (12 pilares, 109 modelos, gate Go/No-Go) | 74 grupos / 118 hallazgos |
-| [../ROADMAP.md](../ROADMAP.md) | 🗺️ Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–57`) con auditoría forense de Fases 1–43 | 14 fases / 5 releases |
-| [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) | 📋 Plan de implementación ejecutable paso a paso con criterios de aceptación y tests | ~300h / 6–7 semanas |
+| [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) | 🛡️ Auditoría adversarial de caja blanca sobre el 100% del repositorio (12 pilares, inventario de modelos, gate Go/No-Go) | 74 grupos / 118 hallazgos |
+| [../ROADMAP.md](../ROADMAP.md) | 🗺️ Roadmap Maestro `v5.7.0 → v6.0.0` (**FASES 44–56 ✅**, única pendiente: **FASE 57**) | 14 fases / 5 releases |
+| [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) | 📋 Plan de implementación ejecutable paso a paso con criterios de aceptación y tests | Bloques 1–4 ✅ · Bloque 5 🧭 |
+| [architecture/ADR-002-api-versioning-canonical-strategy.md](architecture/ADR-002-api-versioning-canonical-strategy.md) | 🏛️ ADR-002: Estrategia canónica de versionado `/api/*` + `SunsetMonitorMiddleware` | Arquitectura API |
 | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) | 📦 Roadmap histórico `v1–v5` (Fases 1–43 preservadas como referencia secundaria) | Histórico |
 
 **Hallazgos verificados:** **118** (`38 P0` críticos, `39 P1` altos, `29 P2` medios, `12 P3` bajos).  
-**Avance inmediato aplicado (`v5.6.2` — 11 dic 2026):** **Supply Chain `86 CVEs → 0`** (`composer audit` + `pnpm audit` en verde, `xmlseclibs 4.0.2`, `l5-swagger 10.1.0`, `doctrine/annotations` y `surge`/`tar` eliminados, `1,800` tests pasando).
+**Progreso ejecutado y mergeado en `main` (`v5.10.0` — 15 dic 2026):**
+- ✅ **Supply Chain (`v5.6.2 → v5.10.0`):** `86 CVEs → 0` (`composer audit --locked` + `pnpm audit --audit-level=moderate` en verde).
+- ✅ **Bloque 1 (`v5.7.0`, FASES 44–46):** Seguridad P0 (Apple JWT/JWKS, SSO/RBAC `391` permisos canónicos, `BelongsToTenant` `57 → 63` modelos, SSRF `SafeHttpClient`, secretos, `.dockerignore`).
+- ✅ **Bloque 2 (`v5.8.0`, FASES 47–50):** Hacienda v4.4 real (`proc_open` `pass:fd`, XSD, clave 50 dígitos, `HaciendaWorkflowService`), BD CRC `DECIMAL(18,2)` + `RESTRICT`, motor financiero (`SecuenciaContable`, `ExtractoBancarioLinea`, D-104/D-151).
+- ✅ **Bloque 3 (`v5.9.0`, FASES 51–54):** Colas tenant-aware + Redis Dual (`senselab_redis` + `senselab_redis_queue`), OpenAPI 0-Ghost (`455` paths / `680` ops), Regla 2 Service Layer (`136` servicios, `17` DTOs activos), IA segura (`AiPiiRedactor`, `AiQuotaGuardService`) y GDPR/CNPT (`StatutoryRetentionRegistry`).
+- ✅ **Bloque 4 (`v5.10.0`, FASES 55–56):** PHPStan L8 Honesto (`0` comodines, `897` archivos, `baseline = 3,190`), Laravel Pint, CI MySQL 8.0 (`123/123` passing) + PostgreSQL, Planilla CCSS/Renta/SICERE (`ParametroPlanilla`, `CostaRicaPayrollCalculatorService`, `SicereExportService`), Transporte ARESEP & APIs CR (`ExternalApiCircuitBreaker`, `BccrIndicadoresService`).
+- 🧭 **Pendiente único — Bloque 5 (`v6.0.0 GA`, FASE 57):** FrankenPHP/Octane, Kubernetes endurecido, 0 N+1 en Resources, desversionado de `vendor/` en Git y certificación Go/No-Go `9.5+/10`.
 
 ---
 
@@ -45,12 +52,10 @@
 |-----------|-------------|
 | [AUDITORIA_TECNICA_2026-04-13.md](AUDITORIA_TECNICA_2026-04-13.md) | 📋 Análisis completo de arquitectura, seguridad, testing, performance después de FASE 22 completada |
 
-**Hallazgos:** 3 críticos resueltos en auditoría, arquitectura sólida  
-**Nuevos en esta auditoría:**
-- Event-driven webhooks con HMAC-SHA256 ✅
-- Read replicas + ETags + OpenTelemetry ✅
-- Laravel Horizon para queues ✅
-- Distributed tracing W3C ✅
+**Hallazgos:** 3 críticos resueltos en auditoría *(evaluación histórica previa a la auditoría forense de Dic 2026)*  
+**Reportado históricamente en esta auditoría:**
+- Event-driven webhooks con HMAC-SHA256 ✅ *(endurecido contra SSRF con `SafeHttpClient` en FASE 45)*
+- Read replicas + ETags + tracing W3C ✅ *(nota forense: Laravel Horizon y OpenTelemetry nunca estuvieron instalados en `composer.json`; ver [AUDITORIA\_MAESTRA\_INTEGRAL\_2026-12-09.md](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md))*
 
 **Puntuación:** 8.9 (Mar 24) → 9.2 (Abr 13)
 
@@ -114,7 +119,8 @@ Abril 13 2026         9.2/10  →  FASE 22 completada (evaluación histórica)
 Mayo 1 2026           8.0/10  →  Deuda técnica identificada
 Diciembre 9 2026      5.4/10  →  Auditoría Maestra Forense real (caja blanca 100%, 74 grupos / 118 hallazgos)
 Diciembre 11 2026     v5.6.2  →  Remediación Supply Chain completada (86 CVEs → 0)
-└─ Meta v6.0.0 GA     9.5+/10 →  Tras ejecutar FASES 44–57 (ROADMAP.md)
+Diciembre 12–15 2026  v5.10.0 →  Bloques 1–4 (FASES 44–56) completados y mergeados en main (1,970 tests + 123 MySQL 8.0)
+└─ Meta v6.0.0 GA     9.5+/10 →  Tras ejecutar Bloque 5 / FASE 57 (FrankenPHP/K8s/0 N+1/Go-No-Go)
 ```
 
 ---
@@ -126,7 +132,7 @@ Diciembre 11 2026     v5.6.2  →  Remediación Supply Chain completada (86 CVEs
 - [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) — Plan ejecutable detallado
 - [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) — Roadmap histórico (Fases 1–43)
 - [PENDIENTES\_PROYECTO.md](PENDIENTES_PROYECTO.md) — Registro de pendientes activos e historial
-- [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) — Estado general del proyecto (`v5.6.2`)
+- [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) — Estado general del proyecto (`v5.10.0`)
 
 ### Seguridad & Compliance
 - [../SECURITY.md](../SECURITY.md) — Guía de seguridad y remediaciones Dependabot (`0 CVEs`)
@@ -142,33 +148,35 @@ Diciembre 11 2026     v5.6.2  →  Remediación Supply Chain completada (86 CVEs
 
 ## 📊 Comparativa de Auditorías
 
-| Aspecto | Marzo 9 | Abril 13 | Mayo 1 | **Dic 9–11 (Forense `v5.6.2`)** |
-|---|---|---|---|---|
-| **Puntuación** | 7.8/10 | 9.2/10 | 8.0/10 | **5.4/10** *(forense real)* |
-| **Hallazgos** | 21 | 3 | 9 | **118** *(74 grupos)* |
-| **Críticos (P0)** | 5 | 0 | 0 | **38** *(Supply Chain `0 CVEs` ya cerrado)* |
-| **Controllers** | 91 | 97 | 97 | **112 archivos (`111` concretos)** |
-| **Services** | 62 | 69 | 69 | **103** |
-| **DTOs** | 60 | 73 | 73 | **76** |
-| **Tests** | ~1,200 | ~1,622 | 1,622+ | **`1,800` passed (`5,584` assertions)** |
-| **PHPStan** | L8, 0 err | L8, 0 err | L8, 0 err | **L8, 0 err** *(endurecimiento Fase 55)* |
-| **CVEs Dependabot** | — | — | — | **0** *(86 cerrados en `v5.6.2`)* |
-| **Roadmap** | 85% | 100% | 100% | **Fases 44–57 (`v6.0.0`)** |
+| Aspecto | Marzo 9 | Abril 13 | Mayo 1 | Dic 9–11 (`v5.6.2` Forense) | **Dic 15 (`v5.10.0` Post-Bloques 1–4)** |
+|---|---|---|---|---|---|
+| **Puntuación** | 7.8/10 | 9.2/10 | 8.0/10 | 5.4/10 *(forense real)* | **Bloques 1–4 ✅** *(re-auditoría final en `v6.0.0`)* |
+| **Hallazgos** | 21 | 3 | 9 | 118 *(74 grupos)* | **FASES 44–56 cerradas** *(solo FASE 57 abierta)* |
+| **Críticos (P0)** | 5 | 0 | 0 | 38 *(Supply Chain cerrado)* | **Remediados en `v5.7.0–v5.10.0`** |
+| **Controllers** | 91 | 97 | 97 | 112 archivos | **111 archivos** *(Service Layer Regla 2)* |
+| **Services** | 62 | 69 | 69 | 103 | **136** |
+| **DTOs** | 60 | 73 | 73 | 76 *(59 sin uso)* | **17 activos** *(59 muertos purgados en FASE 53)* |
+| **Modelos / Tenant** | — | — | — | 109 / `57` `BelongsToTenant` | **110 / `63` `BelongsToTenant`** |
+| **Tests** | ~1,200 | ~1,622 | 1,622+ | `1,800` passed (`5,584` asserts) | **`1,970` passed (`7,733` asserts) + `123/123` MySQL 8.0** |
+| **PHPStan** | L8 | L8 | L8 | L8 *(con comodines)* | **L8 Honesto (`0` comodines, `897` archivos, `baseline = 3,190`)** |
+| **CVEs Dependabot** | — | — | — | 0 *(86 cerrados)* | **0** (`composer audit` + `pnpm audit`) |
+| **Roadmap** | 85% | 100% | 100% | Fases 44–57 planificadas | **13/14 Fases ✅ (`44–56`) · Solo FASE 57 (`v6.0.0`)** |
 
 ---
 
 ## 🚀 Hito Siguiente
 
-**Releases `v5.7.0 → v6.0.0` — Certificación Enterprise (`FASES 44–57`)**
+**Release `v6.0.0 GA` — Bloque 5 (`FASE 57`: Producción Cloud-Native & Certificación Enterprise)**
 
-Objetivo: Elevar la madurez forense verificada de **`5.4/10` → `9.5+/10`** mediante:
-- ✅ **Supply Chain `0 CVEs`** *(ya completado anticipadamente en `v5.6.2`, 11 dic 2026)*
-- 🧭 **Bloque 1 (`v5.7.0`, Fases 44–46):** Seguridad P0 (Apple JWT, SSO/RBAC, `BelongsToTenant`, SSRF webhooks, secretos)
-- 🧭 **Bloque 2 (`v5.8.0`, Fases 47–50):** Hacienda v4.4 XSD/XAdES real, precisión BD CRC `DECIMAL(18,2)` + `RESTRICT`, motor financiero
-- 🧭 **Bloque 3 (`v5.9.0`, Fases 51–54):** Colas tenant-aware, Redis dual, OpenAPI 0-Ghost, Regla 2 completa, GDPR/CNPT
-- 🧭 **Bloque 4–5 (`v5.10.0 → v6.0.0`, Fases 55–57):** PHPStan honesto, CI MySQL/PG, Planilla CCSS CR, FrankenPHP/K8s
+Progreso acumulado desde la Auditoría Maestra Integral (`5.4/10` → meta `9.5+/10`):
+- ✅ **Supply Chain `0 CVEs`** *(completado en `v5.6.2` y mantenido en `v5.10.0`)*
+- ✅ **Bloque 1 (`v5.7.0`, Fases 44–46):** Seguridad P0 (Apple JWT, SSO/RBAC, `BelongsToTenant`, SSRF webhooks, secretos)
+- ✅ **Bloque 2 (`v5.8.0`, Fases 47–50):** Hacienda v4.4 XSD/XAdES real, precisión BD CRC `DECIMAL(18,2)` + `RESTRICT`, motor financiero
+- ✅ **Bloque 3 (`v5.9.0`, Fases 51–54):** Colas tenant-aware, Redis dual, OpenAPI 0-Ghost, Regla 2 completa, IA segura & GDPR/CNPT
+- ✅ **Bloque 4 (`v5.10.0`, Fases 55–56):** PHPStan L8 Honesto, CI MySQL 8.0/PG, Planilla CCSS/Renta/SICERE CR, Transporte ARESEP & APIs CR
+- 🧭 **Bloque 5 (`v6.0.0 GA`, Fase 57 — PENDIENTE):** FrankenPHP/Octane, Kubernetes endurecido, 0 N+1 en Resources, desversionado de `vendor/` en Git y re-auditoría Go/No-Go
 
-**Timeline estimado:** 6–7 semanas (~300h) · Ver [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)
+Ver [PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md) y [ROADMAP.md](../ROADMAP.md).
 
 ---
 
@@ -182,7 +190,7 @@ Desde Diciembre 2026, la auditoría maestra adopta metodología **adversarial de
 
 ---
 
-**Última actualización:** 11 de diciembre 2026  
-**Próxima re-auditoría de cierre:** Al completar Release `v6.0.0` (FASE 57)  
+**Última actualización:** 15 de diciembre 2026 (`v5.10.0`)  
+**Próxima re-auditoría de cierre:** Al completar Release `v6.0.0 GA` (FASE 57)  
 **Responsable de auditorías:** Senselab
 
