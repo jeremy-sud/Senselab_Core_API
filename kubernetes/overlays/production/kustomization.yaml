@@ -22,7 +22,14 @@ patches:
         value: 3
     target:
       kind: Deployment
-      name: senselab-core-queue-worker
+      name: senselab-core-queue-fast
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+    target:
+      kind: Deployment
+      name: senselab-core-queue-heavy
   - patch: |-
       - op: replace
         path: /spec/minReplicas
@@ -35,17 +42,25 @@ patches:
       name: senselab-core-api-hpa
   - patch: |-
       - op: replace
-        path: /spec/resources/requests/storage
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
         value: 50Gi
     target:
-      kind: PersistentVolumeClaim
-      name: mysql-pvc
+      kind: StatefulSet
+      name: mysql
 
 configMapGenerator:
   - name: senselab-core-config
+    namespace: senselab-core
     behavior: merge
     literals:
       - APP_ENV=production
       - APP_DEBUG=false
-      - APP_URL=https://api.senselab.com
+      - APP_URL=https://api.scisenselab.com
+      - TENANT_BASE_DOMAIN=api.scisenselab.com
       - LOG_LEVEL=warning
+      - DB_HOST=prod-mysql-service
+      - REDIS_HOST=prod-redis-cache-service
+      - REDIS_QUEUE_HOST=prod-redis-queue-service
+      - AWS_BACKUP_BUCKET=senselab-core-backups-prod
+      - HACIENDA_ENVIRONMENT=production
+      - HACIENDA_OAUTH_CLIENT_ID=api-prod

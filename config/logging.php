@@ -174,7 +174,7 @@ return [
             ],
             'formatter' => \Monolog\Formatter\JsonFormatter::class,
             'processors' => [
-                \Monolog\Processor\UidProcessor::class,
+                PsrLogMessageProcessor::class,
             ],
         ],
 
@@ -194,7 +194,7 @@ return [
             ],
             'formatter' => \Monolog\Formatter\JsonFormatter::class,
             'processors' => [
-                \Monolog\Processor\UidProcessor::class,
+                PsrLogMessageProcessor::class,
             ],
         ],
 

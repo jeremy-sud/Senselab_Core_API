@@ -1,0 +1,29 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: senselab-core-api-pdb
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/component: api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: senselab-core-api
+      app.kubernetes.io/component: api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: senselab-core-queue-fast-pdb
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/component: queue-fast
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: senselab-core-api
+      app.kubernetes.io/component: queue-fast

@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\EntradaInventario
+ */
 class EntradaInventarioResource extends JsonResource
 {
     /**
@@ -19,10 +22,10 @@ class EntradaInventarioResource extends JsonResource
                 return [
                     'id' => $this->almacen->id,
                     'nombre' => $this->almacen->nombre,
-                    'sucursal' => $this->almacen->sucursal ? [
+                    'sucursal' => $this->almacen->relationLoaded('sucursal') && $this->almacen->sucursal ? [
                         'id' => $this->almacen->sucursal->id,
-                        'nombre' => $this->almacen->sucursal->nombre
-                    ] : null
+                        'nombre' => $this->almacen->sucursal->nombre,
+                    ] : null,
                 ];
             }),
             'almacen_id' => $this->almacen_id,
@@ -51,12 +54,12 @@ class EntradaInventarioResource extends JsonResource
                 return $this->detalles->map(function ($detalle) {
                     return [
                         'id' => $detalle->id,
-                        'producto' => [
+                        'producto' => $detalle->relationLoaded('producto') && $detalle->producto ? [
                             'id' => $detalle->producto->id,
                             'nombre' => $detalle->producto->nombre,
                             'codigo_barras' => $detalle->producto->codigo_barras,
-                            'sku' => $detalle->producto->sku
-                        ],
+                            'sku' => $detalle->producto->sku,
+                        ] : null,
                         'cantidad' => (float) $detalle->cantidad,
                         'precio_unitario' => (float) $detalle->precio_unitario,
                         'subtotal' => (float) $detalle->subtotal,

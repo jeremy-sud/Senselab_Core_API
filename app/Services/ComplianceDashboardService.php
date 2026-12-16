@@ -22,11 +22,15 @@ class ComplianceDashboardService
      */
     public function getDashboardSummary(): array
     {
+        $auditSummary = $this->getAuditSummary();
+        $gdprSummary = $this->getGdprSummary();
+        $retentionSummary = $this->getRetentionSummary();
+
         return [
-            'audit_logs' => $this->getAuditSummary(),
-            'gdpr_requests' => $this->getGdprSummary(),
-            'retention_policies' => $this->getRetentionSummary(),
-            'data_protection' => $this->getDataProtectionStatus(),
+            'audit_logs' => $auditSummary,
+            'gdpr_requests' => $gdprSummary,
+            'retention_policies' => $retentionSummary,
+            'data_protection' => $this->getDataProtectionStatus($auditSummary, $gdprSummary, $retentionSummary),
             'recent_sensitive_changes' => $this->getRecentSensitiveChanges(),
         ];
     }
@@ -191,12 +195,22 @@ class ComplianceDashboardService
      */
     private function getAuditSummary(): array
     {
-        $thirtyDays = Carbon::now()->subDays(30);
+        $thirtyDays = Carbon::now()->subDays(30)->toDateTimeString();
+
+        /** @var object{total_logs: int|string|null, sensitive_changes: int|string|null, last_30_days: int|string|null}|null $stats */
+        $stats = AuditLog::query()
+            ->selectRaw(
+                'COUNT(*) as total_logs, '
+                . 'SUM(CASE WHEN involves_sensitive_data = 1 THEN 1 ELSE 0 END) as sensitive_changes, '
+                . 'SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as last_30_days',
+                [$thirtyDays]
+            )
+            ->first();
 
         return [
-            'total_logs' => AuditLog::count(),
-            'sensitive_changes' => AuditLog::sensitiveOnly()->count(),
-            'last_30_days' => AuditLog::where('created_at', '>=', $thirtyDays)->count(),
+            'total_logs' => (int) ($stats->total_logs ?? 0),
+            'sensitive_changes' => (int) ($stats->sensitive_changes ?? 0),
+            'last_30_days' => (int) ($stats->last_30_days ?? 0),
             'by_action' => AuditLog::select('action', DB::raw('count(*) as count'))
                 ->groupBy('action')
                 ->pluck('count', 'action'),
@@ -208,12 +222,23 @@ class ComplianceDashboardService
      */
     private function getGdprSummary(): array
     {
+        /** @var object{total_requests: int|string|null, pending: int|string|null, approved: int|string|null, completed: int|string|null, failed: int|string|null}|null $stats */
+        $stats = GdprDeletionRequest::query()
+            ->selectRaw(
+                'COUNT(*) as total_requests, '
+                . "SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending, "
+                . "SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved, "
+                . "SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed, "
+                . "SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed"
+            )
+            ->first();
+
         return [
-            'total_requests' => GdprDeletionRequest::count(),
-            'pending' => GdprDeletionRequest::pending()->count(),
-            'approved' => GdprDeletionRequest::approved()->count(),
-            'completed' => GdprDeletionRequest::completed()->count(),
-            'failed' => GdprDeletionRequest::where('status', 'failed')->count(),
+            'total_requests' => (int) ($stats->total_requests ?? 0),
+            'pending' => (int) ($stats->pending ?? 0),
+            'approved' => (int) ($stats->approved ?? 0),
+            'completed' => (int) ($stats->completed ?? 0),
+            'failed' => (int) ($stats->failed ?? 0),
         ];
     }
 
@@ -222,24 +247,40 @@ class ComplianceDashboardService
      */
     private function getRetentionSummary(): array
     {
+        /** @var object{total_policies: int|string|null, active_policies: int|string|null, auto_execute_policies: int|string|null, policies_with_errors: int|string|null}|null $stats */
+        $stats = DataRetentionPolicy::query()
+            ->selectRaw(
+                'COUNT(*) as total_policies, '
+                . 'SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END) as active_policies, '
+                . 'SUM(CASE WHEN enabled = 1 AND auto_execute = 1 THEN 1 ELSE 0 END) as auto_execute_policies, '
+                . 'SUM(CASE WHEN last_error IS NOT NULL THEN 1 ELSE 0 END) as policies_with_errors'
+            )
+            ->first();
+
         return [
-            'total_policies' => DataRetentionPolicy::count(),
-            'active_policies' => DataRetentionPolicy::active()->count(),
-            'auto_execute_policies' => DataRetentionPolicy::autoExecute()->count(),
-            'policies_with_errors' => DataRetentionPolicy::withErrors()->count(),
+            'total_policies' => (int) ($stats->total_policies ?? 0),
+            'active_policies' => (int) ($stats->active_policies ?? 0),
+            'auto_execute_policies' => (int) ($stats->auto_execute_policies ?? 0),
+            'policies_with_errors' => (int) ($stats->policies_with_errors ?? 0),
         ];
     }
 
     /**
+     * @param array<string, mixed> $auditSummary
+     * @param array<string, mixed> $gdprSummary
+     * @param array<string, mixed> $retentionSummary
      * @return array<string, mixed>
      */
-    private function getDataProtectionStatus(): array
-    {
+    private function getDataProtectionStatus(
+        array $auditSummary = [],
+        array $gdprSummary = [],
+        array $retentionSummary = []
+    ): array {
         return [
             'timestamp' => Carbon::now()->toIso8601String(),
-            'audit_logs_active' => AuditLog::count() > 0,
-            'gdpr_ready' => GdprDeletionRequest::count() > 0,
-            'retention_policies_active' => DataRetentionPolicy::active()->count() > 0,
+            'audit_logs_active' => ((int) ($auditSummary['total_logs'] ?? 0)) > 0,
+            'gdpr_ready' => ((int) ($gdprSummary['total_requests'] ?? 0)) > 0,
+            'retention_policies_active' => ((int) ($retentionSummary['active_policies'] ?? 0)) > 0,
             'encryption_status' => 'configured',
         ];
     }
@@ -264,24 +305,28 @@ class ComplianceDashboardService
 
     private function getAverageProcessingTime(Carbon $from, Carbon $to): string
     {
-        $requests = GdprDeletionRequest::where('status', 'completed')
-            ->whereBetween('completed_at', [$from, $to])
-            ->get();
+        $totalDays = 0;
+        $count = 0;
 
-        if ($requests->isEmpty()) {
+        GdprDeletionRequest::where('status', 'completed')
+            ->whereBetween('completed_at', [$from, $to])
+            ->select(['id', 'created_at', 'completed_at'])
+            ->orderBy('id')
+            ->chunkById(500, static function ($requests) use (&$totalDays, &$count): void {
+                foreach ($requests as $request) {
+                    $count++;
+                    if ($request->created_at === null || $request->completed_at === null) {
+                        continue;
+                    }
+                    $totalDays += abs($request->created_at->diffInDays($request->completed_at));
+                }
+            });
+
+        if ($count === 0) {
             return 'N/A';
         }
 
-        $totalDays = 0;
-        foreach ($requests as $request) {
-            if ($request->created_at === null || $request->completed_at === null) {
-                continue;
-            }
-            $diff = abs($request->created_at->diffInDays($request->completed_at));
-            $totalDays += $diff;
-        }
-
-        $average = intval($totalDays / $requests->count());
+        $average = intval($totalDays / $count);
 
         return "{$average} días";
     }

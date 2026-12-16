@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\PagoNomina
  */
 class PagoNominaResource extends JsonResource
 {
@@ -35,7 +36,9 @@ class PagoNominaResource extends JsonResource
                     'id' => $this->empleado->id,
                     'nombre_completo' => $this->empleado->nombre . ' ' . $this->empleado->apellido1 . ' ' . $this->empleado->apellido2,
                     'numero_identificacion' => $this->empleado->numero_identificacion,
-                    'cargo' => $this->empleado->cargo?->nombre
+                    'cargo' => $this->empleado->relationLoaded('cargo')
+                        ? $this->empleado->cargo?->nombre
+                        : null,
                 ];
             }),
             'periodo_nomina_id' => $this->periodo_nomina_id,

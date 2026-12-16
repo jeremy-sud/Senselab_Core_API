@@ -18,10 +18,10 @@
 ---
 
 **Última actualización:** 15 de diciembre de 2026  
-**Versión del proyecto:** `v5.10.0` (`sonar.projectVersion=5.10.0`)  
-**Tests pasando:** ✅ **`1,970` passed (`7,733` assertions, `35` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + **`123/123` passed (`1,012` assertions)** en MySQL 8.0 real  
-**PHPStan:** ✅ **Level 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`) — `0` errores en **`897` archivos** (`baseline = 3,190 / 3,190 max`)  
-**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12)  
+**Versión del proyecto:** `v6.0.0 GA` (`sonar.projectVersion=6.0.0`)  
+**Tests pasando:** ✅ **`1,971` passed (`7,912+` assertions, `35` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + verificación real en **MySQL 8.0** y **FrankenPHP/Octane**  
+**PHPStan:** ✅ **Level 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`) — `0` errores en **`898` archivos** (`baseline = 3,034 / 3,034 max`)  
+**Formateador:** ✅ **Laravel Pint `1.33`** (`pint.json`, PSR-12)  
 **Impacto en funcionalidad:** ❌ Ninguno
 
 ---

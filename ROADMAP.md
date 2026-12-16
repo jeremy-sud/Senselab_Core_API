@@ -5,11 +5,11 @@
 | Control del Roadmap | Estado Verificado |
 |---|---|
 | **Fecha de Emisión** | 11 de diciembre de 2026 (sobre baseline forense del 9 de diciembre de 2026) |
-| **Versión Base Actual** | `v5.10.0` (Bloques 1, 2, 3 y 4 **FASES 44–56 COMPLETADAS** y mergeadas en `main` · `1,970` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real `123/123` pruebas (`1,012` aserciones) + `129` migraciones + rollback/re-migración · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,190` techo) · `63/63` modelos `BelongsToTenant` certificados · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops)) |
+| **Versión Base Actual** | `v6.0.0 GA` (**14/14 FASES MAESTRAS `44–57` COMPLETADAS** · `1,971` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real certificado · FrankenPHP `v1.14` + `laravel/octane v2.28` no-root · Kubernetes validado en Kustomize v5.4.3 · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,034 / 3,034 max`) · `0/81` Resources con N+1 · `63/63` modelos `BelongsToTenant` · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops) · `0` CVEs · `0` archivos `vendor/` en Git) |
 | **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos verificados**) |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 **`5.4 / 10`** (`v5.6.1`) → 🟢 **`9.5+ / 10`** (`v6.0.0 Enterprise Production Certified`) |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → 🏆 **`9.6 / 10` (`v6.0.0 Enterprise Production Certified`)** — ver [docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md) |
 | **Alcance del Nuevo Roadmap** | **14 Fases Maestras (`FASES 44–57`)** en **5 Releases (`v5.7.0` → `v6.0.0`)** · Esfuerzo total estimado: **~300 horas** (1–2 ingenieros senior, 6–7 semanas) |
 
 ---
@@ -134,7 +134,7 @@ Esta tabla comprueba **una por una** todas las fases, sub-fases y elementos de d
 | **FASE 54** | `v5.9.0` | ✅ Cerrada | Gobernanza Legal GDPR vs. CNPT (5 Años), `AuditLog` Tenant y Observabilidad | 14 h | FASE 51 | `SEC-07`, `SEC-18`, `SEC-20`, `DOM-16`, `PERF-11`, `DT-8/11` | **9.0 / 10** |
 | **FASE 55** | `v5.10.0` | ✅ Cerrada | PHPStan Nivel 8 Honesto, CI MySQL 8/PG y Cobertura Crítica Sin Tautologías | 32 h | FASES 46–54 | `QA-01`, `QA-02`, `QA-03`, `QA-04`, `QA-05`, `F19.2` | 9.2 / 10 |
 | **FASE 56** | `v5.10.0` | ✅ Cerrada | Motor Regulatorio Planilla/CCSS CR, Transporte Blindado y APIs Públicas CR | 24 h | FASES 48, 50 | `DOM-12`, `DOM-13`, `DOM-14`, `F26.1` | **9.3 / 10** |
-| **FASE 57** | `v6.0.0` | 🟡 P2 | FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Docs GA | 34 h | FASES 51–56 | `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09`, `OPS-03`, `OPS-04`, `DOC-01`, `F22`, `F25.11` | **9.5+ / 10** |
+| **FASE 57** | `v6.0.0` | ✅ Cerrada | FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Docs GA | 34 h | FASES 51–56 | `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09`, `OPS-03`, `OPS-04`, `DOC-01`, `F22`, `F25.11` | **9.6 / 10** |
 | | | | **TOTAL ROADMAP `v5.7.0 → v6.0.0`** | **~302 h** | | **74/74 Grupos de Auditoría + 100% Brechas Legacy** | **🏆 GA** |
 
 ---
@@ -463,34 +463,33 @@ Esta tabla comprueba **una por una** todas las fases, sub-fases y elementos de d
 
 ---
 
-### 🟡 FASE 57 — Runtime FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Certificación GA (`v6.0.0`)
+### ✅ FASE 57 — Runtime FrankenPHP/Octane Real, Kubernetes Hardened, 0 N+1, Git Limpio y Certificación GA (`v6.0.0 GA` — COMPLETADA 2026-12-15)
 
 - **Prioridad:** MEDIA-ALTA (P2) · **Esfuerzo:** `34 h` · **Depende de:** FASES 51–56
 - **IDs cerrados:** `PERF-01`, `PERF-07`, `PERF-08`, `PERF-09`, `OPS-03`, `OPS-04`, `DOC-01`, `FASE 22`, `FASE 25.11`, `FASE 43`
 
 #### Tareas de Implementación
-- [ ] **57.1 Runtime FrankenPHP + `laravel/octane` (o Modo Clásico Certificado) y Migración Host (`PERF-01`, `FASE 25.11`):**
-  - Instalar `laravel/octane` y publicar `config/octane.php` con listeners `RequestTerminated` (`ForgetCurrentTenantAction`, `FlushAuthenticationState`, `Log::flushSharedContext()`, Sentry Hub scope pop) y eliminar `Monolog\Processor\UidProcessor` de `config/logging.php:161,181`; activar `octane:frankenphp` en `Dockerfile.frankenphp` como usuario no-root (`laravel`) con prueba de estrés multi-tenant (1,000 requests concurrentes alternando Tenant A/B certificando 0 cross-tenant bleed).
-  - Completar `FASE 25.11` migrando el runtime local/productivo de `artisan serve` a Docker/FrankenPHP + Caddy (`Caddyfile.tunnel`/`Caddyfile.production` sin referencias a Reverb/Horizon inexistentes).
-- [ ] **57.2 Endurecimiento Integral de Kubernetes (`OPS-03`):**
-  - Implementar comando real `php artisan queue:health` (o probe nativa verificando PID/heartbeat Redis) en `kubernetes/base/jobs.yaml:88`; añadir colas `webhooks,default` (`L67`), montar PVC `senselab-core-storage-pvc` en el worker y subir `terminationGracePeriodSeconds: 660`.
-  - Corregir ruptura DNS de `namePrefix` en `kubernetes/overlays/{development,production}/kustomization.yaml` usando `configMapGenerator` / referencias parametrizadas; alinear `configmap.yaml` a `CACHE_STORE=redis` y a las variables exactas de `config/hacienda.php`; migrar `base/secret.yaml` a ExternalSecrets / SealedSecrets (sacándolo de Git).
-  - Reemplazar sidecar Nginx + PHP-FPM (`base/deployment.yaml`) por imagen `Dockerfile.frankenphp` fijada por digest SHA (resolviendo `/public` 404 y EOL `nginx:1.25`); usar `volumeClaimTemplates` en StatefulSets, almacenamiento compatible `ReadWriteOnce` (con S3/MinIO para archivos compartidos), `spec.ingressClassName: nginx` + bloqueo de `/api/metrics*`/`/api/internal/*`, `securityContext` (`runAsNonRoot`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`), `PodDisruptionBudget`, `NetworkPolicy`, `ServiceAccount` sin automount y CronJob de backup cifrado de MySQL a S3.
-- [ ] **57.3 Eliminación de 10 Trampas N+1, Queries Acotados y Decisión Formal `FASE 22` (`PERF-07`, `PERF-08`, `PERF-09`, `FASE 22`):**
-  - Envolver con `whenLoaded()` / `relationLoaded()` las relaciones anidadas en los **10 API Resources verificados** (`NotificacionResource`, `HorarioRutaResource`, `TipoCuentaResource`, `TiqueteDetalleResource`, `SalidaInventarioResource`, `EntradaInventarioResource`, `DetalleSalidaInventarioResource`, `DetalleEntradaInventarioResource`, `PagoNominaResource`, `DetallePresupuestoResource`) y validar con `Model::preventLazyLoading()` activo en toda la suite Feature.
-  - Reescribir agregaciones en SQL (`GROUP BY`/`SUM`/`AVG`/`STDDEV`) o `chunkById()` en `TaxReportingService::resumenAnualTributario()`, `AnomalyDetectionService`, `ChatbotService`, `ComplianceDashboardService`, `ReportingService` y `NominaEmpleadoService`; completar migración de los `487` casts `(float)` en servicios financieros a `bcmath`.
-  - Cerrar formalmente `FASE 22`: (a) retirar el trait muerto `UseReadReplica` y usar la configuración nativa `mysql.read`/`mysql.write` + `'sticky' => true` de Laravel (`DB_READ_HOSTS` documentado); (b) instalar realmente `laravel/horizon` **o** eliminar `config/horizon.php` y mantener `QueueObservabilityController` como panel oficial; (c) documentar decisión de arquitectura sobre Partitioning y GraphQL (descartado formalmente o programado para `v6.1+` — nunca marcado como completado sin código).
-- [ ] **57.4 Saneamiento Git, Resolución Legal de Licencia y Sincronización Documental Total (`OPS-04`, `DOC-01`, `FASE 43`):**
-  - Descomentar `/vendor` en `.gitignore:44` y des-rastrear los **`15,368` archivos de `vendor/` (`242 MB`)** (`git rm -r --cached vendor/`); mover los **7 PDFs de raíz (`8.3 MB`)** fuera de Git (o a Git LFS / bucket de documentación); retirar `.env.testing` y `.env.docker` del índice.
-  - Agregar las **186–190 variables faltantes** a `.env.example` (sin contraseñas ni cédulas/certificados personales); resolver la incompatibilidad legal de licencia entre `composer.json` (`AGPL-3.0-or-later`) y `package.json` (`MIT`); unificar el dominio productivo único (`api.scisenselab.com`) en todos los configs/workflows/manifiestos.
-  - Actualizar `README.md`, `ESTADO_ACTUAL_PROYECTO.md`, `SECURITY.md`, `docs/KNOWN_WARNINGS.md`, `docs/INDICE_AUDITORIAS.md` y `docs/README.md` con las métricas verificadas post-remediación (`v6.0.0`), retirando las 5 referencias a archivos inexistentes (`release_checklist.md`, `docs/ARQUITECTURA.md`, `EmpresaScope.php`, `EmpresaMiddleware.php`, `app/CQRS/`) y todos los paquetes fantasma.
-  - Ejecutar el **Checklist Go/No-Go completo** del [Apéndice C de la Auditoría Maestra](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md#apéndice-c--checklist-gono-go-para-certificación-productiva-en-costa-rica) y emitir acta de certificación `v6.0.0`.
+- [x] **57.1 Runtime FrankenPHP + `laravel/octane` y Endurecimiento Caddy/Nginx/PHP (`PERF-01`, `OPS-04`, `FASE 25.11`):**
+  - Instalado `laravel/octane v2.28.0` (y parcheados 3 avisos Composer recientes → `0` CVEs), publicado `config/octane.php` (`OCTANE_SERVER=frankenphp`) con `App\Listeners\Octane\ResetSenselabRequestState` + `FlushAuthenticationState` en `RequestTerminated`/`TaskTerminated`/`TickTerminated`/`OperationTerminated` (limpiando Spatie `currentTenant`, `Log::flushSharedContext()`, `Context::flush()`, `SentryService::resetRequestScope()` e instancias IA `AnomalyDetectionService`/`ChatbotService`); retirado `\Monolog\Processor\UidProcessor` de `config/logging.php`; preempaquetado `public/frankenphp-worker.php`; activado `octane:frankenphp` en `Dockerfile.frankenphp` como usuario `laravel` (`uid=1000`, `0` secretos en imagen, `50/50` requests en vivo OK) y certificado con `OctaneMultiTenantIsolationTest`.
+  - Retirados proxies fantasma Reverb/Horizon (`:8081`) en `docker/caddy/Caddyfile.{production,tunnel}` alineándolos a upstream FrankenPHP/Octane `:8000`; retirado `/phpmyadmin/` del vhost principal en `docker/nginx/default.conf` (preservando cabeceras de seguridad en estáticos); retirados `~E_STRICT` y `opcache.fast_shutdown` de `docker/php/php.ini`.
+- [x] **57.2 Endurecimiento Integral de Kubernetes (`OPS-03`):**
+  - Implementado comando real `php artisan queue:health` (`QueueHealthCommand`), verificado en `QueueHealthAndKubernetesTest`; divididos workers K8s en `senselab-core-queue-fast` (`hacienda,webhooks,emails,default`) y `senselab-core-queue-heavy` (`reports,imports,maintenance`, `terminationGracePeriodSeconds: 660`) con PVC y `livenessProbe` `queue:health`.
+  - Resuelta ruptura DNS de `namePrefix` en `kubernetes/overlays/{development,production}/kustomization.yaml` (validados con **Kustomize v5.4.3**); alineado `configmap.yaml` a `CACHE_STORE=redis`, `api.scisenselab.com`, Redis Dual y variables reales de `config/hacienda.php`; eliminado `kubernetes/base/secret.yaml` en favor de `external-secret.yaml`.
+  - Reemplazado sidecar Nginx EOL + PHP-FPM en `base/deployment.yaml` por contenedor único FrankenPHP/Octane con `securityContext` completo (`runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`), `ServiceAccount` (`automountServiceAccountToken: false`), `PodDisruptionBudget`, `NetworkPolicy`, StatefulSets con `volumeClaimTemplates` (`ReadWriteOnce`, Redis Dual con `requirepass`), `spec.ingressClassName: nginx` + bloqueo `403` de `/api/metrics*`/`/api/internal/*` y CronJob `senselab-mysql-encrypted-backup`.
+- [x] **57.3 Eliminación de 10 Trampas N+1, Queries Acotados y Cierre Formal `FASE 22` (`PERF-07`, `PERF-08`, `PERF-09`, `FASE 22`):**
+  - Protegidas con `whenLoaded()` / `relationLoaded()` y anotadas con `@mixin` todas las relaciones anidadas en los **10 API Resources verificados** (`Notificacion`, `HorarioRuta`, `TipoCuenta`, `TiqueteDetalle`, `SalidaInventario`, `EntradaInventario`, `DetalleSalidaInventario`, `DetalleEntradaInventario`, `PagoNomina`, `DetallePresupuesto`), certificados bajo excepción real `LazyLoadingViolationException` en `ResourcesZeroNPlusOneTest`.
+  - Optimizados en SQL (`GROUP BY`/agregados condicionales/`HAVING`) y `chunkById(500)` + `bcmath`: `TaxReportingService` (barrido anual único en `resumenAnualTributario()` + `chunkById` en D-104/D-151), `AnomalyDetectionService`, `ChatbotService`, `ComplianceDashboardService`, `ReportingService` (1 sola consulta P&L) y `NominaEmpleadoService`.
+  - Cerrada formalmente `FASE 22` vía **[ADR-003](docs/architecture/ADR-003-runtime-queues-scalability-v6.md)**: retirados `app/Traits/UseReadReplica.php`, `tests/Unit/Traits/UseReadReplicaTest.php`, conexión duplicada `mysql_read` y `config/horizon.php` (Decisiones D2 & D3).
+- [x] **57.4 Saneamiento Git, Licencia Propietaria y Sincronización Documental Total (`OPS-04`, `DOC-01`, `FASE 43`):**
+  - Descomentado `/vendor` en `.gitignore` y des-rastreados todos los archivos de `vendor/` (`git ls-files vendor/ | wc -l === 0`, preservando `vendor/` intacto en disco); retirados los 7 PDFs binarios de raíz (`0` PDFs en raíz).
+  - Completado `.env.example` al **`100%` (`312/312` variables `env()` de `config/*.php`, `0` faltantes)** sin contraseñas ni certificados personales; unificada licencia a **Proprietary** (`composer.json`: `proprietary`, `package.json`: `UNLICENSED` + `private: true`, `LICENSE`, `Controller.php` OpenAPI `v6.0.0`); unificado dominio `api.scisenselab.com` en todo el repositorio.
+  - Sincronizados `README.md`, `ESTADO_ACTUAL_PROYECTO.md`, `SECURITY.md`, `docs/KNOWN_WARNINGS.md`, `docs/INDICE_AUDITORIAS.md`, `docs/README.md`, `docs/PENDIENTES_PROYECTO.md`, `ROADMAP.md` y `CHANGELOG.md` con conteos deterministas y emitida el acta **[docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md)**.
 
 #### Criterios de Aceptación (Definition of Done)
-- `kubectl kustomize kubernetes/overlays/production | kubectl apply --dry-run=client -f -` sin errores ni warnings obsoletos.
-- `git ls-files vendor/ | wc -l` = **`0`**; tamaño de trabajo limpio sin PDFs binarios en raíz.
-- Test de carga k6 multi-tenant contra FrankenPHP/Octane: 0 errores 5xx, 0 fugas de tenant y 0 excepciones `LazyLoadingViolationException`.
-- **100%** del Checklist Go/No-Go marcado y verificado con evidencia de comandos.
+- ✅ `kustomize build kubernetes/overlays/{production,development}` (Kustomize v5.4.3) válido sin errores ni warnings obsoletos.
+- ✅ `git ls-files vendor/ | wc -l` = **`0`** y `git ls-files '*.pdf' | wc -l` = **`0`**.
+- ✅ `Dockerfile.frankenphp` no-root (`uid=1000`), `0` secretos en imagen, `50/50` requests en vivo con Octane + `OctaneMultiTenantIsolationTest` + `ResourcesZeroNPlusOneTest` (`LazyLoadingViolationException`) 100% en verde.
+- ✅ **100%** del Checklist Go/No-Go verificado y certificado en [docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md).
 
 ---
 

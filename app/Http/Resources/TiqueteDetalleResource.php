@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\TiqueteDetalle
  */
 class TiqueteDetalleResource extends JsonResource
 {
@@ -36,15 +37,15 @@ class TiqueteDetalleResource extends JsonResource
                     'fecha_salida' => $this->horarioRuta->fecha_salida,
                     'hora_salida' => $this->horarioRuta->hora_salida,
                     'estado' => $this->horarioRuta->estado,
-                    'ruta' => $this->horarioRuta->ruta ? [
+                    'ruta' => $this->horarioRuta->relationLoaded('ruta') && $this->horarioRuta->ruta ? [
                         'nombre' => $this->horarioRuta->ruta->nombre,
                         'origen' => $this->horarioRuta->ruta->origen,
-                        'destino' => $this->horarioRuta->ruta->destino
+                        'destino' => $this->horarioRuta->ruta->destino,
                     ] : null,
-                    'bus' => $this->horarioRuta->bus ? [
+                    'bus' => $this->horarioRuta->relationLoaded('bus') && $this->horarioRuta->bus ? [
                         'placa' => $this->horarioRuta->bus->placa,
-                        'identificador_interno' => $this->horarioRuta->bus->identificador_interno
-                    ] : null
+                        'identificador_interno' => $this->horarioRuta->bus->identificador_interno,
+                    ] : null,
                 ];
             }),
             'asiento_numero' => $this->asiento_numero,

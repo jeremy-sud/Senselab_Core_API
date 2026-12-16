@@ -10,8 +10,7 @@
 #       ▼
 #   Caddy (puerto interno :8080)
 #       ├── Bloquea /api/metrics* y /api/internal/* desde IPs públicas
-#       ├── Proxy WebSockets (/app/*, /ws/*)
-#       └── Enruta tráfico a FrankenPHP / Docker (127.0.0.1:8000) o PHP-FPM (:9000)
+#       └── Enruta tráfico a FrankenPHP/Octane (127.0.0.1:8000) o Docker Nginx/PHP-FPM
 #
 # Ventajas sobre `tls internal`:
 #   - NO requiere Cloudflare Origin Certificates ni `noTLSVerify: true` en cloudflared
@@ -39,20 +38,9 @@
     }
     respond @blocked_external "Forbidden" 403
 
-    # WebSockets / Reverb / Horizon Live
-    @websockets {
-        path /app/* /ws/*
-        header Connection *Upgrade*
-        header Upgrade websocket
-    }
-    reverse_proxy @websockets 127.0.0.1:8081 {
-        header_up Host {host}
-        header_up X-Forwarded-Proto https
-    }
-
-    # Upstream recomendado: contenedor FrankenPHP o Docker Nginx/PHP-FPM en :8000
+    # Upstream recomendado: contenedor FrankenPHP/Octane o Docker Nginx/PHP-FPM en :8000
     # (Reemplaza `php artisan serve` monohilo para evitar bloqueos y errores 522)
-    reverse_proxy 127.0.0.1:8000 {
+    reverse_proxy {$SENSELAB_API_UPSTREAM:127.0.0.1:8000} {
         trusted_proxies private_ranges
         header_up Host {host}
         header_up X-Real-IP {remote_host}

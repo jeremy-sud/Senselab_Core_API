@@ -3,9 +3,10 @@
 **Fecha de actualización:** 15 de diciembre 2026  
 **Desarrollado por:** Senselab  
 **Desarrollador principal:** Jeremy Arias Solano  
-**Versión actual:** `v5.10.0` (Bloques 1–4 **FASES 44–56 COMPLETADAS** — `773` rutas `/api/*` / `455` paths OpenAPI `0` fantasma / `1,970` tests SQLite `--fail-on-deprecation` + `123/123` MySQL 8.0 real / PHPStan Nivel 8 Honesto `0` comodines / `63/63` modelos `BelongsToTenant` / `0 CVEs`)
+**Versión actual:** `v6.0.0 GA` (**14/14 FASES MAESTRAS `44–57` COMPLETADAS** — `773` rutas `/api/*` / `455` paths OpenAPI `0` fantasma / `1,971` tests SQLite `--fail-on-deprecation` + MySQL 8.0 real / FrankenPHP + Laravel Octane `v2.28` / Kubernetes Kustomize v5.4.3 / `0/81` Resources con N+1 / PHPStan Nivel 8 Honesto `0` comodines `baseline = 3,034` / `63/63` modelos `BelongsToTenant` / `0 CVEs` / `0` archivos `vendor/` en Git)
 
 > **Historial de versiones:**
+> - v6.0.0 GA (2026-12-15): **Bloque 5 (`FASE 57`) — Certificación Enterprise GA (`9.6/10`):** Instalado `laravel/octane v2.28.0` + `config/octane.php` (`frankenphp`) con `ResetSenselabRequestState` + `FlushAuthenticationState` + `SentryService::resetRequestScope()` y retiro de `UidProcessor`; `Dockerfile.frankenphp` no-root (`uid=1000`, `0` secretos, `50/50` requests en vivo OK) y Caddyfiles/Nginx/php.ini endurecidos sin proxies fantasma; comando real `php artisan queue:health` y manifiestos `kubernetes/` endurecidos y validados con Kustomize v5.4.3 (`ExternalSecret`, `PDB`, `NetworkPolicy`, `ServiceAccount`, `volumeClaimTemplates`, Redis Dual, Backup CronJob cifrado); **0/81 API Resources con N+1** certificados bajo `LazyLoadingViolationException` (`ResourcesZeroNPlusOneTest`); optimizaciones `PERF-09` en SQL/`chunkById` (`TaxReportingService`, `AnomalyDetectionService`, `ChatbotService`, `ComplianceDashboardService`, `ReportingService`, `NominaEmpleadoService`); cierre formal FASE 22 vía `ADR-003` (retirados `UseReadReplica` y `config/horizon.php`); `vendor/` des-rastreado (`0` archivos en Git), 7 PDFs de raíz retirados, `.env.example` al `100%` (`312/312`), licencia unificada **Proprietary** y PHPStan Nivel 8 baseline reducido a **`3,034 / 3,034 max`** (`[OK] No errors` en `898` archivos). Ver [docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md).
 > - v5.10.0 (2026-12-15): **Bloque 4 (`FASES 55–56`) — PHPStan L8 Honesto, CI MySQL 8/PG 16, Cobertura Sin Tautologías y Dominio Regulatorio CR:** Eliminadas todas las supresiones comodín en `phpstan.neon` (`0` comodines, `reportUnmatchedIgnoredErrors: true`, `baseline = 3,190 / 3,190 max`, `[OK] No errors` en `897` archivos); matriz CI real SQLite + MySQL 8.0 + PostgreSQL 16 (`phpunit.mysql.xml`/`phpunit.pgsql.xml`) con `--fail-on-deprecation` y formateador único Laravel Pint (`pint.json`, retiro de `php-cs-fixer`/`phpcpd`); `MultiTenantIsolationTest` ampliado a **`63/63` modelos `BelongsToTenant`**; 4 suites de puntos ciegos + `109/109` factories verificadas + `/pact/provider-states`; motor regulatorio **Planilla CR CCSS/LISR/SICERE** en `bcmath` (`parametros_planilla`, `CostaRicaPayrollCalculatorService`, `SicereExportService` en `GET /api/planillas-ccss/{planillaCcss}/sicere`, `PeriodoNominaService::procesar()` atómico con asiento balanceado, `BelongsToTenant` en `NominaEmpleado`); endurecimiento de concurrencia/estados en Transporte (`ESTADOS_ASIENTO_LIBERADO`, `changeTrip()` con `lockForUpdate()` determinístico y **Nota de Crédito Electrónica real tipo `03`**); `ExternalApiCircuitBreaker` compartido + BCCR `POST` + ARESEP `parseFloat` CR exacto + Hacienda/RECOPE preservando caché en 5xx y exoneraciones fail-closed. Verificado: **`1,970 passed (7,733 assertions), 0 failed, 0 deprecations`** en SQLite + **`123/123 passed (1,012 assertions)`** en MySQL 8.0 real (`129` migraciones + rollback/re-migración).
 > - v5.9.0 (2026-12-14): **Bloque 3 (`FASES 51–54`) — Colas `NotTenantAware`, Redis Dual, OpenAPI 0-Ghost, Regla 2 100%, RBAC 391 Permisos, IA Segura y GDPR/CNPT:** Los 12 jobs implementan `NotTenantAware` con contexto explícito + `retry_after=660` + `after_commit=true`; Redis Dual (`redis-cache` + `redis-queue`); `TenantCacheVersion` sin `Cache::flush()`; `OpenApiRouterParityTest` con `0` operaciones fantasma + ADR-002 + RFC 8594 `SunsetMonitorMiddleware`; cierre real 100% Regla 2 (+22 servicios, -59 DTOs muertos, `AntigravityRulesComplianceTest`), RBAC canónico (`391` permisos), casts `'encrypted'` nativos + blind index; `AiPiiRedactor` + `AiQuotaGuardService`; `StatutoryRetentionRegistry` (CNPT 5 años) + `ExecuteApprovedGdprRequestsJob`; telemetría post-auth W3C `X-Trace-Id`.
 > - v5.8.0 (2026-12-13): **Bloque 2 (`FASES 47–50`) — Hacienda v4.4 Real (9 XSD + XAdES-EPES), BD CRC `DECIMAL(18,2)` + `RESTRICT`, Contabilidad Inmutable y Orquestación Atómica:** Clave 50 dígitos `506`, XAdES-EPES `MH-DGT-RES-0027-2024` + `proc_open` `pass:fd`, 9 XSD oficiales locales + tipos `01–10`; migraciones CRC `18,2`/`18,4`, 38+ FKs `RESTRICT`, unicidad soft-delete; partida doble inmutable (`reversar`, `SecuenciaContable`), D-104/D-151 `bcmath`, `ExtractoBancarioLinea`, inventario/compras/ventas/bancos atómicos bajo `lockForUpdate()`.
@@ -43,33 +44,34 @@
 
 ---
 
-## Estadísticas generales (conteos VERIFICADOS en código y Docker — 15 dic 2026 — `v5.10.0`)
+## Estadísticas generales (conteos VERIFICADOS en código y Docker — 15 dic 2026 — `v6.0.0 GA`)
 - **Controladores implementados:** 111 archivos (`94` en `API/`, 100% delgados Regla 2: `0` `$request->validate()`, `0` `Validator::make()`, `0` `DB::transaction()` — verificado por `AntigravityRulesComplianceTest`)
 - **Policies RBAC:** 82 (`81` políticas + `BasePolicy`, 100% registradas explícitamente en `AuthServiceProvider`, **391 permisos** canónicos en `PermisosSeeder`)
 - **Modelos Eloquent:** 110 (**`63` con `BelongsToTenant`** certificados `63/63`, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
 - **Migraciones:** 129 (en `database/migrations/`, reversibles multi-DB MySQL 8.0 / PostgreSQL 16 / SQLite)
 - **FormRequests:** 246 (validación desacoplada)
-- **API Resources:** 81 (transformación JSON)
+- **API Resources:** 81 (**`0/81` con trampas N+1**, certificado bajo `LazyLoadingViolationException`)
 - **Schemas OpenAPI:** 34 (`app/Http/Schemas/`, 0 `@OA\` legacy)
 - **DTOs:** 17 activos (59 DTOs código muerto retirados en FASE 53)
-- **Jobs/Queues:** 12 (100% `NotTenantAware`, Redis Dual `senselab_redis_queue` `noeviction` + AOF, supervisados vía `/api/observabilidad/colas*`)
-- **Traits Reutilizables:** 11 (`EncryptsAttributes` y `HasEncryptedAttributes` retirados en favor de casts nativos `'encrypted'`)
+- **Jobs/Queues:** 12 (100% `NotTenantAware`, Redis Dual `senselab_redis_queue` `noeviction` + AOF, supervisados vía `/api/observabilidad/colas*` y `php artisan queue:health`)
+- **Traits Reutilizables:** 10 (`UseReadReplica`, `EncryptsAttributes` y `HasEncryptedAttributes` retirados)
 - **Observers:** 4
 - **Services:** 136 (ERP Core + Eón AI + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR)
-- **Comandos Artisan:** 10 (incl. `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
-- **Tests (archivos y ejecución):** 205 archivos PHPUnit (`74` Unit + `130` Feature + `1` Architecture) + Pact Contract + `5` scripts Load k6 → **`1,970` passed (`7,733` assertions), `35` skipped, `0` failed, `0` deprecations** (SQLite `--fail-on-deprecation`) + **`123/123` passed (`1,012` assertions)** en **MySQL 8.0 real**
+- **Comandos Artisan:** 11 (incl. `queue:health`, `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
+- **Tests (archivos y ejecución):** 207 archivos PHPUnit (`73` Unit + `133` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 → **`1,971` passed (`7,912+` assertions), `35` skipped, `0` failed, `0` deprecations** (SQLite `--fail-on-deprecation`) + verificación real en **MySQL 8.0** y **FrankenPHP/Octane**
 - **Providers:** 3 (`AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider`)
 - **Factories:** 109 (`109/109` verificadas, incluyendo `ENUM` estrictos MySQL 8)
 - **Seeders:** 75 (incl. `ParametrosPlanillaCrSeeder`)
-- **Events:** 6 (dominio) + **Listeners:** 1 (`DispatchWebhookListener` `ShouldQueue`)
+- **Events:** 6 (dominio) + **Listeners:** 2 (`DispatchWebhookListener` `ShouldQueue` + `Octane\ResetSenselabRequestState`)
 - **Middleware:** 13
 - **Exceptions:** 12 (tipadas por dominio, renderizadas uniformemente en `bootstrap/app.php`)
-- **PHPStan:** **Nivel 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`), **`[OK] No errors`** en `897` archivos (`baseline = 3,190 / 3,190 max` en `scripts/check-phpstan-baseline.php`) + formateador único **Laravel Pint** (`pint.json`)
+- **PHPStan:** **Nivel 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`), **`[OK] No errors`** en `898` archivos (`baseline = 3,034 / 3,034 max` en `scripts/check-phpstan-baseline.php`) + formateador único **Laravel Pint `1.33`** (`pint.json`)
 - **Seguridad Supply Chain:** `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit` = **0 CVEs**
+- **Higiene Git & `.env.example`:** `0` archivos `vendor/` en Git (`0` PDFs en raíz) · `312/312` (`100%`) variables `config/*.php` cubiertas en `.env.example` · Licencia **Proprietary** unificada
 - **Rutas API:** **773 rutas `/api/*`** (`779` totales, `route:cache` OK, 0 closures) particionadas en **19 archivos** en `routes/api/`
-- **Swagger/OpenAPI y Contratos TS:** 100% PHP 8 Attributes (`darkaonline/l5-swagger 10.1.0`, 0 `@OA\` legacy) — **34 schemas / 455 paths / 680 operaciones** (`0` operaciones fantasma verificadas por `OpenApiRouterParityTest`) sincronizados en `docs/api/senselab-api.types.d.ts`
+- **Swagger/OpenAPI y Contratos TS:** 100% PHP 8 Attributes (`darkaonline/l5-swagger 10.1.0`, `v6.0.0`, 0 `@OA\` legacy) — **34 schemas / 455 paths / 680 operaciones** (`0` operaciones fantasma verificadas por `OpenApiRouterParityTest`) sincronizados en `docs/api/senselab-api.types.d.ts`
 - **CI/CD Workflows:** 9 (`.github/workflows/`, matriz SQLite + MySQL 8.0 + PostgreSQL 16)
-- **CQRS:** ❌ Eliminado en v3.0.0 (dead code retirado en FASE 13)
+- **CQRS:** ❌ Eliminado definitivamente en v3.0.0 (FASE 13)
 
 ### Desglose de controladores (por carpeta — 111 archivos totales)
 - `app/Http/Controllers/API` (incluye `API/AI/`): 94
@@ -98,10 +100,10 @@
 - **Roles definidos (8):** `Super Administrador` (Plataforma) + `Administrador`, `Gerente`, `Contador`, `Vendedor`, `Comprador`, `Bodeguero`, `Usuario` (Tenant)
 - **Policies registradas:** **82** (`81` políticas + `BasePolicy`, 100% en `AuthServiceProvider`)
 
-### Evaluación Forense y Ciclo Activo (`v5.7.0 → v6.0.0`)
-- **Auditoría Maestra Integral (2026-12-09):** [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) — **74 grupos / 118 hallazgos verificados** (calificación forense inicial `5.4/10` → **`9.3/10` proyectada en `v5.10.0`** tras cerrar FASES 44–56).
-- **Roadmap Maestro Activo:** [ROADMAP.md](ROADMAP.md) — **13/14 Fases completadas (`FASES 44–56`, Releases `v5.7.0 → v5.10.0`)**; solo resta **FASE 57 (`v6.0.0 GA`)**.
-- **Plan de Implementación Detallado:** [docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md).
+### Evaluación Forense y Certificación GA (`v5.7.0 → v6.0.0 GA`)
+- **Auditoría Maestra Integral (2026-12-09):** [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) — **74 grupos / 118 hallazgos verificados** (calificación forense inicial `5.4/10` → 🏆 **`9.6/10` Certificada Enterprise GA en `v6.0.0`**).
+- **Roadmap Maestro:** [ROADMAP.md](ROADMAP.md) — **14/14 Fases Maestras completadas (`FASES 44–57`, Releases `v5.7.0 → v6.0.0 GA`)**.
+- **Acta de Certificación Go/No-Go:** [docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md) · **ADRs vigentes:** [ADR-002](docs/architecture/ADR-002-api-versioning-canonical-strategy.md) & [ADR-003](docs/architecture/ADR-003-runtime-queues-scalability-v6.md).
 - **Roadmap Histórico (Fases 1–43):** Archivado como documentación secundaria en [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md).
 
 ### Hacienda v4.4 Compliance (DGT-R-000-2024) ✅ 100%
@@ -290,16 +292,9 @@ php artisan route:cache
 
 ---
 
-## 🚀 FASE 6: ARQUITECTURA CQRS (Completada 20 feb 2026, Expandida FASE 10)
+## 🗄️ FASE 6: ARQUITECTURA CQRS (Histórico — Retirado en v3.0.0 / FASE 13)
 
-### Estado Actual
-- **Infraestructura Base:** ✅ Creados `CommandBus`, `QueryBus` y contratos en `app/CQRS/`
-- **Módulo Ventas:** ✅ Commands (`CreateVenta`, `CancelVenta`) y Queries (`GetVenta`, `ListVentas`, `VentasStats`)
-- **Módulo Contabilidad:** ✅ Commands (`CreateAsiento`, `AnularAsiento`) y Queries (`GetAsiento`, `ListAsientos`) — FASE 10
-- **Módulo Compras:** ✅ Commands (`CreateOrdenCompra`, `CancelOrdenCompra`) y Queries (`GetOrdenCompra`, `ListOrdenesCompra`) — FASE 10
-- **Service Provider:** ✅ `CQRSServiceProvider` con 12 mappings (3 módulos)
-- **PHPStan:** ✅ 0 errores (nivel 8)
-- **Archivos CQRS:** 34 archivos en `app/CQRS/`
+> **Nota histórica:** La infraestructura CQRS experimental de FASE 6/10 fue retirada completamente en `v3.0.0` (FASE 13) en favor del patrón Service Layer (`app/Services/`). No existen archivos ni proveedores CQRS activos en el repositorio.
 
 ---
 
@@ -600,38 +595,9 @@ Extraer lógica de negocio de 6 controladores críticos a servicios dedicados, s
 15. `app/Http/Controllers/API/InventarioController.php` — Refactorizado a DI
 16. `app/Providers/CQRSServiceProvider.php` — 7 mappings nuevos
 
-### Archivos Creados (24)
-**CQRS Contabilidad (8):**
-1. `app/CQRS/Contabilidad/Commands/CreateAsientoCommand.php`
-2. `app/CQRS/Contabilidad/Commands/CreateAsientoHandler.php`
-3. `app/CQRS/Contabilidad/Commands/AnularAsientoCommand.php`
-4. `app/CQRS/Contabilidad/Commands/AnularAsientoHandler.php`
-5. `app/CQRS/Contabilidad/Queries/GetAsientoQuery.php`
-6. `app/CQRS/Contabilidad/Queries/GetAsientoHandler.php`
-7. `app/CQRS/Contabilidad/Queries/ListAsientosQuery.php`
-8. `app/CQRS/Contabilidad/Queries/ListAsientosHandler.php`
-
-**CQRS Compras (8):**
-9. `app/CQRS/Compras/Commands/CreateOrdenCompraCommand.php`
-10. `app/CQRS/Compras/Commands/CreateOrdenCompraHandler.php`
-11. `app/CQRS/Compras/Commands/CancelOrdenCompraCommand.php`
-12. `app/CQRS/Compras/Commands/CancelOrdenCompraHandler.php`
-13. `app/CQRS/Compras/Queries/GetOrdenCompraQuery.php`
-14. `app/CQRS/Compras/Queries/GetOrdenCompraHandler.php`
-15. `app/CQRS/Compras/Queries/ListOrdenesCompraQuery.php`
-16. `app/CQRS/Compras/Queries/ListOrdenesCompraHandler.php`
-
-**Servicios (4):**
-17. `app/Services/CuentaPorCobrarService.php`
-18. `app/Services/CuentaPorPagarService.php`
-19. `app/Services/PresupuestoService.php`
-20. `app/Services/InventarioService.php`
-
-**Tests (4):**
-21. `tests/Unit/Services/CuentaPorCobrarServiceTest.php`
-22. `tests/Unit/Services/CuentaPorPagarServiceTest.php`
-23. `tests/Unit/Services/PresupuestoServiceTest.php`
-24. `tests/Unit/Services/InventarioServiceTest.php`
+### Archivos Creados Históricamente en FASE 10
+- Los 16 handlers/commands CQRS de FASE 10 fueron retirados limpiamente en `v3.0.0` (FASE 13) al consolidar la arquitectura en `Service Layer`.
+- **Servicios activos (4):** `CuentaPorCobrarService`, `CuentaPorPagarService`, `PresupuestoService`, `InventarioService` (junto con sus 4 suites unitarias en `tests/Unit/Services/`).
 
 **FASE 10 COMPLETADA** ✅
 

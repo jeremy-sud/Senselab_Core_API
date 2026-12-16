@@ -1,0 +1,75 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-restrict-ingress
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: senselab-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: senselab-core-api
+      ports:
+        - protocol: TCP
+          port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-restrict-ingress
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/part-of: senselab-core
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - redis-cache
+          - redis-queue
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: senselab-core-api
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-allow-ingress-controller
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/part-of: senselab-core
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: senselab-core-api
+      app.kubernetes.io/component: api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: senselab-core
+      ports:
+        - protocol: TCP
+          port: 8000

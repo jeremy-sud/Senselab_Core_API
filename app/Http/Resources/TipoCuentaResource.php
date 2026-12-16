@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\TipoCuenta
  */
 class TipoCuentaResource extends JsonResource
 {
@@ -27,15 +28,18 @@ class TipoCuentaResource extends JsonResource
             'naturaleza' => $this->naturaleza,
             'activo' => (bool) $this->activo,
             'cuentas_contables_count' => $this->whenCounted('cuentasContables'),
-            'cuentas_contables' => $this->when($request->has('include_cuentas'), function () {
-                return $this->cuentasContables->map(function ($cuenta) {
-                    return [
-                        'id' => $cuenta->id,
-                        'numero_cuenta' => $cuenta->numero_cuenta,
-                        'nombre_cuenta' => $cuenta->nombre_cuenta
-                    ];
-                });
-            }),
+            'cuentas_contables' => $this->when(
+                $request->has('include_cuentas') && $this->relationLoaded('cuentasContables'),
+                function () {
+                    return $this->cuentasContables->map(function ($cuenta) {
+                        return [
+                            'id' => $cuenta->id,
+                            'numero_cuenta' => $cuenta->numero_cuenta,
+                            'nombre_cuenta' => $cuenta->nombre_cuenta,
+                        ];
+                    });
+                }
+            ),
             'created_at' => $this->creado_en?->toISOString(),
             'updated_at' => $this->actualizado_en?->toISOString()
         ];

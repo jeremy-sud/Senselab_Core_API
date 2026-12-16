@@ -22,16 +22,40 @@ patches:
         value: 1
     target:
       kind: Deployment
-      name: senselab-core-queue-worker
+      name: senselab-core-queue-fast
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      kind: Deployment
+      name: senselab-core-queue-heavy
+  - patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: dev-api.scisenselab.com
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev-api.scisenselab.com
+    target:
+      kind: Ingress
+      name: senselab-core-ingress
 
 configMapGenerator:
   - name: senselab-core-config
+    namespace: senselab-core
     behavior: merge
     literals:
-      - APP_ENV=development
-      - APP_DEBUG=true
-      - APP_URL=https://dev-api.senselab.com
+      - APP_ENV=staging
+      - APP_DEBUG=false
+      - APP_URL=https://dev-api.scisenselab.com
+      - TENANT_BASE_DOMAIN=dev-api.scisenselab.com
       - LOG_LEVEL=debug
-      - HACIENDA_ENV=staging
-      - HACIENDA_API_URL=https://api-sandbox.comprobanteselectronicos.go.cr
-      - HACIENDA_IDP_URL=https://idp-sandbox.comprobanteselectronicos.go.cr
+      - DB_HOST=dev-mysql-service
+      - REDIS_HOST=dev-redis-cache-service
+      - REDIS_QUEUE_HOST=dev-redis-queue-service
+      - AWS_BACKUP_BUCKET=senselab-core-backups-dev
+      - HACIENDA_ENVIRONMENT=sandbox
+      - HACIENDA_OAUTH_CLIENT_ID=api-stag
+      - HACIENDA_API_URL_SANDBOX=https://api-sandbox.comprobanteselectronicos.go.cr/recepcion/v1
+      - HACIENDA_OAUTH_URL_SANDBOX=https://idp.comprobanteselectronicos.go.cr/auth/realms/rut-stag/protocol/openid-connect/token

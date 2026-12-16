@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\DetallePresupuesto
  */
 class DetallePresupuestoResource extends JsonResource
 {
@@ -29,7 +30,9 @@ class DetallePresupuestoResource extends JsonResource
                     'id' => $this->cuentaContable->id,
                     'codigo' => $this->cuentaContable->codigo,
                     'nombre' => $this->cuentaContable->nombre,
-                    'tipo_cuenta' => $this->cuentaContable->tipoCuenta?->nombre
+                    'tipo_cuenta' => $this->cuentaContable->relationLoaded('tipoCuenta')
+                        ? $this->cuentaContable->tipoCuenta?->nombre
+                        : null,
                 ];
             }),
             'monto_presupuestado' => number_format($this->monto_presupuestado, 2),

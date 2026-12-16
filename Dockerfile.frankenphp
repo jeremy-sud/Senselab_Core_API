@@ -66,9 +66,11 @@ RUN { \
     echo 'opcache.jit_buffer_size=128M'; \
 } > /usr/local/etc/php/conf.d/opcache-production.ini
 
-# Decisión D2 (v5.7.0): Operar en modo clásico FrankenPHP no-root (sin worker mode persistente)
-# hasta instalar laravel/octane con listeners de limpieza multi-tenant en FASE 57 (v6.0.0).
-ENV SERVER_NAME=":8000"
+# FASE 57 (Decisión D2 — v6.0.0 GA): FrankenPHP + Laravel Octane worker mode no-root
+# con limpieza obligatoria multi-tenant/logs/Sentry en RequestTerminated (config/octane.php).
+ENV OCTANE_SERVER="frankenphp"
+ENV OCTANE_WORKERS="auto"
+ENV OCTANE_MAX_REQUESTS="500"
 ENV XDG_DATA_HOME="/data"
 ENV XDG_CONFIG_HOME="/config"
 
@@ -76,5 +78,7 @@ USER laravel
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s \
     CMD curl -fsS http://127.0.0.1:8000/api/health/live || exit 1
+
+CMD ["sh", "-c", "exec php artisan octane:frankenphp --host=0.0.0.0 --port=8000 --workers=${OCTANE_WORKERS:-auto} --max-requests=${OCTANE_MAX_REQUESTS:-500}"]

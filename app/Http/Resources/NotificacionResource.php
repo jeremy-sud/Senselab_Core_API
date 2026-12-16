@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Notificacion
+ */
 class NotificacionResource extends JsonResource
 {
     /**
@@ -35,12 +38,12 @@ class NotificacionResource extends JsonResource
             // Datos adicionales (JSON)
             'datos' => $this->datos,
             
-            // Entidad relacionada (morfable)
+            // Entidad relacionada (morfable — solo si fue eager-loaded, 0 N+1)
             'entidad_tipo' => $this->entidad_tipo,
             'entidad_id' => $this->entidad_id,
-            'entidad' => $this->when(
-                $this->entidad,
-                fn() => $this->getEntidadResource()
+            'entidad' => $this->whenLoaded(
+                'entidad',
+                fn () => $this->getEntidadResource()
             ),
             
             // Acciones
@@ -73,7 +76,7 @@ class NotificacionResource extends JsonResource
      */
     protected function getEntidadResource(): mixed
     {
-        if (!$this->entidad) {
+        if (!$this->relationLoaded('entidad') || !$this->entidad) {
             return null;
         }
 

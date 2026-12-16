@@ -98,6 +98,11 @@ class ChatbotService
         return $this;
     }
 
+    public function resetEmpresa(): void
+    {
+        $this->empresaId = null;
+    }
+
     /**
      * Procesar mensaje del usuario
      *
@@ -316,7 +321,7 @@ PROMPT;
                 ->where('eliminado', false);
             $totalProductos = $productosQuery->count();
 
-            $stockPorProducto = DB::table('inventario_productos as ip')
+            $subquery = DB::table('inventario_productos as ip')
                 ->join('almacenes as a', 'ip.almacen_id', '=', 'a.id')
                 ->join('productos as p', 'ip.producto_id', '=', 'p.id')
                 ->where('p.activo', true)
@@ -330,32 +335,28 @@ PROMPT;
                     'p.stock_minimo',
                     DB::raw('COALESCE(SUM(ip.stock_actual), 0) as stock_actual'),
                     DB::raw('COALESCE(SUM(ip.stock_actual * ip.costo_promedio), 0) as valor_stock'),
-                ])
-                ->get();
+                ]);
 
-            $conStock = 0;
-            $bajoStock = 0;
-            $valorInventario = 0.0;
+            /** @var object{con_stock: int|string|null, bajo_stock: int|string|null, valor_inventario: string|int|float|null}|null $agg */
+            $agg = DB::query()
+                ->fromSub($subquery, 'inv')
+                ->selectRaw(
+                    'SUM(CASE WHEN inv.stock_actual > 0 THEN 1 ELSE 0 END) as con_stock, '
+                    . 'SUM(CASE WHEN inv.stock_actual > 0 AND inv.stock_actual <= COALESCE(inv.stock_minimo, 0) THEN 1 ELSE 0 END) as bajo_stock, '
+                    . 'COALESCE(SUM(inv.valor_stock), 0) as valor_inventario'
+                )
+                ->first();
 
-            foreach ($stockPorProducto as $row) {
-                $stock = (float) $row->stock_actual;
-                $minimo = (float) ($row->stock_minimo ?? 0);
-                $valorInventario += (float) $row->valor_stock;
-
-                if ($stock > 0) {
-                    $conStock++;
-                    if ($stock <= $minimo) {
-                        $bajoStock++;
-                    }
-                }
-            }
+            $conStock = (int) ($agg->con_stock ?? 0);
+            $bajoStock = (int) ($agg->bajo_stock ?? 0);
+            $valorInventario = (float) bcadd(sprintf('%.2f', (float) ($agg->valor_inventario ?? 0)), '0', 2);
 
             return [
                 'total_productos' => $totalProductos,
                 'con_stock' => $conStock,
                 'sin_stock' => max(0, $totalProductos - $conStock),
                 'bajo_stock' => $bajoStock,
-                'valor_inventario' => round($valorInventario, 2),
+                'valor_inventario' => $valorInventario,
             ];
         });
     }
@@ -372,23 +373,27 @@ PROMPT;
         $cacheKey = "chatbot:t{$empresaId}:v{$version}:pending";
 
         return Cache::remember($cacheKey, 300, function () use ($empresaId) {
-            $query = CuentaPorCobrar::query()
+            $hoy = Carbon::today()->toDateString();
+
+            /** @var object{pendientes: int|string|null, monto_pendiente: string|int|float|null, vencidas: int|string|null, monto_vencido: string|int|float|null}|null $agg */
+            $agg = CuentaPorCobrar::query()
                 ->where('empresa_id', $empresaId)
                 ->where('eliminado', false)
-                ->where('monto_pendiente', '>', 0);
-
-            $hoy = Carbon::today();
-
-            $pendientes = $query->clone()->count();
-            $montoPendiente = (float) $query->clone()->sum('monto_pendiente');
-            $vencidas = $query->clone()->where('fecha_vencimiento', '<', $hoy)->count();
-            $montoVencido = (float) $query->clone()->where('fecha_vencimiento', '<', $hoy)->sum('monto_pendiente');
+                ->where('monto_pendiente', '>', 0)
+                ->selectRaw(
+                    'COUNT(*) as pendientes, '
+                    . 'COALESCE(SUM(monto_pendiente), 0) as monto_pendiente, '
+                    . 'SUM(CASE WHEN fecha_vencimiento < ? THEN 1 ELSE 0 END) as vencidas, '
+                    . 'COALESCE(SUM(CASE WHEN fecha_vencimiento < ? THEN monto_pendiente ELSE 0 END), 0) as monto_vencido',
+                    [$hoy, $hoy]
+                )
+                ->first();
 
             return [
-                'cantidad_pendientes' => $pendientes,
-                'monto_pendiente' => $montoPendiente,
-                'cantidad_vencidas' => $vencidas,
-                'monto_vencido' => $montoVencido,
+                'cantidad_pendientes' => (int) ($agg->pendientes ?? 0),
+                'monto_pendiente' => (float) bcadd(sprintf('%.2f', (float) ($agg->monto_pendiente ?? 0)), '0', 2),
+                'cantidad_vencidas' => (int) ($agg->vencidas ?? 0),
+                'monto_vencido' => (float) bcadd(sprintf('%.2f', (float) ($agg->monto_vencido ?? 0)), '0', 2),
             ];
         });
     }
@@ -488,12 +493,12 @@ PROMPT;
                     'p.stock_minimo',
                     DB::raw('COALESCE(SUM(ip.stock_actual), 0) as stock'),
                 ])
+                ->havingRaw('COALESCE(SUM(ip.stock_actual), 0) <= COALESCE(p.stock_minimo, 0)')
+                ->orderByRaw('COALESCE(SUM(ip.stock_actual), 0) ASC')
+                ->limit($limit)
                 ->get();
 
             return $rows
-                ->filter(static fn (object $row): bool => (float) $row->stock <= (float) ($row->stock_minimo ?? 0))
-                ->sortBy(static fn (object $row): float => (float) $row->stock)
-                ->take($limit)
                 ->map(static fn (object $row): array => [
                     'nombre' => $row->nombre,
                     'stock' => (float) $row->stock,

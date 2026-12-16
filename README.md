@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://github.com/SenseLab-dev/Senselab_Core_API"><img src="https://img.shields.io/badge/GitHub-SenseLab-dev-blue" alt="GitHub"></a> <a href="https://scisenselab.com"><img src="https://img.shields.io/badge/Web-scisenselab.com-green" alt="Web"></a> <a href="https://scisenselab.com"><img src="https://img.shields.io/badge/Web-scisenselab.com-green" alt="Web Alt"></a> <a href="mailto:deadmooncr@gmail.com"><img src="https://img.shields.io/badge/Email-sistemas%40senselab.com-red" alt="Email"></a></p>
 
-<div align="center"><img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/tests.yml/badge.svg" alt="Tests"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/phpstan.yml/badge.svg" alt="PHPStan"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/mutation-testing.yml/badge.svg" alt="Mutation Testing"> <img src="https://codecov.io/gh/SenseLab-dev/Senselab_Core_API/branch/main/graph/badge.svg" alt="Coverage"> <img src="https://img.shields.io/badge/PHPStan-level%208%20honest-blue" alt="PHPStan Level 8 Honest"> <img src="https://img.shields.io/badge/Pint-PSR--12-green" alt="Pint PSR-12"> <img src="https://img.shields.io/badge/Laravel-12.77-red" alt="Laravel 12.77"> <img src="https://img.shields.io/badge/PHP-8.4+-blue" alt="PHP 8.4+"> <img src="https://img.shields.io/badge/MySQL-8.0%20%2B%20PG%2016-336791" alt="MySQL 8.0 + PG 16"> <img src="https://img.shields.io/badge/version-5.10.0-brightgreen" alt="v5.10.0"> <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs"> <img src="https://img.shields.io/badge/Tests-1970%20Passing-success" alt="1970 Passing"> <img src="https://img.shields.io/badge/OpenAPI%20PHP%208-455%20paths%20(0%20ghost)-teal" alt="OpenAPI 455 paths"> <img src="https://img.shields.io/badge/Hacienda%20v4.4-XSD%20%2B%20XAdES--EPES-teal" alt="Hacienda v4.4"> <img src="https://img.shields.io/badge/Multi--Tenant-63%2F63%20Certified-purple" alt="Multi-Tenant 63/63"> <img src="https://img.shields.io/badge/Roadmap%20v6.0-Fases%2044--56%20Done-blue" alt="Fases 44-56 Completadas"></div>
+<div align="center"><img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/tests.yml/badge.svg" alt="Tests"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/phpstan.yml/badge.svg" alt="PHPStan"> <img src="https://github.com/SenseLab-dev/Senselab_Core_API/actions/workflows/mutation-testing.yml/badge.svg" alt="Mutation Testing"> <img src="https://codecov.io/gh/SenseLab-dev/Senselab_Core_API/branch/main/graph/badge.svg" alt="Coverage"> <img src="https://img.shields.io/badge/PHPStan-level%208%20honest-blue" alt="PHPStan Level 8 Honest"> <img src="https://img.shields.io/badge/Pint-PSR--12-green" alt="Pint PSR-12"> <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane"> <img src="https://img.shields.io/badge/PHP-8.4%20FrankenPHP-blue" alt="PHP 8.4 FrankenPHP"> <img src="https://img.shields.io/badge/MySQL-8.0%20%2B%20PG%2016-336791" alt="MySQL 8.0 + PG 16"> <img src="https://img.shields.io/badge/version-6.0.0%20GA-brightgreen" alt="v6.0.0 GA"> <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs"> <img src="https://img.shields.io/badge/Tests-1971%20Passing-success" alt="1971 Passing"> <img src="https://img.shields.io/badge/OpenAPI%20PHP%208-455%20paths%20(0%20ghost)-teal" alt="OpenAPI 455 paths"> <img src="https://img.shields.io/badge/Hacienda%20v4.4-XSD%20%2B%20XAdES--EPES-teal" alt="Hacienda v4.4"> <img src="https://img.shields.io/badge/Multi--Tenant-63%2F63%20Certified-purple" alt="Multi-Tenant 63/63"> <img src="https://img.shields.io/badge/Certification-v6.0.0%20Enterprise%20GA-brightgreen" alt="v6.0.0 Enterprise GA"></div>
 
 ***
 
@@ -74,11 +74,11 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 ### 📊 Estado del Proyecto
 
-**🔍 ÚLTIMA AUDITORÍA Y AVANCE DEL ROADMAP:** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos), ya se completaron y certificaron **13 de las 14 fases (`FASES 44–56`, Bloques 1–4)** en **`v5.10.0`** — ver detalle completo en **[ROADMAP.md](ROADMAP.md)** y **[CHANGELOG.md](CHANGELOG.md)**. Solo resta el **Bloque 5 (`v6.0.0 GA` — FASE 57)**.
+**🔍 CERTIFICACIÓN `v6.0.0 GA` (14/14 FASES COMPLETADAS):** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos), se completaron y certificaron el **100% de los 5 bloques (`FASES 44–57`, `v5.7.0 → v6.0.0 GA`)** — ver **[ROADMAP.md](ROADMAP.md)**, **[CHANGELOG.md](CHANGELOG.md)** y el acta **[docs/CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md)**.
 
-**🛡️ Seguridad & Calidad Certificada (`v5.10.0` — 15 de diciembre 2026):** **`0 CVEs activos`** (`composer audit` + `pnpm audit`), Apple JWT RS256 + OAuth opaco + MFA, **63/63 modelos `BelongsToTenant` fail-closed**, SSRF cero-bypass IPv4/IPv6, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, precisión BD CRC `DECIMAL(18,2)` + FKs `RESTRICT`, Redis Dual (`redis-cache` + `redis-queue`), cumplimiento GDPR vs. CNPT (5 años), **PHPStan Nivel 8 Honesto (`0` comodines)** y motor regulatorio completo de **Planilla CR CCSS/LISR/SICERE** en `bcmath`.
+**🛡️ Seguridad, Runtime & Calidad Certificada (`v6.0.0 GA` — 15 de diciembre 2026):** **`0 CVEs activos`** (`composer audit --locked` + `pnpm audit`), **FrankenPHP v1.14 + `laravel/octane v2.28`** no-root con limpieza de estado cross-tenant (`ResetSenselabRequestState`), **Kubernetes endurecido** (Kustomize v5.4.3, `ExternalSecret`, `PDB`, `NetworkPolicy`, `queue:health`, backups cifrados), **0/81 API Resources con N+1** (`LazyLoadingViolationException`), **63/63 modelos `BelongsToTenant` fail-closed**, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, precisión CRC `DECIMAL(18,2)` + FKs `RESTRICT`, Redis Dual, cumplimiento GDPR vs. CNPT (5 años), **PHPStan Nivel 8 Honesto (`0` comodines, baseline `3,034`)**, motor **Planilla CR CCSS/LISR/SICERE** y repositorio Git limpio (`0` archivos `vendor/`).
 
-**📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — 15 de diciembre 2026 — `v5.10.0`):**
+**📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — 15 de diciembre 2026 — `v6.0.0 GA`):**
 
 * **✅ 111 Controladores** (`94` en `app/Http/Controllers/API/`, 100% delgados cumpliendo Regla 2: `0` `$request->validate()`, `0` `Validator::make()`, `0` `DB::transaction()` — blindado por `AntigravityRulesComplianceTest`)
 * **✅ 82 Policies RBAC** (`81` políticas + `BasePolicy`, 100% registradas en `AuthServiceProvider`) + **391 permisos** canónicos (`{acción}-{módulo}`) en `PermisosSeeder` y **8 roles** segregados Plataforma vs. Tenant en `RolesSeeder`
@@ -86,8 +86,8 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 * **✅ 110 Modelos Eloquent** (**`63` con `BelongsToTenant`** certificados `63/63` en SQLite y MySQL 8.0, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
 * **✅ 129 Migraciones** reversibles multi-DB (`MySQL 8.0`, `PostgreSQL 16`, `SQLite`) con `DECIMAL(18,2)` / `DECIMAL(18,4)` y FKs `ON DELETE RESTRICT`
 * **✅ 136 Servicios** (ERP Core + Eón AI seguro + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR con Circuit Breaker) y **246 FormRequests**
-* **✅ 81 API Resources**, **17 DTOs activos** (59 muertos retirados), **34 Schemas OpenAPI**, **109 Factories verificadas (`109/109`)** y **75 Seeders**
-* **✅ 205 Archivos PHPUnit** (`74` Unit + `130` Feature + `1` Architecture) + Pact Contract + `5` scripts Load k6 — **`1,970` tests pasando (`7,733` aserciones, `35` skipped, `0` fallos, `0` deprecaciones)** en SQLite + **`123/123` passing (`1,012` aserciones)** en **MySQL 8.0 real**
+* **✅ 81 API Resources (`0` N+1)**, **17 DTOs activos**, **34 Schemas OpenAPI**, **109 Factories (`109/109`)**, **75 Seeders**, **11 Comandos Artisan** (incl. `queue:health`) y **10 Traits**
+* **✅ 207 Archivos PHPUnit** (`73` Unit + `133` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 — **`1,971` tests pasando (`7,912+` aserciones, `35` skipped, `0` fallos, `0` deprecaciones)** en SQLite + validación real en **MySQL 8.0** y **FrankenPHP/Octane**
 * **✅ PHPStan Nivel 8 Honesto** (`0` supresiones comodín, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en `897` archivos (`baseline = 3,190 / 3,190 max` verificado en CI) + formateador único **Laravel Pint** (PSR-12)
 * **✅ OpenAPI PHP 8 al 100% (0 Operaciones Fantasma)** (`darkaonline/l5-swagger 10.1.0`, `0` `@OA\` legacy) + contratos TypeScript autogenerados ([senselab-api.types.d.ts](docs/api/senselab-api.types.d.ts): **34 schemas / 455 paths / 680 operaciones**, verificado por `OpenApiRouterParityTest`)
 * **✅ Facturación Electrónica v4.4 Completa** (9 XSD locales + firma XAdES-EPES `MH-DGT-RES-0027-2024` + `xmlseclibs 4.0.2` + tipos `01, 02, 03, 04, 08, 09, 10` + validación en vivo `/fe/ex` fail-closed)
@@ -250,15 +250,16 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 ### Testing & Quality
 
-* **PHPUnit 11.5** - Suite de 205 archivos (`1,970` tests pasando en SQLite + matriz MySQL 8.0 / PG 16)
-* **PHPStan 2.2 + Larastan 3.10** - Análisis estático de código (nivel 8)
-* **Laravel Pint & PHP CS Fixer** - Formateo automático PSR-12
+* **PHPUnit 11.5** - Suite de 207 archivos (`1,971` tests pasando en SQLite + matriz MySQL 8.0 / PG 16)
+* **PHPStan 2.2 + Larastan 3.10** - Análisis estático de código (Nivel 8 Honesto, `0` comodines, baseline `3,034`)
+* **Laravel Pint 1.33** - Formateo automático PSR-12 (`pint.json`)
 * **Pact PHP 10.2** - Contract testing consumidor/proveedor (`ext-ffi`)
 * **Infection PHP 0.32** - Mutation testing
 * **k6** - Scripts de pruebas de carga (`tests/Load/`)
 
 ### Librerías Principales (`composer.json`)
 
+* [**Laravel Octane 2.28**](https://laravel.com/docs/12.x/octane) + **FrankenPHP 1.14** - Runtime HTTP worker mode con limpieza multi-tenant (`ADR-003`)
 * [**Spatie Laravel Multitenancy 4.x**](https://github.com/spatie/laravel-multitenancy) - Multi-tenancy flexible
 * [**Laravel Sanctum 4.3**](https://laravel.com/docs/12.x/sanctum) - Autenticación API por tokens
 * [**Laravel Socialite 5.27**](https://laravel.com/docs/12.x/socialite) - Autenticación SSO / OAuth
@@ -344,9 +345,9 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 
 | Versión     | Rama / Plan      | Status             | Lanzamiento | Soporte                           |
 | ----------- | ---------------- | ------------------ | ----------- | --------------------------------- |
-| **5.10.0**  | `main` / activa  | 🟢 Activa (0 CVEs · Fases 44–56) | Dic 2026     | Soporte activo y parches          |
-| **6.0.0**   | Roadmap v6.0 GA  | 🧭 Bloque 5 (FASE 57)            | 2026–2027    | FrankenPHP, K8s y GA ([ROADMAP.md](ROADMAP.md)) |
-| **5.0–5.9** | `v5.x`           | 🟡 Superada                      | Abr–Dic 2026 | Actualizar a `5.10.0`             |
+| **6.0.0 GA** | `main` / activa  | 🟢 Certificada Enterprise (0 CVEs · 14/14 Fases) | Dic 2026     | Soporte activo LTS y parches      |
+| **5.10.0**   | `release/v5.10.0` | 🟡 Superada                      | Dic 2026     | Actualizar a `6.0.0 GA`           |
+| **5.0–5.9**  | `v5.x`           | 🟡 Superada                      | Abr–Dic 2026 | Actualizar a `6.0.0 GA`           |
 | **4.x**     | `v4.x`           | 🔴 EOL             | Mar 2026    | Finalizado                        |
 | **1.x–3.x** | `v1–v3`          | 🔴 EOL             | Ene–Mar 2026 | Finalizado                        |
 
@@ -629,7 +630,7 @@ El sistema utiliza `spatie/laravel-multitenancy` (`^4.0`) configurado en [config
 #### Identificación del tenant
 
 * **Headers soportados**: `X-Empresa-Id` (principal), `X-Tenant-Id`, `X-Tenant`, `X-Senselab-Tenant-Id` cuando se consume desde `localhost` u orígenes sin subdominio dedicado.
-* **Subdominios y dominios propios**: `HeaderSubdomainTenantFinder` también resuelve empresas desde `https://{subdominio}.api.senselab.com` (vía `TENANT_BASE_DOMAIN`) o dominios verificados en `tenant_domains`.
+* **Subdominios y dominios propios**: `HeaderSubdomainTenantFinder` también resuelve empresas desde `https://{subdominio}.api.scisenselab.com` (vía `TENANT_BASE_DOMAIN`) o dominios verificados en `tenant_domains`.
 * **Modo de persistencia actual**: Base de datos compartida aislada por columna `empresa_id` + Global Scope (`BelongsToTenant`). Las tasks opcionales de `SwitchTenantDatabaseTask` / `PrefixCacheTask` están declaradas en [config/multitenancy.php](config/multitenancy.php) para despliegues con bases de datos separadas.
 
 ### Configuración de Facturación Electrónica
@@ -792,7 +793,7 @@ Accept: application/json
 X-Empresa-Id: {id}
 ```
 
-> Usa el header `X-Empresa-Id` (o un subdominio dedicado) para indicar a qué empresa pertenece la solicitud. Si consumes la API desde `https://{subdominio}.api.senselab.com`, el header es opcional.
+> Usa el header `X-Empresa-Id` (o un subdominio dedicado) para indicar a qué empresa pertenece la solicitud. Si consumes la API desde `https://{subdominio}.api.scisenselab.com`, el header es opcional.
 
 ### Protección por Permisos
 
@@ -2051,7 +2052,7 @@ php artisan queue:failed
 
 ### ¿Cuál es el costo del ERP?
 
-Senselab Core API es **Open Source** bajo la licencia **AGPLv3**. Esto significa que puedes usarlo, modificarlo y distribuirlo libremente, siempre que mantengas la misma licencia y compartas tus mejoras. Para usos comerciales sin las restricciones de la AGPLv3, contacta a [deadmooncr@gmail.com](mailto:deadmooncr@gmail.com).
+Senselab Core API es software comercial **Propietario (Proprietary — Sistemas Senselab)**. Para licenciamiento empresarial, planes SaaS o despliegues on-premise, contacta a [deadmooncr@gmail.com](mailto:deadmooncr@gmail.com).
 
 ### ¿Necesito soporte técnico?
 
@@ -2600,7 +2601,7 @@ Esperamos que todos los contribuyentes sean respetuosos y constructivos.
 
 ## 📄 Licencia
 
-Este proyecto se lanza bajo la licencia **GNU Affero General Public License v3 (AGPLv3)** para que cualquier mejora vuelva a la comunidad.
+Este proyecto se distribuye bajo **Licencia Propietaria de Sistemas Senselab (`Proprietary` / `UNLICENSED`)** — todos los derechos reservados. Consulta el archivo [`LICENSE`](LICENSE) para los términos completos.
 
 ### 💼 Planes Comerciales
 
@@ -2745,12 +2746,12 @@ Estamos siempre buscando:
 
 ***
 
-<p align="center"><strong>"No hacemos cualquier cosa. Hacemos cosas con sentido."</strong><br><br><br><br><strong>Senselab</strong><br><em>Soluciones Tecnológicas Completas</em><br><em>SenseLab | Tecnología versátil con alma costarricense</em><br><br>📧 <a href="mailto:deadmooncr@gmail.com">deadmooncr@gmail.com</a><br><br><sub>© 2026 Senselab - Todos los derechos reservados</sub><br><sub>Licencia AGPLv3 — Opciones comerciales disponibles</sub></p>
+<p align="center"><strong>"No hacemos cualquier cosa. Hacemos cosas con sentido."</strong><br><br><br><br><strong>Senselab</strong><br><em>Soluciones Tecnológicas Completas</em><br><em>SenseLab | Tecnología versátil con alma costarricense</em><br><br>📧 <a href="mailto:deadmooncr@gmail.com">deadmooncr@gmail.com</a><br><br><sub>© 2026 Senselab - Todos los derechos reservados</sub><br><sub>Licencia Propietaria — Sistemas Senselab</sub></p>
 
 ***
 
 **Última actualización:** 15 de Diciembre 2026
 
-**Versión:** `5.10.0` (0 CVEs · `1,970` tests passing · `123/123` MySQL 8.0 · PHPStan L8 Honesto)
+**Versión:** `6.0.0 GA` (0 CVEs · `1,971` tests passing · MySQL 8.0 · FrankenPHP/Octane · PHPStan L8 Honesto)
 
-**Estado:** 🛡️ Bloques 1–4 (`FASES 44–56`) Completados · 🧭 Solo pendiente Bloque 5 (`FASE 57` → `v6.0.0 GA`, [ROADMAP.md](ROADMAP.md))
+**Estado:** 🏆 **v6.0.0 Enterprise Production Certified** — 14/14 Fases Completadas ([ROADMAP.md](ROADMAP.md) · [CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md))

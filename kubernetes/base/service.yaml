@@ -5,11 +5,12 @@ metadata:
   namespace: senselab-core
   labels:
     app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/part-of: senselab-core
 spec:
   type: ClusterIP
   ports:
     - port: 80
-      targetPort: 80
+      targetPort: http
       protocol: TCP
       name: http
   selector:
@@ -23,27 +24,52 @@ metadata:
   namespace: senselab-core
   labels:
     app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: senselab-core
 spec:
   type: ClusterIP
+  clusterIP: None
   ports:
     - port: 3306
-      targetPort: 3306
+      targetPort: mysql
       protocol: TCP
+      name: mysql
   selector:
     app.kubernetes.io/name: mysql
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: redis-service
+  name: redis-cache-service
   namespace: senselab-core
   labels:
-    app.kubernetes.io/name: redis
+    app.kubernetes.io/name: redis-cache
+    app.kubernetes.io/part-of: senselab-core
 spec:
   type: ClusterIP
+  clusterIP: None
   ports:
     - port: 6379
-      targetPort: 6379
+      targetPort: redis
       protocol: TCP
+      name: redis
   selector:
-    app.kubernetes.io/name: redis
+    app.kubernetes.io/name: redis-cache
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-queue-service
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: redis-queue
+    app.kubernetes.io/part-of: senselab-core
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - port: 6379
+      targetPort: redis
+      protocol: TCP
+      name: redis
+  selector:
+    app.kubernetes.io/name: redis-queue

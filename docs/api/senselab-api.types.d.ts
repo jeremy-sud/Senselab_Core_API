@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v5.10.0)
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.0.0)
  * Schemas: 34 | Paths: 455
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================

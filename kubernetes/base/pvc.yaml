@@ -1,3 +1,7 @@
+# PVC compatible con almacenamiento estándar en bloque (ReadWriteOnce).
+# Nota: Para despliegues multi-réplica, los archivos compartidos (certificados, XMLs,
+# exportaciones e importaciones) deben almacenarse en S3/MinIO (FILESYSTEM_DISK=s3).
+# Los volúmenes de MySQL y Redis Dual se provisionan vía volumeClaimTemplates en statefulset.yaml.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -5,40 +9,10 @@ metadata:
   namespace: senselab-core
   labels:
     app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/part-of: senselab-core
 spec:
   accessModes:
-    - ReadWriteMany
+    - ReadWriteOnce
   resources:
     requests:
       storage: 10Gi
-  storageClassName: standard
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: mysql-pvc
-  namespace: senselab-core
-  labels:
-    app.kubernetes.io/name: mysql
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 20Gi
-  storageClassName: standard
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: redis-pvc
-  namespace: senselab-core
-  labels:
-    app.kubernetes.io/name: redis
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-  storageClassName: standard

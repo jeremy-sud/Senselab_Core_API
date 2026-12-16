@@ -162,9 +162,9 @@ class AntigravityRulesComplianceTest extends TestCase
         preg_match_all('/count:\s*(\d+)/', $baseline, $matches);
         $totalDebt = array_sum(array_map('intval', $matches[1]));
         $this->assertLessThanOrEqual(
-            3190,
+            3034,
             $totalDebt,
-            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 3190."
+            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 3034."
         );
     }
 
@@ -197,5 +197,56 @@ class AntigravityRulesComplianceTest extends TestCase
         }
 
         $this->assertSame([], $violations, "Tautologías prohibidas detectadas:\n" . implode("\n", $violations));
+    }
+
+    #[Test]
+    public function v6_ga_runtime_hygiene_license_and_env_example_contracts_hold(): void
+    {
+        // FASE 57: Sin paquetes/artefactos fantasma ni secretos en texto plano en K8s
+        $this->assertFileDoesNotExist(base_path('config/horizon.php'));
+        $this->assertFileDoesNotExist(base_path('app/Traits/UseReadReplica.php'));
+        $this->assertFileDoesNotExist(base_path('kubernetes/base/secret.yaml'));
+        $this->assertFileExists(base_path('config/octane.php'));
+        $this->assertFileExists(base_path('public/frankenphp-worker.php'));
+        $this->assertFileExists(base_path('docs/architecture/ADR-003-runtime-queues-scalability-v6.md'));
+
+        // .gitignore debe ignorar /vendor
+        $gitignore = (string) file_get_contents(base_path('.gitignore'));
+        $this->assertMatchesRegularExpression('/^\/vendor\s*$/m', $gitignore);
+
+        // Consistencia legal D1: composer.json = proprietary & package.json = UNLICENSED
+        $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+        $package = json_decode((string) file_get_contents(base_path('package.json')), true);
+        $this->assertIsArray($composer);
+        $this->assertIsArray($package);
+        $this->assertSame('proprietary', $composer['license'] ?? null);
+        $this->assertSame('UNLICENSED', $package['license'] ?? null);
+        $this->assertTrue($package['private'] ?? false);
+
+        // .env.example cubre el 100% de variables env() declaradas en config/*.php y sin certificado personal
+        $example = (string) file_get_contents(base_path('.env.example'));
+        $this->assertStringNotContainsString('010647095827.p12', $example);
+        $this->assertStringNotContainsString('Senselab2024!', $example);
+
+        $present = [];
+        if (preg_match_all('/^\s*#?\s*([A-Z][A-Z0-9_]+)\s*=/m', $example, $mPresent)) {
+            foreach ($mPresent[1] as $key) {
+                $present[$key] = true;
+            }
+        }
+
+        $missing = [];
+        foreach (glob(base_path('config/*.php')) ?: [] as $configFile) {
+            $content = (string) file_get_contents($configFile);
+            if (preg_match_all('/\benv\(\s*[\'"]([A-Z0-9_]+)[\'"]/', $content, $mEnv)) {
+                foreach ($mEnv[1] as $envKey) {
+                    if (! isset($present[$envKey])) {
+                        $missing[] = basename($configFile) . ':' . $envKey;
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], array_values(array_unique($missing)), 'Variables env() faltantes en .env.example');
     }
 }

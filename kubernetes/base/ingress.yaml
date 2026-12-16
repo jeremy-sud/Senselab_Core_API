@@ -5,19 +5,26 @@ metadata:
   namespace: senselab-core
   labels:
     app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/part-of: senselab-core
   annotations:
-    kubernetes.io/ingress.class: nginx
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/proxy-body-size: "100m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    nginx.ingress.kubernetes.io/server-snippet: |
+      location ~* ^/api/(metrics(/.*)?|health/metrics|internal(/.*)?)$ {
+          deny all;
+          return 403;
+      }
 spec:
+  ingressClassName: nginx
   tls:
     - hosts:
-        - api.senselab.com
+        - api.scisenselab.com
       secretName: senselab-core-tls
   rules:
-    - host: api.senselab.com
+    - host: api.scisenselab.com
       http:
         paths:
           - path: /

@@ -27,25 +27,20 @@ class ReportingService
 
         /** @var array<string, mixed> */
         return Cache::remember($cacheKey, $this->cacheTtl('estado_resultados'), function () use ($filtro): array {
-            // Ingresos: tipos de cuenta cuyo nombre empieza con 'Ingreso'
-            $ingresos = $this->sumarMovimientos($filtro, ['Ingreso%'], 'haber', 'debe');
-
-            // Gastos: tipos de cuenta cuyo nombre empieza con 'Gasto'
-            $gastos = $this->sumarMovimientos($filtro, ['Gasto%'], 'debe', 'haber');
-
-            // Costos de venta
-            $costos = $this->sumarMovimientos($filtro, ['Costo%'], 'debe', 'haber');
-
-            $utilidadBruta = bcsub((string) $ingresos, (string) $costos, 2);
-            $utilidadNeta = bcsub($utilidadBruta, (string) $gastos, 2);
+            $consolidado = $this->consolidarEstadoResultados($filtro);
+            $ingresos = $consolidado['total_ingresos'];
+            $costos = $consolidado['total_costos'];
+            $gastos = $consolidado['total_gastos'];
+            $utilidadBruta = bcsub($ingresos, $costos, 2);
+            $utilidadNeta = bcsub($utilidadBruta, $gastos, 2);
 
             $resultado = [
                 'tipo_reporte' => 'estado_resultados',
                 'periodo' => ['inicio' => $filtro->fechaInicio, 'fin' => $filtro->fechaFin],
                 'moneda' => $filtro->moneda,
-                'ingresos' => $this->desglosePorCuenta($filtro, ['Ingreso%'], 'haber', 'debe'),
-                'costos_venta' => $this->desglosePorCuenta($filtro, ['Costo%'], 'debe', 'haber'),
-                'gastos_operativos' => $this->desglosePorCuenta($filtro, ['Gasto%'], 'debe', 'haber'),
+                'ingresos' => $consolidado['ingresos'],
+                'costos_venta' => $consolidado['costos_venta'],
+                'gastos_operativos' => $consolidado['gastos_operativos'],
                 'totales' => [
                     'total_ingresos' => $ingresos,
                     'total_costos' => $costos,
@@ -78,9 +73,20 @@ class ReportingService
             $pasivos = $this->saldosPorNaturaleza($filtro, ['Pasivo%']);
             $capital = $this->saldosPorNaturaleza($filtro, ['Patrimonio%']);
 
-            $totalActivos = collect($activos)->sum('saldo');
-            $totalPasivos = collect($pasivos)->sum('saldo');
-            $totalCapital = collect($capital)->sum('saldo');
+            $totalActivos = '0.00';
+            foreach ($activos as $row) {
+                $totalActivos = bcadd($totalActivos, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+            }
+
+            $totalPasivos = '0.00';
+            foreach ($pasivos as $row) {
+                $totalPasivos = bcadd($totalPasivos, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+            }
+
+            $totalCapital = '0.00';
+            foreach ($capital as $row) {
+                $totalCapital = bcadd($totalCapital, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+            }
 
             return [
                 'tipo_reporte' => 'balance_general',
@@ -90,10 +96,10 @@ class ReportingService
                 'pasivos' => $pasivos,
                 'capital' => $capital,
                 'totales' => [
-                    'total_activos' => (string) $totalActivos,
-                    'total_pasivos' => (string) $totalPasivos,
-                    'total_capital' => (string) $totalCapital,
-                    'diferencia' => bcsub((string) $totalActivos, bcadd((string) $totalPasivos, (string) $totalCapital, 2), 2),
+                    'total_activos' => $totalActivos,
+                    'total_pasivos' => $totalPasivos,
+                    'total_capital' => $totalCapital,
+                    'diferencia' => bcsub($totalActivos, bcadd($totalPasivos, $totalCapital, 2), 2),
                 ],
             ];
         });
@@ -195,53 +201,6 @@ class ReportingService
     // ─── Helpers ──────────────────────────────────────────────────
 
     /**
-     * @param string[] $nombrePatterns
-     */
-    private function sumarMovimientos(ReportFilterDTO $filtro, array $nombrePatterns, string $sumColumn, string $restColumn): string
-    {
-        $suma = (string) DetalleAsiento::join('asientos_contables', 'detalle_asientos.asiento_contable_id', '=', 'asientos_contables.id')
-            ->join('cuentas_contables', 'detalle_asientos.cuenta_contable_id', '=', 'cuentas_contables.id')
-            ->join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
-            ->where('asientos_contables.empresa_id', $filtro->empresaId)
-            ->whereBetween('asientos_contables.fecha_asiento', [$filtro->fechaInicio, $filtro->fechaFin])
-            ->where('asientos_contables.estado', 'Confirmado')
-            ->where(function ($q) use ($nombrePatterns) {
-                foreach ($nombrePatterns as $patron) {
-                    $q->orWhere('tipos_cuentas.nombre', 'like', $patron);
-                }
-            })
-            ->selectRaw("COALESCE(SUM(detalle_asientos.{$sumColumn}) - SUM(detalle_asientos.{$restColumn}), 0) as total")
-            ->value('total');
-
-        return $suma ?: '0.00';
-    }
-
-    /**
-     * @param string[] $nombrePatterns
-     * @return array<int, array<string, mixed>>
-     */
-    private function desglosePorCuenta(ReportFilterDTO $filtro, array $nombrePatterns, string $sumColumn, string $restColumn): array
-    {
-        /** @var array<int, array<string, mixed>> */
-        return DetalleAsiento::join('asientos_contables', 'detalle_asientos.asiento_contable_id', '=', 'asientos_contables.id')
-            ->join('cuentas_contables', 'detalle_asientos.cuenta_contable_id', '=', 'cuentas_contables.id')
-            ->join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
-            ->where('asientos_contables.empresa_id', $filtro->empresaId)
-            ->whereBetween('asientos_contables.fecha_asiento', [$filtro->fechaInicio, $filtro->fechaFin])
-            ->where('asientos_contables.estado', 'Confirmado')
-            ->where(function ($q) use ($nombrePatterns) {
-                foreach ($nombrePatterns as $patron) {
-                    $q->orWhere('tipos_cuentas.nombre', 'like', $patron);
-                }
-            })
-            ->groupBy('cuentas_contables.id', 'cuentas_contables.codigo', 'cuentas_contables.nombre')
-            ->selectRaw("cuentas_contables.id, cuentas_contables.codigo, cuentas_contables.nombre, COALESCE(SUM(detalle_asientos.{$sumColumn}) - SUM(detalle_asientos.{$restColumn}), 0) as monto")
-            ->orderBy('cuentas_contables.codigo')
-            ->get()
-            ->toArray();
-    }
-
-    /**
      * Saldos acumulados por naturaleza de cuenta (para balance general).
      *
      * @param string[] $nombrePatterns
@@ -284,17 +243,109 @@ class ReportingService
         );
 
         $datosAnteriores = match ($tipo) {
-            'estado_resultados' => [
-                'ingresos' => $this->sumarMovimientos($filtroAnterior, ['Ingreso%'], 'haber', 'debe'),
-                'gastos' => $this->sumarMovimientos($filtroAnterior, ['Gasto%'], 'debe', 'haber'),
-                'costos' => $this->sumarMovimientos($filtroAnterior, ['Costo%'], 'debe', 'haber'),
-            ],
+            'estado_resultados' => (function () use ($filtroAnterior): array {
+                $prev = $this->consolidarEstadoResultados($filtroAnterior);
+
+                return [
+                    'ingresos' => $prev['total_ingresos'],
+                    'gastos' => $prev['total_gastos'],
+                    'costos' => $prev['total_costos'],
+                ];
+            })(),
             default => [],
         };
 
         return [
             'periodo_anterior' => $periodoAnterior,
             'datos' => $datosAnteriores,
+        ];
+    }
+
+    /**
+     * FASE 57 (PERF-09): Consolida todo el P&L (ingresos, costos y gastos) en una sola consulta SQL
+     * agrupada por cuenta + tipo, evitando 6 JOINs redundantes de 4 tablas y sumando en bcmath.
+     *
+     * @return array{
+     *     ingresos: array<int, array<string, mixed>>,
+     *     costos_venta: array<int, array<string, mixed>>,
+     *     gastos_operativos: array<int, array<string, mixed>>,
+     *     total_ingresos: numeric-string,
+     *     total_costos: numeric-string,
+     *     total_gastos: numeric-string
+     * }
+     */
+    private function consolidarEstadoResultados(ReportFilterDTO $filtro): array
+    {
+        $rows = DetalleAsiento::join('asientos_contables', 'detalle_asientos.asiento_contable_id', '=', 'asientos_contables.id')
+            ->join('cuentas_contables', 'detalle_asientos.cuenta_contable_id', '=', 'cuentas_contables.id')
+            ->join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
+            ->where('asientos_contables.empresa_id', $filtro->empresaId)
+            ->whereBetween('asientos_contables.fecha_asiento', [$filtro->fechaInicio, $filtro->fechaFin])
+            ->where('asientos_contables.estado', 'Confirmado')
+            ->where(static function ($q): void {
+                $q->where('tipos_cuentas.nombre', 'like', 'Ingreso%')
+                    ->orWhere('tipos_cuentas.nombre', 'like', 'Costo%')
+                    ->orWhere('tipos_cuentas.nombre', 'like', 'Gasto%');
+            })
+            ->groupBy('cuentas_contables.id', 'cuentas_contables.codigo', 'cuentas_contables.nombre', 'tipos_cuentas.nombre')
+            ->selectRaw(
+                'cuentas_contables.id, cuentas_contables.codigo, cuentas_contables.nombre, '
+                . 'tipos_cuentas.nombre as tipo_nombre, '
+                . 'COALESCE(SUM(detalle_asientos.debe), 0) as total_debe, '
+                . 'COALESCE(SUM(detalle_asientos.haber), 0) as total_haber'
+            )
+            ->orderBy('cuentas_contables.codigo')
+            ->get();
+
+        $ingresosDesglose = [];
+        $costosDesglose = [];
+        $gastosDesglose = [];
+        $ingresos = '0.00';
+        $costos = '0.00';
+        $gastos = '0.00';
+
+        foreach ($rows as $row) {
+            $tipoNombre = (string) ($row->getAttribute('tipo_nombre') ?? '');
+            $debe = sprintf('%.2f', (float) ($row->getAttribute('total_debe') ?? 0));
+            $haber = sprintf('%.2f', (float) ($row->getAttribute('total_haber') ?? 0));
+
+            if (stripos($tipoNombre, 'Ingreso') === 0) {
+                $monto = bcsub($haber, $debe, 2);
+                $ingresos = bcadd($ingresos, $monto, 2);
+                $ingresosDesglose[] = [
+                    'id' => $row->getAttribute('id'),
+                    'codigo' => $row->getAttribute('codigo'),
+                    'nombre' => $row->getAttribute('nombre'),
+                    'monto' => $monto,
+                ];
+            } elseif (stripos($tipoNombre, 'Costo') === 0) {
+                $monto = bcsub($debe, $haber, 2);
+                $costos = bcadd($costos, $monto, 2);
+                $costosDesglose[] = [
+                    'id' => $row->getAttribute('id'),
+                    'codigo' => $row->getAttribute('codigo'),
+                    'nombre' => $row->getAttribute('nombre'),
+                    'monto' => $monto,
+                ];
+            } elseif (stripos($tipoNombre, 'Gasto') === 0) {
+                $monto = bcsub($debe, $haber, 2);
+                $gastos = bcadd($gastos, $monto, 2);
+                $gastosDesglose[] = [
+                    'id' => $row->getAttribute('id'),
+                    'codigo' => $row->getAttribute('codigo'),
+                    'nombre' => $row->getAttribute('nombre'),
+                    'monto' => $monto,
+                ];
+            }
+        }
+
+        return [
+            'ingresos' => $ingresosDesglose,
+            'costos_venta' => $costosDesglose,
+            'gastos_operativos' => $gastosDesglose,
+            'total_ingresos' => $ingresos,
+            'total_costos' => $costos,
+            'total_gastos' => $gastos,
         ];
     }
 

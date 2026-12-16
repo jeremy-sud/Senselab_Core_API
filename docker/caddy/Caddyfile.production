@@ -1,12 +1,12 @@
 # ==============================================================================
-# Senselab Core API — Production Caddyfile (Cloudflare Full Strict + PHP-FPM)
+# Senselab Core API — Production Caddyfile (Cloudflare Full Strict + FrankenPHP/Octane)
 # ==============================================================================
-# Reemplaza `php artisan serve` (monohilo) por PHP-FPM (o FrankenPHP) detrás de
-# Caddy con:
+# Reemplaza `php artisan serve` (monohilo) por FrankenPHP + Laravel Octane (o
+# PHP-FPM vía upstream configurable) detrás de Caddy con:
 #   - Cloudflare Origin Certificates (SSL/TLS Full Strict)
 #   - Protección perimetral de /api/metrics y /api/internal/*
-#   - Proxy WebSocket y /horizon para colas Redis
 #   - Soporte On-Demand TLS para dominios personalizados de inquilinos
+#   - Observabilidad de colas vía /api/observabilidad/colas* (ADR-003)
 #
 # Instalación recomendada:
 #   1. Colocar certificados de origen Cloudflare en:
@@ -90,27 +90,17 @@ api.scisenselab.com {
 
     import senselab_perimeter_security
 
-    # Proxy WebSocket / Streaming (Reverb)
-    @websockets {
-        path /app/* /ws/*
-        header Connection *Upgrade*
-        header Upgrade websocket
-    }
-    reverse_proxy @websockets 127.0.0.1:8081 {
+    # Upstream productivo: FrankenPHP + Laravel Octane (127.0.0.1:8000 por defecto;
+    # configurable vía SENSELAB_API_UPSTREAM)
+    reverse_proxy {$SENSELAB_API_UPSTREAM:127.0.0.1:8000} {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
         header_up X-Forwarded-Proto {scheme}
+        transport http {
+            read_timeout 60s
+            write_timeout 60s
+        }
     }
-
-    # Ejecutar PHP vía PHP-FPM (alternativa recomendada a `artisan serve`)
-    # Para socket Unix en host Linux: php_fastcgi unix//run/php/php8.4-fpm.sock
-    php_fastcgi 127.0.0.1:9000 {
-        resolve_root_symlink
-        read_timeout 60s
-        write_timeout 60s
-    }
-
-    file_server
 
     log {
         output file /var/log/caddy/api.scisenselab.com.access.log {
@@ -133,13 +123,16 @@ api.scisenselab.com {
 
     import senselab_perimeter_security
 
-    # Redirigir tráfico API de dominios personalizados hacia Laravel PHP-FPM
+    # Redirigir tráfico API de dominios personalizados hacia FrankenPHP/Octane
     handle /api/* {
-        root * /var/www/html/public
-        php_fastcgi 127.0.0.1:9000 {
-            resolve_root_symlink
-            read_timeout 60s
-            write_timeout 60s
+        reverse_proxy {$SENSELAB_API_UPSTREAM:127.0.0.1:8000} {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+            transport http {
+                read_timeout 60s
+                write_timeout 60s
+            }
         }
     }
 

@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\HorarioRuta
  */
 class HorarioRutaResource extends JsonResource
 {
@@ -43,7 +44,7 @@ class HorarioRutaResource extends JsonResource
                     'placa' => $this->bus->placa,
                     'identificador_interno' => $this->bus->identificador_interno,
                     'capacidad_asientos' => $this->bus->capacidad_asientos,
-                    'modelo' => $this->bus->modelo?->nombre
+                    'modelo' => $this->bus->relationLoaded('modelo') ? $this->bus->modelo?->nombre : null,
                 ];
             }),
             'fecha_salida' => $this->fecha_salida,
@@ -52,7 +53,7 @@ class HorarioRutaResource extends JsonResource
             'hora_llegada_estimada' => $this->hora_llegada_estimada,
             'asientos_disponibles' => $this->asientos_disponibles,
             'asientos_ocupados' => is_int($tiquetesVendidos) ? $tiquetesVendidos : 0,
-            'porcentaje_ocupacion' => $this->bus && $this->bus->capacidad_asientos > 0
+            'porcentaje_ocupacion' => $this->relationLoaded('bus') && $this->bus !== null && $this->bus->capacidad_asientos > 0
                 ? round((is_int($tiquetesVendidos) ? $tiquetesVendidos : 0) / $this->bus->capacidad_asientos * 100, 2)
                 : 0,
             'estado' => $this->estado,

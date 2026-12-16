@@ -22,7 +22,7 @@ class LogAccesoSistemaFactory extends Factory
             'razon_fallo' => null,
             'sesion_id' => $this->faker->uuid(),
             'duracion_sesion' => $this->faker->numberBetween(60, 7200),
-            'pais' => 'Costa Rica',
+            'pais' => 'CR',
             'ciudad' => $this->faker->city(),
             'creado_en' => now(),
         ];

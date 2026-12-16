@@ -118,6 +118,27 @@ class SentryService
     }
 
     /**
+     * Reinicia por completo el scope del Hub de Sentry entre peticiones/tareas (FASE 57 — PERF-01 Octane-safe).
+     *
+     * Elimina usuario, contextos, etiquetas y breadcrumbs para evitar fugas cross-tenant en workers persistentes.
+     */
+    public static function resetRequestScope(): void
+    {
+        if (!class_exists(\Sentry\SentrySdk::class)) {
+            return;
+        }
+
+        try {
+            $hub = \Sentry\SentrySdk::getCurrentHub();
+            $hub->configureScope(static function (\Sentry\State\Scope $scope): void {
+                $scope->clear();
+            });
+        } catch (\Throwable) {
+            // No bloquear la finalización de requests si Sentry no está inicializado
+        }
+    }
+
+    /**
      * Agregar contexto personalizado
      *
      * @param string $key

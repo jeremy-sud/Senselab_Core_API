@@ -55,17 +55,12 @@ return [
 
         /*
         |----------------------------------------------------------------------
-        | MySQL with Read/Write Splitting (FASE 22 - Escalabilidad)
+        | MySQL with Native Read/Write Splitting & Sticky Sessions (ADR-003)
         |----------------------------------------------------------------------
         |
-        | Configuración para separar lecturas y escrituras en bases de datos
-        | diferentes. Las lecturas van a réplicas (read), las escrituras al
-        | servidor principal (write). Habilitar con DB_READ_WRITE_SPLIT=true.
-        |
-        | Uso en código:
-        |   - DB::connection('mysql')->table(...) → usa sticky (escritura)
-        |   - Modelo::on('mysql_read')->get() → fuerza lectura en réplica
-        |   - Por defecto Laravel auto-selecciona read/write según operación
+        | Activar con DB_READ_WRITE_SPLIT=true y DB_READ_HOSTS="replica1,replica2".
+        | `sticky => true` garantiza que tras cualquier escritura en el mismo request
+        | las lecturas subsecuentes usen el nodo primario (evitando stale reads).
         |
         */
         'mysql' => [
@@ -94,34 +89,6 @@ return [
             'engine' => 'InnoDB',
             // Sticky: mantiene conexión write durante toda la request después de una escritura
             'sticky' => env('DB_STICKY', true),
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
-        ],
-
-        /*
-        |----------------------------------------------------------------------
-        | MySQL Read Replica (conexión explícita para consultas pesadas)
-        |----------------------------------------------------------------------
-        |
-        | Usar explícitamente para reportes y dashboards:
-        |   Venta::on('mysql_read')->whereBetween(...)->get()
-        |
-        */
-        'mysql_read' => [
-            'driver' => 'mysql',
-            'host' => env('DB_READ_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('DB_READ_PORT', env('DB_PORT', '3306')),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_READ_USERNAME', env('DB_USERNAME', 'root')),
-            'password' => env('DB_READ_PASSWORD', env('DB_PASSWORD', '')),
-            'unix_socket' => env('DB_SOCKET', ''),
-            'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'strict' => true,
-            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],

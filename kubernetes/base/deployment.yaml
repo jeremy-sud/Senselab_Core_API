@@ -6,8 +6,15 @@ metadata:
   labels:
     app.kubernetes.io/name: senselab-core-api
     app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: senselab-core
 spec:
   replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: senselab-core-api
@@ -17,16 +24,28 @@ spec:
       labels:
         app.kubernetes.io/name: senselab-core-api
         app.kubernetes.io/component: api
+        app.kubernetes.io/part-of: senselab-core
     spec:
+      serviceAccountName: senselab-core-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: php-fpm
-          # NOTA: Reemplazar con la imagen del registry real antes de desplegar,
-          # p.ej: ghcr.io/sistemasenselab/senselab-core-api:latest
-          image: senselab-core-api:latest
-          imagePullPolicy: Always
+        - name: frankenphp
+          # Imagen FrankenPHP + Laravel Octane (Dockerfile.frankenphp).
+          # En CI/CD sustituir con digest inmutable: ghcr.io/sistemassenselab/senselab-core-api@sha256:...
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 9000
-              name: php-fpm
+            - containerPort: 8000
+              name: http
+              protocol: TCP
           envFrom:
             - configMapRef:
                 name: senselab-core-config
@@ -37,98 +56,65 @@ spec:
               memory: "256Mi"
               cpu: "250m"
             limits:
-              memory: "512Mi"
-              cpu: "500m"
+              memory: "1Gi"
+              cpu: "1000m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
           livenessProbe:
-            tcpSocket:
-              port: 9000
-            initialDelaySeconds: 30
-            periodSeconds: 10
+            httpGet:
+              path: /api/health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
-            tcpSocket:
-              port: 9000
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 3
+            httpGet:
+              path: /api/health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
           volumeMounts:
             - name: app-storage
-              mountPath: /var/www/html/storage/app
+              mountPath: /app/storage/app
             - name: app-logs
-              mountPath: /var/www/html/storage/logs
-        
-        - name: nginx
-          image: nginx:1.25-alpine
-          ports:
-            - containerPort: 80
-              name: http
-          volumeMounts:
-            - name: nginx-config
-              mountPath: /etc/nginx/conf.d/default.conf
-              subPath: default.conf
-          resources:
-            requests:
-              memory: "64Mi"
-              cpu: "50m"
-            limits:
-              memory: "128Mi"
-              cpu: "100m"
-          livenessProbe:
-            httpGet:
-              path: /up
-              port: 80
-            initialDelaySeconds: 10
-            periodSeconds: 10
-          readinessProbe:
-            httpGet:
-              path: /up
-              port: 80
-            initialDelaySeconds: 5
-            periodSeconds: 5
-      
+              mountPath: /app/storage/logs
+            - name: app-framework
+              mountPath: /app/storage/framework
+            - name: app-bootstrap-cache
+              mountPath: /app/bootstrap/cache
+            - name: caddy-data
+              mountPath: /data/caddy
+            - name: caddy-config
+              mountPath: /config/caddy
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        # Para múltiples réplicas usar almacenamiento de objetos (FILESYSTEM_DISK=s3)
+        # para certificados/exports compartidos; emptyDir/RWO mantiene compatibilidad estándar.
         - name: app-storage
-          persistentVolumeClaim:
-            claimName: senselab-core-storage-pvc
+          emptyDir: {}
         - name: app-logs
           emptyDir: {}
-        - name: nginx-config
-          configMap:
-            name: nginx-config
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: nginx-config
-  namespace: senselab-core
-data:
-  default.conf: |
-    server {
-        listen 80;
-        server_name _;
-        root /var/www/html/public;
-        index index.php;
-
-        client_max_body_size 100M;
-
-        location / {
-            try_files $uri $uri/ /index.php?$query_string;
-        }
-
-        location ~ \.php$ {
-            fastcgi_pass 127.0.0.1:9000;
-            fastcgi_index index.php;
-            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-            include fastcgi_params;
-            fastcgi_read_timeout 300;
-        }
-
-        location ~ /\.(?!well-known).* {
-            deny all;
-        }
-
-        gzip on;
-        gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
-    }
+        - name: app-framework
+          emptyDir: {}
+        - name: app-bootstrap-cache
+          emptyDir: {}
+        - name: caddy-data
+          emptyDir: {}
+        - name: caddy-config
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

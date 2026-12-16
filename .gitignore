@@ -49,7 +49,7 @@ api_db.sql
 /storage/*.key
 /storage/app/certificates/
 /storage/pail
-# /vendor (incluir dependencias)
+/vendor
 Homestead.json
 Homestead.yaml
 Thumbs.db

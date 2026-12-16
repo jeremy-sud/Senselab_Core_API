@@ -1,13 +1,13 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
 > **Última actualización:** 15 de Diciembre de 2026  
-> **Versión:** `5.10.0` (`0 CVEs activos` · Bloques 1–4 / FASES 44–56 completados)  
+> **Versión:** `6.0.0 GA` (`0 CVEs activos` · 14/14 Fases Maestras `44–57` certificadas · Licencia Propietaria)  
 > **Clasificación:** Documento Interno de Seguridad  
-> **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md)
+> **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md) · [Certificación v6.0.0 GA](docs/CERTIFICACION_V6_GA_GO_NOGO.md)
 
 ---
 
-## 🛡️ BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v5.10.0`, FASES 44–56) ✅
+## 🏆 BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v6.0.0 GA`, FASES 44–57) ✅
 
 - **Identidad, OAuth/SSO y RBAC (FASE 44 & FASE 53):**
   - `AppleOAuthService` verifica criptográficamente `id_token` con RS256 contra el JWKS oficial de Apple (`firebase/php-jwt v7.1.0`), rechazando `alg: none`/HS256; `OAuthProvisioningService` exige allowlist de `redirect_origin`, código opaco SHA-256 de un solo uso (`POST /api/oauth/exchange`, TTL 60 s), reto MFA y `empresa.activo`.
@@ -21,9 +21,13 @@
   - `FirmaDigitalService` convierte certificados `.p12` legacy RC2-40 mediante **`proc_open` con PIN en descriptor `pass:fd`** (cero `shell_exec`, cero exposición en argumentos CLI) y verifica firmas XMLDSig/XAdES-EPES con comparación estricta `$resultado === 1` + `LIBXML_NONET` + `validateReference()` sobre `robrichards/xmlseclibs 4.0.2` y 9 esquemas XSD DGT v4.4 locales.
   - `AiPiiRedactor` enmascara PII de Costa Rica antes de llamadas LLM; `AiQuotaGuardService` bloquea Gemini Free Tier en producción sin `GEMINI_ENTERPRISE_ZERO_RETENTION=true` y exige `empresas.ai_data_processing_consent`.
   - `StatutoryRetentionRegistry` impone retención fiscal mínima de **5 años (`1,826` días CNPT)** sobre `audit_logs` y registros fiscales en `DataRetentionPolicy` y `ExecuteApprovedGdprRequestsJob` (GDPR Art. 17(3)(b)).
+- **Runtime FrankenPHP/Octane, Kubernetes Hardened e Higiene Git (FASE 57 — `v6.0.0 GA`):**
+  - `laravel/octane v2.28` + `Dockerfile.frankenphp` no-root (`uid=1000`, `0` secretos en imagen) con `ResetSenselabRequestState` + `FlushAuthenticationState` + `SentryService::resetRequestScope()` (0 fuga cross-tenant) y eliminación de `Monolog\Processor\UidProcessor`.
+  - Kubernetes endurecido sin secretos en Git (`kubernetes/base/secret.yaml` eliminado → `external-secret.yaml`), `ServiceAccount` con `automountServiceAccountToken: false`, `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`, `drop: [ALL]`), `NetworkPolicy`, `PodDisruptionBudget`, bloqueo `403` de `/api/metrics*` y `/api/internal/*` en Ingress y CronJob de backup cifrado AES-256-CBC a S3.
+  - `vendor/` des-rastreado de Git (`0` archivos), `312/312` variables de entorno documentadas en `.env.example` sin contraseñas ni certificados personales, y licencia unificada `Proprietary`.
 - **APIs Públicas CR y Supply Chain (`0 CVEs`):**
   - `BccrIndicadoresService` envía credenciales exclusivamente por `POST` form-urlencoded (nunca en query string/logs); `CostaRicaPublicApiService::consultarExoneracion()` opera en modo **fail-closed (`vigente = false`)** si falta `fechaVencimiento`; `ExternalApiCircuitBreaker` protege todas las integraciones externas.
-  - `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit --audit-level=moderate` = **0 CVEs**.
+  - `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit` = **0 CVEs**.
 
 ---
 

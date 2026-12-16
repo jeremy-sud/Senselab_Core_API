@@ -6,22 +6,42 @@ metadata:
   labels:
     app.kubernetes.io/name: senselab-core-api
     app.kubernetes.io/component: scheduler
+    app.kubernetes.io/part-of: senselab-core
 spec:
   schedule: "* * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
       template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: senselab-core-api
+            app.kubernetes.io/component: scheduler
+            app.kubernetes.io/part-of: senselab-core
         spec:
+          serviceAccountName: senselab-core-sa
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: scheduler
-              image: senselab-core-api:latest
+              image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+              imagePullPolicy: IfNotPresent
               command:
                 - php
                 - artisan
                 - schedule:run
+                - --no-interaction
               envFrom:
                 - configMapRef:
                     name: senselab-core-config
@@ -33,40 +53,79 @@ spec:
                   cpu: "100m"
                 limits:
                   memory: "256Mi"
-                  cpu: "200m"
-          restartPolicy: OnFailure
+                  cpu: "250m"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: app-logs
+                  mountPath: /app/storage/logs
+                - name: app-framework
+                  mountPath: /app/storage/framework
+                - name: app-bootstrap-cache
+                  mountPath: /app/bootstrap/cache
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: app-logs
+              emptyDir: {}
+            - name: app-framework
+              emptyDir: {}
+            - name: app-bootstrap-cache
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: senselab-core-queue-worker
+  name: senselab-core-queue-fast
   namespace: senselab-core
   labels:
     app.kubernetes.io/name: senselab-core-api
-    app.kubernetes.io/component: queue-worker
+    app.kubernetes.io/component: queue-fast
+    app.kubernetes.io/part-of: senselab-core
 spec:
   replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: senselab-core-api
-      app.kubernetes.io/component: queue-worker
+      app.kubernetes.io/component: queue-fast
   template:
     metadata:
       labels:
         app.kubernetes.io/name: senselab-core-api
-        app.kubernetes.io/component: queue-worker
+        app.kubernetes.io/component: queue-fast
+        app.kubernetes.io/part-of: senselab-core
     spec:
+      serviceAccountName: senselab-core-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: queue-worker
-          image: senselab-core-api:latest
+        - name: queue-fast
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          imagePullPolicy: IfNotPresent
           command:
             - php
             - artisan
             - queue:work
             - redis
-            - --queue=hacienda,reports,emails,imports,maintenance
-            - --sleep=3
+            - --queue=hacienda,webhooks,emails,default
+            - --sleep=2
             - --tries=3
+            - --backoff=10,30,90
+            - --timeout=120
+            - --max-jobs=500
             - --max-time=3600
           envFrom:
             - configMapRef:
@@ -80,13 +139,144 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "500m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           livenessProbe:
             exec:
               command:
                 - php
                 - artisan
                 - queue:health
-            initialDelaySeconds: 30
+                - --connection=redis
+            initialDelaySeconds: 20
             periodSeconds: 60
             timeoutSeconds: 10
-      terminationGracePeriodSeconds: 60
+            failureThreshold: 3
+          volumeMounts:
+            - name: app-storage
+              mountPath: /app/storage/app
+            - name: app-logs
+              mountPath: /app/storage/logs
+            - name: app-framework
+              mountPath: /app/storage/framework
+            - name: app-bootstrap-cache
+              mountPath: /app/bootstrap/cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app-storage
+          persistentVolumeClaim:
+            claimName: senselab-core-storage-pvc
+        - name: app-logs
+          emptyDir: {}
+        - name: app-framework
+          emptyDir: {}
+        - name: app-bootstrap-cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: senselab-core-queue-heavy
+  namespace: senselab-core
+  labels:
+    app.kubernetes.io/name: senselab-core-api
+    app.kubernetes.io/component: queue-heavy
+    app.kubernetes.io/part-of: senselab-core
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: senselab-core-api
+      app.kubernetes.io/component: queue-heavy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: senselab-core-api
+        app.kubernetes.io/component: queue-heavy
+        app.kubernetes.io/part-of: senselab-core
+    spec:
+      serviceAccountName: senselab-core-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 660
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: queue-heavy
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - php
+            - artisan
+            - queue:work
+            - redis
+            - --queue=reports,imports,maintenance
+            - --sleep=3
+            - --tries=3
+            - --backoff=60,120,300
+            - --timeout=600
+            - --max-jobs=200
+            - --max-time=3600
+          envFrom:
+            - configMapRef:
+                name: senselab-core-config
+            - secretRef:
+                name: senselab-core-secrets
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            exec:
+              command:
+                - php
+                - artisan
+                - queue:health
+                - --connection=redis
+            initialDelaySeconds: 20
+            periodSeconds: 60
+            timeoutSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: app-storage
+              mountPath: /app/storage/app
+            - name: app-logs
+              mountPath: /app/storage/logs
+            - name: app-framework
+              mountPath: /app/storage/framework
+            - name: app-bootstrap-cache
+              mountPath: /app/bootstrap/cache
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app-storage
+          persistentVolumeClaim:
+            claimName: senselab-core-storage-pvc
+        - name: app-logs
+          emptyDir: {}
+        - name: app-framework
+          emptyDir: {}
+        - name: app-bootstrap-cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

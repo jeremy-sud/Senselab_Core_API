@@ -2,17 +2,17 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Senselab Core API — Enterprise ERP System (Costa Rica & Global)",
-        "description": "API REST multi-inquilino empresarial (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC y 82 Policies): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) y Eón AI con redacción PII.",
+        "description": "API REST multi-inquilino empresarial certificada GA (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC, 82 Policies, FrankenPHP + Laravel Octane, Kubernetes endurecido, 0 N+1 en Resources): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) y Eón AI con redacción PII.",
         "contact": {
             "name": "Senselab Engineering Team",
             "url": "https://github.com/jeremy-sud/Senselab_Core_API",
             "email": "contacto@scisenselab.com"
         },
         "license": {
-            "name": "AGPL-3.0-or-later",
-            "url": "https://www.gnu.org/licenses/agpl-3.0.html"
+            "name": "Proprietary — Sistemas Senselab",
+            "url": "https://scisenselab.com"
         },
-        "version": "5.10.0"
+        "version": "6.0.0"
     },
     "servers": [
         {

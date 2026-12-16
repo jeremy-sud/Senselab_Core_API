@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\DetalleSalidaInventario
  */
 class DetalleSalidaInventarioResource extends JsonResource
 {
@@ -29,8 +30,12 @@ class DetalleSalidaInventarioResource extends JsonResource
                     'id' => $this->producto->id,
                     'nombre' => $this->producto->nombre,
                     'codigo' => $this->producto->codigo,
-                    'unidad_medida' => $this->producto->unidadMedida?->nombre,
-                    'categoria' => $this->producto->categoriaProducto?->nombre
+                    'unidad_medida' => $this->producto->relationLoaded('unidadMedida')
+                        ? $this->producto->unidadMedida?->nombre
+                        : null,
+                    'categoria' => $this->producto->relationLoaded('categoriaProducto')
+                        ? $this->producto->categoriaProducto?->nombre
+                        : null,
                 ];
             }),
             'cantidad' => number_format($this->cantidad, 2),

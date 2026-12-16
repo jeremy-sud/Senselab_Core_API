@@ -3637,75 +3637,51 @@ parameters:
 			path: app/Http/Resources/DetalleAsientoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$activo\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$categoriaProducto on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$codigo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$cantidad\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$costo_unitario\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$unidadMedida on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$entrada_inventario_id\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 2
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$fecha_vencimiento\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
+			count: 3
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleEntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$lote\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleEntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$producto\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/DetalleEntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$producto_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleEntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleEntradaInventarioResource\:\:\$subtotal\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
 			path: app/Http/Resources/DetalleEntradaInventarioResource.php
 
 		-
@@ -3793,79 +3769,43 @@ parameters:
 			path: app/Http/Resources/DetalleOrdenCompraResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$activo\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$codigo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$cuentaContable\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Resources/DetallePresupuestoResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$cuenta_contable_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$tipoCuenta on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$monto_presupuestado\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Resources/DetallePresupuestoResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetallePresupuestoResource\:\:\$presupuesto_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetallePresupuestoResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$activo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$cantidad\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$costo_unitario_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$creado_en\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/DetalleSalidaInventarioResource.php
@@ -3877,39 +3817,57 @@ parameters:
 			path: app/Http/Resources/DetalleSalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$lote\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$producto\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$producto_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$salida_inventario_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/DetalleSalidaInventarioResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\DetalleSalidaInventarioResource\:\:\$subtotal\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot access property \$categoriaProducto on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot access property \$codigo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot access property \$unidadMedida on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Resources/DetalleSalidaInventarioResource.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
 			path: app/Http/Resources/DetalleSalidaInventarioResource.php
 
 		-
@@ -4327,116 +4285,80 @@ parameters:
 			path: app/Http/Resources/EntidadEtiquetaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$activo\.$#'
+			message: '#^Access to an undefined property App\\Models\\DetalleEntradaInventario\:\:\$precio_unitario\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$actualizado_en\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$codigo_barras\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$almacen\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 3
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$almacen_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$detalles\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$documento_referencia\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$eliminado\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$empresa_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$estado\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$fecha_entrada\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/EntradaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$monto_total\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nombre\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$observaciones\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$numero_orden\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$ordenCompra\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$orden_compra_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$proveedor\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$proveedor_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$sucursal on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Resources/EntradaInventarioResource.php
+
+		-
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\EntradaInventarioResource\:\:\$tipo_entrada\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DetalleEntradaInventario\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Resources/EntradaInventarioResource.php
+
+		-
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Resources/EntradaInventarioResource.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DetalleEntradaInventario\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Http/Resources/EntradaInventarioResource.php
 
@@ -4801,92 +4723,68 @@ parameters:
 			path: app/Http/Resources/FormaPagoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$activo\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$capacidad_asientos\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$capacidad_asientos on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$asientos_disponibles\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$destino on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$bus\.$#'
-			identifier: property.notFound
-			count: 6
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 2
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$bus_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$identificador_interno on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$modelo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$estado\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$fecha_llegada_estimada\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$origen on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$fecha_salida\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$placa on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$hora_llegada_estimada\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$tarifa_base on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$hora_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/HorarioRutaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/HorarioRutaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$ruta\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/HorarioRutaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$ruta_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/HorarioRutaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HorarioRutaResource\:\:\$tiquetesDetalle\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/HorarioRutaResource.php
 
@@ -5599,21 +5497,9 @@ parameters:
 			path: app/Http/Resources/NotificacionResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$datos\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$entidad\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Http/Resources/NotificacionResource.php
 
 		-
@@ -5659,44 +5545,8 @@ parameters:
 			path: app/Http/Resources/NotificacionResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$leida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$mensaje\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$prioridad\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$tipo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$titulo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/NotificacionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\NotificacionResource\:\:\$usuario_id\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/NotificacionResource.php
 
@@ -5935,117 +5785,75 @@ parameters:
 			path: app/Http/Resources/PagoCuentaPagarResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$activo\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$apellido1 on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$apellido2 on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$cargo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$empleado\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$empleado_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$estado on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$empresa\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$empresa_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$fecha_fin on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$estado\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$fecha_inicio on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$fecha_pago\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: app/Http/Resources/PagoNominaResource.php
+
+		-
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Resources/PagoNominaResource.php
+
+		-
+			message: '#^Cannot access property \$nombre_periodo on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$numero_identificacion on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$metodoPago\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$metodo_pago_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$monto_bruto\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$monto_neto_pagado\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$observaciones\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$periodoNomina\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$periodo_nomina_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$referencia_pago\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PagoNominaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PagoNominaResource\:\:\$total_deducciones\.$#'
-			identifier: property.notFound
-			count: 2
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
+			count: 3
 			path: app/Http/Resources/PagoNominaResource.php
 
 		-
@@ -7165,134 +6973,86 @@ parameters:
 			path: app/Http/Resources/RutaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$activo\.$#'
+			message: '#^Access to an undefined property App\\Models\\DetalleSalidaInventario\:\:\$subtotal\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$actualizado_en\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$apellido\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$almacen\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$almacen_id\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$codigo_barras\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$cliente\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Resources/SalidaInventarioResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nombre\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Resources/SalidaInventarioResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$numero_factura\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$cliente_id\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$descripcion\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$nombre on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$detalles\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$sucursal on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Resources/SalidaInventarioResource.php
+
+		-
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$documento_referencia\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DetalleSalidaInventario\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$eliminado\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$empresa_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$estado\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$fecha_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$monto_total\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$observaciones\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$proveedor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$proveedor_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$tipo_salida\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$venta\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/SalidaInventarioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\SalidaInventarioResource\:\:\$venta_id\.$#'
-			identifier: property.notFound
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\DetalleSalidaInventario\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Http/Resources/SalidaInventarioResource.php
 
@@ -7615,50 +7375,32 @@ parameters:
 			path: app/Http/Resources/TipoComprobanteFeResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$activo\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/TipoCuentaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$actualizado_en\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$nombre_cuenta\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/TipoCuentaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$creado_en\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$numero_cuenta\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/TipoCuentaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$cuentasContables\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Resources/TipoCuentaResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$descripcion\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TipoCuentaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TipoCuentaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$naturaleza\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TipoCuentaResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TipoCuentaResource\:\:\$nombre\.$#'
-			identifier: property.notFound
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
 			count: 1
 			path: app/Http/Resources/TipoCuentaResource.php
 
@@ -7717,81 +7459,63 @@ parameters:
 			path: app/Http/Resources/TipoImpuestoResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$activo\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$bus on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Resources/TiqueteDetalleResource.php
+
+		-
+			message: '#^Cannot access property \$estado on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$actualizado_en\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$fecha_salida on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$asiento_numero\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$hora_salida on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$creado_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$detalleVenta\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 2
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$detalle_venta_id\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$ruta on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: app/Http/Resources/TiqueteDetalleResource.php
+
+		-
+			message: '#^Cannot access property \$venta_id on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$estado\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method relationLoaded\(\) on Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/TiqueteDetalleResource.php
+
+		-
+			message: '#^Parameter \#1 \$num of function number_format expects float, string given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$horarioRuta\.$#'
-			identifier: property.notFound
-			count: 11
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$horario_ruta_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$identificacion_pasajero\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$nombre_pasajero\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/TiqueteDetalleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\TiqueteDetalleResource\:\:\$precio_final_tiquete\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
 			path: app/Http/Resources/TiqueteDetalleResource.php
 
 		-
@@ -14779,30 +14503,6 @@ parameters:
 			path: app/Services/ReportExportService.php
 
 		-
-			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/ReportingService.php
-
-		-
-			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/ReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/ReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bcsub expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/ReportingService.php
-
-		-
 			message: '#^Method App\\Services\\RolPermisoService\:\:listar\(\) return type with generic class Illuminate\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
 			identifier: missingType.generics
 			count: 1
@@ -14881,63 +14581,21 @@ parameters:
 			path: app/Services/TaxReportingService.php
 
 		-
-			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 14
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#1 \$num1 of function bccomp expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 12
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#1 \$num1 of function bcmul expects numeric\-string, string given\.$#'
-			identifier: argument.type
+			message: '#^Method App\\Services\\TaxReportingService\:\:bcRound\(\) should return numeric\-string but returns non\-falsy\-string\|numeric\-string\.$#'
+			identifier: return.type
 			count: 1
 			path: app/Services/TaxReportingService.php
 
 		-
-			message: '#^Parameter \#1 \$num1 of function bcsub expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 8
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, literal\-string&non\-falsy\-string given\.$#'
-			identifier: argument.type
+			message: '#^PHPDoc tag @var with type numeric\-string is not subtype of native type non\-empty\-string\.$#'
+			identifier: varTag.nativeType
 			count: 1
 			path: app/Services/TaxReportingService.php
 
 		-
-			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 34
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, literal\-string&non\-falsy\-string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bccomp expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bcmul expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/TaxReportingService.php
-
-		-
-			message: '#^Parameter \#2 \$num2 of function bcsub expects numeric\-string, string given\.$#'
-			identifier: argument.type
-			count: 10
+			message: '#^PHPDoc tag @var with type numeric\-string is not subtype of native type non\-falsy\-string\.$#'
+			identifier: varTag.nativeType
+			count: 2
 			path: app/Services/TaxReportingService.php
 
 		-
@@ -15221,9 +14879,3 @@ parameters:
 			identifier: trait.unused
 			count: 1
 			path: app/Traits/HasSafeErrorHandling.php
-
-		-
-			message: '#^Trait App\\Traits\\UseReadReplica is used zero times and is not analysed\.$#'
-			identifier: trait.unused
-			count: 1
-			path: app/Traits/UseReadReplica.php

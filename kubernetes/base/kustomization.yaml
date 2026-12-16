@@ -5,17 +5,23 @@ namespace: senselab-core
 
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
   - configmap.yaml
-  - secret.yaml
+  - external-secret.yaml
   - pvc.yaml
   - statefulset.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
   - hpa.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
   - jobs.yaml
+  - mysql-backup-cronjob.yaml
 
-commonLabels:
-  app.kubernetes.io/name: senselab-core-api
-  app.kubernetes.io/version: "1.0.0"
-  app.kubernetes.io/managed-by: kustomize
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/name: senselab-core-api
+      app.kubernetes.io/version: "6.0.0"
+      app.kubernetes.io/managed-by: kustomize

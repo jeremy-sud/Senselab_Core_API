@@ -127,43 +127,31 @@ class NominaEmpleadoService
     {
         $periodo = PeriodoNomina::findOrFail($periodoId);
 
-        $registros = NominaEmpleado::query()
+        /** @var object{total_empleados: int|string|null, total_bruto: string|int|float|null, total_devengado: string|int|float|null, total_ccss: string|int|float|null, total_renta: string|int|float|null, total_deducciones: string|int|float|null, total_neto: string|int|float|null}|null $agg */
+        $agg = NominaEmpleado::query()
             ->where('periodo_nomina_id', $periodoId)
             ->where('eliminado', false)
-            ->get();
+            ->selectRaw(
+                'COUNT(*) as total_empleados, '
+                . 'COALESCE(SUM(salario_bruto), 0) as total_bruto, '
+                . 'COALESCE(SUM(total_devengado), 0) as total_devengado, '
+                . 'COALESCE(SUM(deducciones_ccss), 0) as total_ccss, '
+                . 'COALESCE(SUM(deducciones_impuesto_renta), 0) as total_renta, '
+                . 'COALESCE(SUM(total_deducciones), 0) as total_deducciones, '
+                . 'COALESCE(SUM(salario_neto), 0) as total_neto'
+            )
+            ->first();
 
-        $totalBruto = '0.00';
-        $totalDevengado = '0.00';
-        $totalCcss = '0.00';
-        $totalRenta = '0.00';
-        $totalDeducciones = '0.00';
-        $totalNeto = '0.00';
-
-        foreach ($registros as $nomina) {
-            /** @var numeric-string $bruto */
-            $bruto = bcadd((string) ($nomina->salario_bruto ?? '0'), '0', 2);
-            /** @var numeric-string $devengado */
-            $devengado = bcadd((string) ($nomina->total_devengado ?? '0'), '0', 2);
-            /** @var numeric-string $ccss */
-            $ccss = bcadd((string) ($nomina->deducciones_ccss ?? '0'), '0', 2);
-            /** @var numeric-string $renta */
-            $renta = bcadd((string) ($nomina->deducciones_impuesto_renta ?? '0'), '0', 2);
-            /** @var numeric-string $deducciones */
-            $deducciones = bcadd((string) ($nomina->total_deducciones ?? '0'), '0', 2);
-            /** @var numeric-string $neto */
-            $neto = bcadd((string) ($nomina->salario_neto ?? '0'), '0', 2);
-
-            $totalBruto = bcadd($totalBruto, $bruto, 2);
-            $totalDevengado = bcadd($totalDevengado, $devengado, 2);
-            $totalCcss = bcadd($totalCcss, $ccss, 2);
-            $totalRenta = bcadd($totalRenta, $renta, 2);
-            $totalDeducciones = bcadd($totalDeducciones, $deducciones, 2);
-            $totalNeto = bcadd($totalNeto, $neto, 2);
-        }
+        $totalBruto = bcadd(sprintf('%.2f', (float) ($agg->total_bruto ?? 0)), '0', 2);
+        $totalDevengado = bcadd(sprintf('%.2f', (float) ($agg->total_devengado ?? 0)), '0', 2);
+        $totalCcss = bcadd(sprintf('%.2f', (float) ($agg->total_ccss ?? 0)), '0', 2);
+        $totalRenta = bcadd(sprintf('%.2f', (float) ($agg->total_renta ?? 0)), '0', 2);
+        $totalDeducciones = bcadd(sprintf('%.2f', (float) ($agg->total_deducciones ?? 0)), '0', 2);
+        $totalNeto = bcadd(sprintf('%.2f', (float) ($agg->total_neto ?? 0)), '0', 2);
 
         return [
             'periodo_nomina_id' => $periodo->id,
-            'total_empleados' => $registros->count(),
+            'total_empleados' => (int) ($agg->total_empleados ?? 0),
             'total_salario_bruto' => (float) $totalBruto,
             'total_devengado' => (float) $totalDevengado,
             'total_deducciones_ccss' => (float) $totalCcss,
