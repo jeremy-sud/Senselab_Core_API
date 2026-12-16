@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Ruta;
 use App\Services\Http\ExternalApiCircuitBreaker;
+use App\Support\AppVersion;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -533,6 +534,6 @@ class AresepTransportService
             ->timeout($timeout)
             ->retry($retries, $retryDelay, null, false)
             ->acceptJson()
-            ->withHeaders(['User-Agent' => 'SenselabCoreAPI/5.10 (+https://api.scisenselab.com)']);
+            ->withHeaders(['User-Agent' => AppVersion::userAgent(includeUrl: true)]);
     }
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\AppVersion;
+
 return [
     // Master toggle for Sentry reporting (FASE 54 — DT-8)
     'enabled' => (bool) env('SENTRY_ENABLED', !empty(env('SENTRY_LARAVEL_DSN'))),
@@ -25,8 +27,8 @@ return [
     // Performance monitoring sample rate (0.0 - 1.0)
     'traces_sample_rate' => (float) env('SENTRY_TRACES_SAMPLE_RATE', 0.1),
 
-    // Capture release information
-    'release' => env('SENTRY_RELEASE'),
+    // Capture release information (fallback automático a senselab-core-api@APP_VERSION)
+    'release' => env('SENTRY_RELEASE') ?: (AppVersion::PACKAGE_SLUG . '@' . (string) env('APP_VERSION', AppVersion::CURRENT)),
 
     // Maximum breadcrumbs
     'max_breadcrumbs' => 100,
@@ -42,6 +44,7 @@ return [
 
     // Default tags
     'tags' => [
+        'app_version' => (string) env('APP_VERSION', AppVersion::CURRENT),
         'php_version' => PHP_VERSION,
         'laravel_version' => \Illuminate\Foundation\Application::VERSION,
     ],

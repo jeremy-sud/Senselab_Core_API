@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class HealthCheckController extends Controller
                     properties: [
                         new OA\Property(property: 'status', type: 'string', example: 'alive'),
                         new OA\Property(property: 'timestamp', type: 'string', format: 'date-time'),
-                        new OA\Property(property: 'version', type: 'string', example: '5.4.3'),
+                        new OA\Property(property: 'version', type: 'string', example: AppVersion::CURRENT),
                         new OA\Property(property: 'environment', type: 'string', example: 'production'),
                     ]
                 )
@@ -40,7 +41,7 @@ class HealthCheckController extends Controller
         return response()->json([
             'status' => 'alive',
             'timestamp' => now()->format('Y-m-d\TH:i:s.uP'),
-            'version' => config('app.version', '1.0.0'),
+            'version' => AppVersion::current(),
             'environment' => app()->environment(),
         ], 200);
     }
@@ -179,7 +180,7 @@ class HealthCheckController extends Controller
                 'status' => 'ok',
                 'application' => [
                     'name' => config('app.name', 'Senselab Core API'),
-                    'version' => config('app.version', '1.0.0'),
+                    'version' => AppVersion::current(),
                     'environment' => app()->environment(),
                     'debug_mode' => (bool) config('app.debug'),
                     'timezone' => config('app.timezone'),

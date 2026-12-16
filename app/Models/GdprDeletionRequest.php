@@ -16,7 +16,6 @@ use Carbon\Carbon;
  * Proporciona trazabilidad completa de solicitudes y cumplimiento.
  *
  * @package App\Models
- * @version 1.0.0 - FASE 3 Compliance
  */
 class GdprDeletionRequest extends Model
 {

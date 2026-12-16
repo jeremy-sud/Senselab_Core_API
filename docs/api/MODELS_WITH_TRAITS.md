@@ -1,6 +1,6 @@
 # Modelos Eloquent y Traits Arquitectónicos
 
-**Última actualización:** 15 de Diciembre 2026 — `v5.10.0` (verificado por reflexión PHP `8.4.28` sobre los `110` modelos concretos en `app/Models/*.php`)
+**Última actualización:** 15 de Diciembre 2026 — `v6.0.0 GA` (verificado por reflexión PHP `8.4.28` sobre los `110` modelos concretos en `app/Models/*.php`)
 
 ## Resumen Verificado (`110` Modelos Eloquent)
 

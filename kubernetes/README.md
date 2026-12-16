@@ -1,169 +1,107 @@
-# Kubernetes Deployment para Senselab Core API
+# Kubernetes Deployment para Senselab Core API (`v6.0.0 GA`)
 
-Este directorio contiene los manifests de Kubernetes para desplegar Senselab Core API en un cluster.
+Este directorio contiene los manifiestos Kustomize endurecidos (FASE 57 / `v6.0.0 GA`, validados con Kustomize `v5.4.3`) para desplegar **Senselab Core API** sobre **FrankenPHP + Laravel Octane** en un clúster Kubernetes.
 
 ## Estructura
 
-```
+```text
 kubernetes/
-├── base/                    # Configuración base
-│   ├── namespace.yaml       # Namespace senselab-core
-│   ├── configmap.yaml       # Variables de entorno
-│   ├── secret.yaml          # Credenciales (editar antes de usar)
-│   ├── deployment.yaml      # API Deployment (PHP-FPM + Nginx)
-│   ├── service.yaml         # Services (API, MySQL, Redis)
-│   ├── ingress.yaml         # Ingress con TLS
-│   ├── pvc.yaml             # Persistent Volume Claims
-│   ├── statefulset.yaml     # MySQL y Redis StatefulSets
-│   ├── hpa.yaml             # Horizontal Pod Autoscaler
-│   ├── jobs.yaml            # Queue Workers y Scheduler
-│   └── kustomization.yaml   # Kustomize base
+├── base/                           # Configuración base endurecida (namespace senselab-core)
+│   ├── namespace.yaml              # Namespace senselab-core
+│   ├── serviceaccount.yaml         # ServiceAccount sin automount de token
+│   ├── configmap.yaml              # Variables no sensibles (incluye APP_VERSION="6.0.0", OCTANE_SERVER=frankenphp)
+│   ├── external-secret.yaml        # ExternalSecret (AWS Secrets Manager / Vault) — cero secretos en Git
+│   ├── deployment.yaml             # API Deployment (FrankenPHP + Octane no-root uid=1000, readOnlyRootFilesystem)
+│   ├── service.yaml                # Services (API :8000, MySQL :3306, Redis Cache, Redis Queue)
+│   ├── ingress.yaml                # Ingress nginx con TLS y bloqueo 403 a /api/metrics* e /api/internal/*
+│   ├── pvc.yaml                    # PersistentVolumeClaim compartido (RWO)
+│   ├── statefulset.yaml            # MySQL 8.0 + Redis Dual (redis-cache + redis-queue con --requirepass)
+│   ├── hpa.yaml                    # HorizontalPodAutoscaler (CPU 70% / Memoria 80%)
+│   ├── pdb.yaml                    # PodDisruptionBudget (minAvailable: 1)
+│   ├── networkpolicy.yaml          # Aislamiento de red L3/L4 por defecto
+│   ├── jobs.yaml                   # Queue Workers (queue-fast / queue-heavy + queue:health) y Scheduler
+│   ├── mysql-backup-cronjob.yaml   # Backup diario cifrado AES-256-CBC a S3
+│   └── kustomization.yaml          # Kustomize base (app.kubernetes.io/version: "6.0.0")
 └── overlays/
-    ├── development/         # Configuración para desarrollo
+    ├── development/                # Overlay staging/dev (namePrefix: dev-, namespace: senselab-core-dev)
     │   └── kustomization.yaml
-    └── production/          # Configuración para producción
+    └── production/                 # Overlay producción (namePrefix: prod-, namespace: senselab-core-prod)
         └── kustomization.yaml
 ```
 
 ## Requisitos Previos
 
-1. **Cluster Kubernetes** (minikube, GKE, EKS, AKS, etc.)
-2. **kubectl** configurado
-3. **kustomize** instalado (o usar `kubectl apply -k`)
-4. **Ingress Controller** (nginx-ingress recomendado)
-5. **cert-manager** (para TLS automático)
+1. **Clúster Kubernetes** (GKE, EKS, AKS, k3s o minikube)
+2. **kubectl** y **kustomize** (`v5.4+`)
+3. **Ingress Controller** (`ingress-nginx`) y **cert-manager** (TLS automático)
+4. **External Secrets Operator** configurado con el `ClusterSecretStore` del clúster (reemplaza `secret.yaml` eliminado en `v6.0.0 GA`)
 
-## Instalación
+## Validación y Despliegue
 
-### 1. Configurar Secretos
-
-Edita `base/secret.yaml` con tus credenciales reales:
+### 1. Validar manifiestos y versión SemVer antes de aplicar
 
 ```bash
-# Generar APP_KEY
-php artisan key:generate --show
+# Verificar consistencia de VERSION ("6.0.0") en base/kustomization.yaml, configmap.yaml e imágenes
+make version-check
 
-# Editar secretos
-nano kubernetes/base/secret.yaml
+# Renderizar ambos overlays en seco (Kustomize)
+kubectl kustomize kubernetes/overlays/development >/dev/null
+kubectl kustomize kubernetes/overlays/production >/dev/null
 ```
 
-### 2. Desplegar en Desarrollo
+### 2. Desplegar en Desarrollo / Staging
 
 ```bash
-# Aplicar configuración de desarrollo
 kubectl apply -k kubernetes/overlays/development
-
-# Verificar despliegue
 kubectl get all -n senselab-core-dev
 ```
 
 ### 3. Desplegar en Producción
 
 ```bash
-# Aplicar configuración de producción
 kubectl apply -k kubernetes/overlays/production
-
-# Verificar despliegue
 kubectl get all -n senselab-core-prod
 ```
 
-## Componentes
+## Componentes (`v6.0.0 GA`)
 
-### API (Deployment)
-- **Réplicas**: 2 (dev: 1, prod: 3+)
-- **Containers**: PHP-FPM + Nginx sidecar
-- **Resources**: 256-512Mi RAM, 250-500m CPU
-- **Health checks**: `/up` endpoint
+### API (`senselab-core-api`)
+- **Imagen:** `ghcr.io/sistemassenselab/senselab-core-api:v6.0.0` *(en CI/CD fijar por `@sha256:...`)*
+- **Runtime:** Contenedor único **FrankenPHP + Laravel Octane** (`Dockerfile.frankenphp`), puerto `8000`, `uid=1000(laravel)`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]`.
+- **Réplicas:** 2 base (`dev: 1`, `prod: 3`, HPA `3–20`).
+- **Probes:** Startup/Liveness `GET /api/health/live`, Readiness `GET /api/health/ready`.
 
-### MySQL (StatefulSet)
-- **Versión**: 8.0
-- **Storage**: 20Gi (prod: 50Gi)
-- **Resources**: 512Mi-1Gi RAM
+### MySQL (`mysql` StatefulSet)
+- **Versión:** `8.0` con `volumeClaimTemplates` (`20Gi` base / `50Gi` prod).
+- **Respaldo:** `mysql-backup-cronjob.yaml` con cifrado AES-256-CBC hacia S3.
 
-### Redis (StatefulSet)
-- **Versión**: 7-alpine
-- **Storage**: 1Gi
-- **Config**: appendonly, maxmemory 256mb
+### Redis Dual (`redis-cache` y `redis-queue`)
+- **Versión:** `7-alpine` autenticados con `--requirepass`.
+- **`redis-cache`:** Caché, sesiones y rate limiting (`allkeys-lru`).
+- **`redis-queue`:** Colas de trabajo sin desalojo (`noeviction` + AOF).
 
-### Queue Workers (Deployment)
-- **Réplicas**: 2 (prod: 3)
-- **Queues**: hacienda, reports, emails, imports, maintenance
-
-### Scheduler (CronJob)
-- **Schedule**: Cada minuto
-- **Command**: `php artisan schedule:run`
-
-### HPA (Autoscaling)
-- **Min**: 2 réplicas (prod: 3)
-- **Max**: 10 réplicas (prod: 20)
-- **Target**: CPU 70%, Memory 80%
+### Queue Workers & Scheduler (`jobs.yaml`)
+- **`senselab-core-queue-fast`:** Colas `hacienda,webhooks,emails,default` (`prod: 3` réplicas).
+- **`senselab-core-queue-heavy`:** Colas `reports,imports,maintenance` (`prod: 2` réplicas, `terminationGracePeriodSeconds: 660`).
+- **Liveness Probe:** `php artisan queue:health --connection=redis`.
+- **Scheduler (`CronJob`):** `* * * * *` ejecutando `php artisan schedule:run --no-interaction`.
 
 ## Comandos Útiles
 
 ```bash
-# Ver pods
-kubectl get pods -n senselab-core-prod
+# Estado general en producción
+kubectl get pods,hpa,pdb,ingress -n senselab-core-prod
 
-# Ver logs del API
+# Logs del API (JSON estructurado W3C en stderr)
 kubectl logs -f deployment/prod-senselab-core-api -n senselab-core-prod
 
-# Ver logs del queue worker
-kubectl logs -f deployment/prod-senselab-core-queue-worker -n senselab-core-prod
+# Logs de workers de colas
+kubectl logs -f deployment/prod-senselab-core-queue-fast -n senselab-core-prod
+kubectl logs -f deployment/prod-senselab-core-queue-heavy -n senselab-core-prod
 
 # Ejecutar migraciones
-kubectl exec -it deployment/prod-senselab-core-api -n senselab-core-prod -- php artisan migrate
+kubectl exec -it deployment/prod-senselab-core-api -n senselab-core-prod -- php artisan migrate --force
 
-# Shell en el container
-kubectl exec -it deployment/prod-senselab-core-api -n senselab-core-prod -- /bin/sh
-
-# Escalar manualmente
-kubectl scale deployment/prod-senselab-core-api --replicas=5 -n senselab-core-prod
-
-# Ver HPA
-kubectl get hpa -n senselab-core-prod
-
-# Ver Ingress
-kubectl get ingress -n senselab-core-prod
-```
-
-## Monitoreo
-
-### Prometheus Metrics
-
-Agregar anotaciones al deployment para scraping:
-
-```yaml
-annotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "9000"
-  prometheus.io/path: "/metrics"
-```
-
-### Logs
-
-Recomendado: Fluentd/Fluent Bit hacia ElasticSearch o Loki.
-
-## Troubleshooting
-
-### Pods en CrashLoopBackOff
-
-```bash
-kubectl describe pod <pod-name> -n senselab-core-prod
-kubectl logs <pod-name> -n senselab-core-prod --previous
-```
-
-### MySQL no inicia
-
-```bash
-kubectl logs statefulset/prod-mysql -n senselab-core-prod
-kubectl describe pvc prod-mysql-pvc -n senselab-core-prod
-```
-
-### Redis connection refused
-
-Verificar que el service esté correcto:
-
-```bash
-kubectl get svc redis-service -n senselab-core-prod
-kubectl get endpoints redis-service -n senselab-core-prod
+# Verificar salud de colas manualmente
+kubectl exec -it deployment/prod-senselab-core-queue-fast -n senselab-core-prod -- php artisan queue:health
 ```

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Services\Http\SafeWebhookHttpClient;
+use App\Support\AppVersion;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -96,7 +97,7 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
                 'X-Webhook-Event' => $this->evento,
                 'X-Webhook-Id' => (string) $this->webhookId,
                 'X-Webhook-Timestamp' => (string) time(),
-                'User-Agent' => 'Senselab_Core_API/5.7.0',
+                'User-Agent' => AppVersion::userAgent(),
             ],
             (int) ($webhook->timeout_segundos ?: 10)
         );

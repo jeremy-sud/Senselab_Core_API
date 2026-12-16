@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Log;
  * Integración automática con modelos Eloquent mediante listeners.
  *
  * @package App\Services
- * @version 1.0.0
  */
 class AuditService
 {

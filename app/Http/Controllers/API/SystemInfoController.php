@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SunsetMonitorMiddleware;
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use OpenApi\Attributes as OA;
@@ -32,7 +34,7 @@ class SystemInfoController extends Controller
         path: '/api',
         operationId: 'getEcosystemWelcome',
         summary: 'Información general del ecosistema Senselab Core API',
-        description: 'Devuelve el estado operacional, versión y mapa oficial de subdominios del ecosistema Senselab.',
+        description: 'Devuelve el estado operacional, versión SemVer activa, estrategia de versionado (ADR-002) y mapa oficial de subdominios del ecosistema Senselab.',
         tags: ['Sistema'],
         responses: [
             new OA\Response(
@@ -40,9 +42,21 @@ class SystemInfoController extends Controller
                 description: 'API operacional',
                 content: new OA\JsonContent(
                     properties: [
-                        new OA\Property(property: 'name', type: 'string', example: 'Senselab Core API 2.0'),
+                        new OA\Property(property: 'name', type: 'string', example: 'Senselab Core API'),
                         new OA\Property(property: 'status', type: 'string', example: 'operational'),
-                        new OA\Property(property: 'version', type: 'string', example: '2.0.0'),
+                        new OA\Property(property: 'version', type: 'string', example: AppVersion::CURRENT),
+                        new OA\Property(
+                            property: 'api_versioning',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(property: 'strategy', type: 'string', example: 'canonical-uri-semver'),
+                                new OA\Property(property: 'canonical_prefix', type: 'string', example: '/api'),
+                                new OA\Property(property: 'version_header', type: 'string', example: 'X-API-Version'),
+                                new OA\Property(property: 'deprecation_standard', type: 'string', example: 'RFC 8594 / RFC 9745'),
+                                new OA\Property(property: 'sunset_date', type: 'string', format: 'date-time', example: SunsetMonitorMiddleware::SUNSET_ISO_DATE),
+                            ]
+                        ),
+                        new OA\Property(property: 'license', type: 'string', example: 'Proprietary — Sistemas Senselab'),
                         new OA\Property(property: 'documentation', type: 'string', example: 'https://api.scisenselab.com/api/documentation'),
                     ]
                 )
@@ -52,10 +66,17 @@ class SystemInfoController extends Controller
     public function welcome(): JsonResponse
     {
         return response()->json([
-            'name' => 'Senselab Core API 2.0',
+            'name' => (string) config('app.name', 'Senselab Core API'),
             'status' => 'operational',
-            'version' => '2.0.0',
-            'model' => 'Senselab 2.0 — Plataforma Abierta y Gratuita',
+            'version' => AppVersion::current(),
+            'api_versioning' => [
+                'strategy' => 'canonical-uri-semver',
+                'canonical_prefix' => AppVersion::CANONICAL_PREFIX,
+                'version_header' => AppVersion::HEADER_NAME,
+                'deprecation_standard' => 'RFC 8594 / RFC 9745',
+                'sunset_date' => SunsetMonitorMiddleware::SUNSET_ISO_DATE,
+            ],
+            'license' => 'Proprietary — Sistemas Senselab',
             'documentation' => url('/api/documentation'),
             'ecosystem' => [
                 'landing' => 'https://scisenselab.com',

@@ -7,6 +7,8 @@
  * ============================================================================
  */
 
+export type SenselabApiVersion = "6.0.0";
+
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
   code?: number;

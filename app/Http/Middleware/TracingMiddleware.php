@@ -32,7 +32,6 @@ use Symfony\Component\HttpFoundation\Response;
  * - Registra inicio y fin de cada request con métricas
  *
  * @package App\Http\Middleware
- * @version 5.0.0
  */
 class TracingMiddleware
 {

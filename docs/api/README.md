@@ -1,8 +1,8 @@
 # Documentación de la API (`docs/api/`)
 
-**Última actualización:** 15 de Diciembre 2026 — `v5.10.0`
+**Última actualización:** 15 de Diciembre 2026 — `v6.0.0 GA`
 
-Este directorio centraliza los contratos OpenAPI/TypeScript y las guías técnicas de la capa HTTP de **Senselab Core API** (**773 rutas `/api/*`**, `779` totales, **34 schemas OpenAPI**, **455 paths / 680 operaciones** generados con `darkaonline/l5-swagger 10.1.0` y atributos PHP 8 `#[OA\*]`, **0 bloques `@OA\` legacy**, **0 ghost operations** verificadas por `OpenApiRouterParityTest`).
+Este directorio centraliza los contratos OpenAPI/TypeScript y las guías técnicas de la capa HTTP de **Senselab Core API** (**773 rutas `/api/*`**, `779` totales, **34 schemas OpenAPI**, **455 paths / 680 operaciones** generados con `darkaonline/l5-swagger 10.1.0` y atributos PHP 8 `#[OA\*]`, **0 bloques `@OA\` legacy**, **0 ghost operations** verificadas por `OpenApiRouterParityTest`, cabecera `X-API-Version` y tipo `SenselabApiVersion` sincronizados con `VERSION`).
 
 ## Contratos TypeScript para el Ecosistema Frontend
 
@@ -15,6 +15,7 @@ Este directorio centraliza los contratos OpenAPI/TypeScript y las guías técnic
 ```bash
 docker compose exec -T php php artisan l5-swagger:generate
 pnpm run contracts:generate
+docker compose exec -T php php scripts/check-version-consistency.php
 docker compose exec -T php php artisan test tests/Feature/Contracts/OpenApiRouterParityTest.php
 ```
 

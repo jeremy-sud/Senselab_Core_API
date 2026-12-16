@@ -33,6 +33,11 @@ if (!fs.existsSync(inputPath)) {
 }
 
 const spec = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+const versionFilePath = path.join(rootDir, 'VERSION');
+const fallbackVersion = fs.existsSync(versionFilePath)
+    ? fs.readFileSync(versionFilePath, 'utf8').trim()
+    : '6.0.0';
+const apiVersion = spec.info?.version ?? fallbackVersion;
 
 function sanitizeIdentifier(name) {
     const cleaned = String(name).replace(/[^a-zA-Z0-9_]/g, '_');
@@ -116,11 +121,13 @@ const outputLines = [
     '/**',
     ' * ============================================================================',
     ' * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY',
-    ` * Source: storage/api-docs/api-docs.json (${spec.info?.title ?? 'Senselab Core API'} v${spec.info?.version ?? '1.0.0'})`,
+    ` * Source: storage/api-docs/api-docs.json (${spec.info?.title ?? 'Senselab Core API'} v${apiVersion})`,
     ` * Schemas: ${schemaNames.length} | Paths: ${pathEntries.length}`,
     ' * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate',
     ' * ============================================================================',
     ' */',
+    '',
+    `export type SenselabApiVersion = ${JSON.stringify(apiVersion)};`,
     '',
     'export interface SenselabApiResponse<T = unknown> {',
     '  success: boolean;',

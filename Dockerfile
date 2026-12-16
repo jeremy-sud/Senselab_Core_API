@@ -42,8 +42,13 @@ RUN composer dump-autoload --optimize --classmap-authoritative
 FROM php:8.4-fpm-alpine@sha256:57e11f3282d8978c74629518f5cce25014e8bd9e82f5d3544ca331950b5573c
 
 LABEL maintainer="Senselab <deadmooncr@gmail.com>"
-LABEL version="5.7.0"
+LABEL version="6.0.0"
 LABEL description="Senselab Core API - ERP System (Hardened Production Runtime)"
+LABEL org.opencontainers.image.title="Senselab Core API"
+LABEL org.opencontainers.image.description="Senselab Core API - ERP System (Hardened Production Runtime)"
+LABEL org.opencontainers.image.version="6.0.0"
+LABEL org.opencontainers.image.vendor="Sistemas Senselab"
+LABEL org.opencontainers.image.licenses="Proprietary"
 
 # Instalar únicamente librerías de runtime + compilar extensiones en deps virtuales que se purgan
 RUN apk add --no-cache \

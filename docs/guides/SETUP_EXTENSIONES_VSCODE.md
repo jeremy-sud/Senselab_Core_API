@@ -360,6 +360,6 @@ Ctrl+Shift+P → "Extensions: Show Recommended Extensions"
 
 ---
 
-**Última actualización:** 2026-02-08  
-**Versión del API:** 2.0.0 (FASE 1 & FASE 2.1)
+**Última actualización:** 2026-12-15  
+**Versión del API:** `6.0.0 GA`
 

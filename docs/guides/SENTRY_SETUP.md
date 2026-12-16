@@ -30,7 +30,8 @@ Agregar las siguientes variables en el archivo `.env`:
 # Sentry Error Tracking
 SENTRY_LARAVEL_DSN=https://your-sentry-dsn@sentry.io/your-project-id
 SENTRY_ENVIRONMENT=production
-SENTRY_RELEASE=v1.0.0
+# Si se deja vacío, config/sentry.php toma automáticamente senselab-core-api@${APP_VERSION}
+SENTRY_RELEASE=senselab-core-api@6.0.0
 SENTRY_SAMPLE_RATE=1.0
 SENTRY_TRACES_SAMPLE_RATE=0.2
 SENTRY_PROFILES_SAMPLE_RATE=0.1
@@ -46,7 +47,7 @@ SENTRY_TRACING_ENABLED=true
 |----------|-------------|-------------------|
 | `SENTRY_LARAVEL_DSN` | URL de tu proyecto Sentry | Obtener de Sentry.io |
 | `SENTRY_ENVIRONMENT` | Ambiente actual | `production`, `staging`, `development` |
-| `SENTRY_RELEASE` | Versión del release | `v1.0.0` (usar versionado semántico) |
+| `SENTRY_RELEASE` | Versión del release | Vacío (auto `senselab-core-api@${APP_VERSION}`) o `senselab-core-api@6.0.0` |
 | `SENTRY_SAMPLE_RATE` | % de errores a reportar | `1.0` (100%) en producción |
 | `SENTRY_TRACES_SAMPLE_RATE` | % de transacciones a monitorear | `0.2` (20%) en producción |
 | `SENTRY_PROFILES_SAMPLE_RATE` | % de profiles a capturar | `0.1` (10%) en producción |

@@ -1,6 +1,6 @@
 # 🤖 Funcionalidades de Inteligencia Artificial - Senselab Core API
 
-**Última Actualización:** 15 de Diciembre 2026 — `v5.10.0` *(endurecido en FASE 54 con `AiPiiRedactor`, `AiQuotaGuardService` y aislamiento multi-tenant estricto)*
+**Última Actualización:** 15 de Diciembre 2026 — `v6.0.0 GA` *(endurecido en FASE 54 con `AiPiiRedactor`, `AiQuotaGuardService`, aislamiento multi-tenant estricto y reseteo Octane `resetEmpresa()` en FASE 57)*
 
 ## 🎉 ¡AHORA CON IA GRATUITA!
 

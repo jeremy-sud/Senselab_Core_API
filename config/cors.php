@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\AppVersion;
+
 return [
 
     /*
@@ -120,14 +122,18 @@ return [
     | Por defecto, solo los headers "simples" están disponibles.
     |
     | 🚨 CLAVE: Exponer headers de respuesta para que Axios/Fetch los lea:
-    | - Deprecation: Utilizada por el Sunset Middleware (RFC 8594)
-    | - Sunset: Alerta de fecha límite de apagado de endpoints (RFC 8594)
+    | - X-API-Version: Versión SemVer activa servida por el backend (SSOT)
+    | - X-Trace-Id / X-Span-Id / X-Response-Time: Telemetría W3C
+    | - Deprecation / Sunset / Link: Cabeceras RFC 8594 / RFC 9745 de alias heredados
     |
     */
-    'exposed_headers' => explode(',', env(
-        'CORS_EXPOSED_HEADERS',
-        'X-Total-Count,X-Page-Count,X-Current-Page,X-Per-Page,X-Request-ID,X-Response-Time,Deprecation,Sunset'
-    )),
+    'exposed_headers' => array_values(array_unique(array_merge(
+        array_filter(array_map('trim', explode(',', (string) env(
+            'CORS_EXPOSED_HEADERS',
+            'X-Total-Count,X-Page-Count,X-Current-Page,X-Per-Page,X-Request-ID,X-Trace-Id,X-Span-Id,X-Response-Time'
+        )))),
+        [AppVersion::HEADER_NAME, 'Deprecation', 'Sunset', 'Link']
+    ))),
 
     /*
     |--------------------------------------------------------------------------

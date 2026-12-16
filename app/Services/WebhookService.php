@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Services\Http\SafeWebhookHttpClient;
+use App\Support\AppVersion;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -102,7 +102,7 @@ class WebhookService extends BaseService
                 'X-Webhook-Signature' => $signature,
                 'X-Webhook-Event' => 'webhook.test',
                 'X-Webhook-Id' => (string) $webhook->id,
-                'User-Agent' => 'Senselab_Core_API/5.7.0',
+                'User-Agent' => AppVersion::userAgent(),
             ],
             (int) ($webhook->timeout_segundos ?: 10)
         );

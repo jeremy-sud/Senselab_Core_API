@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\AppVersion;
+
 /**
  * Lightweight W3C Trace Context Propagation Configuration (FASE 54 — DT-8).
  *
@@ -16,7 +18,7 @@ return [
 
     'service_name' => (string) env('TRACING_SERVICE_NAME', env('APP_NAME', 'senselab-core-api')),
 
-    'service_version' => (string) env('APP_VERSION', '5.9.0'),
+    'service_version' => (string) env('APP_VERSION', AppVersion::CURRENT),
 
     'environment' => (string) env('APP_ENV', 'production'),
 

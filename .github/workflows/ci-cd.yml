@@ -140,6 +140,9 @@ jobs:
           cp .env.testing.example .env
           php artisan key:generate --ansi
 
+      - name: Verify SemVer consistency across repository
+        run: php scripts/check-version-consistency.php
+
       - name: Verify PHPStan honest config & baseline ceiling
         run: php scripts/check-phpstan-baseline.php
 
@@ -196,6 +199,11 @@ jobs:
           exit-code: '1'
           severity: 'HIGH,CRITICAL'
 
+      - name: Resolve canonical SemVer from VERSION
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: version
+        run: echo "semver=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
       - name: Push immutable image to Docker Hub (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226529d2fc39830 # v5
@@ -204,5 +212,6 @@ jobs:
           push: true
           tags: |
             sistemassenselab/senselab-core-api:latest
+            sistemassenselab/senselab-core-api:v${{ steps.version.outputs.semver }}
             sistemassenselab/senselab-core-api:${{ github.sha }}
           cache-from: type=gha

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\AppVersion;
 use Closure;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -28,7 +28,6 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * - Cache-Control: private, must-revalidate (para APIs autenticadas)
  *
  * @package App\Http\Middleware
- * @version 5.0.0
  */
 class ETagMiddleware
 {
@@ -93,7 +92,7 @@ class ETagMiddleware
     private function generateETag(string $content): string
     {
         // Incluir versión de la app para invalidar ETags en deploys
-        $appVersion = config('app.version', '1.0.0');
+        $appVersion = AppVersion::current();
         $hash = hash('sha256', $appVersion . $content);
 
         // ETag debe estar entre comillas según spec HTTP

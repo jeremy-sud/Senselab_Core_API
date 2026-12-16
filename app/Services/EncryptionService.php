@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Auth;
  * en modelos Eloquent. Soporta múltiples algoritmos, auditoría y rotación de claves.
  *
  * @package App\Services
- * @version 1.0.0
  */
 class EncryptionService
 {

@@ -32,7 +32,6 @@ use App\Observers\AuditObserver;
  * Registra observers dedicados y AuditObserver para modelos críticos.
  *
  * @package App\Providers
- * @version 2.3.0
  */
 class ObserverServiceProvider extends ServiceProvider
 {

@@ -7,7 +7,6 @@
  * en la base de datos. Usa mutadores transparentes para cifrar/descifrar.
  *
  * @package Senselab\Configuration
- * @version 1.0.0
  */
 
 return [

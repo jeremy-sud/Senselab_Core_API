@@ -4,7 +4,7 @@
 .PHONY: help build up down restart logs logs-php logs-nginx logs-mysql ps shell shell-mysql shell-redis \
         composer-install composer-update composer-dump artisan migrate migrate-fresh seed fresh \
         test test-mysql test-pgsql test-local test-filter test-coverage ci-test ci-quality ci-security \
-        phpstan phpstan-baseline-check cs-check cs-fix \
+        phpstan phpstan-baseline-check version-check version-bump contracts cs-check cs-fix \
         mutation-test mutation-test-quick mutation-test-filter mutation-test-services mutation-test-rules \
         contract-test contract-test-consumer contract-test-provider \
         e2e-hacienda e2e-hacienda-verbose e2e-hacienda-filter \
@@ -28,11 +28,23 @@ ci-test: ## Ejecutar tests como en CI (Docker con MySQL)
 	@echo "$(GREEN)Ejecutando tests (modo CI)...$(NC)"
 	docker compose exec -T php vendor/bin/phpunit --configuration=phpunit.mysql.xml --stop-on-failure --fail-on-deprecation
 
-ci-quality: ## Verificar calidad de código (PHPStan Level 8 honesto + Pint PSR-12)
+ci-quality: ## Verificar calidad de código (PHPStan Level 8 honesto + Version SSOT + Pint PSR-12)
 	@echo "$(GREEN)Verificando calidad de código...$(NC)"
+	@make version-check
 	@make phpstan
 	@make phpstan-baseline-check
 	@make cs-check
+
+version-check: ## Verificar consistencia SemVer (VERSION SSOT vs código/OpenAPI/Docker/K8s)
+	@echo "$(GREEN)Verificando consistencia de versionado SemVer...$(NC)"
+	docker compose exec -T php php scripts/check-version-consistency.php
+
+version-bump: ## Actualizar versión SemVer en todo el repo (usar: make version-bump VERSION=6.0.1)
+	@if [ -z "$(VERSION)" ]; then echo "$(RED)Uso: make version-bump VERSION=6.0.1$(NC)"; exit 1; fi
+	docker compose exec -T php php scripts/bump-version.php $(VERSION)
+	@make swagger
+	@make contracts
+	@make version-check
 
 phpstan: ## Ejecutar análisis estático PHPStan Nivel 8 (sin supresiones comodín)
 	@echo "$(GREEN)Ejecutando PHPStan Nivel 8...$(NC)"
@@ -234,11 +246,15 @@ optimize: ## Optimizar aplicación (producción)
 	docker-compose exec php php artisan view:cache
 	docker-compose exec php composer dump-autoload -o
 
-# === SWAGGER ===
+# === SWAGGER & CONTRATOS TS ===
 
-swagger: ## Regenerar documentación Swagger
+swagger: ## Regenerar documentación Swagger (OpenAPI 3.0)
 	@echo "$(GREEN)Regenerando Swagger...$(NC)"
-	docker-compose exec php php artisan l5-swagger:generate
+	docker compose exec -T php php artisan l5-swagger:generate
+
+contracts: ## Regenerar contratos TypeScript desde OpenAPI
+	@echo "$(GREEN)Regenerando contratos TypeScript...$(NC)"
+	pnpm run contracts:generate
 
 # === DESARROLLO ===
 

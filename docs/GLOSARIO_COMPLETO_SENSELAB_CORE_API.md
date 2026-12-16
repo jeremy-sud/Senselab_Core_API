@@ -2,10 +2,10 @@
 
 **Fecha de creación:** 1 de abril de 2026  
 **Última actualización:** 15 de diciembre de 2026  
-**Proyecto:** Senselab Core API `v5.10.0` (Bloques 1–4 / Fases 44–56 completadas)  
+**Proyecto:** Senselab Core API `v6.0.0 GA` (Bloques 1–5 / Fases 44–57 completadas)  
 **Desarrollado por:** Senselab
 
-> Este glosario recopila y define **toda** la terminología vigente del sistema ERP **Senselab Core API**: conceptos de dominio, nombres exactos de clases, patrones de arquitectura, convenciones de base de datos, seguridad, observabilidad, abreviaturas técnicas y vocabulario regulatorio de Costa Rica (Hacienda v4.4, CCSS/SICERE, LISR, ARESEP, BCCR, RECOPE y CNPT). Todas las cifras están verificadas contra el código fuente de `v5.10.0`.
+> Este glosario recopila y define **toda** la terminología vigente del sistema ERP **Senselab Core API**: conceptos de dominio, nombres exactos de clases, patrones de arquitectura, convenciones de base de datos, seguridad, observabilidad, abreviaturas técnicas y vocabulario regulatorio de Costa Rica (Hacienda v4.4, CCSS/SICERE, LISR, ARESEP, BCCR, RECOPE y CNPT). Todas las cifras están verificadas contra el código fuente de `v6.0.0 GA`.
 
 ---
 
@@ -559,7 +559,7 @@ Interfaz de `spatie/laravel-multitenancy` implementada por los **12 Jobs** del s
 Proveedor secundario de respaldo (`OpenAIService`, `config/openai.php`) bajo `AIServiceInterface` y `AiPiiRedactor`.
 
 ### OpenAPI (Swagger) & `OpenApiRouterParityTest`
-Especificación OpenAPI 3.0 generada al 100% con PHP 8 Attributes en `storage/api-docs/api-docs.json` (`v5.10.0`, **455 paths**, **680 operaciones**, **34 schemas**) y exportada a TypeScript en `docs/api/senselab-api.types.d.ts` (`pnpm run contracts:generate`). El test automatizado `OpenApiRouterParityTest` garantiza **0 operaciones fantasma, 0 colisiones y 0 rutas sin documentar**.
+Especificación OpenAPI 3.0 generada al 100% con PHP 8 Attributes en `storage/api-docs/api-docs.json` (`v6.0.0`, **455 paths**, **680 operaciones**, **34 schemas**) y exportada a TypeScript en `docs/api/senselab-api.types.d.ts` (`pnpm run contracts:generate`, incluye `SenselabApiVersion`). El test automatizado `OpenApiRouterParityTest` garantiza **0 operaciones fantasma, 0 colisiones y 0 rutas sin documentar**.
 
 ### OrdenCompra
 Modelo (`BelongsToTenant`) de compras B2B. `OrdenCompraService` recibe mercadería bajo locks ordenados por `producto_id`, agrega líneas duplicadas, exige cuenta contable explícita de IVA (sin capitalizar IVA), genera asiento `Mayorizado` en `bcmath` y actualiza Kardex.
@@ -587,7 +587,7 @@ Modelo (`BelongsToTenant`) y servicio de ciclos de nómina. `procesar()` ejecuta
 **391 permisos idempotentes** (`PermisosSeeder::TOTAL_PERMISOS = 391`) con formato canónico `{acción}-{módulo}`, incluyendo permisos de compliance, observabilidad, sistema y módulos ERP.
 
 ### PHPStan (Nivel 8 Honesto)
-Análisis estático al nivel máximo (`level: 8`) en `phpstan.neon` y `phpstan-no-baseline.neon` con **0 supresiones comodín** y `reportUnmatchedIgnoredErrors: true` (FASE 55). Verificado con **`[OK] No errors`** sobre **897 archivos**, respaldado por `phpstan-baseline.neon` con techo descendente estricto **`3,190 / 3,190 max`** (`scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest`).
+Análisis estático al nivel máximo (`level: 8`) en `phpstan.neon` y `phpstan-no-baseline.neon` con **0 supresiones comodín** y `reportUnmatchedIgnoredErrors: true` (FASE 55/57). Verificado con **`[OK] No errors`** sobre **899 archivos**, respaldado por `phpstan-baseline.neon` con techo descendente estricto **`3,034 / 3,034 max`** (`scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest`).
 
 ### PHPUnit (`11.5.56`)
 Suite de pruebas automatizadas con atributos PHP 8 (`#[Test]`, `#[DataProvider]`, `#[Group]`) y flag obligatorio `--fail-on-deprecation` (**0 deprecaciones**). Ejecutada en SQLite (`phpunit.xml`, **1,970 passed / 7,733 assertions**), **MySQL 8.0** (`phpunit.mysql.xml`) y **PostgreSQL 16** (`phpunit.pgsql.xml`).
@@ -621,11 +621,11 @@ División territorial superior de Costa Rica (1–7: San José, Alajuela, Cartag
 Procesamiento asíncrono respaldado por una instancia Redis dedicada (`senselab_redis_queue`, `noeviction` + AOF) separada del Redis de caché. Supervisado vía `QueueObservabilityService` y `/api/observabilidad/colas*`. *(Nota: Laravel Horizon no está instalado; el panel oficial del proyecto es `QueueObservabilityController`.)*
 
 ### Quality Assurance (Anti-"Teatro de Calidad")
-Conjunto de guardianes automáticos de `v5.10.0`:
-- `AntigravityRulesComplianceTest`: certifica 0 violaciones Regla 2 en controladores, 0 rutas RBAC con comas/dot-notation/`apiResource`, 0 traits de cifrado muertos, PHPStan L8 sin comodines (`<= 3,190`) y **0 aserciones tautológicas** (`[200, 201, 422]`).
+Conjunto de guardianes automáticos de `v6.0.0 GA`:
+- `AntigravityRulesComplianceTest`: certifica 0 violaciones Regla 2 en controladores, 0 rutas RBAC con comas/dot-notation/`apiResource`, 0 traits de cifrado muertos, PHPStan L8 sin comodines (`<= 3,034`), **0 aserciones tautológicas** (`[200, 201, 422]`), higiene GA (`.gitignore`, `.env.example` 100%, licencia propietaria) y paridad SemVer SSOT (`VERSION`).
 - `OpenApiRouterParityTest`: certifica 0 operaciones fantasma y 0 colisiones Swagger ↔ Router.
 - `MultiTenantIsolationTest`: certifica **63/63 modelos `BelongsToTenant`** en SQLite y MySQL 8.0.
-- `scripts/check-phpstan-baseline.php`, Laravel Pint, Infection (`--min-msi=60`), `composer audit` y `pnpm audit` (`0` CVEs).
+- `scripts/check-version-consistency.php`, `scripts/check-phpstan-baseline.php`, Laravel Pint, Infection (`--min-msi=60`), `composer audit` y `pnpm audit` (`0` CVEs).
 
 ---
 
@@ -707,7 +707,7 @@ Modelo (`BelongsToTenant`) de suscripciones SaaS integradas con Stripe (`stripe/
 Modelo (`BelongsToTenant`) de sucursales por empresa vinculadas a almacenes, cajas y consecutivos FE.
 
 ### SunsetMonitorMiddleware
-Middleware RFC 8594 (`Deprecation`, `Sunset`, `Link: rel="successor-version"`) activo en rutas de transición según ADR-002.
+Middleware de versionado (`X-API-Version`) y RFC 8594 / RFC 9745 (`Deprecation`, `Sunset`, `Link: rel="successor-version"`) activo en `/api` y rutas de transición según ADR-002.
 
 ---
 
@@ -726,7 +726,7 @@ Modelo (`BelongsToTenant`) de dominios personalizados por empresa verificados en
 Clase base de pruebas que delega el sembrado de permisos en `PermisosSeeder`, usa contadores determinísticos sin `rand()` flaky, siembra `ParametrosPlanillaCrSeeder` y mantiene 0 deprecaciones PHP 8.4 / PHPUnit 11.
 
 ### Testing (Estructura de pruebas)
-**205 archivos PHPUnit** (`74` Unit + `130` Feature + `1` Architecture), **109 factories verificadas** (`109/109`), suite Contract Pact y **5 scripts k6**. Cobertura verificada en `v5.10.0`: **1,970 passed (`7,733` assertions)** en SQLite (`--fail-on-deprecation`) + **123/123 passed (`1,012` assertions)** en MySQL 8.0 real.
+**208+ archivos PHPUnit** (Unit, Feature y Architecture), **109 factories verificadas** (`109/109`), suite Contract Pact y **5 scripts k6**. Cobertura verificada en `v6.0.0 GA`: **1,976+ passed** en SQLite (`--fail-on-deprecation`, `0` failed, `0` deprecations) + **124/124 passed (`1,269` assertions)** en MySQL 8.0 real.
 
 ### Throttle (Middleware)
 Limitación de tasa atómica post-auth aplicada al 100% de los endpoints sensibles.
@@ -743,7 +743,7 @@ Modelo (`BelongsToTenant`) y servicio de boletos de autobús. Valida disponibili
 ### Trace ID (`X-Trace-Id`)
 Identificador W3C generado o propagado por `TracingMiddleware` en cada petición HTTP, incluido en logs JSON, respuestas de error y auditoría.
 
-### Trait (`app/Traits/` — 11 clases activas)
+### Trait (`app/Traits/` — 10 clases activas)
 1. `ApiResponse` — Envelope JSON estandarizado
 2. `BelongsToTenant` — Aislamiento multi-inquilino fail-closed (63 modelos)
 3. `HasActiveScope` — Scopes de estado activo/inactivo (60 modelos)
@@ -754,9 +754,8 @@ Identificador W3C generado o propagado por `TracingMiddleware` en cada petición
 8. `HasEmpresaContext` — Contexto y validación de empresa en capa HTTP/servicios
 9. `HasPermissionCache` — Caché RBAC por usuario/rol
 10. `HasSafeErrorHandling` — Respuestas de error seguras sin filtración de internals
-11. `UseReadReplica` — Trait de lectura (evaluación de retiro formal en FASE 57 frente a `mysql.read`/`write` nativo)
 
-*(Los traits obsoletos `EncryptsAttributes` y `HasEncryptedAttributes` fueron eliminados en FASE 53.)*
+*(Los traits obsoletos `EncryptsAttributes` y `HasEncryptedAttributes` fueron eliminados en FASE 53; `UseReadReplica` fue retirado en FASE 57 — ADR-003.)*
 
 ### Transporte (Módulo TIG & Autoservicio)
 Gestión completa de transporte público: `BusUnidad`, `BusPlantillaAsiento`, `BusAsiento`, `ModeloBus`, `Ruta`, `RutaParada`, `RutaTarifaTramo`, `HorarioRuta`, `TiqueteDetalle`, `AsientoBloqueoTemporal`, `TransportSeatHoldingService` y `TransportSelfServiceTicketService` (`changeTrip()` atómico con locks determinísticos y Nota de Crédito Electrónica tipo `03` real, `verifyFailedBooking()` autenticado con RBAC y verificación real en BD).
@@ -778,8 +777,8 @@ Modelo principal de usuarios (`nombre`, `apellidos`, `email`, `password_hash` oc
 
 ## V — Ventas, versionado y validaciones
 
-### Versionado de API (ADR-002)
-Contrato canónico único `/api/*` gobernado por `storage/api-docs/api-docs.json` y `docs/api/senselab-api.types.d.ts`, con encabezados RFC 8594 (`SunsetMonitorMiddleware`) en rutas legadas en transición (`/api/v1/transport/*`, `/api/v5/*`). No existe ni se duplica un árbol `/api/v2`.
+### Versionado de API & SSOT SemVer (`VERSION` / `AppVersion` / ADR-002)
+Contrato canónico único `/api/*` gobernado por `storage/api-docs/api-docs.json` y `docs/api/senselab-api.types.d.ts`, con cabecera `X-API-Version` en toda respuesta `/api*` y encabezados RFC 8594 (`SunsetMonitorMiddleware`) en rutas legadas en transición. La versión SemVer 2.0.0 se gobierna desde una única fuente de verdad (`VERSION` + `App\Support\AppVersion`), verificada en 25 archivos mediante `scripts/check-version-consistency.php` (`make version-check`) y `AntigravityRulesComplianceTest`, y actualizable de forma atómica con `make version-bump VERSION=X.Y.Z`. No existe ni se duplica un árbol `/api/v2`.
 
 ### Validación
 Doble barrera: **246 FormRequests** en entrada HTTP (con reglas `CrIdentificacion`, `CrTelefono`, `Rule::exists()->where('empresa_id', ...)`) y validaciones de invariantes de dominio en la capa `Service` (`DomainException` / `BusinessException`).
@@ -869,7 +868,7 @@ Extensión opcional de depuración PHP (`INSTALL_XDEBUG=true` únicamente en des
 
 ---
 
-## Apéndice B: Diagrama de relaciones entre módulos (`v5.10.0`)
+## Apéndice B: Diagrama de relaciones entre módulos (`v6.0.0 GA`)
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -906,5 +905,5 @@ Extensión opcional de depuración PHP (`INSTALL_XDEBUG=true` únicamente en des
 ---
 
 **Última actualización:** 15 de diciembre de 2026  
-**Versión del glosario:** `2.0.0`  
-**Basado en:** Código fuente verificado de Senselab Core API `v5.10.0` (`110` modelos, `111` controladores, `136` servicios, `246` FormRequests, `82` Policies / `391` permisos, `129` migraciones, `455` paths OpenAPI, `1,970` tests PHPUnit, PHPStan Nivel 8 Honesto)
+**Versión del glosario:** `6.0.0`  
+**Basado en:** Código fuente verificado de Senselab Core API `v6.0.0 GA` (`110` modelos, `111` controladores, `136` servicios, `246` FormRequests, `82` Policies / `391` permisos, `129` migraciones, `455` paths OpenAPI, FrankenPHP/Octane, PHPStan Nivel 8 Honesto `3,034`)

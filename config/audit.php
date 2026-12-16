@@ -7,7 +7,6 @@
  * Soporta exclusión de campos sensibles y auditoría selectiva por roles.
  *
  * @package Senselab\Configuration
- * @version 1.0.0
  */
 
 return [

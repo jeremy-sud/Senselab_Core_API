@@ -11,7 +11,6 @@ use App\Services\AuditService;
  * Registra automáticamente creaciones, actualizaciones y eliminaciones.
  *
  * @package App\Traits
- * @version 1.0.0
  *
  * Use en modelos:
  * ```php

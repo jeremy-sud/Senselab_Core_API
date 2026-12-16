@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Architecture;
 
+use App\Support\AppVersion;
 use PHPUnit\Framework\Attributes\Test;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -248,5 +249,54 @@ class AntigravityRulesComplianceTest extends TestCase
         }
 
         $this->assertSame([], array_values(array_unique($missing)), 'Variables env() faltantes en .env.example');
+    }
+
+    #[Test]
+    public function version_ssot_is_consistent_across_runtime_contracts_and_infrastructure(): void
+    {
+        $versionFile = base_path('VERSION');
+        $this->assertFileExists($versionFile);
+
+        $expected = trim((string) file_get_contents($versionFile));
+        $this->assertTrue(AppVersion::isValidSemVer($expected), "VERSION debe cumplir SemVer 2.0.0: '{$expected}'");
+        $this->assertSame($expected, AppVersion::CURRENT);
+
+        $composer = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+        $package = json_decode((string) file_get_contents(base_path('package.json')), true, 512, JSON_THROW_ON_ERROR);
+        $openApi = json_decode((string) file_get_contents(base_path('storage/api-docs/api-docs.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame($expected, $composer['version'] ?? null);
+        $this->assertSame($expected, $package['version'] ?? null);
+        $this->assertSame($expected, $openApi['info']['version'] ?? null);
+
+        $tsContracts = (string) file_get_contents(base_path('docs/api/senselab-api.types.d.ts'));
+        $this->assertStringContainsString(
+            sprintf('export type SenselabApiVersion = %s;', json_encode($expected)),
+            $tsContracts
+        );
+
+        $sonar = (string) file_get_contents(base_path('sonar-project.properties'));
+        $this->assertMatchesRegularExpression('/^sonar\.projectVersion=' . preg_quote($expected, '/') . '$/m', $sonar);
+
+        foreach (['.env.example', '.env.docker.example', '.env.testing.example'] as $envFile) {
+            $envContent = (string) file_get_contents(base_path($envFile));
+            $this->assertMatchesRegularExpression(
+                '/^APP_VERSION=' . preg_quote($expected, '/') . '$/m',
+                $envContent,
+                "{$envFile} debe declarar APP_VERSION={$expected}"
+            );
+        }
+
+        foreach (['Dockerfile', 'Dockerfile.frankenphp'] as $dockerfile) {
+            $dockerContent = (string) file_get_contents(base_path($dockerfile));
+            $this->assertStringContainsString("LABEL version=\"{$expected}\"", $dockerContent);
+            $this->assertStringContainsString("LABEL org.opencontainers.image.version=\"{$expected}\"", $dockerContent);
+        }
+
+        $kustomization = (string) file_get_contents(base_path('kubernetes/base/kustomization.yaml'));
+        $this->assertStringContainsString("app.kubernetes.io/version: \"{$expected}\"", $kustomization);
+
+        $configMap = (string) file_get_contents(base_path('kubernetes/base/configmap.yaml'));
+        $this->assertStringContainsString("APP_VERSION: \"{$expected}\"", $configMap);
     }
 }

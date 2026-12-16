@@ -39,7 +39,7 @@ docs/
 | Archivo | Descripción |
 | --- | --- |
 | [Curso Completo: De Cero a Experto](curso_completo_senselab_core_api.md) | Curso autodidacta integral — arquitectura, módulos, seguridad, testing, despliegue, IA, facturación electrónica y roadmap |
-| [Glosario Completo de Terminología](GLOSARIO_COMPLETO_SENSELAB_CORE_API.md) | Referencia exhaustiva `v2.0.0` (`v5.10.0`): 110 modelos, 136 servicios, 17 DTOs activos, 11 traits, Hacienda v4.4, Planilla CCSS, IA y ADR-002 |
+| [Glosario Completo de Terminología](GLOSARIO_COMPLETO_SENSELAB_CORE_API.md) | Referencia exhaustiva (`v6.0.0 GA`): 110 modelos, 136 servicios, 17 DTOs activos, 10 traits, FrankenPHP/Octane, Hacienda v4.4, Planilla CCSS, IA, ADR-002 y ADR-003 |
 
 ## 📐 Diagramas de Arquitectura
 

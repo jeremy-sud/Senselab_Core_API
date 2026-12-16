@@ -22093,7 +22093,7 @@
                     "Sistema"
                 ],
                 "summary": "Información general del ecosistema Senselab Core API",
-                "description": "Devuelve el estado operacional, versión y mapa oficial de subdominios del ecosistema Senselab.",
+                "description": "Devuelve el estado operacional, versión SemVer activa, estrategia de versionado (ADR-002) y mapa oficial de subdominios del ecosistema Senselab.",
                 "operationId": "getEcosystemWelcome",
                 "responses": {
                     "200": {
@@ -22104,7 +22104,7 @@
                                     "properties": {
                                         "name": {
                                             "type": "string",
-                                            "example": "Senselab Core API 2.0"
+                                            "example": "Senselab Core API"
                                         },
                                         "status": {
                                             "type": "string",
@@ -22112,7 +22112,37 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "2.0.0"
+                                            "example": "6.0.0"
+                                        },
+                                        "api_versioning": {
+                                            "properties": {
+                                                "strategy": {
+                                                    "type": "string",
+                                                    "example": "canonical-uri-semver"
+                                                },
+                                                "canonical_prefix": {
+                                                    "type": "string",
+                                                    "example": "/api"
+                                                },
+                                                "version_header": {
+                                                    "type": "string",
+                                                    "example": "X-API-Version"
+                                                },
+                                                "deprecation_standard": {
+                                                    "type": "string",
+                                                    "example": "RFC 8594 / RFC 9745"
+                                                },
+                                                "sunset_date": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2027-03-14T23:59:59Z"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "license": {
+                                            "type": "string",
+                                            "example": "Proprietary — Sistemas Senselab"
                                         },
                                         "documentation": {
                                             "type": "string",
@@ -31190,7 +31220,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "5.4.3"
+                                            "example": "6.0.0"
                                         },
                                         "environment": {
                                             "type": "string",

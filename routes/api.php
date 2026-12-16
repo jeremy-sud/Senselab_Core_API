@@ -40,7 +40,7 @@ use App\Http\Controllers\API\SystemInfoController;
 use App\Http\Controllers\API\TenantDomainController;
 use Illuminate\Support\Facades\Route;
 
-// Senselab 2.0 Ecosystem Welcome Endpoint
+// Senselab Core API Ecosystem Welcome Endpoint
 Route::get('/', [SystemInfoController::class, 'welcome'])->name('api.welcome');
 
 // Hook interno de validación On-Demand TLS para Caddy (solo red interna / CADDY_ASK_TOKEN)

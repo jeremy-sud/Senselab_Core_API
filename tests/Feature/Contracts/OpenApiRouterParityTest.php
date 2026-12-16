@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Contracts;
 
 use App\Http\Middleware\SunsetMonitorMiddleware;
+use App\Support\AppVersion;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
@@ -40,7 +41,7 @@ class OpenApiRouterParityTest extends TestCase
 
         /** @var array<string, mixed> $spec */
         $spec = json_decode((string) file_get_contents($specPath), true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('6.0.0', $spec['info']['version'] ?? null);
+        $this->assertSame(AppVersion::CURRENT, $spec['info']['version'] ?? null);
 
         // 2. Construir mapa de operaciones vivas del Router
         $liveOps = [];

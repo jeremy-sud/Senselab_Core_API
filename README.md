@@ -938,9 +938,9 @@ Senselab_Core_API/
 
 ## 🧪 Testing
 
-El proyecto cuenta con una **suite completa de 1,970 tests pasando (`7,733` aserciones, `0` deprecaciones)** verificada en el contenedor Docker `senselab_php` (`PHP 8.4.28`), complementada con matriz real sobre **MySQL 8.0** (`123/123` passed, `1,012` aserciones en Bloque 4) y **PostgreSQL 16**.
+El proyecto cuenta con una **suite completa de 1,976+ tests pasando (`0` deprecaciones)** verificada en el contenedor Docker `senselab_php` (`PHP 8.4.28`), complementada con matriz real sobre **MySQL 8.0** (`124/124` passed, `1,269` aserciones en Bloque 5) y **PostgreSQL 16**.
 
-**Estado Actual (`v5.10.0` — 15 dic 2026):** ✅ **`1,970` passed (`7,733` assertions), `35` skipped** *(contratos Pact sin `ext-ffi` y tests E2E sandbox Hacienda sin credenciales)*, **`0` failed**, **`0` deprecations**.
+**Estado Actual (`v6.0.0 GA` — 15 dic 2026):** ✅ **Suite completa pasando (`0` failed, `0` deprecations)**, `35` skipped *(contratos Pact sin `ext-ffi` y tests E2E sandbox Hacienda sin credenciales)*.
 
 ### Base de Datos de Testing
 
@@ -998,12 +998,13 @@ El proyecto utiliza **GitHub Actions** con **9 workflows** automatizados en `.gi
 * `deploy-staging.yml` — Despliegue a staging
 * `deploy-production.yml` — Despliegue a producción
 
-### Quality Gates Verificados (`v5.10.0`)
+### Quality Gates Verificados (`v6.0.0 GA`)
 
 | Métrica                    | Umbral  | Actual (`2026-12-15`) |
 | -------------------------- | ------- | --------------------- |
-| Tests Passing (`PHPUnit`)  | 100%    | ✅ `1,970` passed / `0` failed / `0` deprecations (SQLite) · `123/123` MySQL 8.0 |
-| PHPStan Honesto            | Nivel 8 | ✅ `[OK] No errors` (`897` archivos, `0` comodines, `baseline = 3,190 / 3,190`) |
+| Tests Passing (`PHPUnit`)  | 100%    | ✅ Suite completa `0` failed / `0` deprecations (SQLite) · `124/124` MySQL 8.0 |
+| PHPStan Honesto            | Nivel 8 | ✅ `[OK] No errors` (`899` archivos, `0` comodines, `baseline = 3,034 / 3,034`) |
+| Consistencia SemVer SSOT   | 100%    | ✅ `VERSION` (`6.0.0`) ↔ `AppVersion` / OpenAPI / TS / Docker / K8s (`make version-check`) |
 | `composer audit --locked`  | 0 CVEs  | ✅ **0 vulnerabilidades / 0 abandonados** |
 | `pnpm audit`               | 0 CVEs  | ✅ **0 vulnerabilidades** |
 | `route:cache`              | OK      | ✅ `779` rutas (`773` `/api/*`, `0` closures) |
@@ -1017,11 +1018,13 @@ El proyecto utiliza **GitHub Actions** con **9 workflows** automatizados en `.gi
 composer audit --locked
 pnpm audit
 
-# Análisis estático y pruebas en Docker
-docker exec senselab_php ./vendor/bin/phpstan analyse --memory-limit=2G
-docker exec senselab_php php artisan test
+# Análisis estático, paridad SemVer y pruebas en Docker
+docker compose exec -T php php scripts/check-version-consistency.php
+docker compose exec -T php ./vendor/bin/phpstan analyse --memory-limit=2G
+docker compose exec -T php php artisan test
 
 # Simular checks vía Makefile
+make version-check
 make ci-test
 make ci-quality
 make ci-security
@@ -1750,7 +1753,7 @@ Para facturación electrónica:
 ### Scanning de Seguridad
 
 ```bash
-# Verificar vulnerabilidades conocidas (0 CVEs en v5.10.0)
+# Verificar vulnerabilidades conocidas (0 CVEs en v6.0.0 GA)
 composer audit --locked
 pnpm audit
 
@@ -2084,7 +2087,7 @@ El módulo **Eón AI** cuenta con:
 
 ### ¿Cuál es el estado actual para producción?
 
-La versión **`v5.10.0`** cuenta con **`0 CVEs`** en dependencias (`composer audit` y `pnpm audit`), **`1,970` tests pasando (`0` deprecaciones)** en SQLite, **`123/123` passing** en MySQL 8.0 real, **PHPStan Nivel 8 Honesto (`0` comodines)** y **13 de 14 fases (`FASES 44–56`) completadas** del **[Roadmap v6.0](ROADMAP.md)**. Solo resta el **Bloque 5 (`FASE 57`)** para la certificación GA `v6.0.0`.
+La versión **`v6.0.0 GA`** cuenta con **`0 CVEs`** en dependencias (`composer audit` y `pnpm audit`), suite completa PHPUnit pasando (`0` failed / `0` deprecaciones) en SQLite, **`124/124` passing** en MySQL 8.0 real, **PHPStan Nivel 8 Honesto (`0` comodines, `baseline = 3,034`)**, runtime **FrankenPHP + Laravel Octane**, manifiestos **Kubernetes endurecidos**, **SSOT de versionado SemVer (`VERSION` + `AppVersion` + `X-API-Version`)** y las **14 de 14 fases (`FASES 44–57`) completadas** del **[Roadmap v6.0](ROADMAP.md)** (ver acta **[CERTIFICACION_V6_GA_GO_NOGO.md](docs/CERTIFICACION_V6_GA_GO_NOGO.md)**).
 
 ### ¿Cuánto tiempo toma instalar?
 
@@ -2253,16 +2256,13 @@ redis-cli FLUSHDB
 > Ver detalle completo en **[ROADMAP.md](ROADMAP.md)** y plan ejecutable en **[PLAN\_IMPLEMENTACION\_MAESTRO\_2026-12-11.md](docs/PLAN_IMPLEMENTACION_MAESTRO_2026-12-11.md)**.  
 > El historial de Fases 1–43 se conserva como documentación secundaria en **[ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md)**.
 
-### ✅ Completado en el Roadmap Maestro (`v5.7.0 – v5.10.0`, FASES 44–56)
+### ✅ Completado en el Roadmap Maestro (`v5.7.0 – v6.0.0 GA`, FASES 44–57)
 
 * [x] **Release `v5.7.0` (`FASES 44–46`):** Contención de seguridad P0 (Apple JWT RS256, OAuth opaco + MFA, segregación RBAC Plataforma vs. Tenant, SSRF IPv4/IPv6 cero-bypass), aislamiento multi-tenant fail-closed (`BelongsToTenant`), Supply Chain `0 CVEs` y saneamiento Docker/CI.
 * [x] **Release `v5.8.0` (`FASES 47–50`):** Hacienda v4.4 real (9 XSD locales + XAdES-EPES + clave 50 dígitos `506`), precisión financiera CRC `DECIMAL(18,2)` + `ON DELETE RESTRICT`, integridad contable inmutable (`reversar`), CxC/CxP, D-104/D-151, conciliación bancaria aislada e inventario/ventas atómicos.
 * [x] **Release `v5.9.0` (`FASES 51–54`):** Colas `NotTenantAware` + Redis Dual (`redis-cache`/`redis-queue`), OpenAPI 0-Ghost (`OpenApiRouterParityTest`) + ADR-002, cierre real 100% Regla 2 + RBAC canónico (`391` permisos) + IA segura (`AiPiiRedactor`/`AiQuotaGuardService`), GDPR vs. CNPT (5 años) y telemetría real W3C.
 * [x] **Release `v5.10.0` (`FASES 55–56`):** PHPStan Nivel 8 Honesto (`0` comodines, `baseline = 3,190`), matriz CI MySQL 8.0 / PostgreSQL 16 + Pint único, `63/63` modelos `BelongsToTenant`, motor regulatorio Planilla CR CCSS/LISR/SICERE en `bcmath`, Transporte blindado (Nota de Crédito FE tipo `03` real) y Circuit Breaker en APIs públicas CR.
-
-### 🧭 Pendiente para Certificación GA (`v6.0.0`)
-
-* [ ] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP/Octane, manifiestos Kubernetes endurecidos, 0 N+1 en los 10 API Resources pendientes, des-rastreo de `vendor/` en Git y acta final Go/No-Go (`9.5+ / 10`).
+* [x] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP + `laravel/octane`, manifiestos Kubernetes endurecidos (Kustomize `v5.4.3`), `0/81` API Resources con N+1, `vendor/` des-rastreado en Git, `.env.example` al `100%`, SSOT de versionado SemVer (`VERSION` + `AppVersion` + `X-API-Version` + `make version-check`), licencia propietaria unificada y acta final Go/No-Go (`9.6/10`).
 
 ### Votación Comunitaria
 
@@ -2297,7 +2297,7 @@ Toda la documentación del proyecto vive en [`docs/`](docs/). A continuación lo
 
 | Archivo                                                  | Descripción                                                       |
 | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| [CHANGELOG.md](CHANGELOG.md)                             | Historial de cambios por versión (`v5.10.0` actual)               |
+| [CHANGELOG.md](CHANGELOG.md)                             | Historial de cambios por versión (`v6.0.0 GA` actual)             |
 | [ROADMAP.md](ROADMAP.md)                                 | Roadmap Maestro `v5.7.0 → v6.0.0` (`FASES 44–57`, 100% trazable)  |
 | [ESTADO\_ACTUAL\_PROYECTO.md](ESTADO_ACTUAL_PROYECTO.md) | Estado actual del proyecto, comandos útiles y métricas verificadas |
 | [SECURITY.md](SECURITY.md)                               | Política de seguridad, OWASP y remediaciones Dependabot           |

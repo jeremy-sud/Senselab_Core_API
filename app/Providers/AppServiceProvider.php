@@ -20,7 +20,6 @@ use Illuminate\Support\ServiceProvider;
  * - ObserverServiceProvider (observers de modelos)
  *
  * @package App\Providers
- * @version 2.3.0
  */
 class AppServiceProvider extends ServiceProvider
 {

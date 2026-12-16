@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\AppVersion;
+
 return [
 
     /*
@@ -15,7 +17,7 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
-    'version' => env('APP_VERSION', '6.0.0'),
+    'version' => env('APP_VERSION', AppVersion::CURRENT),
 
     /*
     |--------------------------------------------------------------------------

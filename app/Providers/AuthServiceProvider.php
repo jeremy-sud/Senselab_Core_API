@@ -178,7 +178,6 @@ use App\Policies\TipoCambioHistorialPolicy;
  * Mapea cada modelo Eloquent a su policy correspondiente.
  *
  * @package App\Providers
- * @version 2.3.0
  */
 class AuthServiceProvider extends ServiceProvider
 {

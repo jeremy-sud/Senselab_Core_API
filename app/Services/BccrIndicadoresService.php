@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\TipoCambioHistorial;
 use App\Services\Http\ExternalApiCircuitBreaker;
+use App\Support\AppVersion;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -444,6 +445,6 @@ class BccrIndicadoresService
         return Http::connectTimeout(3)
             ->timeout($timeout)
             ->retry($retries, $retryDelay, null, false)
-            ->withHeaders(['User-Agent' => 'SenselabCoreAPI/5.10 (+https://api.scisenselab.com)']);
+            ->withHeaders(['User-Agent' => AppVersion::userAgent(includeUrl: true)]);
     }
 }

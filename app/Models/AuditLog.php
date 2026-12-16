@@ -17,7 +17,6 @@ use Carbon\Carbon;
  * Registro es append-only (UPDATED_AT = null).
  *
  * @package App\Models
- * @version 3.0.0 - FASE 3 Compliance
  */
 class AuditLog extends Model
 {
