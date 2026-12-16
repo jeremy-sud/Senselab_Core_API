@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\AuditLog;
@@ -49,7 +51,7 @@ class AuditService
         if ($oldValues && $newValues) {
             $changedFields = array_keys(array_filter(
                 $newValues,
-                fn($value, $key) => ($oldValues[$key] ?? null) !== $value,
+                fn ($value, $key) => ($oldValues[$key] ?? null) !== $value,
                 ARRAY_FILTER_USE_BOTH
             ));
         }

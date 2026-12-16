@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -11,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AsientoBloqueoTemporal extends Model
 {
     /** @use HasFactory<\Database\Factories\AsientoBloqueoTemporalFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'asientos_bloqueos_temporales';
 

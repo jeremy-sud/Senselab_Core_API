@@ -9,7 +9,6 @@ use App\Models\ConsecutivoFe;
 use App\Models\CuentaPorCobrar;
 use App\Models\DetalleOrdenCompra;
 use App\Models\DetalleVenta;
-use App\Models\Empresa;
 use App\Models\Etiqueta;
 use App\Models\MovimientoCajaChica;
 use App\Models\NominaEmpleado;

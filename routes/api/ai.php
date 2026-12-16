@@ -3,7 +3,7 @@
 /**
  * Rutas de Inteligencia Artificial
  * - OCR, Chatbot, Predicciones, Anomalías, CABYS, Credit Scoring
- * 
+ *
  * @package routes/api
  */
 

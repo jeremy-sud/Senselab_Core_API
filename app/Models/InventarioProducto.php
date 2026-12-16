@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,12 +16,15 @@ use App\Traits\HasActiveScope;
 class InventarioProducto extends Model
 {
     /** @use HasFactory<\Database\Factories\InventarioProductoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'inventario_productos';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'almacen_id',
@@ -73,7 +78,8 @@ class InventarioProducto extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorAlmacen(Builder $query, mixed $almacenId): Builder{
+    public function scopePorAlmacen(Builder $query, mixed $almacenId): Builder
+    {
         return $query->where('almacen_id', $almacenId);
     }
 

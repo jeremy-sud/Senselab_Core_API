@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\AI;
 
 use Illuminate\Http\UploadedFile;
@@ -159,7 +161,7 @@ class OCRService
         return [
             'success' => true,
             'total' => count($files),
-            'processed' => count(array_filter($results, fn($r) => $r['success'])),
+            'processed' => count(array_filter($results, fn ($r) => $r['success'])),
             'results' => $results,
         ];
     }
@@ -490,4 +492,3 @@ PROMPT;
         return $this->invoiceSchema;
     }
 }
-

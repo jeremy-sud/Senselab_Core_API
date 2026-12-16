@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -45,13 +47,13 @@ class CuentaBancariaController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection|JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/cuentas-bancarias',
         summary: 'Listar cuentas bancarias',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de cuentas bancarias'),
+        new OA\Response(response: 200, description: 'Listado de cuentas bancarias'),
         ]
     )]
 
@@ -90,14 +92,14 @@ class CuentaBancariaController extends Controller
      * @param StoreCuentaBancariaRequest $request
      * @return CuentaBancariaResource|JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/cuentas-bancarias',
         summary: 'Crear cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         responses: [
-            new OA\Response(response: 201, description: 'cuenta bancaria creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'cuenta bancaria creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -129,17 +131,17 @@ class CuentaBancariaController extends Controller
      * @param int $id
      * @return CuentaBancariaResource|JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Obtener cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'cuenta bancaria encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'cuenta bancaria encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -173,18 +175,18 @@ class CuentaBancariaController extends Controller
      * @param int $id
      * @return CuentaBancariaResource|JsonResponse
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Actualizar cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'cuenta bancaria actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'cuenta bancaria actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -222,17 +224,17 @@ class CuentaBancariaController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/cuentas-bancarias/{cuentaBancaria}',
         summary: 'Eliminar cuenta bancaria',
         security: [['sanctum' => []]],
         tags: ['Cuentas Bancarias'],
         parameters: [
-            new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'cuentaBancaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'cuenta bancaria eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'cuenta bancaria eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

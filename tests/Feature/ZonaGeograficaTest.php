@@ -8,13 +8,12 @@ use App\Models\Rol;
 use App\Models\Permiso;
 use App\Models\ZonaGeografica;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
  * Tests para ZonaGeograficaController (Sprint 2)
- * 
+ *
  * Verifica:
  * - CRUD completo
  * - Jerarquías (provincia → canton → distrito)

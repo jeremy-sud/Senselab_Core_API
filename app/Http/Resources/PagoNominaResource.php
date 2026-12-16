@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -67,8 +69,8 @@ class PagoNominaResource extends JsonResource
             'monto_bruto' => number_format((float) $this->monto_bruto, 2),
             'total_deducciones' => number_format((float) $this->total_deducciones, 2),
             'monto_neto_pagado' => number_format((float) $this->monto_neto_pagado, 2),
-            'porcentaje_deducciones' => $this->monto_bruto > 0 
-                ? number_format(($this->total_deducciones / $this->monto_bruto) * 100, 2) 
+            'porcentaje_deducciones' => $this->monto_bruto > 0
+                ? number_format(($this->total_deducciones / $this->monto_bruto) * 100, 2)
                 : '0.00',
             'metodo_pago_id' => $this->metodo_pago_id,
             'metodo_pago' => $this->whenLoaded('metodoPago', function () {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 class Archivo extends Model
 {
     /** @use HasFactory<\Database\Factories\ArchivoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     protected $table = 'archivos';
 
@@ -95,7 +99,8 @@ class Archivo extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeCategoria(Builder $query, mixed $categoria): Builder{
+    public function scopeCategoria(Builder $query, mixed $categoria): Builder
+    {
         return $query->where('categoria', $categoria);
     }
 
@@ -104,7 +109,8 @@ class Archivo extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEntidadTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeEntidadTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('entidad_tipo', $tipo);
     }
 
@@ -123,11 +129,11 @@ class Archivo extends Model
     {
         $bytes = $this->tamano_bytes;
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        
+
         for ($i = 0; $bytes > 1024; $i++) {
             $bytes /= 1024;
         }
-        
+
         return round($bytes, 2) . ' ' . $units[$i];
     }
 }

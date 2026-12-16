@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -128,7 +130,7 @@ class UpdateDeclaracionTributariaRequest extends FormRequest
             if ($this->has('fecha_presentacion') && $this->has('fecha_fin_periodo') && $this->has('tipo_declaracion')) {
                 $fechaPresentacion = strtotime($this->fecha_presentacion);
                 $fechaFinPeriodo = strtotime($this->fecha_fin_periodo);
-                
+
                 // Para IVA (D104): presentación debe ser dentro del mes siguiente
                 if ($this->tipo_declaracion === 'D104') {
                     $limiteD104 = strtotime('+1 month +15 days', $fechaFinPeriodo);

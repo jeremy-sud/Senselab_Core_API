@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -17,7 +19,8 @@ class ClienteController extends Controller
 {
     public function __construct(
         private ClienteService $service
-    ) {}
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *

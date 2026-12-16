@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\CajaChica;
 use App\Models\Empresa;
-use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class CajaChicaFactory extends Factory

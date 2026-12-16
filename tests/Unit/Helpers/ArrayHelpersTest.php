@@ -29,7 +29,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = ['name' => 'John', 'age' => 30, 'email' => 'john@test.com'];
         $resultado = Arr::only($array, ['name', 'email']);
-        
+
         $this->assertArrayHasKey('name', $resultado);
         $this->assertArrayHasKey('email', $resultado);
         $this->assertArrayNotHasKey('age', $resultado);
@@ -40,7 +40,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = ['name' => 'John', 'age' => 30, 'email' => 'john@test.com'];
         $resultado = Arr::except($array, ['age']);
-        
+
         $this->assertArrayHasKey('name', $resultado);
         $this->assertArrayHasKey('email', $resultado);
         $this->assertArrayNotHasKey('age', $resultado);
@@ -51,7 +51,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = ['name' => 'John', 'languages' => ['php', 'javascript']];
         $resultado = Arr::flatten($array);
-        
+
         $this->assertContains('John', $resultado);
         $this->assertContains('php', $resultado);
         $this->assertContains('javascript', $resultado);
@@ -62,7 +62,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = [2, 3, 4];
         $resultado = Arr::prepend($array, 1);
-        
+
         $this->assertEquals(1, $resultado[0]);
         $this->assertCount(4, $resultado);
     }
@@ -71,8 +71,8 @@ class ArrayHelpersTest extends TestCase
     public function puede_obtener_primero_que_cumple_condicion()
     {
         $array = [1, 2, 3, 4, 5];
-        $resultado = Arr::first($array, fn($value) => $value > 3);
-        
+        $resultado = Arr::first($array, fn ($value) => $value > 3);
+
         $this->assertEquals(4, $resultado);
     }
 
@@ -80,8 +80,8 @@ class ArrayHelpersTest extends TestCase
     public function puede_obtener_ultimo_que_cumple_condicion()
     {
         $array = [1, 2, 3, 4, 5];
-        $resultado = Arr::last($array, fn($value) => $value < 4);
-        
+        $resultado = Arr::last($array, fn ($value) => $value < 4);
+
         $this->assertEquals(3, $resultado);
     }
 
@@ -97,7 +97,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = [1, 2, 3, 4, 5, 6];
         $resultado = Arr::divide($array);
-        
+
         $this->assertCount(2, $resultado);
         $this->assertIsArray($resultado[0]); // keys
         $this->assertIsArray($resultado[1]); // values
@@ -108,7 +108,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = [1, 2, 3, 4, 5];
         $resultado = Arr::random($array);
-        
+
         $this->assertContains($resultado, $array);
     }
 
@@ -117,7 +117,7 @@ class ArrayHelpersTest extends TestCase
     {
         $resultado1 = Arr::wrap('test');
         $resultado2 = Arr::wrap(['test']);
-        
+
         $this->assertEquals(['test'], $resultado1);
         $this->assertEquals(['test'], $resultado2);
     }
@@ -127,7 +127,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = ['name' => 'John', 'age' => 30];
         $keys = array_keys($array);
-        
+
         $this->assertContains('name', $keys);
         $this->assertContains('age', $keys);
     }
@@ -137,7 +137,7 @@ class ArrayHelpersTest extends TestCase
     {
         $array = ['name' => 'John', 'age' => 30];
         $values = array_values($array);
-        
+
         $this->assertContains('John', $values);
         $this->assertContains(30, $values);
     }
@@ -148,7 +148,7 @@ class ArrayHelpersTest extends TestCase
         $array1 = ['name' => 'John'];
         $array2 = ['age' => 30];
         $resultado = array_merge($array1, $array2);
-        
+
         $this->assertArrayHasKey('name', $resultado);
         $this->assertArrayHasKey('age', $resultado);
     }

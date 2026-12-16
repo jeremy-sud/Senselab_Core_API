@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda\Xml;
 
 use App\Exceptions\HaciendaException;
@@ -30,8 +32,8 @@ class FirmaDigitalService
     /**
      * Algoritmos de firma y hash
      */
-    const SIGNATURE_ALGORITHM = XMLSecurityKey::RSA_SHA256;
-    const DIGEST_ALGORITHM = XMLSecurityDSig::SHA256;
+    public const SIGNATURE_ALGORITHM = XMLSecurityKey::RSA_SHA256;
+    public const DIGEST_ALGORITHM = XMLSecurityDSig::SHA256;
 
     /**
      * Certificado digital a utilizar

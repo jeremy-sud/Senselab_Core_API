@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasCustomSoftDeletes;
@@ -12,10 +13,13 @@ use App\Traits\HasActiveScope;
 class DetalleAsiento extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleAsientoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * La tabla asociada al modelo.
@@ -131,7 +135,7 @@ class DetalleAsiento extends Model
             if ($model->debe > 0 && $model->haber > 0) {
                 throw new \Exception('Un detalle de asiento no puede tener valores en debe y haber simultáneamente.');
             }
-            
+
             if ($model->debe == 0 && $model->haber == 0) {
                 throw new \Exception('Un detalle de asiento debe tener un valor ya sea en debe o en haber.');
             }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -30,7 +32,7 @@ class InventarioProductoResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             'almacen' => $this->whenLoaded('almacen', function () {
                 if (!$this->almacen) {
                     return null;
@@ -41,7 +43,7 @@ class InventarioProductoResource extends JsonResource
                     'nombre' => $this->almacen->nombre,
                 ];
             }),
-            
+
             'producto' => $this->whenLoaded('producto', function () {
                 if (!$this->producto) {
                     return null;

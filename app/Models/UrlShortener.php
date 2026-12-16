@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,11 @@ use App\Traits\HasActiveScope;
 class UrlShortener extends Model
 {
     /** @use HasFactory<\Database\Factories\UrlShortenerFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * Nombre de la tabla asociada al modelo.
      *
@@ -27,14 +32,14 @@ class UrlShortener extends Model
      *
      * @var string
      */
-    const CREATED_AT = 'creado_en';
+    public const CREATED_AT = 'creado_en';
 
     /**
      * Nombre de la columna para updated_at.
      *
      * @var string
      */
-    const UPDATED_AT = 'actualizado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables en masa.

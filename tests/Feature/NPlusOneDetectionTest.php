@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
-use App\Models\Usuario;
-use App\Models\Empresa;
 use App\Models\Cliente;
 use App\Models\Venta;
 
@@ -17,10 +15,10 @@ class NPlusOneDetectionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         // Desactivamos la restricción de Lazy Loading que tira excepciones en Testing
         // para que nosotros mismos podamos contar los queries y hacer la aserción
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(false);
@@ -34,7 +32,7 @@ class NPlusOneDetectionTest extends TestCase
         $usuario = $this->createAdminUsuario();
         $empresa = $usuario->empresa;
         $cliente = Cliente::factory()->create(['empresa_id' => $empresa->id]);
-        
+
         // Creamos 2 ventas
         Venta::factory()->count(2)->create([
             'empresa_id' => $empresa->id,
@@ -69,8 +67,8 @@ class NPlusOneDetectionTest extends TestCase
         // Si hubiera N+1, las queries aumentarían proporcionalmente al número de registros.
         // Esperamos que el número de queries sea constante (o varíe muy poco)
         $this->assertLessThanOrEqual(
-            $queriesFor2 + 2, 
-            $queriesFor12, 
+            $queriesFor2 + 2,
+            $queriesFor12,
             "Posible N+1 detectado en /api/ventas. Queries (2 items): {$queriesFor2}, Queries (12 items): {$queriesFor12}"
         );
     }

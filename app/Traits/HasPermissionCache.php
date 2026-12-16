@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use App\Support\Cache\TenantCacheVersion;
@@ -70,11 +72,11 @@ trait HasPermissionCache
     public function hasCachedPermission(string $permissionSlug): bool
     {
         $permissions = $this->getCachedPermissions();
-        
+
         // Normalizar el slug para soportar ambos formatos (puntos y guiones)
         $normalizedSlug = str_replace('.', '-', $permissionSlug);
         $alternativeSlug = str_replace('-', '.', $permissionSlug);
-        
+
         return in_array($normalizedSlug, $permissions) ||
                in_array($alternativeSlug, $permissions);
     }
@@ -88,17 +90,17 @@ trait HasPermissionCache
     public function hasAnyCachedPermission(array $permissionSlugs): bool
     {
         $permissions = $this->getCachedPermissions();
-        
+
         foreach ($permissionSlugs as $slug) {
             $normalizedSlug = str_replace('.', '-', $slug);
             $alternativeSlug = str_replace('-', '.', $slug);
-            
+
             if (in_array($normalizedSlug, $permissions) ||
                 in_array($alternativeSlug, $permissions)) {
                 return true;
             }
         }
-        
+
         return false;
     }
 
@@ -111,17 +113,17 @@ trait HasPermissionCache
     public function hasAllCachedPermissions(array $permissionSlugs): bool
     {
         $permissions = $this->getCachedPermissions();
-        
+
         foreach ($permissionSlugs as $slug) {
             $normalizedSlug = str_replace('.', '-', $slug);
             $alternativeSlug = str_replace('-', '.', $slug);
-            
+
             if (!in_array($normalizedSlug, $permissions) &&
                 !in_array($alternativeSlug, $permissions)) {
                 return false;
             }
         }
-        
+
         return true;
     }
 

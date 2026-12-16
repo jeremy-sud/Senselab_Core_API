@@ -25,7 +25,7 @@ class RateLimitingService
     public static function getLimit(Request $request, string $key = 'api'): int
     {
         $config = config('rate-limiting.users');
-        
+
         // Valores por defecto si não está la configuración
         if (!$config) {
             $config = [
@@ -55,7 +55,7 @@ class RateLimitingService
         // para usuarios autenticados frente a invitados.
         $isAuthenticated = $request->user() !== null;
         $userType = $isAuthenticated ? 'authenticated' : 'guest';
-        
+
         return $config[$userType][$key] ?? $config['guest']['api'];
     }
 
@@ -243,7 +243,7 @@ class RateLimitingService
 
     /**
      * Obtener estadísticas de rate limiting
-     * 
+     *
      * @return array<string, mixed>
      */
     public static function getStats(string $key = 'api'): array

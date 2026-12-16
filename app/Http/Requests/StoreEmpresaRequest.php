@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Rules\CrTelefono;
@@ -7,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para crear empresas
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */

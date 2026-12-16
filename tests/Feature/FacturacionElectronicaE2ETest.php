@@ -14,16 +14,14 @@ use App\Services\Hacienda\ClaveNumericaGenerator;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Storage;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
-use App\Jobs\Hacienda\ConsultarEstadoJob;
 use Carbon\Carbon;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests End-to-End de Facturación Electrónica
- * 
+ *
  * Valida flujo completo:
  * 1. Crear comprobante con líneas
  * 2. Generar clave numérica
@@ -32,7 +30,7 @@ use PHPUnit\Framework\Attributes\Group;
  * 5. Enviar a API de Hacienda
  * 6. Consultar estado (polling)
  * 7. Procesar respuesta (aceptación/rechazo)
- * 
+ *
  */
 #[Group('e2e')]
 #[Group('facturacion-electronica')]
@@ -74,20 +72,20 @@ class FacturacionElectronicaE2ETest extends TestCase
 
         // Crear permisos
         $this->seedPermisos();
-        
+
         // Asignar permisos al usuario
         $rol = \App\Models\Rol::create([
             'nombre' => 'Admin FE',
             'descripcion' => 'Rol para facturación electrónica',
             'activo' => true,
         ]);
-        
+
         $permisos = \App\Models\Permiso::whereIn('slug', [
             'ver-facturacion_electronica',
             'crear-facturacion_electronica',
             'editar-facturacion_electronica',
         ])->pluck('id');
-        
+
         $rol->permisos()->attach($permisos);
         $this->user->roles()->attach($rol->id);
 
@@ -178,37 +176,37 @@ class FacturacionElectronicaE2ETest extends TestCase
             '<LineaDetalle><NumeroLinea>1</NumeroLinea><Detalle>Producto Test</Detalle></LineaDetalle>' .
             '<ResumenFactura><TotalVenta>10000.00</TotalVenta></ResumenFactura>' .
             '</FacturaElectronica>';
-        
+
         $xmlBuilder = $this->mock(XmlComprobanteBuilder::class);
         $xmlBuilder->shouldReceive('construir')
             ->once()
             ->andReturn($mockXml);
-        
+
         $xml = $xmlBuilder->construir($comprobante);
 
         // Validaciones de estructura XML
         $this->assertStringContainsString('<?xml version="1.0" encoding="UTF-8"?>', $xml);
         $this->assertStringContainsString('FacturaElectronica', $xml);
         $this->assertStringContainsString('xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.3/facturaElectronica"', $xml);
-        
+
         // Validar elementos obligatorios
         $this->assertStringContainsString('<Clave>' . $comprobante->clave . '</Clave>', $xml);
         $this->assertStringContainsString('<NumeroConsecutivo>' . $comprobante->consecutivo . '</NumeroConsecutivo>', $xml);
-        
+
         // Validar emisor
         $this->assertStringContainsString('<Emisor>', $xml);
         $this->assertStringContainsString('<Nombre>' . $this->empresa->razon_social . '</Nombre>', $xml);
         $this->assertStringContainsString('<Numero>' . $this->empresa->num_identificacion_dgt . '</Numero>', $xml);
-        
+
         // Validar receptor
         $this->assertStringContainsString('<Receptor>', $xml);
         $this->assertStringContainsString('<Nombre>Cliente Test</Nombre>', $xml);
-        
+
         // Validar línea de detalle
         $this->assertStringContainsString('<LineaDetalle>', $xml);
         $this->assertStringContainsString('<NumeroLinea>1</NumeroLinea>', $xml);
         $this->assertStringContainsString('<Detalle>Producto Test</Detalle>', $xml);
-        
+
         // Validar que XML es parseable
         $dom = new \DOMDocument();
         $loaded = @$dom->loadXML($xml);
@@ -231,7 +229,7 @@ class FacturacionElectronicaE2ETest extends TestCase
         $xmlBuilder->shouldReceive('construir')
             ->once()
             ->andReturn('<xml>Mock XML DGT v4.3 completo</xml>');
-        
+
         $xml = $xmlBuilder->construir($comprobante);
 
         // Mock de FirmaDigitalService
@@ -239,13 +237,13 @@ class FacturacionElectronicaE2ETest extends TestCase
             '<ds:SignatureValue>MockSignatureValue123</ds:SignatureValue>' .
             '<ds:X509Certificate>MockCertificate456</ds:X509Certificate>' .
             '</ds:Signature></xml>';
-        
+
         $firmaService = $this->mock(FirmaDigitalService::class);
         $firmaService->shouldReceive('firmar')
             ->once()
             ->with($xml, $this->certificado->id)
             ->andReturn($mockXmlFirmado);
-        
+
         $xmlFirmado = $firmaService->firmar($xml, $this->certificado->id);
 
         // Validaciones
@@ -253,15 +251,15 @@ class FacturacionElectronicaE2ETest extends TestCase
         $this->assertStringContainsString('<ds:Signature', $xmlFirmado);
         $this->assertStringContainsString('<ds:SignatureValue>', $xmlFirmado);
         $this->assertStringContainsString('<ds:X509Certificate>', $xmlFirmado);
-        
+
         // Validar que es XML válido
         $dom = new \DOMDocument();
         $this->assertTrue(@$dom->loadXML($xmlFirmado));
-        
+
         // Guardar en comprobante
         $comprobante->update(['xml_firmado' => $xmlFirmado]);
         $comprobante->refresh();
-        
+
         $this->assertNotNull($comprobante->xml_firmado);
     }
 
@@ -293,7 +291,7 @@ class FacturacionElectronicaE2ETest extends TestCase
             // Validar respuesta
             $this->assertIsArray($response);
             $this->assertArrayHasKey('status', $response);
-            
+
             // Estado esperado: 201 (recibido) o 202 (aceptado)
             $this->assertContains($response['status'], [201, 202]);
 
@@ -317,7 +315,7 @@ class FacturacionElectronicaE2ETest extends TestCase
 
             $this->assertIsArray($response);
             $this->assertArrayHasKey('ind-estado', $response);
-            
+
             // Estados posibles: aceptado, rechazado, procesando
             $this->assertContains($response['ind-estado'], ['aceptado', 'rechazado', 'procesando']);
 
@@ -418,7 +416,7 @@ class FacturacionElectronicaE2ETest extends TestCase
         // Validaciones
         $this->assertNotNull($notaCredito);
         $this->assertEquals('03', $notaCredito->tipo_documento);
-        
+
         // Validar metadata básico
         $this->assertNotNull($notaCredito->metadata);
     }
@@ -428,7 +426,7 @@ class FacturacionElectronicaE2ETest extends TestCase
     {
         $generador = new ClaveNumericaGenerator();
         $fecha = Carbon::create(2023, 2, 8);
-        
+
         $clave = $generador->generar(
             $fecha,
             '3101234567',
@@ -498,7 +496,7 @@ class FacturacionElectronicaE2ETest extends TestCase
         $this->assertEquals(70000, $comprobante->total_venta); // 20000 + 50000
         $this->assertEquals(9100, $comprobante->total_impuesto); // 2600 + 6500
         $this->assertEquals(79100, $comprobante->total_comprobante); // 70000 + 9100
-        
+
         // Validar líneas
         $this->assertEquals(2, $comprobante->lineasDetalle()->count());
     }

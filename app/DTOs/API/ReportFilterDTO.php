@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ class ReportFilterDTO
         public readonly string $moneda = 'CRC',
         public readonly ?string $periodoComparacion = null,
         public readonly string $formato = 'json',
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

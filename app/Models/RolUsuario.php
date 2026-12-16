@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,12 +16,15 @@ use App\Traits\HasActiveScope;
 class RolUsuario extends Model
 {
     /** @use HasFactory<\Database\Factories\RolUsuarioFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'rol_usuario';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'usuario_id',
@@ -64,7 +69,8 @@ class RolUsuario extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder{
+    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder
+    {
         return $query->where('usuario_id', $usuarioId);
     }
 
@@ -72,7 +78,8 @@ class RolUsuario extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorRol(Builder $query, mixed $rolId): Builder{
+    public function scopePorRol(Builder $query, mixed $rolId): Builder
+    {
         return $query->where('rol_id', $rolId);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +16,10 @@ use App\Traits\HasActiveScope;
 class MovimientoCajaChica extends Model
 {
     /** @use HasFactory<\Database\Factories\MovimientoCajaChicaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -24,8 +29,8 @@ class MovimientoCajaChica extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -57,10 +62,10 @@ class MovimientoCajaChica extends Model
     /**
      * Tipos de movimientos permitidos.
      */
-    const TIPO_INGRESO = 'Ingreso';
-    const TIPO_EGRESO = 'Egreso';
-    const TIPO_REEMBOLSO = 'Reembolso';
-    const TIPO_AJUSTE = 'Ajuste';
+    public const TIPO_INGRESO = 'Ingreso';
+    public const TIPO_EGRESO = 'Egreso';
+    public const TIPO_REEMBOLSO = 'Reembolso';
+    public const TIPO_AJUSTE = 'Ajuste';
 
     /**
      * Relación con la caja chica.
@@ -96,7 +101,8 @@ class MovimientoCajaChica extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCaja(Builder $query, mixed $cajaChicaId): Builder{
+    public function scopePorCaja(Builder $query, mixed $cajaChicaId): Builder
+    {
         return $query->where('caja_chica_id', $cajaChicaId);
     }
 
@@ -105,7 +111,8 @@ class MovimientoCajaChica extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipo(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_movimiento', $tipo);
     }
 
@@ -114,7 +121,8 @@ class MovimientoCajaChica extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeFechaBetween(Builder $query, mixed $start, mixed $end): Builder{
+    public function scopeFechaBetween(Builder $query, mixed $start, mixed $end): Builder
+    {
         return $query->whereBetween('fecha_movimiento', [$start, $end]);
     }
 

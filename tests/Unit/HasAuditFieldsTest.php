@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Tests para el trait HasAuditFields
- * 
+ *
  * Verifica que la auditoría automática funciona correctamente
  */
 class HasAuditFieldsTest extends TestCase
@@ -28,13 +28,13 @@ class HasAuditFieldsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Crear empresa y usuario
         $this->empresa = $this->createEmpresa();
         $this->usuario = $this->createUsuario([
             'empresa_id' => $this->empresa->id
         ]);
-        
+
         // Autenticar usuario para las pruebas
         $this->actingAs($this->usuario);
     }
@@ -44,13 +44,13 @@ class HasAuditFieldsTest extends TestCase
     {
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Verificar que hay auditoría para este producto específico
         $auditoria = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->where('accion', 'crear')
             ->first();
-        
+
         $this->assertNotNull($auditoria);
         $this->assertEquals('crear', $auditoria->accion);
         $this->assertEquals('productos', $auditoria->tabla);
@@ -69,32 +69,32 @@ class HasAuditFieldsTest extends TestCase
             'nombre' => 'Producto Original',
             'precio_venta' => 1000
         ], $this->empresa);
-        
+
         // Contar auditorías
         $auditoriaAntes = AuditoriaActividad::count();
-        
+
         // Actualizar producto
         $producto->update([
             'nombre' => 'Producto Modificado',
             'precio_venta' => 1500
         ]);
-        
+
         // Debe haber nueva auditoría
         $this->assertEquals($auditoriaAntes + 1, AuditoriaActividad::count());
-        
+
         // Verificar el registro
         $auditoria = AuditoriaActividad::latest('id')->first();
-        
+
         $this->assertEquals('actualizar', $auditoria->accion);
         $this->assertEquals('productos', $auditoria->tabla);
         $this->assertEquals($producto->id, $auditoria->registro_id);
-        
+
         // Verificar datos anteriores y nuevos (cast nativo a array sin doble json_encode — FASE 48 DB-09)
         $datosAnteriores = $auditoria->datos_anteriores;
         $datosNuevos = $auditoria->datos_nuevos;
         $this->assertIsArray($datosAnteriores);
         $this->assertIsArray($datosNuevos);
-        
+
         $this->assertEquals('Producto Original', $datosAnteriores['nombre']);
         $this->assertEquals('Producto Modificado', $datosNuevos['nombre']);
         $this->assertEquals(1000, $datosAnteriores['precio_venta']);
@@ -106,19 +106,19 @@ class HasAuditFieldsTest extends TestCase
     {
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Contar auditorías
         $auditoriaAntes = AuditoriaActividad::count();
-        
+
         // Eliminar producto
         $producto->delete();
-        
+
         // Debe haber nueva auditoría
         $this->assertEquals($auditoriaAntes + 1, AuditoriaActividad::count());
-        
+
         // Verificar el registro
         $auditoria = AuditoriaActividad::latest('id')->first();
-        
+
         $this->assertEquals('eliminar', $auditoria->accion);
         $this->assertEquals('productos', $auditoria->tabla);
         $this->assertEquals($producto->id, $auditoria->registro_id);
@@ -131,19 +131,19 @@ class HasAuditFieldsTest extends TestCase
         // Crear y eliminar producto
         $producto = $this->createProducto([], $this->empresa);
         $producto->delete();
-        
+
         // Contar auditorías
         $auditoriaAntes = AuditoriaActividad::count();
-        
+
         // Restaurar producto
         $producto->restore();
-        
+
         // Debe haber nueva auditoría
         $this->assertEquals($auditoriaAntes + 1, AuditoriaActividad::count());
-        
+
         // Verificar el registro
         $auditoria = AuditoriaActividad::latest('id')->first();
-        
+
         $this->assertEquals('restaurar', $auditoria->accion);
         $this->assertEquals('productos', $auditoria->tabla);
         $this->assertEquals($producto->id, $auditoria->registro_id);
@@ -154,13 +154,13 @@ class HasAuditFieldsTest extends TestCase
     {
         // Simular IP
         request()->server->set('REMOTE_ADDR', '192.168.1.100');
-        
+
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Verificar auditoría
         $auditoria = AuditoriaActividad::latest('id')->first();
-        
+
         $this->assertEquals('192.168.1.100', $auditoria->ip_address);
     }
 
@@ -169,15 +169,15 @@ class HasAuditFieldsTest extends TestCase
     {
         // Simular User Agent
         request()->server->set('HTTP_USER_AGENT', 'Mozilla/5.0 Test Browser');
-        
+
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Verificar auditoría
         $auditoria = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->first();
-        
+
         // El user agent debe estar capturado (puede ser el del framework de testing)
         $this->assertNotNull($auditoria->user_agent);
     }
@@ -195,19 +195,19 @@ class HasAuditFieldsTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         // Verificar auditoría
         $auditoria = AuditoriaActividad::where('tabla', 'usuarios')
             ->where('registro_id', $nuevoUsuario->id)
             ->latest('id')
             ->first();
-        
+
         $datosNuevos = $auditoria->datos_nuevos;
         $this->assertIsArray($datosNuevos);
-        
+
         // El password_hash NO debe estar en los datos registrados
         $this->assertArrayNotHasKey('password_hash', $datosNuevos);
-        
+
         // Otros campos sí deben estar
         $this->assertArrayHasKey('nombre', $datosNuevos);
         $this->assertArrayHasKey('email', $datosNuevos);
@@ -221,18 +221,18 @@ class HasAuditFieldsTest extends TestCase
             'nombre' => 'Producto V1',
             'precio_venta' => 1000
         ], $this->empresa);
-        
+
         // Hacer varias modificaciones
         $producto->update(['nombre' => 'Producto V2']);
         $producto->update(['precio_venta' => 1500]);
         $producto->update(['nombre' => 'Producto V3']);
-        
+
         // Obtener historial
         $historial = $producto->historialAuditoria();
-        
+
         // Debe tener 4 registros (1 crear + 3 actualizar)
         $this->assertEquals(4, $historial->count());
-        
+
         // Verificar que hay un registro de crear
         $this->assertTrue($historial->contains('accion', 'crear'));
         // Verificar que hay registros de actualizar
@@ -244,19 +244,19 @@ class HasAuditFieldsTest extends TestCase
     {
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Crear otro usuario
         $otroUsuario = $this->createUsuario([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Otro'
         ]);
-        
+
         // Autenticar como otro usuario
         $this->actingAs($otroUsuario);
-        
+
         // Actualizar producto
         $producto->update(['nombre' => 'Producto Modificado']);
-        
+
         // El creador debe ser el usuario original
         // Nota: Este método requiere que se implemente en el trait
         // Por ahora solo verificamos que hay auditoría de creación
@@ -264,7 +264,7 @@ class HasAuditFieldsTest extends TestCase
             ->where('registro_id', $producto->id)
             ->where('accion', 'crear')
             ->first();
-        
+
         $this->assertEquals($this->usuario->id, $auditoriaCreacion->usuario_id);
     }
 
@@ -273,24 +273,24 @@ class HasAuditFieldsTest extends TestCase
     {
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         // Crear otro usuario y autenticar
         $otroUsuario = $this->createUsuario([
             'empresa_id' => $this->empresa->id,
             'nombre' => 'Otro'
         ]);
         $this->actingAs($otroUsuario);
-        
+
         // Actualizar producto
         $producto->update(['nombre' => 'Producto Modificado']);
-        
+
         // Verificar última actualización
         $auditoriaActualizacion = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->where('accion', 'actualizar')
             ->latest('id')
             ->first();
-        
+
         $this->assertEquals($otroUsuario->id, $auditoriaActualizacion->usuario_id);
     }
 
@@ -299,7 +299,7 @@ class HasAuditFieldsTest extends TestCase
     {
         // Desautenticar
         Auth::logout();
-        
+
         // Crear producto (sin usuario autenticado)
         $producto = Producto::createWithTenant([
             'empresa_id' => $this->empresa->id,
@@ -312,12 +312,12 @@ class HasAuditFieldsTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         // El trait NO registra auditorías sin usuario autenticado
         $auditoria = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->first();
-        
+
         // No debe haber auditoría porque no hay usuario autenticado
         $this->assertNull($auditoria);
     }
@@ -331,26 +331,26 @@ class HasAuditFieldsTest extends TestCase
             'precio_venta' => 1000,
             'codigo' => 'ORIG001'
         ], $this->empresa);
-        
+
         // Actualizar solo el nombre
         $producto->update(['nombre' => 'Producto Modificado']);
-        
+
         // Verificar auditoría
         $auditoria = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->where('accion', 'actualizar')
             ->latest('id')
             ->first();
-        
+
         $datosAnteriores = $auditoria->datos_anteriores;
         $datosNuevos = $auditoria->datos_nuevos;
         $this->assertIsArray($datosAnteriores);
         $this->assertIsArray($datosNuevos);
-        
+
         // Solo debe tener el campo modificado
         $this->assertArrayHasKey('nombre', $datosAnteriores);
         $this->assertArrayHasKey('nombre', $datosNuevos);
-        
+
         // El código no cambió, pero puede estar incluido según implementación
         // Lo importante es que los valores sean correctos
         $this->assertEquals('Producto Original', $datosAnteriores['nombre']);
@@ -371,13 +371,13 @@ class HasAuditFieldsTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         // Debe haber auditoría
         $auditoria = AuditoriaActividad::where('tabla', 'clientes')
             ->where('registro_id', $cliente->id)
             ->latest('id')
             ->first();
-        
+
         $this->assertNotNull($auditoria);
         $this->assertEquals('crear', $auditoria->accion);
         $this->assertEquals($this->usuario->id, $auditoria->usuario_id);
@@ -388,23 +388,23 @@ class HasAuditFieldsTest extends TestCase
     {
         // Crear producto
         $producto = $this->createProducto([], $this->empresa);
-        
+
         $auditoriaInicial = AuditoriaActividad::count();
-        
+
         // Hacer 5 actualizaciones
         for ($i = 1; $i <= 5; $i++) {
             $producto->update(['nombre' => "Producto V{$i}"]);
         }
-        
+
         // Debe haber 5 nuevas auditorías
         $this->assertEquals($auditoriaInicial + 5, AuditoriaActividad::count());
-        
+
         // Todas deben ser de tipo 'actualizar'
         $auditorias = AuditoriaActividad::where('tabla', 'productos')
             ->where('registro_id', $producto->id)
             ->where('accion', 'actualizar')
             ->get();
-        
+
         $this->assertEquals(5, $auditorias->count());
     }
 }

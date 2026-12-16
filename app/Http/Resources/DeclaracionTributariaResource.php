@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -38,7 +40,7 @@ class DeclaracionTributariaResource extends JsonResource
             'notas' => $this->notas,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            
+
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,

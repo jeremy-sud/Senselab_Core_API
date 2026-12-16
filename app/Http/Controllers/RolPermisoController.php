@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\RolPermiso;
@@ -14,7 +16,6 @@ use App\Http\Requests\RemoverPermisosRequest;
 use App\Http\Requests\SincronizarPermisosRequest;
 use OpenApi\Attributes as OA;
 
-
 #[OA\Tag(
     name: 'Rol-Permiso',
     description: 'Gestión de permisos asignados a roles (control de acceso)'
@@ -23,18 +24,19 @@ class RolPermisoController extends Controller
 {
     public function __construct(
         private readonly RolPermisoService $service,
-    ) {}
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/roles/{rol}/permisos',
         summary: 'Listar permisos de roles',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
         ]
     )]
 
@@ -62,14 +64,14 @@ class RolPermisoController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/roles/{rol}/permisos',
         summary: 'Asignar permiso a rol',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
         responses: [
-            new OA\Response(response: 201, description: 'Recurso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'Recurso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -126,17 +128,17 @@ class RolPermisoController extends Controller
      * Remove the specified resource from storage.
      * Soporta ambos modos: por RolPermiso ID o por rol_id + permiso_id
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/roles/{rol}/permisos/{permiso}',
         summary: 'Quitar permiso de rol',
         security: [['sanctum' => []]],
         tags: ['Rol-Permiso'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

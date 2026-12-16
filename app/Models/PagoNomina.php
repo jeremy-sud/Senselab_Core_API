@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class PagoNomina extends Model
 {
     /** @use HasFactory<\Database\Factories\PagoNominaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'pagos_nomina';
 
@@ -28,8 +34,8 @@ class PagoNomina extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'empleado_id',
@@ -119,28 +125,32 @@ class PagoNomina extends Model
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeActivos(mixed $q): Builder{
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmpleado(mixed $q, mixed $empleadoId): Builder{
+    public function scopePorEmpleado(mixed $q, mixed $empleadoId): Builder
+    {
         return $q->where('empleado_id', $empleadoId);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorPeriodo(mixed $q, mixed $periodoId): Builder{
+    public function scopePorPeriodo(mixed $q, mixed $periodoId): Builder
+    {
         return $q->where('periodo_nomina_id', $periodoId);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeRecientes(mixed $q, mixed $limit = 10): Builder{
+    public function scopeRecientes(mixed $q, mixed $limit = 10): Builder
+    {
         return $q->orderBy('fecha_pago', 'desc')->limit($limit);
     }
 

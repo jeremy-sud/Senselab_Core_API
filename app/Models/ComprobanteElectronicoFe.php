@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 /** @use HasFactory<\Database\Factories\ComprobanteElectronicoFeFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,14 +15,16 @@ use App\Traits\BelongsToTenant;
 
 /**
  * Modelo para Comprobantes Electrónicos de Facturación Electrónica Costa Rica
- * 
+ *
  * Representa facturas, notas de crédito/débito y tiquetes electrónicos
  * según estándares del Ministerio de Hacienda de Costa Rica.
  */
 class ComprobanteElectronicoFe extends Model
 {
     /** @use HasFactory<\Database\Factories\ComprobanteElectronicoFeFactory> */
-    use HasFactory, SoftDeletes, BelongsToTenant;
+    use HasFactory;
+    use SoftDeletes;
+    use BelongsToTenant;
 
     /**
      * Nombre de la tabla en la base de datos.
@@ -205,7 +208,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEstado(Builder $query, string $estado): Builder{
+    public function scopeEstado(Builder $query, string $estado): Builder
+    {
         return $query->where('estado', $estado);
     }
 
@@ -214,7 +218,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePendientes(Builder $query): Builder{
+    public function scopePendientes(Builder $query): Builder
+    {
         return $query->where('estado', 'pendiente');
     }
 
@@ -223,7 +228,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeAceptados(Builder $query): Builder{
+    public function scopeAceptados(Builder $query): Builder
+    {
         return $query->where('estado', 'aceptado');
     }
 
@@ -232,7 +238,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeRechazados(Builder $query): Builder{
+    public function scopeRechazados(Builder $query): Builder
+    {
         return $query->where('estado', 'rechazado');
     }
 
@@ -241,7 +248,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipoDocumento(Builder $query, string $tipo): Builder{
+    public function scopeTipoDocumento(Builder $query, string $tipo): Builder
+    {
         return $query->where('tipo_documento', $tipo);
     }
 
@@ -250,7 +258,8 @@ class ComprobanteElectronicoFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeFechaEmisionEntre(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder{
+    public function scopeFechaEmisionEntre(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder
+    {
         return $query->whereBetween('fecha_emision', [$fechaInicio, $fechaFin]);
     }
 

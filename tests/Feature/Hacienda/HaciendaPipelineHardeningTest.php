@@ -13,7 +13,6 @@ use App\Models\FeCertificadoDigital;
 use App\Models\FeInformacionReferencia;
 use App\Models\FeLineaDetalle;
 use App\Models\FeOAuthToken;
-use App\Models\Sucursal;
 use App\Services\ComprobanteElectronicoService;
 use App\Services\ConsecutivoFeService;
 use App\Services\Hacienda\ClaveNumericaGenerator;

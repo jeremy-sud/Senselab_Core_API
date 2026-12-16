@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Rules\CrIdentificacion;
@@ -8,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para actualizar proveedores
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */

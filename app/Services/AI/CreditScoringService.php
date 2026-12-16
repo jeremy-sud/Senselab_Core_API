@@ -183,7 +183,7 @@ class CreditScoringService
         }
 
         // Ordenar por score descendente
-        usort($results, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($results, fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return [
             'success' => true,
@@ -213,11 +213,11 @@ class CreditScoringService
         // Filtrar solo riesgosos y alto_riesgo
         $highRisk = array_filter(
             $allScores['clientes'],
-            fn($c) => in_array($c['nivel'], ['riesgoso', 'alto_riesgo'])
+            fn ($c) => in_array($c['nivel'], ['riesgoso', 'alto_riesgo'])
         );
 
         // Ordenar por score ascendente (peores primero)
-        usort($highRisk, fn($a, $b) => $a['score'] <=> $b['score']);
+        usort($highRisk, fn ($a, $b) => $a['score'] <=> $b['score']);
 
         return [
             'success' => true,
@@ -431,11 +431,21 @@ class CreditScoringService
     {
         $dias = $metricas['dias_cliente'];
 
-        if ($dias >= 730) return 100;      // 2+ años
-        if ($dias >= 365) return 80;       // 1+ año
-        if ($dias >= 180) return 60;       // 6+ meses
-        if ($dias >= 90) return 40;        // 3+ meses
-        if ($dias >= 30) return 20;        // 1+ mes
+        if ($dias >= 730) {
+            return 100;
+        }      // 2+ años
+        if ($dias >= 365) {
+            return 80;
+        }       // 1+ año
+        if ($dias >= 180) {
+            return 60;
+        }       // 6+ meses
+        if ($dias >= 90) {
+            return 40;
+        }        // 3+ meses
+        if ($dias >= 30) {
+            return 20;
+        }        // 1+ mes
 
         return 10; // Nuevo cliente
     }
@@ -448,12 +458,24 @@ class CreditScoringService
         $monto = $metricas['monto_total'];
 
         // Escala logarítmica para monto total
-        if ($monto >= 10000000) return 100;    // 10M+
-        if ($monto >= 5000000) return 85;      // 5M+
-        if ($monto >= 1000000) return 70;      // 1M+
-        if ($monto >= 500000) return 55;       // 500K+
-        if ($monto >= 100000) return 40;       // 100K+
-        if ($monto >= 50000) return 25;        // 50K+
+        if ($monto >= 10000000) {
+            return 100;
+        }    // 10M+
+        if ($monto >= 5000000) {
+            return 85;
+        }      // 5M+
+        if ($monto >= 1000000) {
+            return 70;
+        }      // 1M+
+        if ($monto >= 500000) {
+            return 55;
+        }       // 500K+
+        if ($monto >= 100000) {
+            return 40;
+        }       // 100K+
+        if ($monto >= 50000) {
+            return 25;
+        }        // 50K+
 
         return 10;
     }
@@ -465,11 +487,21 @@ class CreditScoringService
     {
         $compras6Meses = $metricas['compras_6_meses'];
 
-        if ($compras6Meses >= 24) return 100;   // 4+ por mes
-        if ($compras6Meses >= 12) return 80;    // 2+ por mes
-        if ($compras6Meses >= 6) return 60;     // 1 por mes
-        if ($compras6Meses >= 3) return 40;     // Cada 2 meses
-        if ($compras6Meses >= 1) return 20;
+        if ($compras6Meses >= 24) {
+            return 100;
+        }   // 4+ por mes
+        if ($compras6Meses >= 12) {
+            return 80;
+        }    // 2+ por mes
+        if ($compras6Meses >= 6) {
+            return 60;
+        }     // 1 por mes
+        if ($compras6Meses >= 3) {
+            return 40;
+        }     // Cada 2 meses
+        if ($compras6Meses >= 1) {
+            return 20;
+        }
 
         return 5; // Sin compras recientes
     }
@@ -481,11 +513,21 @@ class CreditScoringService
     {
         $promedio = $metricas['promedio_compra'];
 
-        if ($promedio >= 500000) return 100;
-        if ($promedio >= 200000) return 80;
-        if ($promedio >= 100000) return 60;
-        if ($promedio >= 50000) return 40;
-        if ($promedio >= 20000) return 20;
+        if ($promedio >= 500000) {
+            return 100;
+        }
+        if ($promedio >= 200000) {
+            return 80;
+        }
+        if ($promedio >= 100000) {
+            return 60;
+        }
+        if ($promedio >= 50000) {
+            return 40;
+        }
+        if ($promedio >= 20000) {
+            return 20;
+        }
 
         return 10;
     }
@@ -499,16 +541,28 @@ class CreditScoringService
         $montoTotal = $metricas['monto_total'];
 
         // Sin deuda = excelente
-        if ($deuda <= 0) return 100;
+        if ($deuda <= 0) {
+            return 100;
+        }
 
         // Ratio deuda/historial
         $ratio = $montoTotal > 0 ? ($deuda / $montoTotal) * 100 : 100;
 
-        if ($ratio <= 5) return 90;
-        if ($ratio <= 10) return 75;
-        if ($ratio <= 20) return 60;
-        if ($ratio <= 30) return 40;
-        if ($ratio <= 50) return 20;
+        if ($ratio <= 5) {
+            return 90;
+        }
+        if ($ratio <= 10) {
+            return 75;
+        }
+        if ($ratio <= 20) {
+            return 60;
+        }
+        if ($ratio <= 30) {
+            return 40;
+        }
+        if ($ratio <= 50) {
+            return 20;
+        }
 
         return 5; // Deuda muy alta relativa al historial
     }
@@ -625,4 +679,3 @@ class CreditScoringService
         return "✅ RECOMENDADO: Buen margen de crédito disponible.";
     }
 }
-

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -36,7 +38,7 @@ class MovimientoBancarioResource extends JsonResource
             'created_at' => ($creadoEn = $this->getAttribute('creado_en')) instanceof \Carbon\CarbonInterface ? $creadoEn->toISOString() : null,
             'updated_at' => ($actualizadoEn = $this->getAttribute('actualizado_en')) instanceof \Carbon\CarbonInterface ? $actualizadoEn->toISOString() : null,
             'deleted_at' => null,
-            
+
             // Relaciones
             'cuenta_bancaria' => $this->whenLoaded('cuentaBancaria', fn () => $this->cuentaBancaria ? [
                 'id' => $this->cuentaBancaria->id,

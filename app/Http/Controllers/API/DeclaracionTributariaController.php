@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -45,13 +47,13 @@ class DeclaracionTributariaController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/declaraciones-tributarias',
         summary: 'Listar declaraciones tributarias',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de declaraciones tributarias'),
+        new OA\Response(response: 200, description: 'Listado de declaraciones tributarias'),
         ]
     )]
 
@@ -95,14 +97,14 @@ class DeclaracionTributariaController extends Controller
      * @param StoreDeclaracionTributariaRequest $request
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/declaraciones-tributarias',
         summary: 'Crear declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         responses: [
-            new OA\Response(response: 201, description: 'declaración tributaria creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'declaración tributaria creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -134,17 +136,17 @@ class DeclaracionTributariaController extends Controller
      * @param int $id
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Obtener declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'declaración tributaria encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'declaración tributaria encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -178,18 +180,18 @@ class DeclaracionTributariaController extends Controller
      * @param int $id
      * @return DeclaracionTributariaResource|\Illuminate\Http\JsonResponse
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Actualizar declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'declaración tributaria actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'declaración tributaria actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -227,17 +229,17 @@ class DeclaracionTributariaController extends Controller
      * @param int $id
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/declaraciones-tributarias/{declaracionTributaria}',
         summary: 'Eliminar declaración tributaria',
         security: [['sanctum' => []]],
         tags: ['Declaraciones Tributarias'],
         parameters: [
-            new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'declaracionTributaria', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'declaración tributaria eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'declaración tributaria eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

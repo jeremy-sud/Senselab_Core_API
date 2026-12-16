@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -35,18 +37,18 @@ class CuentaContableResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Información adicional
             'nivel' => $this->cuenta_padre_id ? $this->getNivel() : 1,
             'es_cuenta_padre' => $this->whenCounted('subcuentas', fn () => $this->subcuentas_count > 0, fn () => $this->relationLoaded('subcuentas') ? $this->subcuentas->where('eliminado', 0)->isNotEmpty() : false),
             'tiene_movimientos' => $this->whenLoaded('asientos', function () {
                 return $this->asientos->count() > 0;
             }),
-            
+
             // Contadores
             'subcuentas_count' => $this->whenCounted('subcuentas'),
             'asientos_count' => $this->whenCounted('asientos'),
-            
+
             // Relaciones
             'tipo_cuenta' => $this->whenLoaded('tipoCuenta', function () {
                 if (!$this->tipoCuenta) {
@@ -91,7 +93,7 @@ class CuentaContableResource extends JsonResource
 
         $nivel = 1;
         $cuenta = $this->resource;
-        
+
         while ($cuenta->cuenta_padre_id) {
             $nivel++;
             // Usar la relación ya cargada si existe, sino cargar
@@ -100,11 +102,13 @@ class CuentaContableResource extends JsonResource
             } else {
                 break; // No hacer query N+1, retornar nivel parcial
             }
-            
+
             // Prevenir bucles infinitos
-            if ($nivel > 10) break;
+            if ($nivel > 10) {
+                break;
+            }
         }
-        
+
         return $nivel;
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -20,13 +22,16 @@ use Illuminate\Database\Eloquent\Model;
 class RetencionImpuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\RetencionImpuestoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
 
     protected $table = 'retenciones_impuestos';
     public $timestamps = true;
 
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = 'updated_at';
+    public const CREATED_AT = 'created_at';
+    public const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'proveedor_id',
@@ -97,7 +102,8 @@ class RetencionImpuesto extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipo(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_retencion', $tipo);
     }
 
@@ -105,7 +111,8 @@ class RetencionImpuesto extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder{
+    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder
+    {
         return $query->where('periodo_declaracion', $periodo);
     }
 

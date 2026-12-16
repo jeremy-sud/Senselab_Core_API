@@ -2,9 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Exceptions\BusinessException;
 use App\Models\Empresa;
-use App\Models\HorarioRuta;
 use App\Models\Ruta;
 use App\Services\RutaService;
 use PHPUnit\Framework\Attributes\Test;

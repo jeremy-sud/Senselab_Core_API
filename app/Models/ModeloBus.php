@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -47,7 +49,8 @@ class ModeloBus extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
     }
 }

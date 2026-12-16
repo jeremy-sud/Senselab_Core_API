@@ -6,8 +6,6 @@ use Tests\TestCase;
 use App\Models\Empresa;
 use App\Models\Usuario;
 use App\Models\Subscription;
-use App\Models\TenantUsage;
-use App\Models\Venta;
 use App\Models\Producto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
@@ -104,7 +102,7 @@ class SaaSBillingSubscriptionTest extends TestCase
 
         // Recuperar perfil y verificar nuevos límites incrementados
         $responseProfile = $this->authenticatedJson('GET', '/api/v5/user/profile', [], $this->usuario);
-        
+
         $responseProfile->assertStatus(200);
         $responseProfile->assertJsonPath('user.subscription.plan', 'pro');
         $responseProfile->assertJsonPath('user.subscription.usage.active_users.max', 3);
@@ -117,7 +115,7 @@ class SaaSBillingSubscriptionTest extends TestCase
     {
         // En el plan Starter el límite de usuarios activos es 1.
         // Como ya tenemos $this->usuario activo (1 usuario), intentar registrar otro usuario debería fallar.
-        
+
         $response = $this->authenticatedJson('POST', '/api/usuarios', [
             'nombre' => 'Segundo',
             'apellidos' => 'Usuario',

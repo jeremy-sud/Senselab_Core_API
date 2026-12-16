@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -30,7 +32,9 @@ use OpenApi\Attributes as OA;
  */
 class OrdenCompraController extends Controller
 {
-    public function __construct(private OrdenCompraService $ordenCompraService) {}
+    public function __construct(private OrdenCompraService $ordenCompraService)
+    {
+    }
 
     /**
      * GET /api/ordenes-compra

@@ -17,8 +17,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * @see docs/hacienda/ANALISIS_COMPARATIVO_HACIENDA_V44.md
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         // =====================================================

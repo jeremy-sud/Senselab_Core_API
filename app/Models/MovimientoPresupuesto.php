@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,10 +15,15 @@ use App\Traits\BelongsToTenant;
 class MovimientoPresupuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\MovimientoPresupuestoFactory> */
-    use HasFactory, UsesTenantConnection, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use UsesTenantConnection;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * La tabla asociada al modelo.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -164,9 +166,9 @@ class InstallSecurityFeatures extends Command
     protected function getCustomModels(): array
     {
         $input = $this->ask('Ingrese nombres de modelos (separados por coma)');
-        
+
         return array_map(
-            fn($name) => 'App\Models\\' . trim($name),
+            fn ($name) => 'App\Models\\' . trim($name),
             explode(',', $input)
         );
     }
@@ -272,7 +274,7 @@ class InstallSecurityFeatures extends Command
 
         foreach ($steps as $step => $command) {
             $this->line("  {$step}");
-            
+
             if (is_array($command)) {
                 foreach ($command as $cmd) {
                     $this->line("    <fg=cyan>{$cmd}</>");

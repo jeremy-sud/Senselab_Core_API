@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -31,7 +33,7 @@ class UrlShortenerResource extends JsonResource
             'is_available' => $this->isAvailable(),
             'activo' => (bool) $this->activo,
             'eliminado' => (bool) $this->eliminado,
-            
+
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', function () {
                 if (!$this->empresa) {
@@ -54,7 +56,7 @@ class UrlShortenerResource extends JsonResource
                     'email' => $this->usuario->email,
                 ];
             }),
-            
+
             // Timestamps
             'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
             'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,

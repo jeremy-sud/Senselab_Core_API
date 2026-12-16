@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -18,7 +20,8 @@ final class SucursalUpdateDTO
         public readonly ?string $codigo_postal = null,
         public readonly ?bool $es_principal = null,
         public readonly ?bool $activo = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

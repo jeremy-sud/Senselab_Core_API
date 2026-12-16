@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -109,7 +111,7 @@ class TiqueteDetalleController extends Controller
             'buscar_pasajero' => $request->buscar_pasajero
         ]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($request) {
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
             $query = TiqueteDetalle::with(['horarioRuta.ruta', 'horarioRuta.bus', 'detalleVenta'])
                 ->where('eliminado', 0);
 

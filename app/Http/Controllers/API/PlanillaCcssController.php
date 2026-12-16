@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -26,18 +28,19 @@ class PlanillaCcssController extends Controller
 
     public function __construct(
         private readonly PlanillaCcssService $service
-    ) {}
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/planillas-ccss',
         summary: 'Listar planillas CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de planillas CCSS'),
+        new OA\Response(response: 200, description: 'Listado de planillas CCSS'),
         ]
     )]
 
@@ -64,14 +67,14 @@ class PlanillaCcssController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/planillas-ccss',
         summary: 'Crear planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         responses: [
-            new OA\Response(response: 201, description: 'planilla CCSS creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'planilla CCSS creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -94,17 +97,17 @@ class PlanillaCcssController extends Controller
     /**
      * Display the specified resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Obtener planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'planilla CCSS encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'planilla CCSS encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -120,18 +123,18 @@ class PlanillaCcssController extends Controller
     /**
      * Update the specified resource in storage.
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Actualizar planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'planilla CCSS actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'planilla CCSS actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -152,17 +155,17 @@ class PlanillaCcssController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/planillas-ccss/{planillaCcss}',
         summary: 'Eliminar planilla CCSS',
         security: [['sanctum' => []]],
         tags: ['Planillas CCSS'],
         parameters: [
-            new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'planillaCcss', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'planilla CCSS eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'planilla CCSS eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

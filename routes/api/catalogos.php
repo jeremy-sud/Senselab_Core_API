@@ -3,7 +3,7 @@
 /**
  * Rutas de Catálogos del Sistema
  * - CAByS, Tipos de Impuesto, Zonas Geográficas, Tipos de Cliente
- * 
+ *
  * @package routes/api
  */
 

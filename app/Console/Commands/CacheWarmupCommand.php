@@ -73,7 +73,7 @@ class CacheWarmupCommand extends Command
     public function __construct()
     {
         parent::__construct();
-        
+
         $this->catalogs = [
             'cabys' => [
                 'model' => Cabys::class,
@@ -208,10 +208,10 @@ class CacheWarmupCommand extends Command
         try {
             /** @var \Illuminate\Database\Eloquent\Model $model */
             $model = new $modelClass();
-            
+
             // Obtener todos los registros activos
             $query = $model->newQuery();
-            
+
             // Si el modelo tiene scope activo, usarlo
             if (method_exists($model, 'scopeActivo')) {
                 $query->where('activo', true);
@@ -247,7 +247,7 @@ class CacheWarmupCommand extends Command
     protected function clearCatalogCache(): void
     {
         $this->info('🧹 Limpiando cache de catálogos...');
-        
+
         try {
             TenantCacheVersion::bumpGlobal('catalogos');
             if (Cache::getStore() instanceof TaggableStore) {
@@ -285,7 +285,7 @@ class CacheWarmupCommand extends Command
             }
 
             $ttlHours = round($config['ttl'] / 3600);
-            
+
             $rows[] = [
                 $config['description'],
                 "{$ttlHours}h",

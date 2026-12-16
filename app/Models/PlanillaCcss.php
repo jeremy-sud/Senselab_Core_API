@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -21,13 +23,16 @@ use Illuminate\Database\Eloquent\Model;
 class PlanillaCcss extends Model
 {
     /** @use HasFactory<\Database\Factories\PlanillaCcssFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
 
     protected $table = 'planillas_ccss';
     public $timestamps = true;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'periodo_nomina_id',
@@ -113,7 +118,8 @@ class PlanillaCcss extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder{
+    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder
+    {
         return $query->where('periodo', $periodo);
     }
 

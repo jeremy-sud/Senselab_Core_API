@@ -95,7 +95,7 @@ class CorsAndSecurityHeadersTest extends TestCase
     {
         // CSP no debe estar en rutas no-API
         $response = $this->get('/');
-        
+
         // Health check - no debería tener CSP estricto
         $response2 = $this->get('/up');
         // El health check también es una API, así que puede tener CSP restringido
@@ -155,7 +155,7 @@ class CorsAndSecurityHeadersTest extends TestCase
         // Incluso si retorna 401, los headers de caché deben estar presentes
         // (El middleware de SecurityHeaders aplica a todas las respuestas)
         $cacheControl = $response->headers->get('Cache-Control');
-        
+
         // Simplemente verificar que la respuesta fue procesada
         $this->assertTrue(
             $response->status() === 401 ||

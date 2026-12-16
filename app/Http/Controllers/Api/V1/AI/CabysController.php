@@ -23,7 +23,8 @@ class CabysController extends Controller
     public function __construct(
         private CabysClassifierService $cabysService,
         private ContentContextService $contextService
-    ) {}
+    ) {
+    }
 
     #[OA\Post(
         path: '/api/ai/cabys/classify',

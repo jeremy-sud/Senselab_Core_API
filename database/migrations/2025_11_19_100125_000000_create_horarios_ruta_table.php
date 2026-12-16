@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -29,12 +28,12 @@ return new class extends Migration
             // Índices y Foreign Keys
             $table->index('ruta_id', 'horarios_ruta_ibfk_1');
             $table->index('bus_id', 'horarios_ruta_ibfk_2');
-            
+
             $table->foreign('ruta_id', 'horarios_ruta_ibfk_1')
                   ->references('id')->on('rutas')
                   ->onDelete('cascade')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('bus_id', 'horarios_ruta_ibfk_2')
                   ->references('id')->on('buses_unidades')
                   ->onDelete('set null')

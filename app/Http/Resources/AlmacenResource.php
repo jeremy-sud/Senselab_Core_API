@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -57,7 +59,7 @@ class AlmacenResource extends JsonResource
                     }), 2);
                 }
             ),
-            
+
             // Timestamps
             'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
             'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,

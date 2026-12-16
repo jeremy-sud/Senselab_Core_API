@@ -3,7 +3,7 @@
 /**
  * Rutas Core del Sistema
  * - Empresas, Sucursales, Usuarios, Roles, Permisos
- * 
+ *
  * @package routes/api
  */
 
@@ -107,7 +107,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-permisos');
     Route::delete('/permisos/{permiso}', [PermisoController::class, 'destroy'])
         ->middleware('permission:eliminar-permisos');
-    
+
     // Asignación de permisos a roles
     Route::get('/roles/{rol}/permisos', [RolPermisoController::class, 'index'])
         ->middleware('permission:ver-roles');
@@ -115,7 +115,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-roles');
     Route::delete('/roles/{rol}/permisos/{permiso}', [RolPermisoController::class, 'destroy'])
         ->middleware('permission:editar-roles');
-    
+
     // Asignación de roles a usuarios
     Route::get('/usuarios/{usuario}/roles', [RolUsuarioController::class, 'index'])
         ->middleware('permission:ver-usuarios');

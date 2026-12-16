@@ -23,7 +23,8 @@ class TenantPortalService
 {
     public function __construct(
         private readonly WebhookService $webhookService
-    ) {}
+    ) {
+    }
 
     // =========================================================================
     // WEBHOOKS DEL TENANT (backed by real `webhooks` table + WebhookService)

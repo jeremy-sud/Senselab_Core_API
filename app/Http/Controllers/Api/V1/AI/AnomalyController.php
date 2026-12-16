@@ -22,7 +22,8 @@ class AnomalyController extends Controller
 {
     public function __construct(
         private AnomalyDetectionService $anomalyService
-    ) {}
+    ) {
+    }
 
     #[OA\Post(
         path: '/api/ai/anomalies/sales',

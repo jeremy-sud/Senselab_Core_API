@@ -3,7 +3,7 @@
 /**
  * Rutas de Nómina y Recursos Humanos
  * - Empleados, Períodos de Nómina, Pagos, Deducciones
- * 
+ *
  * @package routes/api
  */
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,7 +55,7 @@ class UpdatePagoNominaRequest extends FormRequest
             if ($this->has('monto_bruto') && $this->has('total_deducciones') && $this->has('monto_neto_pagado')) {
                 $netoCalculado = $this->monto_bruto - $this->total_deducciones;
                 $netoEnviado = $this->monto_neto_pagado;
-                
+
                 if (abs($netoCalculado - $netoEnviado) > 0.01) {
                     $validator->errors()->add('monto_neto_pagado', 'El monto neto debe ser igual al monto bruto menos las deducciones');
                 }

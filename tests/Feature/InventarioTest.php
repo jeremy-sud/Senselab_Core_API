@@ -4,11 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Almacen;
-use App\Models\Producto;
-use App\Models\InventarioProducto;
 use App\Models\EntradaInventario;
-use App\Models\SalidaInventario;
-use App\Models\Proveedor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 

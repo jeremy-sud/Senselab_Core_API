@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -66,7 +68,7 @@ class VentaResource extends JsonResource
             'total' => (float) $this->monto_total_venta,
             'estado' => $this->estado_venta,
             'observaciones' => $this->observaciones,
-            
+
             // Detalles de la venta
             'detalles' => $this->whenLoaded('detalles', function () {
                 return $this->detalles->map(function ($detalle) {
@@ -84,7 +86,7 @@ class VentaResource extends JsonResource
                     ];
                 });
             }),
-            
+
             // Factura electrónica
             'factura_electronica' => $this->whenLoaded('facturaElectronica', function () {
                 if (!$this->facturaElectronica) {
@@ -97,7 +99,7 @@ class VentaResource extends JsonResource
                     'estado' => $this->facturaElectronica->estado,
                 ];
             }),
-            
+
             // Timestamps
             'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
             'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,

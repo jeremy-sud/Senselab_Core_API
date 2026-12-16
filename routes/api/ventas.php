@@ -3,7 +3,7 @@
 /**
  * Rutas de Ventas y Clientes
  * - Ventas, Clientes, Cuentas por Cobrar, Pagos
- * 
+ *
  * @package routes/api
  */
 

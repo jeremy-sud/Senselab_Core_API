@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -27,7 +29,7 @@ class ComprobanteElectronicoFeResource extends JsonResource
             'tipo_comprobante' => new TipoComprobanteFeResource($this->whenLoaded('tipoComprobante')),
             'consecutivo_fe_id' => $this->getAttribute('consecutivo_fe_id'),
             'consecutivo' => new ConsecutivoFeResource($this->whenLoaded('consecutivo')),
-            
+
             // Información del comprobante
             'numero_consecutivo' => $this->getAttribute('numero_consecutivo'),
             'clave' => $this->clave,
@@ -35,7 +37,7 @@ class ComprobanteElectronicoFeResource extends JsonResource
             'condicion_venta' => $this->condicion_venta,
             'plazo_credito' => $this->plazo_credito,
             'medio_pago' => $this->medio_pago,
-            
+
             // Receptor
             'receptor_tipo_identificacion' => $this->receptor_tipo_identificacion,
             'receptor_identificacion' => $this->getAttribute('receptor_identificacion'),
@@ -43,7 +45,7 @@ class ComprobanteElectronicoFeResource extends JsonResource
             'receptor_nombre_comercial' => $this->receptor_nombre_comercial,
             'receptor_correo' => $this->getAttribute('receptor_correo'),
             'receptor_telefono' => $this->getAttribute('receptor_telefono'),
-            
+
             // Montos
             'moneda' => $this->moneda,
             'tipo_cambio' => $this->tipo_cambio,
@@ -61,36 +63,36 @@ class ComprobanteElectronicoFeResource extends JsonResource
             'total_venta_neta' => $this->total_venta_neta,
             'total_impuesto' => $this->total_impuesto,
             'total_comprobante' => $this->total_comprobante,
-            
+
             // Otros
             'otros_cargos' => $this->getAttribute('otros_cargos'),
             'otros_cargos_detalle' => $this->getAttribute('otros_cargos_detalle'),
-            
+
             // Estado y Hacienda
             'estado' => $this->estado,
             'estado_hacienda' => $this->getAttribute('estado_hacienda'),
             'mensaje_hacienda' => $this->mensaje_hacienda,
             'fecha_envio_hacienda' => $this->getAttribute('fecha_envio_hacienda'),
             'fecha_respuesta_hacienda' => $this->getAttribute('fecha_respuesta_hacienda'),
-            
+
             // XML
             'xml' => $this->when($request->user()?->hasPermission('ver-facturacion_electronica') ?? false, $this->getAttribute('xml')),
             'xml_respuesta' => $this->when($request->user()?->hasPermission('ver-facturacion_electronica') ?? false, $this->getAttribute('xml_respuesta')),
-            
+
             // Relaciones
             'lineas_detalle' => FeLineaDetalleResource::collection($this->whenLoaded('lineasDetalle')),
             'mensajes_hacienda' => MensajeHaciendaResource::collection($this->whenLoaded('mensajesHacienda')),
-            
+
             // Información de referencia (para notas de crédito/débito)
             'comprobante_referencia_tipo' => $this->getAttribute('comprobante_referencia_tipo'),
             'comprobante_referencia_numero' => $this->getAttribute('comprobante_referencia_numero'),
             'comprobante_referencia_fecha' => $this->getAttribute('comprobante_referencia_fecha'),
             'comprobante_referencia_codigo' => $this->getAttribute('comprobante_referencia_codigo'),
             'comprobante_referencia_razon' => $this->getAttribute('comprobante_referencia_razon'),
-            
+
             // Observaciones
             'observaciones' => $this->observaciones,
-            
+
             // Timestamps
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

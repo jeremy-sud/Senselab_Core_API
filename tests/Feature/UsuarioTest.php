@@ -3,10 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Empresa;
-use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 

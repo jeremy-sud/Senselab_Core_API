@@ -15,8 +15,7 @@ use Illuminate\Support\Facades\Schema;
  * Nota: Migración intencionalmente forward-only para la ampliación de precisión;
  * reducir columnas monetarias en down() truncaría datos reales en producción.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         $driver = Schema::getConnection()->getDriverName();

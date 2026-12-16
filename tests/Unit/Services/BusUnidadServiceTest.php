@@ -6,7 +6,6 @@ use App\Models\BusUnidad;
 use App\Models\Empresa;
 use App\Models\ModeloBus;
 use App\Services\BusUnidadService;
-use App\Exceptions\BusinessException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 

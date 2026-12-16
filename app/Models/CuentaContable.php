@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CuentaContable extends Model
 {
     /** @use HasFactory<\Database\Factories\CuentaContableFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -26,8 +32,8 @@ class CuentaContable extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -130,7 +136,8 @@ class CuentaContable extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
+    public function scopePorCodigo(Builder $query, mixed $codigo): Builder
+    {
         return $query->where('codigo', 'LIKE', "%{$codigo}%");
     }
 
@@ -139,7 +146,8 @@ class CuentaContable extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
     }
 
@@ -148,7 +156,8 @@ class CuentaContable extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipoCuenta(Builder $query, mixed $tipoId): Builder{
+    public function scopePorTipoCuenta(Builder $query, mixed $tipoId): Builder
+    {
         return $query->where('tipo_cuenta_id', $tipoId);
     }
 

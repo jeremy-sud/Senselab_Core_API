@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,7 +30,7 @@ class UpdateTipoClienteRequest extends FormRequest
     {
         // El parámetro de ruta para apiResource se genera automáticamente como singular sin guiones
         $id = $this->route('tipos_cliente');
-        
+
         return [
             'codigo' => ['sometimes', 'string', 'max:10', 'unique:tipos_clientes,codigo,' . $id],
             'nombre' => ['sometimes', 'string', 'max:100'],

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -20,13 +22,16 @@ use Illuminate\Database\Eloquent\Model;
 class MovimientoBancario extends Model
 {
     /** @use HasFactory<\Database\Factories\MovimientoBancarioFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
 
     protected $table = 'movimientos_bancarios';
     public $timestamps = true;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'cuenta_bancaria_id',
@@ -107,7 +112,8 @@ class MovimientoBancario extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipo(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_movimiento', $tipo);
     }
 
@@ -115,7 +121,8 @@ class MovimientoBancario extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEntreFechas(Builder $query, mixed $desde, mixed $hasta): Builder{
+    public function scopeEntreFechas(Builder $query, mixed $desde, mixed $hasta): Builder
+    {
         return $query->whereBetween('fecha_movimiento', [$desde, $hasta]);
     }
 

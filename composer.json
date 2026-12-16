@@ -20,7 +20,7 @@
         {
             "name": "Senselab",
             "email": "deadmooncr@gmail.com",
-            "homepage": "https://senselab.com",
+            "homepage": "https://scisenselab.com",
             "role": "Company"
         },
         {
@@ -32,8 +32,8 @@
     ],
     "support": {
         "email": "deadmooncr@gmail.com",
-        "issues": "https://github.com/SenseLab-dev/Senselab_Core_API/issues",
-        "source": "https://github.com/SenseLab-dev/Senselab_Core_API",
+        "issues": "https://github.com/jeremy-sud/Senselab_Core_API/issues",
+        "source": "https://github.com/jeremy-sud/Senselab_Core_API",
         "docs": "https://sites.google.com/view/repdevsenselab/home/repositorio"
     },
     "require": {

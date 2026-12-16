@@ -17,10 +17,10 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rolAdmin = Rol::where('nombre', 'Administrador')->first();
         $this->assignAllPermissionsToRole($rolAdmin);
-        
+
         $usuario = $this->createUsuario([], ['Administrador']);
 
         // Act & Assert
@@ -52,15 +52,15 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rolVendedor = Rol::where('nombre', 'Vendedor')->first();
-        
+
         // Asignar solo permisos de ver y crear clientes
         $permisoVerClientes = Permiso::where('slug', 'ver-clientes')->first();
         $permisoCrearClientes = Permiso::where('slug', 'crear-clientes')->first();
-        
+
         $rolVendedor->permisos()->attach([$permisoVerClientes->id, $permisoCrearClientes->id]);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
 
         // Act & Assert
@@ -133,18 +133,18 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rolVendedor = Rol::where('nombre', 'Vendedor')->first();
         $rolBodeguero = Rol::where('nombre', 'Bodeguero')->first();
-        
+
         // Vendedor: permisos de clientes
         $permisoVerClientes = Permiso::where('slug', 'ver-clientes')->first();
         $rolVendedor->permisos()->attach($permisoVerClientes->id);
-        
+
         // Bodeguero: permisos de productos
         $permisoVerProductos = Permiso::where('slug', 'ver-productos')->first();
         $rolBodeguero->permisos()->attach($permisoVerProductos->id);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor', 'Bodeguero']);
 
         // Assert: Tiene permisos de ambos roles
@@ -160,14 +160,14 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-clientes')->first();
         $rol->permisos()->attach($permiso->id);
-        
+
         // Desactivar el rol
         $rol->update(['activo' => false]);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
 
         // Assert: El permiso no está activo porque el rol está inactivo
@@ -236,7 +236,7 @@ class PermissionTest extends TestCase
         $this->seedRoles();
         $this->seedPermisos();
         $usuario = $this->createSuperAdminUsuario();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-productos')->first();
 
@@ -260,10 +260,10 @@ class PermissionTest extends TestCase
         $this->seedRoles();
         $this->seedPermisos();
         $usuario = $this->createSuperAdminUsuario();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-productos')->first();
-        
+
         // Asignar permiso primero
         $rol->permisos()->attach($permiso->id);
         $this->assertTrue($rol->hasPermission('ver-productos'));
@@ -304,15 +304,15 @@ class PermissionTest extends TestCase
      */
     public function test_middleware_verifica_permisos_correctamente(): void
     {
-        
+
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-clientes')->first();
         $rol->permisos()->attach($permiso->id);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
 
         // Act: Intentar acceder a endpoint que requiere permiso 'ver-productos' (no lo tiene)
@@ -330,12 +330,12 @@ class PermissionTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permisoVer = Permiso::where('slug', 'ver-clientes')->first();
         $permisoCrear = Permiso::where('slug', 'crear-clientes')->first();
         $rol->permisos()->attach([$permisoVer->id, $permisoCrear->id]);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
 
         // Act
@@ -346,7 +346,7 @@ class PermissionTest extends TestCase
             ->assertJsonStructure([
                 'permissions' => [],
             ]);
-        
+
         $permissions = $response->json('permissions');
         $this->assertContains('ver-clientes', $permissions);
         $this->assertContains('crear-clientes', $permissions);
@@ -379,11 +379,11 @@ class PermissionTest extends TestCase
      */
     public function test_solo_usuarios_con_permiso_pueden_gestionar_roles(): void
     {
-        
+
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         // Usuario sin permisos de gestión de roles
         $usuario = $this->createUsuario([], ['Vendedor']);
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -90,7 +92,7 @@ class ProductoResource extends JsonResource
                 $this->relationLoaded('inventarios'),
                 fn (): float => round((float) $this->inventarios->sum('stock_actual'), 4)
             ),
-            
+
             // Timestamps
             'creado_en' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
             'actualizado_en' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null,

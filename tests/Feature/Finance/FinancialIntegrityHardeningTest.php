@@ -14,8 +14,6 @@ use App\Models\ComprobanteRecibidoElectronico;
 use App\Models\Configuracion;
 use App\Models\CuentaBancaria;
 use App\Models\CuentaContable;
-use App\Models\CuentaPorCobrar;
-use App\Models\CuentaPorPagar;
 use App\Models\DeclaracionTributaria;
 use App\Models\ExtractoBancarioLinea;
 use App\Models\MovimientoBancario;

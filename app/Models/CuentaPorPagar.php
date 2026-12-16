@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToTenant;
@@ -13,7 +14,11 @@ use App\Traits\HasActiveScope;
 class CuentaPorPagar extends Model
 {
     /** @use HasFactory<\Database\Factories\CuentaPorPagarFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -22,8 +27,8 @@ class CuentaPorPagar extends Model
      */
     protected $table = 'cuentas_por_pagar';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -146,8 +151,8 @@ class CuentaPorPagar extends Model
      */
     public function getEstaVencidaAttribute(): mixed
     {
-        return $this->fecha_vencimiento < now() && 
-               $this->monto_pendiente > 0 && 
+        return $this->fecha_vencimiento < now() &&
+               $this->monto_pendiente > 0 &&
                $this->estado !== 'Anulada';
     }
 

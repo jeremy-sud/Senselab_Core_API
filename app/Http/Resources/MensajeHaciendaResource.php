@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -35,7 +37,7 @@ class MensajeHaciendaResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'deleted_at' => null,
-            
+
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,

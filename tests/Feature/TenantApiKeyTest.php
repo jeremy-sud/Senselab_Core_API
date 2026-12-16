@@ -28,7 +28,7 @@ class TenantApiKeyTest extends TestCase
     public function test_usuario_autenticado_puede_generar_llave_de_api(): void
     {
         $usuario = $this->usuarioAdministrador();
-        
+
         $response = $this->authenticatedJson('POST', '/api/v5/tenant/api-keys', [
             'name' => 'Facturador Web Principal',
             'environment' => 'live',
@@ -65,7 +65,7 @@ class TenantApiKeyTest extends TestCase
     public function test_usuario_autenticado_puede_listar_sus_llaves_de_api(): void
     {
         $usuario = $this->usuarioAdministrador();
-        
+
         // Crear algunas llaves previas
         ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
@@ -103,7 +103,7 @@ class TenantApiKeyTest extends TestCase
     public function test_usuario_autenticado_puede_revocar_llave_de_api(): void
     {
         $usuario = $this->usuarioAdministrador();
-        
+
         $key = ApiKey::createWithTenant([
             'empresa_id' => $usuario->empresa_id,
             'name' => 'Key to Revoke',

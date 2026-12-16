@@ -15,7 +15,7 @@ class DeclaracionTributariaFactory extends Factory
         $periodo = $this->faker->dateTimeBetween('-1 year', 'now')->format('Y-m');
         $year = substr($periodo, 0, 4);
         $month = substr($periodo, 5, 2);
-        
+
         $montoBase = $this->faker->randomFloat(2, 100000, 5000000);
         $montoImpuesto = $montoBase * 0.13;
         $montoCreditos = $this->faker->randomFloat(2, 10000, $montoImpuesto);

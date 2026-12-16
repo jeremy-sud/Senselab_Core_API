@@ -5,16 +5,13 @@ namespace Tests\Feature;
 use App\Models\Empresa;
 use App\Models\Usuario;
 use App\Models\Rol;
-use App\Models\Permiso;
 use App\Models\TipoCliente;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
  * Tests para TipoClienteController (Sprint 2)
- * 
+ *
  * Verifica:
  * - CRUD completo
  * - Filtros avanzados (search, activo, descuento, crédito)
@@ -32,11 +29,11 @@ class TipoClienteTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Usar métodos del TestCase padre para consistencia
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
         $this->rol = Rol::where('nombre', 'Administrador')->first();

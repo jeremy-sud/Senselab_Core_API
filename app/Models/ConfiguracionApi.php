@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,8 @@ use Illuminate\Support\Facades\Crypt;
 class ConfiguracionApi extends Model
 {
     /** @use HasFactory<\Database\Factories\ConfiguracionApiFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'configuraciones_api';
 
@@ -84,7 +87,8 @@ class ConfiguracionApi extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeCategoria(Builder $query, mixed $categoria): Builder{
+    public function scopeCategoria(Builder $query, mixed $categoria): Builder
+    {
         return $query->where('categoria', $categoria);
     }
 
@@ -93,7 +97,8 @@ class ConfiguracionApi extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo', $tipo);
     }
 

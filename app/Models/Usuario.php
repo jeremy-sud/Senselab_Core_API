@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
-/** @use HasFactory<\Database\Factories\UsuarioFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -14,8 +14,13 @@ use App\Traits\HasPermissionCache;
 
 class Usuario extends Authenticatable
 {
+    use HasApiTokens;
     /** @use HasFactory<\Database\Factories\UsuarioFactory> */
-    use HasApiTokens, HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope, HasPermissionCache;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
+    use HasPermissionCache;
 
     /**
      * Campo de password personalizado
@@ -98,8 +103,8 @@ class Usuario extends Authenticatable
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Relación con el modelo Empresa.

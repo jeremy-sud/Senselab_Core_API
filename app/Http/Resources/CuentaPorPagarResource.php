@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -44,7 +46,7 @@ class CuentaPorPagarResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Relaciones
             'proveedor' => $this->whenLoaded('proveedor', function () {
                 if (!$this->proveedor) {

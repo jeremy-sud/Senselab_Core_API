@@ -29,7 +29,8 @@ class MetricsController extends Controller
 {
     public function __construct(
         private readonly QueueObservabilityService $queueObservability,
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/metrics',

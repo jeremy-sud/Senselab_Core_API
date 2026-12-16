@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -12,7 +14,8 @@ class DashboardController extends Controller
 {
     public function __construct(
         private readonly DashboardService $dashboardService,
-    ) {}
+    ) {
+    }
 
     /**
      * Obtiene KPIs del dashboard para el tenant actual.

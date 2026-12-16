@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Empresa;
-use App\Models\LogAccesoSistema;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;

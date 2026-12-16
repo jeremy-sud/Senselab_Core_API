@@ -22,7 +22,7 @@ class PredictionService
 {
     private OpenAIService $openAI;
     private int $empresaId;
-    
+
     /**
      * Configuración del servicio
      * @var array<string, mixed>
@@ -34,12 +34,12 @@ class PredictionService
         'safety_stock_days' => 7,        // Días de stock de seguridad
         'cache_ttl' => 3600,             // Cache por 1 hora
     ];
-    
+
     public function __construct(OpenAIService $openAI)
     {
         $this->openAI = $openAI;
     }
-    
+
     /**
      * Establecer la empresa para las predicciones
      */
@@ -48,7 +48,7 @@ class PredictionService
         $this->empresaId = $empresaId;
         return $this;
     }
-    
+
     /**
      * Obtener predicción de demanda para un producto específico
      *
@@ -57,24 +57,24 @@ class PredictionService
     public function predictProductDemand(int $productoId, int $days = 30): array
     {
         $cacheKey = "prediction:demand:{$this->empresaId}:{$productoId}:{$days}";
-        
+
         /** @var array<string, mixed> $result */
         // @phpstan-ignore-next-line
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'], function () use ($productoId, $days): array {
             $producto = Producto::where('id', $productoId)
                 ->where('empresa_id', $this->empresaId)
                 ->first();
-            
+
             if (!$producto) {
                 return [
                     'success' => false,
                     'error' => 'Producto no encontrado',
                 ];
             }
-            
+
             // Obtener historial de ventas
             $salesHistory = $this->getSalesHistory($productoId);
-            
+
             if ($salesHistory->count() < $this->config['min_sales_for_prediction']) {
                 return [
                     'success' => false,
@@ -83,27 +83,27 @@ class PredictionService
                     'current_sales' => $salesHistory->count(),
                 ];
             }
-            
+
             // Calcular estadísticas
             $stats = $this->calculateSalesStatistics($salesHistory);
-            
+
             // Predicción usando regresión lineal simple + ajuste por tendencia
             $prediction = $this->calculatePrediction($salesHistory, $stats, $days);
-            
+
             // Obtener stock actual
             $currentStock = $this->getCurrentStock($productoId);
-            
+
             // Calcular días de stock restantes
             $daysOfStock = $stats['daily_average'] > 0
                 ? round($currentStock / $stats['daily_average'], 1)
                 : 999;
-            
+
             // Calcular punto de reorden
             $reorderPoint = $this->calculateReorderPoint($stats);
-            
+
             // Determinar urgencia
             $urgency = $this->determineUrgency($currentStock, $reorderPoint, $daysOfStock);
-            
+
             return [
                 'success' => true,
                 'producto' => [
@@ -146,7 +146,7 @@ class PredictionService
 
         return $result;
     }
-    
+
     /**
      * Obtener productos con bajo stock que necesitan reabastecimiento
      *
@@ -155,7 +155,7 @@ class PredictionService
     public function getLowStockAlerts(int $limit = 20): array
     {
         $cacheKey = "prediction:alerts:{$this->empresaId}";
-        
+
         /** @var array<string, mixed> $result */
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'], function () use ($limit): array {
             // Obtener productos activos de la empresa sin producto cartesiano entre almacenes y ventas
@@ -205,21 +205,21 @@ class PredictionService
 
                 return $p->stock_actual <= ($stockMinimo * 1.5) || $p->dias_estimados <= $safetyDays;
             })->sortBy('dias_estimados')->take($limit)->values();
-            
+
             $alerts = [];
-            
+
             foreach ($productos as $producto) {
                 $promedioDiario = (float)$producto->promedio_diario;
                 $stockActual = (float)$producto->stock_actual;
                 $stockMinimo = (float)($producto->stock_minimo ?? 0);
-                
+
                 $diasStock = $promedioDiario > 0
                     ? round($stockActual / $promedioDiario, 1)
                     : ($stockActual > 0 ? 999 : 0);
-                
+
                 $nivel = 'normal';
                 $mensaje = '';
-                
+
                 if ($diasStock <= 0 || $stockActual <= 0) {
                     $nivel = 'critico';
                     $mensaje = 'Sin stock disponible';
@@ -236,7 +236,7 @@ class PredictionService
                     $nivel = 'bajo';
                     $mensaje = 'Stock bajo pero suficiente';
                 }
-                
+
                 $alerts[] = [
                     'producto_id' => $producto->id,
                     'codigo' => $producto->codigo,
@@ -250,28 +250,28 @@ class PredictionService
                     'cantidad_sugerida' => (int)max(0, ($promedioDiario * 30) - $stockActual + ($stockMinimo * 0.5)),
                 ];
             }
-            
+
             // Ordenar por urgencia
             $order = ['critico' => 1, 'alto' => 2, 'medio' => 3, 'bajo' => 4];
-            usort($alerts, fn($a, $b) => $order[$a['nivel_alerta']] <=> $order[$b['nivel_alerta']]);
-            
+            usort($alerts, fn ($a, $b) => $order[$a['nivel_alerta']] <=> $order[$b['nivel_alerta']]);
+
             return [
                 'success' => true,
                 'total_alertas' => count($alerts),
                 'resumen' => [
-                    'critico' => count(array_filter($alerts, fn($a) => $a['nivel_alerta'] === 'critico')),
-                    'alto' => count(array_filter($alerts, fn($a) => $a['nivel_alerta'] === 'alto')),
-                    'medio' => count(array_filter($alerts, fn($a) => $a['nivel_alerta'] === 'medio')),
-                    'bajo' => count(array_filter($alerts, fn($a) => $a['nivel_alerta'] === 'bajo')),
+                    'critico' => count(array_filter($alerts, fn ($a) => $a['nivel_alerta'] === 'critico')),
+                    'alto' => count(array_filter($alerts, fn ($a) => $a['nivel_alerta'] === 'alto')),
+                    'medio' => count(array_filter($alerts, fn ($a) => $a['nivel_alerta'] === 'medio')),
+                    'bajo' => count(array_filter($alerts, fn ($a) => $a['nivel_alerta'] === 'bajo')),
                 ],
                 'alertas' => $alerts,
                 'generado_en' => Carbon::now()->toIso8601String(),
             ];
         });
-        
+
         return $result;
     }
-    
+
     /**
      * Generar recomendaciones de compra usando IA
      *
@@ -282,7 +282,7 @@ class PredictionService
         try {
             // Obtener alertas de stock bajo
             $alerts = $this->getLowStockAlerts(50);
-            
+
             if (!$alerts['success'] || empty($alerts['alertas'])) {
                 return [
                     'success' => true,
@@ -290,10 +290,10 @@ class PredictionService
                     'recomendaciones' => [],
                 ];
             }
-            
+
             // Preparar contexto para IA
             $context = $this->buildPurchaseContext($alerts['alertas']);
-            
+
             // Solicitar análisis a OpenAI
             $prompt = <<<PROMPT
 Eres un experto en gestión de inventarios y compras para empresas en Costa Rica.
@@ -318,20 +318,20 @@ Genera un plan de compras priorizado en formato JSON con la siguiente estructura
 
 Cada producto debe incluir: codigo, nombre, cantidad_sugerida, razon.
 PROMPT;
-            
+
             $response = $this->openAI->chat($prompt, [
                 'role' => 'inventory_analyst',
                 'response_format' => 'json',
             ]);
-            
+
             // Parsear respuesta
             $recommendations = json_decode($response['content'], true);
-            
+
             if (!$recommendations) {
                 // Si no se puede parsear, usar las alertas directamente
                 return $this->fallbackRecommendations($alerts['alertas']);
             }
-            
+
             return [
                 'success' => true,
                 'generado_por' => 'ia',
@@ -339,17 +339,17 @@ PROMPT;
                 'recomendaciones' => $recommendations,
                 'resumen_alertas' => $alerts['resumen'],
             ];
-            
+
         } catch (\Exception $e) {
             Log::warning('Error generando recomendaciones con IA, usando fallback', [
                 'error' => $e->getMessage(),
             ]);
-            
+
             $alerts = $this->getLowStockAlerts(50);
             return $this->fallbackRecommendations($alerts['alertas'] ?? []);
         }
     }
-    
+
     /**
      * Análisis de tendencias de ventas por categoría
      *
@@ -358,11 +358,11 @@ PROMPT;
     public function analyzeSalesTrends(int $months = 6): array
     {
         $cacheKey = "prediction:trends:{$this->empresaId}:{$months}";
-        
+
         /** @var array<string, mixed> $result */
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'] * 2, function () use ($months): array {
             $startDate = Carbon::now()->subMonths($months);
-            
+
             // Ventas por mes y categoría (multi-DB compatible usando categorias_productos y subtotal_linea)
             $rawRows = DB::table('ventas as v')
                 ->join('detalle_ventas as dv', 'v.id', '=', 'dv.venta_id')
@@ -414,14 +414,14 @@ PROMPT;
                 ksort($trendMeses['meses']);
             }
             unset($trendMeses);
-            
+
             // Calcular tendencia para cada categoría
             foreach ($trends as &$trend) {
                 $values = array_column($trend['meses'], 'total');
                 if (count($values) >= 2) {
                     $firstHalf = array_sum(array_slice($values, 0, (int)(count($values) / 2)));
                     $secondHalf = array_sum(array_slice($values, (int)(count($values) / 2)));
-                    
+
                     if ($firstHalf > 0) {
                         $change = (($secondHalf - $firstHalf) / $firstHalf) * 100;
                         $trend['tendencia'] = round($change, 1);
@@ -435,10 +435,10 @@ PROMPT;
                     $trend['direccion'] = 'datos_insuficientes';
                 }
             }
-            
+
             // Ordenar por ventas totales
-            uasort($trends, fn($a, $b) => $b['total_ventas'] <=> $a['total_ventas']);
-            
+            uasort($trends, fn ($a, $b) => $b['total_ventas'] <=> $a['total_ventas']);
+
             return [
                 'success' => true,
                 'periodo' => [
@@ -451,10 +451,10 @@ PROMPT;
                 'top_decrecimiento' => $this->getTopByTrend($trends, 'decrecimiento'),
             ];
         });
-        
+
         return $result;
     }
-    
+
     /**
      * Predicción de ingresos para el próximo período
      *
@@ -463,12 +463,12 @@ PROMPT;
     public function predictRevenue(int $days = 30): array
     {
         $cacheKey = "prediction:revenue:{$this->empresaId}:{$days}";
-        
+
         /** @var array<string, mixed> $result */
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'], function () use ($days): array {
             $historyMonths = 6;
             $startDate = Carbon::now()->subMonths($historyMonths);
-            
+
             // Obtener ventas diarias históricas
             $dailySales = DB::table('ventas')
                 ->where('empresa_id', $this->empresaId)
@@ -481,7 +481,7 @@ PROMPT;
                 ])
                 ->orderBy('fecha_venta')
                 ->get();
-            
+
             if ($dailySales->count() < 30) {
                 return [
                     'success' => false,
@@ -490,25 +490,25 @@ PROMPT;
                     'dias_disponibles' => $dailySales->count(),
                 ];
             }
-            
+
             // Calcular estadísticas
             $totals = $dailySales->pluck('total')->toArray();
             $average = array_sum($totals) / count($totals);
             $stdDev = $this->standardDeviation($totals);
-            
+
             // Calcular tendencia
             $trend = $this->calculateLinearTrend($totals);
-            
+
             // Proyectar ingresos
             $lastTotal = end($totals);
             $projectedDaily = $lastTotal + ($trend['slope'] * ($days / 2));
             $projectedTotal = $projectedDaily * $days;
-            
+
             // Calcular rangos con intervalo de confianza
             $confidence = 0.95;
             $zScore = 1.96; // Para 95% de confianza
             $margin = $zScore * ($stdDev / sqrt(count($totals))) * $days;
-            
+
             // Análisis por día de semana
             $byDayOfWeek = [];
             foreach ($dailySales as $sale) {
@@ -518,7 +518,7 @@ PROMPT;
                 }
                 $byDayOfWeek[$dayOfWeek][] = (float)$sale->total;
             }
-            
+
             $weekdayAnalysis = [];
             $dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
             foreach ($byDayOfWeek as $day => $sales) {
@@ -528,13 +528,13 @@ PROMPT;
                     'mejor_dia' => false,
                 ];
             }
-            
+
             // Marcar mejor día
-            usort($weekdayAnalysis, fn($a, $b) => $b['promedio'] <=> $a['promedio']);
+            usort($weekdayAnalysis, fn ($a, $b) => $b['promedio'] <=> $a['promedio']);
             if (!empty($weekdayAnalysis)) {
                 $weekdayAnalysis[0]['mejor_dia'] = true;
             }
-            
+
             return [
                 'success' => true,
                 'periodo_historico' => [
@@ -560,19 +560,19 @@ PROMPT;
                 'moneda' => 'CRC',
             ];
         });
-        
+
         return $result;
     }
-    
+
     // ========== MÉTODOS PRIVADOS ==========
-    
+
     /**
      * Obtener historial de ventas de un producto
      */
     private function getSalesHistory(int $productoId): Collection
     {
         $startDate = Carbon::now()->subMonths($this->config['history_months']);
-        
+
         return DB::table('detalle_ventas as dv')
             ->join('ventas as v', 'dv.venta_id', '=', 'v.id')
             ->where('dv.producto_id', $productoId)
@@ -590,7 +590,7 @@ PROMPT;
             ->orderBy('v.fecha_venta')
             ->get();
     }
-    
+
     /**
      * Calcular estadísticas de ventas
      *
@@ -603,17 +603,17 @@ PROMPT;
         $totalQuantity = array_sum($quantities);
         $days = max(1, Carbon::parse($salesHistory->first()->fecha_venta)
             ->diffInDays(Carbon::parse($salesHistory->last()->fecha_venta)));
-        
+
         $dailyAverage = $totalQuantity / max(1, $days);
         $weeklyAverage = $dailyAverage * 7;
         $monthlyAverage = $dailyAverage * 30;
-        
+
         $stdDev = $this->standardDeviation($quantities);
         $coefficientVariation = $dailyAverage > 0 ? ($stdDev / $dailyAverage) * 100 : 0;
-        
+
         // Calcular tendencia
         $trend = $this->calculateLinearTrend($quantities);
-        
+
         return [
             'total_quantity' => $totalQuantity,
             'total_sales' => $salesHistory->count(),
@@ -627,7 +627,7 @@ PROMPT;
             'trend_slope' => $trend['slope'],
         ];
     }
-    
+
     /**
      * Calcular predicción de demanda
      *
@@ -641,10 +641,10 @@ PROMPT;
         $basePrediction = $stats['daily_average'] * $days;
         $trendAdjustment = $stats['trend_slope'] * $days;
         $estimatedDemand = $basePrediction + $trendAdjustment;
-        
+
         // Calcular rango con desviación estándar
         $margin = $stats['std_deviation'] * sqrt($days) * 1.96; // 95% confianza
-        
+
         // Determinar nivel de confianza
         $confidence = 'alta';
         if ($stats['coefficient_variation'] > 50) {
@@ -652,7 +652,7 @@ PROMPT;
         } elseif ($stats['coefficient_variation'] > 25) {
             $confidence = 'media';
         }
-        
+
         return [
             'estimated_demand' => max(0, $estimatedDemand),
             'min_demand' => max(0, $estimatedDemand - $margin),
@@ -660,7 +660,7 @@ PROMPT;
             'confidence' => $confidence,
         ];
     }
-    
+
     /**
      * Obtener stock actual de un producto
      */
@@ -675,7 +675,7 @@ PROMPT;
 
         return (float) $stockTotal;
     }
-    
+
     /**
      * Calcular punto de reorden
      *
@@ -687,10 +687,10 @@ PROMPT;
         $leadTimeDays = 7; // Asumimos 7 días de tiempo de entrega
         $demandDuringLeadTime = $stats['daily_average'] * $leadTimeDays;
         $safetyStock = $stats['std_deviation'] * sqrt($leadTimeDays) * 1.65; // 95% nivel de servicio
-        
+
         return $demandDuringLeadTime + $safetyStock;
     }
-    
+
     /**
      * Calcular cantidad sugerida de compra
      *
@@ -701,16 +701,16 @@ PROMPT;
         if ($currentStock >= $reorderPoint) {
             return 0;
         }
-        
+
         // Cantidad económica de pedido simplificada (EOQ)
         // EOQ = sqrt((2 * Demanda anual * Costo de ordenar) / Costo de mantener)
         // Simplificamos asumiendo 1 mes de stock
         $monthlyDemand = $stats['monthly_average'];
         $suggestedQuantity = ($monthlyDemand * 1.5) - $currentStock;
-        
+
         return (int)max(0, ceil($suggestedQuantity));
     }
-    
+
     /**
      * Determinar nivel de urgencia
      *
@@ -725,7 +725,7 @@ PROMPT;
                 'action' => 'Realizar orden de compra urgente',
             ];
         }
-        
+
         if ($daysOfStock <= 3) {
             return [
                 'level' => 'critico',
@@ -733,7 +733,7 @@ PROMPT;
                 'action' => 'Realizar orden de compra inmediata',
             ];
         }
-        
+
         if ($daysOfStock <= 7 || $currentStock <= $reorderPoint) {
             return [
                 'level' => 'alto',
@@ -741,7 +741,7 @@ PROMPT;
                 'action' => 'Programar orden de compra esta semana',
             ];
         }
-        
+
         if ($daysOfStock <= 14) {
             return [
                 'level' => 'medio',
@@ -749,14 +749,14 @@ PROMPT;
                 'action' => 'Incluir en próxima orden de compra',
             ];
         }
-        
+
         return [
             'level' => 'bajo',
             'message' => 'Stock suficiente.',
             'action' => 'Monitorear normalmente',
         ];
     }
-    
+
     /**
      * Calcular desviación estándar
      *
@@ -768,17 +768,17 @@ PROMPT;
         if ($count < 2) {
             return 0;
         }
-        
+
         $mean = array_sum($values) / $count;
         $sumSquaredDiff = 0;
-        
+
         foreach ($values as $value) {
             $sumSquaredDiff += pow($value - $mean, 2);
         }
-        
+
         return sqrt($sumSquaredDiff / ($count - 1));
     }
-    
+
     /**
      * Calcular tendencia lineal
      *
@@ -791,34 +791,34 @@ PROMPT;
         if ($n < 2) {
             return ['slope' => 0, 'intercept' => $values[0] ?? 0];
         }
-        
+
         $sumX = 0;
         $sumY = 0;
         $sumXY = 0;
         $sumX2 = 0;
-        
+
         for ($i = 0; $i < $n; $i++) {
             $sumX += $i;
             $sumY += $values[$i];
             $sumXY += $i * $values[$i];
             $sumX2 += $i * $i;
         }
-        
+
         $denominator = ($n * $sumX2) - ($sumX * $sumX);
-        
+
         if ($denominator == 0) {
             return ['slope' => 0, 'intercept' => $sumY / $n];
         }
-        
+
         $slope = (($n * $sumXY) - ($sumX * $sumY)) / $denominator;
         $intercept = ($sumY - ($slope * $sumX)) / $n;
-        
+
         return [
             'slope' => $slope,
             'intercept' => $intercept,
         ];
     }
-    
+
     /**
      * Construir contexto para recomendaciones de compra
      *
@@ -833,17 +833,17 @@ PROMPT;
             $productosTexto .= "Promedio diario: {$alert['promedio_diario']} | Días stock: {$alert['dias_stock']} | ";
             $productosTexto .= "Nivel: {$alert['nivel_alerta']}\n";
         }
-        
+
         $date = Carbon::now();
         $date->setLocale('es');
-        
+
         return [
             'mes_actual' => $date->monthName,
             'productos_texto' => $productosTexto,
             'total_productos' => count($alerts),
         ];
     }
-    
+
     /**
      * Recomendaciones fallback sin IA
      *
@@ -855,7 +855,7 @@ PROMPT;
         $prioridadInmediata = [];
         $proximos7Dias = [];
         $proximos30Dias = [];
-        
+
         foreach ($alerts as $alert) {
             $item = [
                 'codigo' => $alert['codigo'],
@@ -863,7 +863,7 @@ PROMPT;
                 'cantidad_sugerida' => $alert['cantidad_sugerida'],
                 'razon' => $alert['mensaje'],
             ];
-            
+
             switch ($alert['nivel_alerta']) {
                 case 'critico':
                     $prioridadInmediata[] = $item;
@@ -875,7 +875,7 @@ PROMPT;
                     $proximos30Dias[] = $item;
             }
         }
-        
+
         return [
             'success' => true,
             'generado_por' => 'reglas',
@@ -892,7 +892,7 @@ PROMPT;
             ],
         ];
     }
-    
+
     /**
      * Obtener top categorías por tendencia
      *
@@ -901,15 +901,14 @@ PROMPT;
      */
     private function getTopByTrend(array $trends, string $direction, int $limit = 3): array
     {
-        $filtered = array_filter($trends, fn($t) => $t['direccion'] === $direction);
-        
+        $filtered = array_filter($trends, fn ($t) => $t['direccion'] === $direction);
+
         if ($direction === 'crecimiento') {
-            uasort($filtered, fn($a, $b) => $b['tendencia'] <=> $a['tendencia']);
+            uasort($filtered, fn ($a, $b) => $b['tendencia'] <=> $a['tendencia']);
         } else {
-            uasort($filtered, fn($a, $b) => $a['tendencia'] <=> $b['tendencia']);
+            uasort($filtered, fn ($a, $b) => $a['tendencia'] <=> $b['tendencia']);
         }
-        
+
         return array_slice(array_values($filtered), 0, $limit);
     }
 }
-

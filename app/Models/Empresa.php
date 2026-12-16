@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 /** @use HasFactory<\Database\Factories\EmpresaFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Spatie\Multitenancy\Models\Tenant;
@@ -13,10 +14,13 @@ use App\Traits\HasActiveScope;
 class Empresa extends Tenant
 {
     /** @use HasFactory<\Database\Factories\EmpresaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'empresas';
-    
+
     protected $fillable = [
         'nombre',
         'nombre_comercial',
@@ -59,8 +63,8 @@ class Empresa extends Tenant
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     // Relaciones principales
     /**

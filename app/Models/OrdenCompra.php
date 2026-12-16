@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -23,14 +25,18 @@ use Illuminate\Support\Str;
 class OrdenCompra extends Model
 {
     /** @use HasFactory<\Database\Factories\OrdenCompraFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'ordenes_compra';
 
     // Timestamps personalizados
     public $timestamps = true;
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'proveedor_id',
@@ -137,28 +143,32 @@ class OrdenCompra extends Model
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeActivas(mixed $q): Builder{
+    public function scopeActivas(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorProveedor(mixed $q, mixed $proveedorId): Builder{
+    public function scopePorProveedor(mixed $q, mixed $proveedorId): Builder
+    {
         return $q->where('proveedor_id', $proveedorId);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePendientes(mixed $q): Builder{
+    public function scopePendientes(mixed $q): Builder
+    {
         return $q->whereIn('estado', ['pendiente', 'parcial']);
     }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -55,7 +57,7 @@ class StorePagoRequest extends FormRequest
             if (!$this->proveedor_id && !$this->cliente_id) {
                 $validator->errors()->add('proveedor_id', 'Debe especificar un proveedor o un cliente');
             }
-            
+
             // Validar que no tenga ambos
             if ($this->proveedor_id && $this->cliente_id) {
                 $validator->errors()->add('cliente_id', 'No puede especificar proveedor y cliente al mismo tiempo');

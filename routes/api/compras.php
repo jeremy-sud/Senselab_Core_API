@@ -3,7 +3,7 @@
 /**
  * Rutas de Compras y Proveedores
  * - Proveedores, Órdenes de Compra, Cuentas por Pagar
- * 
+ *
  * @package routes/api
  */
 

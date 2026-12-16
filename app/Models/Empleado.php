@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,11 @@ use App\Traits\HasActiveScope;
 class Empleado extends Model
 {
     /** @use HasFactory<\Database\Factories\EmpleadoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada.
@@ -25,8 +31,8 @@ class Empleado extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Atributos asignables.
@@ -168,7 +174,8 @@ class Empleado extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCargo(Builder $query, mixed $cargoId): Builder{
+    public function scopePorCargo(Builder $query, mixed $cargoId): Builder
+    {
         return $query->where('cargo_id', $cargoId);
     }
 
@@ -176,7 +183,8 @@ class Empleado extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder{
+    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder
+    {
         return $query->where('empresa_id', $empresaId);
     }
 
@@ -184,7 +192,8 @@ class Empleado extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeBuscarDocumento(Builder $query, mixed $tipo, mixed $numero): Builder{
+    public function scopeBuscarDocumento(Builder $query, mixed $tipo, mixed $numero): Builder
+    {
         return $query->where('tipo_documento', $tipo)->where('numero_documento', $numero);
     }
 

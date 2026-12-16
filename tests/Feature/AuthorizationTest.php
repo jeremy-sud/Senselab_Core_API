@@ -17,12 +17,12 @@ use Tests\TestCase;
 
 /**
  * Tests de Autorización - Sistema de Policies
- * 
+ *
  * Verifica que las policies implementadas funcionen correctamente:
  * - Multi-tenancy: Usuarios no pueden acceder a recursos de otras empresas
  * - RBAC: Usuarios sin permisos reciben 403
  * - Permisos correctos: Usuarios con permisos pueden acceder
- * 
+ *
  * Cobertura: 16 policies implementadas
  */
 class AuthorizationTest extends TestCase
@@ -52,7 +52,7 @@ class AuthorizationTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         $this->empresa2 = Empresa::create([
             'nombre' => 'Empresa Test 2',
             'nombre_comercial' => 'Empresa Test 2',
@@ -228,15 +228,15 @@ class AuthorizationTest extends TestCase
         // Debug: Verificar relaciones
         $roles = $this->usuario1->roles()->get();
         $this->assertCount(1, $roles, 'El usuario debería tener 1 rol');
-        
+
         $rol = $roles->first();
         $permisos = $rol->permisos()->get();
         $this->assertGreaterThan(0, $permisos->count(), 'El rol debería tener permisos');
-        
+
         // Debug: Verificar nombre de permisos (no slug)
         $nombres = $permisos->pluck('nombre')->toArray();
         $this->assertContains('productos.crear', $nombres, 'El rol debería tener el permiso productos.crear. Permisos: ' . implode(', ', $nombres));
-        
+
         $tienePermiso = $this->usuario1->hasPermission('crear-productos');
         $this->assertTrue($tienePermiso, 'El usuario debería tener el permiso crear-productos');
 
@@ -286,7 +286,7 @@ class AuthorizationTest extends TestCase
                 'eliminado' => false,
             ]);
         }
-        
+
         for ($i = 1; $i <= 3; $i++) {
             Producto::createWithTenant([
                 'empresa_id' => $this->empresa2->id,
@@ -305,7 +305,7 @@ class AuthorizationTest extends TestCase
         $response = $this->getJson('/api/productos');
 
         $response->assertStatus(200);
-        
+
         // Debe retornar solo productos de empresa 1 (5 productos)
         $data = $response->json('data');
         $this->assertCount(5, $data);
@@ -331,7 +331,7 @@ class AuthorizationTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         // Asignar rol con solo lectura
         $usuarioLectora->roles()->attach($this->rolUsuario->id, [
             'activo' => true,
@@ -440,7 +440,7 @@ class AuthorizationTest extends TestCase
     {
         // Sin autenticar
         $response = $this->getJson('/api/productos');
-        
+
         // Debe retornar 401 Unauthorized
         $response->assertStatus(401);
     }

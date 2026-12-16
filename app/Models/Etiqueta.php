@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,10 +15,14 @@ use App\Traits\HasActiveScope;
 class Etiqueta extends Model
 {
     /** @use HasFactory<\Database\Factories\EtiquetaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'etiquetas';
 
@@ -85,7 +91,8 @@ class Etiqueta extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'like', "%{$nombre}%");
     }
 

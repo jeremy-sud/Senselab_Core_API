@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -20,21 +22,23 @@ use OpenApi\Attributes as OA;
 
 /**
  * VentaController - Versión Refactorizada (FASE 4.2)
- * 
+ *
  * Controlador simplificado usando Service Layer Pattern
  * Delegación: Validación (FormRequest) → DTO → Service → Response
- * 
+ *
  * Reducción de líneas: 818 → 240 (-71%)
  * Complejidad ciclomática: Reducida significativamente
  * Testabilidad: Mejorada por inyección de dependencias
- * 
+ *
  * Refactorización completada: 12 de febrero de 2026
  */
 class VentaController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private VentaService $ventaService) {}
+    public function __construct(private VentaService $ventaService)
+    {
+    }
 
     /**
      * GET /api/ventas
@@ -62,14 +66,14 @@ class VentaController extends Controller
         $ventas = match (true) {
             $request->filled('cliente_id')
                 => $this->ventaService->porCliente((int) $request->input('cliente_id'), $perPage),
-            
+
             $request->filled(['fecha_inicio', 'fecha_fin'])
                 => $this->ventaService->entreFechas(
                     new \DateTime($request->input('fecha_inicio')),
                     new \DateTime($request->input('fecha_fin')),
                     $perPage
                 ),
-            
+
             default => $this->ventaService->listar($perPage)
         };
 

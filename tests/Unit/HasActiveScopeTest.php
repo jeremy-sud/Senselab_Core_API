@@ -8,9 +8,10 @@ use App\Models\Cliente;
 use App\Models\Empresa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+
 /**
  * Tests para el trait HasActiveScope
- * 
+ *
  * Verifica que los scopes y helpers de activo/inactivo funcionan correctamente
  */
 class HasActiveScopeTest extends TestCase
@@ -22,7 +23,7 @@ class HasActiveScopeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Crear empresa para los tests
         $this->empresa = $this->createEmpresa();
     }
@@ -34,10 +35,10 @@ class HasActiveScopeTest extends TestCase
         $productoActivo1 = $this->createProducto(['nombre' => 'Activo 1', 'activo' => true], $this->empresa);
         $productoActivo2 = $this->createProducto(['nombre' => 'Activo 2', 'activo' => true], $this->empresa);
         $productoInactivo = $this->createProducto(['nombre' => 'Inactivo', 'activo' => false], $this->empresa);
-        
+
         // Usar scope activo()
         $productosActivos = Producto::activo()->get();
-        
+
         // Solo debe retornar los activos
         $this->assertEquals(2, $productosActivos->count());
         $this->assertTrue($productosActivos->contains('id', $productoActivo1->id));
@@ -52,10 +53,10 @@ class HasActiveScopeTest extends TestCase
         $productoActivo = $this->createProducto(['nombre' => 'Activo', 'activo' => true], $this->empresa);
         $productoInactivo1 = $this->createProducto(['nombre' => 'Inactivo 1', 'activo' => false], $this->empresa);
         $productoInactivo2 = $this->createProducto(['nombre' => 'Inactivo 2', 'activo' => false], $this->empresa);
-        
+
         // Usar scope inactivo()
         $productosInactivos = Producto::inactivo()->get();
-        
+
         // Solo debe retornar los inactivos
         $this->assertEquals(2, $productosInactivos->count());
         $this->assertTrue($productosInactivos->contains('id', $productoInactivo1->id));
@@ -69,10 +70,10 @@ class HasActiveScopeTest extends TestCase
         // Crear productos activos e inactivos
         $productoActivo = $this->createProducto(['nombre' => 'Activo', 'activo' => true], $this->empresa);
         $productoInactivo = $this->createProducto(['nombre' => 'Inactivo', 'activo' => false], $this->empresa);
-        
+
         // Usar scope conInactivos()
         $todosLosProductos = Producto::conInactivos()->get();
-        
+
         // Debe retornar ambos
         $this->assertEquals(2, $todosLosProductos->count());
         $this->assertTrue($todosLosProductos->contains('id', $productoActivo->id));
@@ -85,7 +86,7 @@ class HasActiveScopeTest extends TestCase
         // Producto activo
         $productoActivo = $this->createProducto(['activo' => true], $this->empresa);
         $this->assertTrue($productoActivo->estaActivo());
-        
+
         // Producto inactivo
         $productoInactivo = $this->createProducto(['activo' => false], $this->empresa);
         $this->assertFalse($productoInactivo->estaActivo());
@@ -97,10 +98,10 @@ class HasActiveScopeTest extends TestCase
         // Crear producto inactivo
         $producto = $this->createProducto(['activo' => false], $this->empresa);
         $this->assertFalse($producto->activo);
-        
+
         // Activar
         $producto->activar();
-        
+
         // Verificar
         $producto->refresh();
         $this->assertTrue($producto->activo);
@@ -113,10 +114,10 @@ class HasActiveScopeTest extends TestCase
         // Crear producto activo
         $producto = $this->createProducto(['activo' => true], $this->empresa);
         $this->assertTrue($producto->activo);
-        
+
         // Desactivar
         $producto->desactivar();
-        
+
         // Verificar
         $producto->refresh();
         $this->assertFalse($producto->activo);
@@ -128,12 +129,12 @@ class HasActiveScopeTest extends TestCase
     {
         // Crear producto activo
         $producto = $this->createProducto(['activo' => true], $this->empresa);
-        
+
         // Toggle: activo -> inactivo
         $producto->toggleActivo();
         $producto->refresh();
         $this->assertFalse($producto->activo);
-        
+
         // Toggle: inactivo -> activo
         $producto->toggleActivo();
         $producto->refresh();
@@ -149,24 +150,24 @@ class HasActiveScopeTest extends TestCase
             'precio_venta' => 5000,
             'activo' => true
         ], $this->empresa);
-        
+
         $producto2 = $this->createProducto([
             'nombre' => 'Producto Básico',
             'precio_venta' => 1000,
             'activo' => true
         ], $this->empresa);
-        
+
         $producto3 = $this->createProducto([
             'nombre' => 'Producto Premium Inactivo',
             'precio_venta' => 5000,
             'activo' => false
         ], $this->empresa);
-        
+
         // Combinar scope con where
         $productosPremiumActivos = Producto::activo()
             ->where('precio_venta', '>', 3000)
             ->get();
-        
+
         $this->assertEquals(1, $productosPremiumActivos->count());
         $this->assertTrue($productosPremiumActivos->contains('id', $producto1->id));
     }
@@ -180,24 +181,24 @@ class HasActiveScopeTest extends TestCase
             'precio_venta' => 3000,
             'activo' => true
         ], $this->empresa);
-        
+
         $producto2 = $this->createProducto([
             'nombre' => 'Producto B',
             'precio_venta' => 1000,
             'activo' => true
         ], $this->empresa);
-        
+
         $producto3 = $this->createProducto([
             'nombre' => 'Producto C',
             'precio_venta' => 2000,
             'activo' => true
         ], $this->empresa);
-        
+
         // Scope + orderBy
         $productos = Producto::activo()
             ->orderBy('precio_venta', 'desc')
             ->get();
-        
+
         $this->assertEquals($producto1->id, $productos->first()->id);
         $this->assertEquals($producto2->id, $productos->last()->id);
     }
@@ -211,7 +212,7 @@ class HasActiveScopeTest extends TestCase
         $this->createProducto(['activo' => true], $this->empresa);
         $this->createProducto(['activo' => false], $this->empresa);
         $this->createProducto(['activo' => false], $this->empresa);
-        
+
         // Contar
         $this->assertEquals(3, Producto::activo()->count());
         $this->assertEquals(2, Producto::inactivo()->count());
@@ -224,10 +225,10 @@ class HasActiveScopeTest extends TestCase
         // Crear productos
         $productoActivo = $this->createProducto(['nombre' => 'Primer Activo', 'activo' => true], $this->empresa);
         $this->createProducto(['nombre' => 'Inactivo', 'activo' => false], $this->empresa);
-        
+
         // First con scope
         $primerActivo = Producto::activo()->orderBy('id')->first();
-        
+
         $this->assertEquals($productoActivo->id, $primerActivo->id);
     }
 
@@ -245,7 +246,7 @@ class HasActiveScopeTest extends TestCase
             'activo' => true,
             'eliminado' => false,
         ]);
-        
+
         $clienteInactivo = Cliente::createWithTenant([
             'empresa_id' => $this->empresa->id,
             'tipo_identificacion' => '01',
@@ -256,15 +257,15 @@ class HasActiveScopeTest extends TestCase
             'activo' => false,
             'eliminado' => false,
         ]);
-        
+
         // Scopes funcionan
         $this->assertEquals(1, Cliente::activo()->count());
         $this->assertEquals(1, Cliente::inactivo()->count());
-        
+
         // Helpers funcionan
         $this->assertTrue($clienteActivo->estaActivo());
         $this->assertFalse($clienteInactivo->estaActivo());
-        
+
         // Toggle funciona
         $clienteActivo->toggleActivo();
         $clienteActivo->refresh();
@@ -276,10 +277,10 @@ class HasActiveScopeTest extends TestCase
     {
         // Producto activo
         $producto = $this->createProducto(['activo' => true], $this->empresa);
-        
+
         // Activar de nuevo (no debería causar error)
         $producto->activar();
-        
+
         // Sigue activo
         $producto->refresh();
         $this->assertTrue($producto->activo);
@@ -290,10 +291,10 @@ class HasActiveScopeTest extends TestCase
     {
         // Producto inactivo
         $producto = $this->createProducto(['activo' => false], $this->empresa);
-        
+
         // Desactivar de nuevo (no debería causar error)
         $producto->desactivar();
-        
+
         // Sigue inactivo
         $producto->refresh();
         $this->assertFalse($producto->activo);
@@ -307,15 +308,15 @@ class HasActiveScopeTest extends TestCase
             'activo' => true,
             'eliminado' => false
         ], $this->empresa);
-        
+
         $productoActivoEliminado = $this->createProducto([
             'activo' => true,
             'eliminado' => true
         ], $this->empresa);
-        
+
         // Scope activo() debe excluir eliminados (por global scope)
         $productosActivos = Producto::activo()->get();
-        
+
         $this->assertEquals(1, $productosActivos->count());
         $this->assertTrue($productosActivos->contains('id', $productoActivo->id));
         $this->assertFalse($productosActivos->contains('id', $productoActivoEliminado->id));
@@ -328,15 +329,15 @@ class HasActiveScopeTest extends TestCase
         for ($i = 1; $i <= 10; $i++) {
             $this->createProducto(['nombre' => "Producto {$i}", 'activo' => true], $this->empresa);
         }
-        
+
         // Crear 5 productos inactivos
         for ($i = 1; $i <= 5; $i++) {
             $this->createProducto(['nombre' => "Inactivo {$i}", 'activo' => false], $this->empresa);
         }
-        
+
         // Paginar solo activos
         $productosActivos = Producto::activo()->paginate(5);
-        
+
         $this->assertEquals(10, $productosActivos->total());
         $this->assertEquals(5, $productosActivos->count());
         $this->assertEquals(2, $productosActivos->lastPage());
@@ -346,17 +347,17 @@ class HasActiveScopeTest extends TestCase
     public function multiples_toggles_alternan_correctamente()
     {
         $producto = $this->createProducto(['activo' => true], $this->empresa);
-        
+
         // Toggle 1: activo -> inactivo
         $producto->toggleActivo();
         $producto->refresh();
         $this->assertFalse($producto->activo);
-        
+
         // Toggle 2: inactivo -> activo
         $producto->toggleActivo();
         $producto->refresh();
         $this->assertTrue($producto->activo);
-        
+
         // Toggle 3: activo -> inactivo
         $producto->toggleActivo();
         $producto->refresh();
@@ -369,12 +370,12 @@ class HasActiveScopeTest extends TestCase
         // Crear productos activos e inactivos
         $productoActivo = $this->createProducto(['activo' => true], $this->empresa);
         $productoInactivo = $this->createProducto(['activo' => false], $this->empresa);
-        
+
         // Query con relación
         $empresa = Empresa::with(['productos' => function ($query) {
             $query->activo();
         }])->find($this->empresa->id);
-        
+
         // Solo debe cargar productos activos
         $this->assertEquals(1, $empresa->productos->count());
         $this->assertTrue($empresa->productos->contains('id', $productoActivo->id));
@@ -389,23 +390,23 @@ class HasActiveScopeTest extends TestCase
             'activo' => true,
             'eliminado' => false
         ], $this->empresa);
-        
+
         $producto2 = $this->createProducto([
             'nombre' => 'Producto Activo Eliminado',
             'activo' => true,
             'eliminado' => false
         ], $this->empresa);
         $producto2->update(['eliminado' => true]); // Marcar como eliminado manualmente
-        
+
         $producto3 = $this->createProducto([
             'nombre' => 'Producto Inactivo',
             'activo' => false,
             'eliminado' => false
         ], $this->empresa);
-        
+
         // Combinar scopes - activo() solo debería retornar productos activos no eliminados
         $resultado = Producto::activo()->get();
-        
+
         // Solo debe incluir producto1 (activo y no eliminado)
         $this->assertEquals(1, $resultado->count());
         $this->assertEquals($producto1->id, $resultado->first()->id);

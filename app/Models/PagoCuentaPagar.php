@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,12 +16,15 @@ use App\Traits\HasActiveScope;
 class PagoCuentaPagar extends Model
 {
     /** @use HasFactory<\Database\Factories\PagoCuentaPagarFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'pagos_cuentas_pagar';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'cuenta_por_pagar_id',
@@ -71,7 +76,8 @@ class PagoCuentaPagar extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCuenta(Builder $query, mixed $cuentaId): Builder{
+    public function scopePorCuenta(Builder $query, mixed $cuentaId): Builder
+    {
         return $query->where('cuenta_por_pagar_id', $cuentaId);
     }
 
@@ -79,7 +85,8 @@ class PagoCuentaPagar extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorFormaPago(Builder $query, mixed $formaPagoId): Builder{
+    public function scopePorFormaPago(Builder $query, mixed $formaPagoId): Builder
+    {
         return $query->where('forma_pago_id', $formaPagoId);
     }
 
@@ -87,7 +94,8 @@ class PagoCuentaPagar extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeFechaBetween(Builder $query, mixed $desde, mixed $hasta): Builder{
+    public function scopeFechaBetween(Builder $query, mixed $desde, mixed $hasta): Builder
+    {
         return $query->whereBetween('fecha_pago', [$desde, $hasta]);
     }
 }

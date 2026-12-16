@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -19,7 +21,8 @@ final class UsuarioCreateDTO
         public readonly ?string $direccion = null,
         public readonly bool $activo = true,
         public readonly array $roles = [],
-    ) {}
+    ) {
+    }
 
     /**
      * @return self

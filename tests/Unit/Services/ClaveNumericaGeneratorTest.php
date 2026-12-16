@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests para ClaveNumericaGenerator
- * 
+ *
  * Valida:
  * - Generación correcta de clave numérica 50 posiciones
  * - Formato de cada segmento
@@ -39,25 +39,25 @@ class ClaveNumericaGeneratorTest extends TestCase
 
         // Verificar longitud
         $this->assertEquals(50, strlen($clave));
-        
+
         // Verificar que es numérico
         $this->assertMatchesRegularExpression('/^\d{50}$/', $clave);
-        
+
         // Verificar país (Costa Rica = 506)
         $this->assertEquals('506', substr($clave, 0, 3));
-        
+
         // Verificar fecha (261125 = ddmmyy)
         $this->assertEquals('261125', substr($clave, 3, 6));
-        
+
         // Verificar cédula (12 dígitos)
         $this->assertEquals('310112345678', substr($clave, 9, 12));
-        
+
         // Verificar consecutivo (20 dígitos con padding)
         $this->assertEquals('00000000000000000001', substr($clave, 21, 20));
-        
+
         // Verificar situación
         $this->assertEquals('1', substr($clave, 41, 1));
-        
+
         // Verificar código seguridad (8 dígitos)
         $codigoSeguridad = substr($clave, 42, 8);
         $this->assertEquals(8, strlen($codigoSeguridad));
@@ -68,9 +68,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     public function valida_clave_correctamente()
     {
         $claveValida = '50626112531011234567800100001010000000001154489877';
-        
+
         $resultado = $this->generator->validar($claveValida);
-        
+
         $this->assertTrue($resultado['valido']);
         $this->assertEmpty($resultado['errores']);
     }
@@ -79,9 +79,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     public function detecta_clave_invalida_por_longitud()
     {
         $claveInvalida = '123456789'; // Muy corta
-        
+
         $resultado = $this->generator->validar($claveInvalida);
-        
+
         $this->assertFalse($resultado['valido']);
         $this->assertContains('La clave debe tener exactamente 50 caracteres', $resultado['errores']);
     }
@@ -90,9 +90,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     public function detecta_clave_invalida_por_formato()
     {
         $claveInvalida = 'ABCDEFGHIJ' . str_repeat('0', 40); // Con letras
-        
+
         $resultado = $this->generator->validar($claveInvalida);
-        
+
         $this->assertFalse($resultado['valido']);
         $this->assertContains('La clave debe contener solo números', $resultado['errores']);
     }
@@ -102,9 +102,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     {
         // Clave con país 9 (inválido, debería ser 5)
         $claveInvalida = '9' . str_repeat('0', 49);
-        
+
         $resultado = $this->generator->validar($claveInvalida);
-        
+
         $this->assertFalse($resultado['valido']);
         $this->assertContains('Código de país inválido', $resultado['errores']);
     }
@@ -113,9 +113,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     public function extrae_informacion_correctamente()
     {
         $clave = '50626112531011234567800000000000000000001154489877';
-        
+
         $info = $this->generator->extraerInformacion($clave);
-        
+
         $this->assertEquals('506', $info['pais']);
         $this->assertEquals('261125', $info['fecha']);
         $this->assertEquals('310112345678', $info['cedula']);
@@ -143,10 +143,10 @@ class ClaveNumericaGeneratorTest extends TestCase
         );
 
         $this->assertCount(5, $claves);
-        
+
         // Verificar que todas son únicas
         $this->assertEquals(5, count(array_unique($claves)));
-        
+
         // Verificar que los consecutivos son incrementales
         for ($i = 0; $i < $cantidad; $i++) {
             $consecutivoEsperado = str_pad($consecutivoInicio + $i, 20, '0', STR_PAD_LEFT);
@@ -209,9 +209,9 @@ class ClaveNumericaGeneratorTest extends TestCase
     {
         $fecha = Carbon::parse('2025-11-26');
         $cedulaCorta = '123'; // Solo 3 dígitos
-        
+
         $clave = $this->generator->generar($fecha, $cedulaCorta, '1', '1');
-        
+
         // Debería tener padding a la izquierda
         $cedulaFormateada = substr($clave, 9, 12);
         $this->assertEquals('000000000123', $cedulaFormateada);
@@ -222,14 +222,14 @@ class ClaveNumericaGeneratorTest extends TestCase
     {
         $fecha = Carbon::now();
         $cedula = '310112345678';
-        
+
         $clave1 = $this->generator->generar($fecha, $cedula, '1', '1');
         $clave2 = $this->generator->generar($fecha, $cedula, '1', '1');
-        
+
         // Los códigos de seguridad deberían ser diferentes
         $codigo1 = substr($clave1, 42, 8);
         $codigo2 = substr($clave2, 42, 8);
-        
+
         $this->assertNotEquals($codigo1, $codigo2);
     }
 

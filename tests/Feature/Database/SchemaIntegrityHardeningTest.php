@@ -38,7 +38,6 @@ use App\Models\TenantDomain;
 use App\Models\TenantUsage;
 use App\Models\TipoCuenta;
 use App\Models\TiqueteDetalle;
-use App\Models\Usuario;
 use App\Models\Venta;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;

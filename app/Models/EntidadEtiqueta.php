@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,10 +15,13 @@ use Illuminate\Support\Str;
 class EntidadEtiqueta extends Model
 {
     /** @use HasFactory<\Database\Factories\EntidadEtiquetaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'entidad_etiquetas';
 
@@ -118,7 +123,8 @@ class EntidadEtiqueta extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEtiqueta(Builder $query, mixed $etiquetaId): Builder{
+    public function scopePorEtiqueta(Builder $query, mixed $etiquetaId): Builder
+    {
         return $query->where('etiqueta_id', $etiquetaId);
     }
 
@@ -126,7 +132,8 @@ class EntidadEtiqueta extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEntidad(Builder $query, mixed $tipo, mixed $id): Builder{
+    public function scopePorEntidad(Builder $query, mixed $tipo, mixed $id): Builder
+    {
         return $query->where('entidad_tipo', $tipo)->where('entidad_id', $id);
     }
 

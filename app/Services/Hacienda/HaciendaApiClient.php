@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda;
 
 use App\Exceptions\HaciendaException;
@@ -8,7 +10,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-
 use App\Models\ConfiguracionApi;
 
 /**
@@ -62,7 +63,7 @@ class HaciendaApiClient
         $this->empresaId = $empresaId !== null ? (int) $empresaId : (auth()->user()->empresa_id ?? null);
         $this->ambiente = $ambiente ?? ConfiguracionApi::obtener('hacienda_environment', $this->empresaId, config('hacienda.environment', 'sandbox'));
         $this->config = config("hacienda.api_urls.{$this->ambiente}");
-        
+
         $this->tokenManager = $tokenManager ?? new OAuthTokenManager($this->empresaId, $this->ambiente);
         $this->rateLimiter = $rateLimiter ?? new RateLimiter();
     }
@@ -255,7 +256,7 @@ class HaciendaApiClient
 
                     // Invalidar token actual y obtener uno nuevo
                     $this->tokenManager->refreshToken();
-                    
+
                     if ($attempts < $maxAttempts - 1) {
                         $attempts++;
                         continue;

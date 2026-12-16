@@ -63,8 +63,11 @@ class SeederIntegrityTest extends BaseTestCase
 
         foreach ($expectations as $table => $expectedCount) {
             $actual = DB::table($table)->count();
-            $this->assertEquals($expectedCount, $actual,
-                "Tabla '{$table}': se esperaban {$expectedCount} registros, se encontraron {$actual}");
+            $this->assertEquals(
+                $expectedCount,
+                $actual,
+                "Tabla '{$table}': se esperaban {$expectedCount} registros, se encontraron {$actual}"
+            );
         }
     }
 
@@ -99,8 +102,11 @@ class SeederIntegrityTest extends BaseTestCase
 
         foreach ($tables as $table) {
             $countAfter = DB::table($table)->count();
-            $this->assertEquals($countsBefore[$table], $countAfter,
-                "Tabla '{$table}' tiene datos duplicados tras re-ejecutar seeder ({$countsBefore[$table]} → {$countAfter})");
+            $this->assertEquals(
+                $countsBefore[$table],
+                $countAfter,
+                "Tabla '{$table}' tiene datos duplicados tras re-ejecutar seeder ({$countsBefore[$table]} → {$countAfter})"
+            );
         }
     }
 
@@ -130,8 +136,11 @@ class SeederIntegrityTest extends BaseTestCase
             'deadmooncr@gmail.com',
         ])->count();
 
-        $this->assertGreaterThanOrEqual(2, $usuarios,
-            "Se esperaban al menos 2 usuarios demo, se encontraron {$usuarios}");
+        $this->assertGreaterThanOrEqual(
+            2,
+            $usuarios,
+            "Se esperaban al menos 2 usuarios demo, se encontraron {$usuarios}"
+        );
     }
 
     /**
@@ -167,8 +176,11 @@ class SeederIntegrityTest extends BaseTestCase
             ->values()
             ->toArray();
 
-        $this->assertEquals([0.0, 1.0, 2.0, 4.0, 13.0], $tasas,
-            'Las tasas de IVA no coinciden con Ley 9635: 0%, 1%, 2%, 4%, 13%');
+        $this->assertEquals(
+            [0.0, 1.0, 2.0, 4.0, 13.0],
+            $tasas,
+            'Las tasas de IVA no coinciden con Ley 9635: 0%, 1%, 2%, 4%, 13%'
+        );
     }
 
     /**
@@ -193,8 +205,11 @@ class SeederIntegrityTest extends BaseTestCase
         foreach ($expectedModules as $modulo) {
             // slugs usan formato: ver-{modulo}, crear-{modulo}, editar-{modulo}, eliminar-{modulo}
             $moduloPermisos = array_filter($permisos, fn ($p) => str_ends_with($p, "-{$modulo}"));
-            $this->assertGreaterThanOrEqual(4, count($moduloPermisos),
-                "Módulo '{$modulo}' debería tener al menos 4 permisos CRUD, tiene " . count($moduloPermisos));
+            $this->assertGreaterThanOrEqual(
+                4,
+                count($moduloPermisos),
+                "Módulo '{$modulo}' debería tener al menos 4 permisos CRUD, tiene " . count($moduloPermisos)
+            );
         }
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,10 @@ use App\Traits\HasActiveScope;
 class DetallePresupuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\DetallePresupuestoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -21,8 +26,8 @@ class DetallePresupuesto extends Model
      */
     protected $table = 'detalle_presupuestos';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -154,7 +159,8 @@ class DetallePresupuesto extends Model
      * @param  float  $porcentaje
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeExcedidos(Builder $query, mixed $porcentaje = 100): Builder{
+    public function scopeExcedidos(Builder $query, mixed $porcentaje = 100): Builder
+    {
         return $query->whereHas('movimientos', function ($query) use ($porcentaje) {
             $query->selectRaw('SUM(monto) as total_ejecutado')
                   ->havingRaw('total_ejecutado > (detalle_presupuestos.monto_presupuestado * ?)', [$porcentaje / 100]);
@@ -169,7 +175,8 @@ class DetallePresupuesto extends Model
      * @param  float  $maximo
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorPorcentajeEjecucion(Builder $query, mixed $minimo = 0, mixed $maximo = 100): Builder{
+    public function scopePorPorcentajeEjecucion(Builder $query, mixed $minimo = 0, mixed $maximo = 100): Builder
+    {
         return $query->whereHas('movimientos', function ($query) use ($minimo, $maximo) {
             $query->selectRaw('SUM(monto) as total_ejecutado')
                   ->havingRaw('(total_ejecutado / detalle_presupuestos.monto_presupuestado * 100) BETWEEN ? AND ?', [$minimo, $maximo]);

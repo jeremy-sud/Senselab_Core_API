@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -46,13 +48,13 @@ class TipoClienteController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/tipos-clientes',
         summary: 'Listar tipos de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de tipos de cliente'),
+        new OA\Response(response: 200, description: 'Listado de tipos de cliente'),
         ]
     )]
 
@@ -86,14 +88,14 @@ class TipoClienteController extends Controller
      * @param StoreTipoClienteRequest $request
      * @return JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/tipos-clientes',
         summary: 'Crear tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         responses: [
-            new OA\Response(response: 201, description: 'tipo de cliente creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'tipo de cliente creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -127,17 +129,17 @@ class TipoClienteController extends Controller
      * @param int $id
      * @return TipoClienteResource
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Obtener tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de cliente encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'tipo de cliente encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -157,18 +159,18 @@ class TipoClienteController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Actualizar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de cliente actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'tipo de cliente actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -211,17 +213,17 @@ class TipoClienteController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/tipos-clientes/{tipoCliente}',
         summary: 'Eliminar tipo de cliente',
         security: [['sanctum' => []]],
         tags: ['Tipos de Cliente'],
         parameters: [
-            new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoCliente', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de cliente eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'tipo de cliente eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

@@ -5,7 +5,6 @@ namespace Tests\Unit\Services;
 use App\Exceptions\BusinessException;
 use App\Models\Cliente;
 use App\Models\CuentaPorCobrar;
-use App\Models\FormaPago;
 use App\Models\PagoCuentaCobrar;
 use App\Services\PagoCuentaCobrarService;
 use PHPUnit\Framework\Attributes\Test;

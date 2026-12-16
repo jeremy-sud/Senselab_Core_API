@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -33,7 +35,8 @@ class FormaPagoController extends Controller
 
     public function __construct(
         private readonly FormaPagoService $service
-    ) {}
+    ) {
+    }
 
     /**
      * Listar todas las formas de pago

@@ -33,10 +33,10 @@ return [
     'models' => [
         // Modelo principal para chat - Rápido, gratuito y con mayor cuota
         'chat' => env('GEMINI_CHAT_MODEL', 'gemini-2.5-flash'),
-        
+
         // Modelo con capacidad de visión para OCR (multimodal)
         'vision' => env('GEMINI_VISION_MODEL', 'gemini-2.5-flash'),
-        
+
         // Modelo para tareas complejas
         'pro' => env('GEMINI_PRO_MODEL', 'gemini-2.5-pro'),
     ],
@@ -153,4 +153,3 @@ return [
         'channel' => env('GEMINI_LOG_CHANNEL', 'daily'),
     ],
 ];
-

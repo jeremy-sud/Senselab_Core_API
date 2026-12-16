@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Exceptions\SeatHoldConflictException;
@@ -15,7 +17,8 @@ class TransportTripSeatController extends Controller
 {
     public function __construct(
         private readonly TransportSeatHoldingService $holdingService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/v1/transport/trips/{trip}/seatmap',

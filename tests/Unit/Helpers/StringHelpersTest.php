@@ -90,7 +90,7 @@ class StringHelpersTest extends TestCase
     {
         $random1 = Str::random(10);
         $random2 = Str::random(10);
-        
+
         $this->assertEquals(10, strlen($random1));
         $this->assertEquals(10, strlen($random2));
         $this->assertNotEquals($random1, $random2);

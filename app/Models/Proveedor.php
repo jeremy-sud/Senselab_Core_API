@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class Proveedor extends Model
 {
     /** @use HasFactory<\Database\Factories\ProveedorFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'proveedores';
     public $timestamps = true;
@@ -27,8 +33,8 @@ class Proveedor extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'tipo_identificacion',
@@ -126,14 +132,16 @@ class Proveedor extends Model
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeActivos(mixed $q): Builder{
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
     /**
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +29,7 @@ class UpdateTipoComprobanteFeRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('tipo_comprobante_fe');
-        
+
         return [
             'codigo_dgt' => ['sometimes', 'string', 'size:2', 'unique:tipos_comprobantes_fe,codigo_dgt,' . $id],
             'nombre' => ['sometimes', 'string', 'max:100'],

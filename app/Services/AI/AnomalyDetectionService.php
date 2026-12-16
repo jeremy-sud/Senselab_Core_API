@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AI;
 
-use App\Models\Venta;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -610,7 +609,7 @@ PROMPT;
         }
 
         $mean = array_sum($values) / $count;
-        $variance = array_sum(array_map(fn($x) => pow($x - $mean, 2), $values)) / $count;
+        $variance = array_sum(array_map(fn ($x) => pow($x - $mean, 2), $values)) / $count;
         $std = sqrt($variance);
 
         return [
@@ -630,4 +629,3 @@ PROMPT;
         return ($value - $mean) / $std;
     }
 }
-

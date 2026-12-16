@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\EntidadEtiqueta;
@@ -17,7 +19,6 @@ use App\Http\Requests\SincronizarEtiquetasRequest;
 use App\Http\Requests\PorEtiquetaRequest;
 use OpenApi\Attributes as OA;
 
-
 #[OA\Tag(
     name: 'Entidad-Etiqueta',
     description: 'Gestión de relaciones muchos-a-muchos entre entidades y etiquetas'
@@ -33,13 +34,13 @@ class EntidadEtiquetaController extends Controller
     /**
      * Display a listing of the resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/entidad-etiquetas',
         summary: 'Listar relaciones entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
         ]
     )]
 
@@ -66,14 +67,14 @@ class EntidadEtiquetaController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/entidad-etiquetas',
         summary: 'Crear relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         responses: [
-            new OA\Response(response: 201, description: 'Recurso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'Recurso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -146,17 +147,17 @@ class EntidadEtiquetaController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/entidad-etiquetas/{entidadEtiqueta}',
         summary: 'Eliminar relación entidad-etiqueta',
         security: [['sanctum' => []]],
         tags: ['Entidad-Etiqueta'],
         parameters: [
-            new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'entidadEtiqueta', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

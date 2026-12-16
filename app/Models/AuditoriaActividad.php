@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +61,8 @@ class AuditoriaActividad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeAccion(Builder $query, mixed $accion): Builder{
+    public function scopeAccion(Builder $query, mixed $accion): Builder
+    {
         return $query->where('accion', $accion);
     }
 
@@ -68,7 +71,8 @@ class AuditoriaActividad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTabla(Builder $query, mixed $tabla): Builder{
+    public function scopeTabla(Builder $query, mixed $tabla): Builder
+    {
         return $query->where('tabla', $tabla);
     }
 
@@ -77,7 +81,8 @@ class AuditoriaActividad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder{
+    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder
+    {
         return $query->where('usuario_id', $usuarioId);
     }
 
@@ -86,7 +91,8 @@ class AuditoriaActividad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder{
+    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder
+    {
         return $query->where('empresa_id', $empresaId);
     }
 
@@ -95,7 +101,8 @@ class AuditoriaActividad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEntreFechas(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder{
+    public function scopeEntreFechas(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder
+    {
         return $query->whereBetween('creado_en', [$fechaInicio, $fechaFin]);
     }
 

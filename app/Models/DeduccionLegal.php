@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,22 +15,25 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Modelo para la tabla `deducciones_legales`.
  * Catálogo de deducciones legales aplicables a nómina (CCSS, INS, LPT, etc.).
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
 class DeduccionLegal extends Model
 {
     /** @use HasFactory<\Database\Factories\DeduccionLegalFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     public const ACTIVE_COLUMN = 'activa';
 
     protected $table = 'deducciones_legales';
     public $timestamps = true;
 
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = 'updated_at';
+    public const CREATED_AT = 'created_at';
+    public const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'codigo',
@@ -77,7 +82,8 @@ class DeduccionLegal extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipo(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo', $tipo);
     }
 

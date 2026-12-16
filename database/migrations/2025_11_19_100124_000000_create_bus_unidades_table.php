@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -26,12 +25,12 @@ return new class extends Migration
             // Índices y Foreign Keys
             $table->unique(['empresa_id', 'placa'], 'buses_unidades_ibfk_1');
             $table->index('modelo_id', 'fk_bus_modelo');
-            
+
             $table->foreign('empresa_id', 'buses_unidades_ibfk_1')
                   ->references('id')->on('empresas')
                   ->onDelete('restrict')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('modelo_id', 'fk_bus_modelo')
                   ->references('id')->on('modelos_buses')
                   ->onDelete('set null')

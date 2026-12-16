@@ -18,8 +18,9 @@ class PredictionController extends Controller
 {
     public function __construct(
         private PredictionService $predictionService
-    ) {}
-    
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/ai/predictions/product/{productoId}',
         operationId: 'predictProductDemand',
@@ -42,28 +43,28 @@ class PredictionController extends Controller
     {
         $user = $request->user();
         $days = (int)$request->input('days', 30);
-        
+
         if ($days < 1 || $days > 365) {
             return response()->json([
                 'success' => false,
                 'error' => 'El rango de días debe estar entre 1 y 365',
             ], 422);
         }
-        
+
         $prediction = $this->predictionService
             ->setEmpresa($user->empresa_id)
             ->predictProductDemand($productoId, $days);
-        
+
         if (!$prediction['success']) {
-            $statusCode = isset($prediction['error']) && str_contains($prediction['error'], 'no encontrado') 
-                ? 404 
+            $statusCode = isset($prediction['error']) && str_contains($prediction['error'], 'no encontrado')
+                ? 404
                 : 422;
             return response()->json($prediction, $statusCode);
         }
-        
+
         return response()->json($prediction);
     }
-    
+
     #[OA\Get(
         path: '/api/ai/predictions/alerts',
         operationId: 'getLowStockAlerts',
@@ -83,16 +84,16 @@ class PredictionController extends Controller
     {
         $user = $request->user();
         $limit = (int)$request->input('limit', 20);
-        
+
         $limit = max(1, min(100, $limit));
-        
+
         $alerts = $this->predictionService
             ->setEmpresa($user->empresa_id)
             ->getLowStockAlerts($limit);
-        
+
         return response()->json($alerts);
     }
-    
+
     #[OA\Get(
         path: '/api/ai/predictions/recommendations',
         operationId: 'getPurchaseRecommendations',
@@ -108,14 +109,14 @@ class PredictionController extends Controller
     public function recommendations(Request $request): JsonResponse
     {
         $user = $request->user();
-        
+
         $recommendations = $this->predictionService
             ->setEmpresa($user->empresa_id)
             ->generatePurchaseRecommendations();
-        
+
         return response()->json($recommendations);
     }
-    
+
     #[OA\Get(
         path: '/api/ai/predictions/trends',
         operationId: 'getSalesTrends',
@@ -135,16 +136,16 @@ class PredictionController extends Controller
     {
         $user = $request->user();
         $months = (int)$request->input('months', 6);
-        
+
         $months = max(1, min(24, $months));
-        
+
         $trends = $this->predictionService
             ->setEmpresa($user->empresa_id)
             ->analyzeSalesTrends($months);
-        
+
         return response()->json($trends);
     }
-    
+
     #[OA\Get(
         path: '/api/ai/predictions/revenue',
         operationId: 'predictRevenue',
@@ -165,20 +166,20 @@ class PredictionController extends Controller
     {
         $user = $request->user();
         $days = (int)$request->input('days', 30);
-        
+
         $days = max(1, min(365, $days));
-        
+
         $prediction = $this->predictionService
             ->setEmpresa($user->empresa_id)
             ->predictRevenue($days);
-        
+
         if (!$prediction['success']) {
             return response()->json($prediction, 422);
         }
-        
+
         return response()->json($prediction);
     }
-    
+
     #[OA\Get(
         path: '/api/ai/predictions/dashboard',
         operationId: 'getPredictionsDashboard',
@@ -194,21 +195,21 @@ class PredictionController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         $user = $request->user();
-        
+
         $service = $this->predictionService->setEmpresa($user->empresa_id);
-        
+
         // Obtener todas las métricas en paralelo conceptualmente
         $alerts = $service->getLowStockAlerts(10);
         $revenue = $service->predictRevenue(30);
         $trends = $service->analyzeSalesTrends(3);
-        
+
         return response()->json([
             'success' => true,
             'alertas_inventario' => [
                 'total' => $alerts['total_alertas'] ?? 0,
                 'resumen' => $alerts['resumen'] ?? [],
                 'productos_criticos' => array_slice(
-                    array_filter($alerts['alertas'] ?? [], fn($a) => $a['nivel_alerta'] === 'critico'),
+                    array_filter($alerts['alertas'] ?? [], fn ($a) => $a['nivel_alerta'] === 'critico'),
                     0,
                     5
                 ),
@@ -230,4 +231,3 @@ class PredictionController extends Controller
         ]);
     }
 }
-

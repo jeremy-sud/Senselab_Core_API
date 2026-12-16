@@ -6,7 +6,6 @@ use App\Exceptions\BusinessException;
 use App\Models\CuentaPorCobrar;
 use App\Models\CuentaPorPagar;
 use App\Models\Cliente;
-use App\Models\FormaPago;
 use App\Models\Pago;
 use App\Models\Proveedor;
 use App\Services\PagoService;

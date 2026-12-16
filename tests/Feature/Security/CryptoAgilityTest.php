@@ -8,7 +8,6 @@ use App\Exceptions\BusinessException;
 use App\Services\Auth\AppleOAuthService;
 use App\Services\EncryptionService;
 use Firebase\JWT\JWT;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;

@@ -3,7 +3,7 @@
 /**
  * Rutas de Configuración y Utilidades del Sistema
  * - Configuraciones, Cajas, Caja Chica, Cuentas Bancarias, Retenciones
- * 
+ *
  * @package routes/api
  */
 

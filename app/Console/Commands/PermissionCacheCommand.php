@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -79,15 +81,15 @@ class PermissionCacheCommand extends Command
         if ($userId) {
             // Limpiar cache de un usuario específico
             $usuario = Usuario::find($userId);
-            
+
             if (!$usuario) {
                 $this->error("Usuario con ID {$userId} no encontrado.");
                 return 1;
             }
-            
+
             $this->permissionService->clearUserPermissionCache($usuario);
             $this->info("✓ Cache de permisos limpiado para usuario: {$usuario->nombre} (ID: {$userId})");
-            
+
         } else {
             // Limpiar todo el cache de permisos
             $this->info('Limpiando cache de permisos...');
@@ -106,19 +108,19 @@ class PermissionCacheCommand extends Command
     protected function warmupCache(): int
     {
         $limit = (int) $this->option('limit');
-        
+
         $this->info("Precalentando cache de permisos (límite: {$limit} usuarios)...");
-        
+
         $bar = $this->output->createProgressBar($limit);
         $bar->start();
-        
+
         $count = $this->permissionService->warmupPermissionCache($limit);
-        
+
         $bar->finish();
         $this->newLine();
-        
+
         $this->info("✓ Cache precalentado para {$count} usuarios.");
-        
+
         return 0;
     }
 
@@ -130,10 +132,10 @@ class PermissionCacheCommand extends Command
     protected function showStats(): int
     {
         $stats = $this->permissionService->getCacheStats();
-        
+
         $this->info('=== Estadísticas de Cache de Permisos ===');
         $this->newLine();
-        
+
         $this->table(
             ['Métrica', 'Valor'],
             [
@@ -144,7 +146,7 @@ class PermissionCacheCommand extends Command
                 ['Entradas en Cache', $stats['cache_entries']],
             ]
         );
-        
+
         return 0;
     }
 }

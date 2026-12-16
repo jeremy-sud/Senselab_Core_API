@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Carbon\Carbon;
@@ -23,7 +25,7 @@ class TasaImpuestoResource extends JsonResource
     public function toArray(Request $request): array
     {
         $hoy = Carbon::now()->toDateString();
-        $vigente = $this->fecha_inicio_vigencia <= $hoy && 
+        $vigente = $this->fecha_inicio_vigencia <= $hoy &&
                    ($this->fecha_fin_vigencia === null || $this->fecha_fin_vigencia >= $hoy);
 
         return [

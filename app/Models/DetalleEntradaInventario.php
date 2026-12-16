@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,10 +14,13 @@ use App\Traits\HasActiveScope;
 class DetalleEntradaInventario extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleEntradaInventarioFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * La tabla asociada al modelo.
@@ -133,7 +138,8 @@ class DetalleEntradaInventario extends Model
      * @param  string  $lote
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorLote(Builder $query, mixed $lote): Builder{
+    public function scopePorLote(Builder $query, mixed $lote): Builder
+    {
         return $query->where('lote', $lote);
     }
 
@@ -144,7 +150,8 @@ class DetalleEntradaInventario extends Model
      * @param  int  $dias
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeProximosAVencer(Builder $query, mixed $dias = 30): Builder{
+    public function scopeProximosAVencer(Builder $query, mixed $dias = 30): Builder
+    {
         return $query->whereNotNull('fecha_vencimiento')
                     ->whereDate('fecha_vencimiento', '>=', now())
                     ->whereDate('fecha_vencimiento', '<=', now()->addDays($dias));

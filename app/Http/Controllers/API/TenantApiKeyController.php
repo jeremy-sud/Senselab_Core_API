@@ -20,7 +20,8 @@ class TenantApiKeyController extends Controller
 {
     public function __construct(
         private readonly TenantApiKeyService $apiKeyService
-    ) {}
+    ) {
+    }
 
     /**
      * Lista todas las llaves de API activas del inquilino autenticado.

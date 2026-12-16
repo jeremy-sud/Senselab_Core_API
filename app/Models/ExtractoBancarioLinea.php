@@ -34,7 +34,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ExtractoBancarioLinea extends Model
 {
     /** @use HasFactory<\Database\Factories\ExtractoBancarioLineaFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'extractos_bancarios_lineas';
 

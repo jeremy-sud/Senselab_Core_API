@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -9,13 +11,14 @@ use App\Traits\HasCustomSoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\ModeloBus;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BusUnidad extends Model
 {
     /** @use HasFactory<\Database\Factories\BusUnidadFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -25,8 +28,8 @@ class BusUnidad extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -90,7 +93,8 @@ class BusUnidad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorPlaca(Builder $query, mixed $placa): Builder{
+    public function scopePorPlaca(Builder $query, mixed $placa): Builder
+    {
         return $query->where('placa', 'LIKE', "%{$placa}%");
     }
 
@@ -99,7 +103,8 @@ class BusUnidad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorIdentificador(Builder $query, mixed $identificador): Builder{
+    public function scopePorIdentificador(Builder $query, mixed $identificador): Builder
+    {
         return $query->where('identificador_interno', 'LIKE', "%{$identificador}%");
     }
 
@@ -108,9 +113,10 @@ class BusUnidad extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCapacidad(Builder $query, mixed $minimo, mixed $maximo = null): Builder{
+    public function scopePorCapacidad(Builder $query, mixed $minimo, mixed $maximo = null): Builder
+    {
         $query = $query->where('capacidad_asientos', '>=', $minimo);
-        
+
         if ($maximo) {
             $query->where('capacidad_asientos', '<=', $maximo);
         }
@@ -131,7 +137,7 @@ class BusUnidad extends Model
      */
     public function getIdentificacionCompletaAttribute(): string
     {
-        return $this->identificador_interno 
+        return $this->identificador_interno
             ? "{$this->placa} ({$this->identificador_interno})"
             : $this->placa;
     }

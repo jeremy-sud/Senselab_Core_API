@@ -9,7 +9,7 @@ declare(strict_types=1);
  * 2. Verifica que la deuda legada en phpstan-baseline.neon nunca crezca por encima del techo.
  */
 
-const MAX_ALLOWED_BASELINE_ERRORS = 596;
+const MAX_ALLOWED_BASELINE_ERRORS = 595;
 
 $root = dirname(__DIR__);
 $errors = [];

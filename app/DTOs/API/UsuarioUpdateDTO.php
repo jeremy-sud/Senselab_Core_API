@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -19,7 +21,8 @@ final class UsuarioUpdateDTO
         public readonly ?string $direccion = null,
         public readonly ?bool $activo = null,
         public readonly ?array $roles = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

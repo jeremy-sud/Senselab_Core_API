@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Traits\HasCustomSoftDeletes;
@@ -166,7 +168,9 @@ abstract class BaseService
      *
      * @param array<string, mixed> $data
      */
-    protected function beforeCreate(array &$data): void {}
+    protected function beforeCreate(array &$data): void
+    {
+    }
 
     /**
      * Se ejecuta después de crear el modelo.
@@ -175,7 +179,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function afterCreate(Model $model, array $data): void {}
+    protected function afterCreate(Model $model, array $data): void
+    {
+    }
 
     /**
      * Se ejecuta antes de actualizar el modelo.
@@ -183,7 +189,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function beforeUpdate(Model $model, array &$data): void {}
+    protected function beforeUpdate(Model $model, array &$data): void
+    {
+    }
 
     /**
      * Se ejecuta después de actualizar el modelo.
@@ -191,7 +199,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function afterUpdate(Model $model, array $data): void {}
+    protected function afterUpdate(Model $model, array $data): void
+    {
+    }
 
     /**
      * Se ejecuta antes de eliminar (soft delete).
@@ -199,7 +209,9 @@ abstract class BaseService
      *
      * @param TModel $model
      */
-    protected function beforeDelete(Model $model): void {}
+    protected function beforeDelete(Model $model): void
+    {
+    }
 
     // ─── Query helpers ──────────────────────────────────────────
 

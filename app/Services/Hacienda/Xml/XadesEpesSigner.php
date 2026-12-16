@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda\Xml;
 
 use App\Exceptions\HaciendaException;
@@ -32,39 +34,39 @@ class XadesEpesSigner
     // ========================================================================
 
     /** @var string Namespace XMLDSig */
-    const NS_DS = 'http://www.w3.org/2000/09/xmldsig#';
+    public const NS_DS = 'http://www.w3.org/2000/09/xmldsig#';
 
     /** @var string Namespace XAdES v1.3.2 */
-    const NS_XADES = 'http://uri.etsi.org/01903/v1.3.2#';
+    public const NS_XADES = 'http://uri.etsi.org/01903/v1.3.2#';
 
     // ========================================================================
     // ALGORITMOS
     // ========================================================================
 
     /** @var string Algoritmo de firma RSA-SHA256 */
-    const ALGO_RSA_SHA256 = 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256';
+    public const ALGO_RSA_SHA256 = 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256';
 
     /** @var string Algoritmo de digest SHA256 */
-    const ALGO_SHA256 = 'http://www.w3.org/2001/04/xmlenc#sha256';
+    public const ALGO_SHA256 = 'http://www.w3.org/2001/04/xmlenc#sha256';
 
     /** @var string Algoritmo de canonicalización Exclusive C14N */
-    const ALGO_C14N = 'http://www.w3.org/2001/10/xml-exc-c14n#';
+    public const ALGO_C14N = 'http://www.w3.org/2001/10/xml-exc-c14n#';
 
     /** @var string Transform enveloped signature */
-    const ALGO_ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature';
+    public const ALGO_ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature';
 
     /** @var string Transform XPath */
-    const ALGO_XPATH = 'http://www.w3.org/TR/1999/REC-xpath-19991116';
+    public const ALGO_XPATH = 'http://www.w3.org/TR/1999/REC-xpath-19991116';
 
     // ========================================================================
     // POLÍTICA DE FIRMA v4.4 (MH-DGT-RES-0027-2024 Anexo 2)
     // ========================================================================
 
     /** @var string URL oficial de la política de firma v4.4 */
-    const DEFAULT_POLICY_URL = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf';
+    public const DEFAULT_POLICY_URL = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/Resoluci%C3%B3n_General_sobre_disposiciones_t%C3%A9cnicas_comprobantes_electr%C3%B3nicos_para_efectos_tributarios.pdf';
 
     /** @var string Hash SHA-256 binario (32 bytes en Base64, 44 chars) de la Resolución MH-DGT-RES-0027-2024 */
-    const DEFAULT_POLICY_HASH = 'DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8=';
+    public const DEFAULT_POLICY_HASH = 'DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8=';
 
     // ========================================================================
     // PROPIEDADES

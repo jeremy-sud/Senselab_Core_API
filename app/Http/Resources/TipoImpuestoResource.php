@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -31,7 +33,7 @@ class TipoImpuestoResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Información adicional
             'es_iva' => $this->codigo_hacienda === '01',
             'es_exento' => in_array($this->codigo_hacienda, ['02', '03', '04']),

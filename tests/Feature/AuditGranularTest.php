@@ -6,7 +6,6 @@ use App\Services\AuditService;
 use App\Models\AuditLog;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Auth;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
@@ -108,7 +107,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_log_model_structure(): void
     {
         $this->assertTrue(class_exists(AuditLog::class));
-        
+
         // Verificar que el modelo tiene los atributos esperados
         $audit = new AuditLog();
         $this->assertNull($audit->updated_at); // UPDATED_AT no debe existir
@@ -140,7 +139,7 @@ class AuditGranularTest extends TestCase
     public function test_should_audit_disabled_event(): void
     {
         Config::set('audit.models.TestModel.events', ['created' => true, 'updated' => false]);
-        
+
         $this->assertTrue(AuditService::shouldAudit('TestModel', 'created'));
         $this->assertFalse(AuditService::shouldAudit('TestModel', 'updated'));
     }
@@ -148,7 +147,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_config_contains_required_keys(): void
     {
         $config = AuditService::getAuditConfig();
-        
+
         $this->assertArrayHasKey('enabled', $config);
         $this->assertArrayHasKey('events', $config);
         $this->assertArrayHasKey('models', $config);
@@ -159,7 +158,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_models_configuration_exists(): void
     {
         $models = config('audit.models');
-        
+
         $this->assertIsArray($models);
         $this->assertGreaterThan(0, count($models));
     }
@@ -167,7 +166,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_retention_policy_configured(): void
     {
         $days = config('audit.retention.days');
-        
+
         $this->assertIsInt($days);
         $this->assertGreaterThan(0, $days);
     }
@@ -175,7 +174,7 @@ class AuditGranularTest extends TestCase
     public function test_sensitive_patterns_configured(): void
     {
         $patterns = config('audit.changes.sensitive_patterns');
-        
+
         $this->assertIsArray($patterns);
         $this->assertGreaterThan(0, count($patterns));
         $this->assertContains('password', $patterns);
@@ -326,7 +325,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_global_exclusions_configured(): void
     {
         $excluded = config('audit.globally_excluded_fields');
-        
+
         $this->assertIsArray($excluded);
         $this->assertContains('password', $excluded);
         $this->assertContains('api_token', $excluded);
@@ -335,7 +334,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_context_capture_configured(): void
     {
         $context = config('audit.context');
-        
+
         $this->assertTrue($context['capture_user_info']);
         $this->assertTrue($context['capture_ip_address']);
     }
@@ -343,7 +342,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_deletion_handling_configured(): void
     {
         $deletion = config('audit.deletion');
-        
+
         $this->assertTrue($deletion['audit_soft_deletes']);
         $this->assertTrue($deletion['audit_hard_deletes']);
     }
@@ -351,7 +350,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_compliance_configured(): void
     {
         $compliance = config('audit.compliance');
-        
+
         $this->assertIsArray($compliance);
         $this->assertArrayHasKey('support_gdpr_erasure', $compliance);
         $this->assertArrayHasKey('jurisdiction', $compliance);
@@ -360,7 +359,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_search_enabled(): void
     {
         $search = config('audit.search');
-        
+
         $this->assertTrue($search['enable_fulltext_search']);
         $this->assertTrue($search['allow_export']);
     }
@@ -368,7 +367,7 @@ class AuditGranularTest extends TestCase
     public function test_audit_permissions_configured(): void
     {
         $levels = config('audit.audit_levels');
-        
+
         $this->assertIsArray($levels);
         $this->assertArrayHasKey('super_admin', $levels);
         $this->assertArrayHasKey('admin', $levels);
@@ -380,14 +379,14 @@ class AuditGranularTest extends TestCase
     public function test_audit_service_disabled(): void
     {
         Config::set('audit.enabled', false);
-        
+
         $this->assertFalse(AuditService::isEnabled());
     }
 
     public function test_disabled_audit_returns_empty_log(): void
     {
         Config::set('audit.enabled', false);
-        
+
         $logs = AuditService::getAuditConfig();
         $this->assertTrue(isset($logs) && is_array($logs));
     }
@@ -400,7 +399,7 @@ class AuditGranularTest extends TestCase
         ]);
 
         $changes = $audit->getChangedFields();
-        
+
         $this->assertArrayHasKey('name', $changes);
         $this->assertArrayHasKey('email', $changes);
         $this->assertEquals('Old', $changes['name']['from']);

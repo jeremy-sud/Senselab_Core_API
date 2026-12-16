@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AI;
 
-use App\Models\Cliente;
-use App\Models\Empresa;
 use Carbon\Carbon;
 
 /**
@@ -505,4 +503,3 @@ PROMPT;
         return $date->isoFormat('D [de] MMMM [de] YYYY');
     }
 }
-

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -45,13 +47,13 @@ class RetencionImpuestoController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection|JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/retenciones-impuesto',
         summary: 'Listar retenciones de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de retenciones de impuesto'),
+        new OA\Response(response: 200, description: 'Listado de retenciones de impuesto'),
         ]
     )]
 
@@ -85,9 +87,9 @@ class RetencionImpuestoController extends Controller
 
                 return RetencionImpuestoResource::collection($retenciones);
             } catch (\Exception $e) {
-            if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-                throw $e;
-            }
+                if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    throw $e;
+                }
                 return response()->json([
                     'message' => 'Error al obtener retenciones de impuestos',
                     'error' => config('app.debug') ? $e->getMessage() : 'Error interno del servidor'
@@ -102,14 +104,14 @@ class RetencionImpuestoController extends Controller
      * @param StoreRetencionImpuestoRequest $request
      * @return JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/retenciones-impuesto',
         summary: 'Crear retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         responses: [
-            new OA\Response(response: 201, description: 'retención de impuesto creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'retención de impuesto creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -143,17 +145,17 @@ class RetencionImpuestoController extends Controller
      * @param int $id
      * @return RetencionImpuestoResource|JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Obtener retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'retención de impuesto encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'retención de impuesto encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -187,18 +189,18 @@ class RetencionImpuestoController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Actualizar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'retención de impuesto actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'retención de impuesto actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -238,17 +240,17 @@ class RetencionImpuestoController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/retenciones-impuesto/{retencionImpuesto}',
         summary: 'Eliminar retención de impuesto',
         security: [['sanctum' => []]],
         tags: ['Retenciones de Impuesto'],
         parameters: [
-            new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'retencionImpuesto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'retención de impuesto eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'retención de impuesto eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

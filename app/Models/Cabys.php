@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\HasCustomSoftDeletes;
@@ -11,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Cabys extends Model
 {
     /** @use HasFactory<\Database\Factories\CabysFactory> */
-    use HasFactory, HasCustomSoftDeletes;
+    use HasFactory;
+    use HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -21,8 +24,8 @@ class Cabys extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -60,7 +63,8 @@ class Cabys extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
+    public function scopePorCodigo(Builder $query, mixed $codigo): Builder
+    {
         return $query->where('codigo', 'LIKE', "%{$codigo}%");
     }
 
@@ -69,7 +73,8 @@ class Cabys extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorDescripcion(Builder $query, mixed $descripcion): Builder{
+    public function scopePorDescripcion(Builder $query, mixed $descripcion): Builder
+    {
         return $query->where('descripcion', 'LIKE', "%{$descripcion}%");
     }
 
@@ -78,7 +83,8 @@ class Cabys extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTasaIva(Builder $query, mixed $tasa): Builder{
+    public function scopePorTasaIva(Builder $query, mixed $tasa): Builder
+    {
         return $query->where('impuesto_iva_predeterminado', $tasa);
     }
 
@@ -101,9 +107,9 @@ class Cabys extends Model
     {
         $codigo = $this->codigo;
         if (strlen($codigo) === 13) {
-            return substr($codigo, 0, 4) . '-' . 
-                   substr($codigo, 4, 4) . '-' . 
-                   substr($codigo, 8, 4) . '-' . 
+            return substr($codigo, 0, 4) . '-' .
+                   substr($codigo, 4, 4) . '-' .
+                   substr($codigo, 8, 4) . '-' .
                    substr($codigo, 12);
         }
         return $codigo;

@@ -34,7 +34,7 @@ class XmlComprobanteBuilderTest extends TestCase
     {
         parent::setUp();
         $this->builder = new XmlComprobanteBuilder();
-        
+
         // Crear empresa de prueba con campos v4.4
         $this->empresa = Empresa::factory()->create([
             'nombre_comercial' => 'Empresa Test',
@@ -90,28 +90,28 @@ class XmlComprobanteBuilderTest extends TestCase
 
         // Verificar que es XML válido
         $this->assertNotEmpty($xml);
-        
+
         $dom = new \DOMDocument();
         $loaded = @$dom->loadXML($xml);
         $this->assertTrue($loaded, 'El XML generado no es válido');
 
         // Verificar namespace correcto para factura v4.4
         $this->assertStringContainsString('https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica', $xml);
-        
+
         // Verificar campos nuevos v4.4
         $this->assertStringContainsString('<CodigoActividadEmisor>620100</CodigoActividadEmisor>', $xml);
         $this->assertStringContainsString('<ProveedorSistemas>SISTEMA ERP TEST</ProveedorSistemas>', $xml);
-        
+
         // Verificar clave
         $this->assertStringContainsString('<Clave>52611202531011234567800000000000000000001154489877</Clave>', $xml);
-        
+
         // Verificar emisor
         $this->assertStringContainsString('<Nombre>Empresa Test S.A.</Nombre>', $xml);
         $this->assertStringContainsString('<Numero>310112345678</Numero>', $xml);
-        
+
         // Verificar receptor
         $this->assertStringContainsString('<Nombre>Cliente Test</Nombre>', $xml);
-        
+
         // Verificar fecha ISO 8601
         $this->assertStringContainsString('2025-11-26T10:30:00', $xml);
     }
@@ -135,7 +135,7 @@ class XmlComprobanteBuilderTest extends TestCase
 
         // Verificar namespace para tiquete
         $this->assertStringContainsString('tiqueteElectronico', $xml);
-        
+
         // No debería contener sección de receptor
         $this->assertStringNotContainsString('<Receptor>', $xml);
     }
@@ -165,7 +165,7 @@ class XmlComprobanteBuilderTest extends TestCase
 
         // Verificar namespace para nota crédito
         $this->assertStringContainsString('notaCreditoElectronica', $xml);
-        
+
         // Verificar información de referencia (etiquetas oficiales XSD v4.4: TipoDocIR y FechaEmisionIR)
         $this->assertStringContainsString('<InformacionReferencia>', $xml);
         $this->assertStringContainsString('<TipoDocIR>01</TipoDocIR>', $xml);
@@ -311,10 +311,10 @@ class XmlComprobanteBuilderTest extends TestCase
         $dom = new \DOMDocument();
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = true;
-        
+
         $loaded = @$dom->loadXML($xml);
         $this->assertTrue($loaded);
-        
+
         // Verificar que tiene declaración XML
         $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -20,13 +22,16 @@ use Illuminate\Database\Eloquent\Model;
 class TipoComprobanteFe extends Model
 {
     /** @use HasFactory<\Database\Factories\TipoComprobanteFeFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'tipos_comprobantes_fe';
     public $timestamps = true;
 
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = 'updated_at';
+    public const CREATED_AT = 'created_at';
+    public const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'codigo_dgt',
@@ -62,7 +67,8 @@ class TipoComprobanteFe extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorCodigo(Builder $query, mixed $codigo): Builder{
+    public function scopePorCodigo(Builder $query, mixed $codigo): Builder
+    {
         return $query->where('codigo_dgt', $codigo);
     }
 

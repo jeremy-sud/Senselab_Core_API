@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * Modelo para Líneas de Detalle de Comprobantes Electrónicos
- * 
+ *
  * Representa cada producto/servicio incluido en un comprobante electrónico.
  */
 class FeLineaDetalle extends Model

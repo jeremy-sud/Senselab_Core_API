@@ -10,7 +10,6 @@ use App\Models\SesionUsuario;
 use App\Models\Subscription;
 use App\Models\TenantDomain;
 use App\Models\Usuario;
-use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;

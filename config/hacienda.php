@@ -133,10 +133,10 @@ return [
     'certificate' => [
         // Ruta al archivo del certificado (storage/app/certificates/)
         'path' => env('HACIENDA_CERT_PATH', storage_path('app/certificates/certificate.p12')),
-        
+
         // Contraseña del certificado (PIN)
         'password' => env('HACIENDA_CERT_PASSWORD'),
-        
+
         // Validar que el certificado esté vigente
         'validate_expiry' => env('HACIENDA_CERT_VALIDATE_EXPIRY', true),
     ],

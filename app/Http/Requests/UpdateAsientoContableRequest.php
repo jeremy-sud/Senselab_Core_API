@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -52,7 +54,7 @@ class UpdateAsientoContableRequest extends FormRequest
                 $detalles = is_array($this->detalles) ? $this->detalles : [];
                 $totalDebe = (float) collect($detalles)->sum('debe');
                 $totalHaber = (float) collect($detalles)->sum('haber');
-                
+
                 if (abs($totalDebe - $totalHaber) > 0.01) {
                     $validator->errors()->add('detalles', 'El total del debe debe ser igual al total del haber');
                 }

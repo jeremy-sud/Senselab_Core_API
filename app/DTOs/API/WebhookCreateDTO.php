@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -23,13 +25,14 @@ final class WebhookCreateDTO
         public readonly int $timeout_segundos = 30,
         public readonly int $max_reintentos = 3,
         public readonly bool $activo = true,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {
         return new self(
-            nombre: $request->string('nombre')->trim(),
-            url: $request->string('url')->trim(),
+            nombre: $request->string('nombre')->trim()->toString(),
+            url: $request->string('url')->trim()->toString(),
             eventos: $request->input('eventos', []),
             descripcion: $request->filled('descripcion') ? $request->string('descripcion')->trim()->toString() : null,
             timeout_segundos: $request->integer('timeout_segundos', 30),

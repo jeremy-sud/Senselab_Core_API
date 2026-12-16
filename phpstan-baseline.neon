@@ -1741,12 +1741,6 @@ parameters:
 			path: app/Services/RolUsuarioService.php
 
 		-
-			message: '#^Parameter \#1 \$num of function number_format expects float, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/RutaService.php
-
-		-
 			message: '#^Parameter \#1 \$num1 of function bcadd expects numeric\-string, string given\.$#'
 			identifier: argument.type
 			count: 1

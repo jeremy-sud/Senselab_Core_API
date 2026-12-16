@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,10 @@ use App\Traits\HasActiveScope;
 class DetalleVenta extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleVentaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * La tabla asociada al modelo.
      *
@@ -23,8 +28,8 @@ class DetalleVenta extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Atributos asignables.
@@ -143,7 +148,8 @@ class DetalleVenta extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorProducto(Builder $query, mixed $productoId): Builder{
+    public function scopePorProducto(Builder $query, mixed $productoId): Builder
+    {
         return $query->where('producto_id', $productoId);
     }
 

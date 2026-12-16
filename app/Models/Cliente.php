@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Cliente extends Model
 {
     /** @use HasFactory<\Database\Factories\ClienteFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -26,13 +32,13 @@ class Cliente extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Tipos de identificación DGT.
      */
-    const TIPO_DGT = [
+    public const TIPO_DGT = [
         '01' => 'Cédula física',
         '02' => 'Cédula jurídica',
         '03' => 'DIMEX',
@@ -128,8 +134,9 @@ class Cliente extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
-        return $query->where(function($q) use ($nombre) {
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
+        return $query->where(function ($q) use ($nombre) {
             $q->where('nombre', 'LIKE', "%{$nombre}%")
               ->orWhere('apellidos', 'LIKE', "%{$nombre}%");
         });
@@ -140,7 +147,8 @@ class Cliente extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorIdentificacion(Builder $query, mixed $identificacion): Builder{
+    public function scopePorIdentificacion(Builder $query, mixed $identificacion): Builder
+    {
         return $query->where('numero_identificacion', 'LIKE', "%{$identificacion}%");
     }
 
@@ -149,7 +157,8 @@ class Cliente extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipoIdentificacion(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipoIdentificacion(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_identificacion', $tipo);
     }
 
@@ -158,7 +167,8 @@ class Cliente extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEmail(Builder $query, mixed $email): Builder{
+    public function scopePorEmail(Builder $query, mixed $email): Builder
+    {
         return $query->where('email', 'LIKE', "%{$email}%");
     }
 
@@ -205,7 +215,7 @@ class Cliente extends Model
      */
     public function tieneIdentificacionValida(): bool
     {
-        return !empty($this->tipo_identificacion) && 
+        return !empty($this->tipo_identificacion) &&
                !empty($this->numero_identificacion);
     }
 }

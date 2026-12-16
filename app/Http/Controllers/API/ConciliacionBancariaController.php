@@ -21,7 +21,8 @@ class ConciliacionBancariaController extends Controller
 {
     public function __construct(
         private readonly ConciliacionBancariaService $conciliacionService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/conciliaciones',

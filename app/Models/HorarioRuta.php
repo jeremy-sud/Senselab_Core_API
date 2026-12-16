@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
 use App\Traits\HasCustomSoftDeletes;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HorarioRuta extends Model
 {
     /** @use HasFactory<\Database\Factories\HorarioRutaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'horarios_ruta';
 

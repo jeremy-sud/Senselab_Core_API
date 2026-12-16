@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,7 +55,7 @@ class StorePagoNominaRequest extends FormRequest
             if ($this->has('monto_bruto') && $this->has('total_deducciones') && $this->has('monto_neto_pagado')) {
                 $netoCalculado = $this->monto_bruto - $this->total_deducciones;
                 $netoEnviado = $this->monto_neto_pagado;
-                
+
                 if (abs($netoCalculado - $netoEnviado) > 0.01) {
                     $validator->errors()->add('monto_neto_pagado', 'El monto neto debe ser igual al monto bruto menos las deducciones');
                 }
@@ -62,7 +64,7 @@ class StorePagoNominaRequest extends FormRequest
             // Validar que no exista duplicado para el mismo empleado y período
             if ($this->has('empleado_id') && $this->has('periodo_nomina_id')) {
                 $empresaId = $this->user()?->empresa_id;
-                
+
                 $duplicado = \App\Models\PagoNomina::where('empresa_id', $empresaId)
                     ->where('empleado_id', $this->empleado_id)
                     ->where('periodo_nomina_id', $this->periodo_nomina_id)

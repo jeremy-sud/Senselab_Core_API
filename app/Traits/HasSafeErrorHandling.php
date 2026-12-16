@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use Illuminate\Http\JsonResponse;
@@ -42,7 +44,7 @@ trait HasSafeErrorHandling
     ): JsonResponse {
         // Generar o recuperar trace ID para correlacionar logs
         $traceId = request()->header('X-Trace-ID') ?? (string) Str::uuid();
-        
+
         // Obtener contexto de usuario
         $userId = auth()->id();
         $userEmail = auth()->user()?->email;

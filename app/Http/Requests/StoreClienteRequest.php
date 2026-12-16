@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Rules\CrIdentificacion;
@@ -8,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para crear clientes
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
@@ -87,7 +89,7 @@ class StoreClienteRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar unicidad de identificación en la empresa del usuario autenticado
             $authUser = $this->user();
-        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+            $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
             $existe = \App\Models\Cliente::where('empresa_id', $empresaId)
                 ->where('numero_identificacion', $this->numero_identificacion)
                 ->exists();

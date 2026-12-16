@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Schema;
  *    `(empresa_id, codigo)` en `cuentas_contables`.
  * 4. Añade `creado_en`/`actualizado_en` a `modelos_buses` (DT-1) y `activo`/`eliminado` a `configuraciones` (DB-06).
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * FKs fiscales/contables/auditoría que deben forzar ON DELETE RESTRICT
      * [tabla => [columna => tabla_referenciada]]

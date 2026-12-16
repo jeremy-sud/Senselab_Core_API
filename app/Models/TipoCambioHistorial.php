@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -60,15 +62,16 @@ class TipoCambioHistorial extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = null;
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = null;
 
     /**
      * Scope para filtrar por moneda origen y destino.
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorMonedas(Builder $query, mixed $origen, mixed $destino): Builder{
+    public function scopePorMonedas(Builder $query, mixed $origen, mixed $destino): Builder
+    {
         return $query->where('moneda_origen', $origen)->where('moneda_destino', $destino);
     }
 
@@ -77,7 +80,8 @@ class TipoCambioHistorial extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorRangoFechas(Builder $query, mixed $inicio, mixed $fin): Builder{
+    public function scopePorRangoFechas(Builder $query, mixed $inicio, mixed $fin): Builder
+    {
         return $query->whereBetween('fecha', [$inicio, $fin]);
     }
 }

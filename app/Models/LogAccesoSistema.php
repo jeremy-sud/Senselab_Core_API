@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -22,8 +24,8 @@ class LogAccesoSistema extends Model
     protected $table = 'logs_acceso_sistema';
     public $timestamps = false; // Solo usa creado_en
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = null;
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = null;
 
     protected $fillable = [
         'usuario_id',
@@ -88,7 +90,8 @@ class LogAccesoSistema extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder{
+    public function scopePorUsuario(Builder $query, mixed $usuarioId): Builder
+    {
         return $query->where('usuario_id', $usuarioId);
     }
 
@@ -96,7 +99,8 @@ class LogAccesoSistema extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorIP(Builder $query, mixed $ip): Builder{
+    public function scopePorIP(Builder $query, mixed $ip): Builder
+    {
         return $query->where('ip_address', $ip);
     }
 
@@ -104,7 +108,8 @@ class LogAccesoSistema extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeUltimos(Builder $query, mixed $dias = 30): Builder{
+    public function scopeUltimos(Builder $query, mixed $dias = 30): Builder
+    {
         return $query->where('creado_en', '>=', now()->subDays($dias));
     }
 

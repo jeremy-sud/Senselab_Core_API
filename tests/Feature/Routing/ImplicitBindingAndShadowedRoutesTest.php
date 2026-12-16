@@ -13,7 +13,6 @@ use App\Models\EntidadEtiqueta;
 use App\Models\Etiqueta;
 use App\Models\MensajeHacienda;
 use App\Models\Rol;
-use App\Models\RolUsuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;

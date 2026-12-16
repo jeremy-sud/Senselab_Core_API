@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Empresa;
-use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+
 class EmpresaTest extends TestCase
 {
     use RefreshDatabase;
@@ -43,7 +43,7 @@ class EmpresaTest extends TestCase
     public function test_puede_crear_empresa()
     {
         $usuario = $this->createAdminUsuario();
-        
+
         // Obtener un régimen tributario válido
         $regimenTributario = \App\Models\RegimenTributario::first();
 
@@ -122,7 +122,7 @@ class EmpresaTest extends TestCase
     public function test_valida_cedula_juridica_unica()
     {
         $usuario = $this->createAdminUsuario();
-        
+
         // Intentar crear empresa con misma cédula jurídica
         $empresaData = [
             'nombre' => 'Empresa Duplicada',
@@ -152,7 +152,7 @@ class EmpresaTest extends TestCase
     public function test_valida_email_unico()
     {
         $usuario = $this->createAdminUsuario();
-        
+
         // Obtener un régimen tributario válido
         $regimenTributario = \App\Models\RegimenTributario::first();
 

@@ -123,7 +123,7 @@ class RateLimiterTest extends TestCase
         $this->assertArrayHasKey('current_minute', $stats);
         $this->assertArrayHasKey('enabled', $stats);
         $this->assertArrayHasKey('can_make_request', $stats);
-        
+
         // Verificar estructura interna
         $this->assertArrayHasKey('requests', $stats['current_second']);
         $this->assertArrayHasKey('limit', $stats['current_second']);

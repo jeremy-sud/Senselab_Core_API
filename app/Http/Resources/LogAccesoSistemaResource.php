@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -34,7 +36,7 @@ class LogAccesoSistemaResource extends JsonResource
             'created_at' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
             'updated_at' => null,
             'deleted_at' => null,
-            
+
             // Relaciones
             'usuario' => $this->whenLoaded('usuario', fn () => $this->usuario ? [
                 'id' => $this->usuario->id,

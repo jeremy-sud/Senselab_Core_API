@@ -7,10 +7,10 @@ use App\Models\Venta;
 use App\Models\Cliente;
 use App\Models\Producto;
 use App\Models\Almacen;
-use App\Models\Usuario;
 use App\Models\InventarioProducto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+
 class VentaTest extends TestCase
 {
     use RefreshDatabase;
@@ -235,7 +235,8 @@ class VentaTest extends TestCase
         $response = $this->authenticatedJson('DELETE', "/api/ventas/{$venta->id}", [], $usuario);
 
         $response->assertStatus(200)
-            ->assertJson(['message' => 'Venta anulada exitosamente']);        $venta->refresh();
+            ->assertJson(['message' => 'Venta anulada exitosamente']);
+        $venta->refresh();
         $this->assertEquals('anulada', $venta->estado_venta);
     }
 

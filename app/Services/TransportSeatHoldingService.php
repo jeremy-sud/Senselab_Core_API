@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\SeatHoldConflictException;
 use App\Models\AsientoBloqueoTemporal;
-use App\Models\BusAsiento;
 use App\Models\HorarioRuta;
 use App\Models\TiqueteDetalle;
 use Illuminate\Auth\Access\AuthorizationException;

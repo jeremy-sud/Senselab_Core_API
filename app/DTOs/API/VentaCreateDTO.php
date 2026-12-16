@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -34,7 +36,8 @@ final class VentaCreateDTO
         public readonly ?int $plazo_credito_dias = null,
         public readonly string $moneda = 'CRC',
         public readonly string $tipo_cambio = '1.00000',
-    ) {}
+    ) {
+    }
 
     /**
      * Crear DTO desde Request
@@ -151,6 +154,6 @@ final class VentaCreateDTO
      */
     public function getProductoIds(): array
     {
-        return array_map(fn($detalle) => $detalle['producto_id'], $this->detalles);
+        return array_map(fn ($detalle) => $detalle['producto_id'], $this->detalles);
     }
 }

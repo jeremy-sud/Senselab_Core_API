@@ -3,7 +3,7 @@
 /**
  * Rutas de Compliance y GDPR
  * - Solicitudes de Eliminación, Auditoría, Políticas de Retención
- * 
+ *
  * @package routes/api
  */
 

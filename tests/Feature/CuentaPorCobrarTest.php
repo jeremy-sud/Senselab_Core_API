@@ -6,7 +6,6 @@ use App\Models\Cliente;
 use App\Models\CuentaPorCobrar;
 use App\Models\Empresa;
 use App\Models\Usuario;
-use App\Models\Venta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;

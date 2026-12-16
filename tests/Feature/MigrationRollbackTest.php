@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Tests de rollback de migraciones.
- * 
+ *
  * NO usa RefreshDatabase porque necesita control directo sobre
  * migrate/rollback sin transacciones envolventes.
  */
@@ -29,8 +29,11 @@ class MigrationRollbackTest extends BaseTestCase
     {
         $migrations = \DB::table('migrations')->count();
 
-        $this->assertGreaterThanOrEqual(98, $migrations, 
-            "Se esperaban al menos 98 migraciones ejecutadas, se encontraron {$migrations}");
+        $this->assertGreaterThanOrEqual(
+            98,
+            $migrations,
+            "Se esperaban al menos 98 migraciones ejecutadas, se encontraron {$migrations}"
+        );
     }
 
     /**
@@ -44,25 +47,35 @@ class MigrationRollbackTest extends BaseTestCase
             '--step' => 200,
         ]);
 
-        $this->assertEquals(0, $exitCode, 
-            'migrate:rollback falló. Output: ' . Artisan::output());
+        $this->assertEquals(
+            0,
+            $exitCode,
+            'migrate:rollback falló. Output: ' . Artisan::output()
+        );
 
         // Paso 2: Verificar que las tablas principales fueron eliminadas
-        $this->assertFalse(Schema::hasTable('empresas'), 
-            'La tabla empresas debería haberse eliminado tras rollback completo');
-        $this->assertFalse(Schema::hasTable('usuarios'), 
-            'La tabla usuarios debería haberse eliminado tras rollback completo');
+        $this->assertFalse(
+            Schema::hasTable('empresas'),
+            'La tabla empresas debería haberse eliminado tras rollback completo'
+        );
+        $this->assertFalse(
+            Schema::hasTable('usuarios'),
+            'La tabla usuarios debería haberse eliminado tras rollback completo'
+        );
 
         // Paso 3: Re-migrar todo
         $exitCode = Artisan::call('migrate');
 
-        $this->assertEquals(0, $exitCode, 
-            'migrate falló tras rollback. Output: ' . Artisan::output());
+        $this->assertEquals(
+            0,
+            $exitCode,
+            'migrate falló tras rollback. Output: ' . Artisan::output()
+        );
 
         // Paso 4: Verificar tablas críticas
         $criticalTables = [
             'empresas',
-            'sucursales', 
+            'sucursales',
             'usuarios',
             'roles',
             'permisos',
@@ -79,8 +92,10 @@ class MigrationRollbackTest extends BaseTestCase
         ];
 
         foreach ($criticalTables as $table) {
-            $this->assertTrue(Schema::hasTable($table), 
-                "La tabla '{$table}' no existe tras re-migrar");
+            $this->assertTrue(
+                Schema::hasTable($table),
+                "La tabla '{$table}' no existe tras re-migrar"
+            );
         }
     }
 
@@ -121,8 +136,10 @@ class MigrationRollbackTest extends BaseTestCase
             Artisan::call('migrate');
         }
 
-        $this->assertEmpty($failures, 
-            "Migraciones con problemas de rollback:\n" . implode("\n", $failures));
+        $this->assertEmpty(
+            $failures,
+            "Migraciones con problemas de rollback:\n" . implode("\n", $failures)
+        );
     }
 
     /**
@@ -132,8 +149,11 @@ class MigrationRollbackTest extends BaseTestCase
     {
         $exitCode = Artisan::call('migrate:fresh', ['--force' => true]);
 
-        $this->assertEquals(0, $exitCode, 
-            'migrate:fresh falló. Output: ' . Artisan::output());
+        $this->assertEquals(
+            0,
+            $exitCode,
+            'migrate:fresh falló. Output: ' . Artisan::output()
+        );
 
         $this->assertTrue(Schema::hasTable('empresas'));
         $this->assertTrue(Schema::hasTable('usuarios'));

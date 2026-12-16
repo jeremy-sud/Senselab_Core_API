@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Almacen extends Model
 {
     /** @use HasFactory<\Database\Factories\AlmacenFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * Ubicaciones físicas donde se guarda el stock (bodegas, camiones, etc.).
@@ -27,8 +33,8 @@ class Almacen extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -129,7 +135,8 @@ class Almacen extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeDeSucursal(Builder $query, mixed $sucursalId): Builder{
+    public function scopeDeSucursal(Builder $query, mixed $sucursalId): Builder
+    {
         return $query->where('sucursal_id', $sucursalId);
     }
 

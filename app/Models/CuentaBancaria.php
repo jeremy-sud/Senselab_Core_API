@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,22 +16,26 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Modelo para la tabla `cuentas_bancarias`.
  * Gestiona cuentas bancarias de las empresas.
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
 class CuentaBancaria extends Model
 {
     /** @use HasFactory<\Database\Factories\CuentaBancariaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     public const ACTIVE_COLUMN = 'activa';
 
     protected $table = 'cuentas_bancarias';
     public $timestamps = true;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'banco',
@@ -128,7 +134,8 @@ class CuentaBancaria extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorMoneda(Builder $query, mixed $moneda): Builder{
+    public function scopePorMoneda(Builder $query, mixed $moneda): Builder
+    {
         return $query->where('moneda', $moneda);
     }
 

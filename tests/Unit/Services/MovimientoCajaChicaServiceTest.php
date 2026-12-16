@@ -4,7 +4,6 @@ namespace Tests\Unit\Services;
 
 use App\Exceptions\BusinessException;
 use App\Models\CajaChica;
-use App\Models\Empleado;
 use App\Models\MovimientoCajaChica;
 use App\Services\MovimientoCajaChicaService;
 use PHPUnit\Framework\Attributes\Test;

@@ -32,7 +32,8 @@ use Illuminate\Support\Facades\Storage;
 class DataRetentionPolicy extends Model
 {
     /** @use HasFactory<\Database\Factories\DataRetentionPolicyFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'data_retention_policies';
 

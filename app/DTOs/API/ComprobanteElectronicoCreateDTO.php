@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -44,7 +46,8 @@ final class ComprobanteElectronicoCreateDTO
         public readonly ?array $medios_pago = null,
         public readonly ?array $informacion_referencia = null,
         public readonly ?array $otros_cargos = null,
-    ) {}
+    ) {
+    }
 
     /**
      * Crear DTO desde Request
@@ -54,10 +57,10 @@ final class ComprobanteElectronicoCreateDTO
         return new self(
             empresa_id: $request->integer('empresa_id'),
             venta_id: $request->integer('venta_id'),
-            tipo_comprobante: $request->string('tipo_comprobante'),
-            clave_numerica: $request->string('clave_numerica')->trim(),
-            fecha_emision: new \DateTime($request->string('fecha_emision')),
-            estado: $request->string('estado'),
+            tipo_comprobante: $request->string('tipo_comprobante')->toString(),
+            clave_numerica: $request->string('clave_numerica')->trim()->toString(),
+            fecha_emision: new \DateTime($request->string('fecha_emision')->toString()),
+            estado: $request->string('estado')->toString(),
             numero_telefax: $request->filled('numero_telefax') ? $request->string('numero_telefax')->trim()->toString() : null,
             correo_receptor: $request->filled('correo_receptor') ? $request->string('correo_receptor')->trim()->toString() : null,
             detalles_json: $request->array('detalles_json'),

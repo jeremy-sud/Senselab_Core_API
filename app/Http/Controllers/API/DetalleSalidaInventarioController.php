@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -26,7 +28,8 @@ use OpenApi\Attributes as OA;
  */
 class DetalleSalidaInventarioController extends Controller
 {
-    use HasCacheableQueries, HasEmpresaContext;
+    use HasCacheableQueries;
+    use HasEmpresaContext;
 
     /** @var array<int, string> */
     protected array $cacheTags = ['detalles-salidas-inventario', 'inventario', 'salidas'];
@@ -71,7 +74,7 @@ class DetalleSalidaInventarioController extends Controller
 
         $cacheKey = $this->getCacheKey('index', ['salida_id' => $salidaId]);
 
-        return $this->cacheQueryIfEnabled($cacheKey, function() use ($empresaId, $salidaId) {
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($empresaId, $salidaId) {
             $salida = SalidaInventario::where('empresa_id', $empresaId)->findOrFail($salidaId);
 
             $detalles = DetalleSalidaInventario::where('salida_inventario_id', $salidaId)

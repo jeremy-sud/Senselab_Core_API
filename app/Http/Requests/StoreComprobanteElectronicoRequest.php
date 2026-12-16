@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -265,7 +267,7 @@ class StoreComprobanteElectronicoRequest extends FormRequest
 
                 $precioUnitario = (float) $linea['precio_unitario'];
                 $cantidad = (float) $linea['cantidad'];
-                
+
                 $expectedMontoTotal = round($precioUnitario * $cantidad, 5);
                 $actualMontoTotal = isset($linea['monto_total']) ? (float) $linea['monto_total'] : 0.0;
 

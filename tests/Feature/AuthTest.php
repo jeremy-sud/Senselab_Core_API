@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use Tests\TestCase;
 use App\Models\Usuario;
 use App\Models\Empresa;
-use Illuminate\Support\Facades\Hash;
 
 class AuthTest extends TestCase
 {
@@ -206,7 +205,7 @@ class AuthTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = \App\Models\Rol::where('nombre', 'Administrador')->first();
         $this->assignAllPermissionsToRole($rol);
 
@@ -297,7 +296,7 @@ class AuthTest extends TestCase
 
         // Verificar que solo queda 1 token (token2)
         $this->assertEquals(1, $usuario->fresh()->tokens()->count());
-        
+
         // Verificar que token2 todavía existe en BD
         $this->assertEquals(1, $usuario->fresh()->tokens()->where('name', 'device-2')->count());
     }

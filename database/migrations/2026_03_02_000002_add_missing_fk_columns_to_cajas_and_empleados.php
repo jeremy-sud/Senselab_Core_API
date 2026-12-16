@@ -12,8 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * - empleados.usuario_id → EmpleadoController eager loads 'usuario'
  * - empleados.departamento_id → EmpleadoController eager loads 'departamento'
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         // Agregar usuario_id a cajas (relación con el usuario asignado a la caja)

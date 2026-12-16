@@ -13,8 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * - fe_linea_impuestos: columnas para impuestos específicos (dato_especifico_*)
  *   y campos correctos (codigo_tarifa, exoneracion_porcentaje, impuesto_asumido_emisor_fabrica)
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         // 1. fe_lineas_detalle — tipo_transaccion faltante

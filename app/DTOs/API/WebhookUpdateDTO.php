@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -23,7 +25,8 @@ final class WebhookUpdateDTO
         public readonly ?int $timeout_segundos = null,
         public readonly ?int $max_reintentos = null,
         public readonly ?bool $activo = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

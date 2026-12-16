@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -27,7 +29,8 @@ use OpenApi\Attributes as OA;
  */
 class DetalleAsientoController extends Controller
 {
-    use HasCacheableQueries, HasEmpresaContext;
+    use HasCacheableQueries;
+    use HasEmpresaContext;
 
     /** @var array<int, string> */
     protected array $cacheTags = ['detalles-asientos', 'contabilidad', 'asientos-contables'];

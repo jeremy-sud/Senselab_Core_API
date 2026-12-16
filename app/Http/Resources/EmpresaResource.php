@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -46,12 +48,12 @@ class EmpresaResource extends JsonResource
             'logo_url' => $this->getAttribute('logo_url'),
             'activo' => (bool) $this->activo,
             'configuracion' => $this->getAttribute('configuracion'),
-            
+
             // Relaciones opcionales
             'sucursales_count' => $this->whenCounted('sucursales'),
             'usuarios_count' => $this->whenCounted('usuarios'),
             'productos_count' => $this->whenCounted('productos'),
-            
+
             // Timestamps
             'creado_en' => $this->creado_en?->toISOString(),
             'actualizado_en' => $this->actualizado_en?->toISOString(),

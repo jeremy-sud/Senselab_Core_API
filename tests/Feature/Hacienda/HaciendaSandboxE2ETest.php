@@ -4,7 +4,6 @@ namespace Tests\Feature\Hacienda;
 
 use App\Models\ComprobanteElectronicoFe;
 use App\Models\Empresa;
-use App\Models\FeCertificadoDigital;
 use App\Models\FeLineaDetalle;
 use App\Models\FeOAuthToken;
 use App\Services\Hacienda\ClaveNumericaGenerator;

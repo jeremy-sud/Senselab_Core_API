@@ -12,8 +12,7 @@ use Illuminate\Support\Facades\Schema;
  *    backfill desde ventas.clave_numerica_hacienda y migración de historial útil desde hacienda_comprobantes.
  * 3. Endurecimiento de consecutivos_fe: columna estado + ampliación a BIGINT para tope oficial 9,999,999,999.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         $driver = Schema::getConnection()->getDriverName();

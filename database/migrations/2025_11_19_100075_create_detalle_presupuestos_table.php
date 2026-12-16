@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -20,16 +19,16 @@ return new class extends Migration
             $table->boolean('eliminado')->default(false);
             $table->timestamp('creado_en')->nullable()->useCurrent();
             $table->timestamp('actualizado_en')->nullable()->useCurrent()->useCurrentOnUpdate();
-            
+
             // Índices y Foreign Keys
             $table->index('presupuesto_id', 'detalle_presupuestos_ibfk_1');
             $table->index('cuenta_contable_id', 'detalle_presupuestos_ibfk_2');
-            
+
             $table->foreign('presupuesto_id', 'detalle_presupuestos_ibfk_1')
                   ->references('id')->on('presupuestos')
                   ->onDelete('cascade')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('cuenta_contable_id', 'detalle_presupuestos_ibfk_2')
                   ->references('id')->on('cuentas_contables')
                   ->onDelete('restrict')

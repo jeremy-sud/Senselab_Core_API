@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\InventarioProducto;
@@ -11,7 +13,6 @@ use App\Traits\HasEmpresaContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
-
 
 #[OA\Tag(
     name: 'Inventario de Productos',
@@ -25,13 +26,13 @@ class InventarioProductoController extends Controller
         private readonly InventarioProductoService $service
     ) {
     }
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/inventario-productos',
         summary: 'Listar inventario de productos',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
         ]
     )]
 
@@ -46,14 +47,14 @@ class InventarioProductoController extends Controller
         return $this->paginatedResponse($inventarios, InventarioProductoResource::class);
     }
 
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/inventario-productos',
         summary: 'Crear registro de inventario',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         responses: [
-            new OA\Response(response: 201, description: 'Recurso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'Recurso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -68,17 +69,17 @@ class InventarioProductoController extends Controller
         );
     }
 
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/inventario-productos/{inventarioProducto}',
         summary: 'Obtener inventario de producto',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         parameters: [
-            new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -88,17 +89,17 @@ class InventarioProductoController extends Controller
         return $this->successResponse(new InventarioProductoResource($inventarioProducto));
     }
 
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/inventario-productos/{inventarioProducto}',
         summary: 'Actualizar inventario',
         security: [['sanctum' => []]],
         tags: ['Inventario de Productos'],
         parameters: [
-            new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'inventarioProducto', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

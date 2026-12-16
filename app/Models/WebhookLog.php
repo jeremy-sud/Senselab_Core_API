@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -11,16 +13,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WebhookLog extends Model
 {
     /** @use HasFactory<\Database\Factories\WebhookLogFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'webhook_logs';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = null;
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = null;
 
-    const ESTADO_PENDIENTE = 'pendiente';
-    const ESTADO_EXITOSO = 'exitoso';
-    const ESTADO_FALLIDO = 'fallido';
+    public const ESTADO_PENDIENTE = 'pendiente';
+    public const ESTADO_EXITOSO = 'exitoso';
+    public const ESTADO_FALLIDO = 'fallido';
 
     protected $fillable = [
         'webhook_id',

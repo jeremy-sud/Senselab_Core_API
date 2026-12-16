@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\DTOs\API\ReportFilterDTO;
-use App\Models\AsientoContable;
 use App\Models\CuentaContable;
 use App\Models\CuentaPorCobrar;
 use App\Models\CuentaPorPagar;
@@ -12,7 +13,6 @@ use App\Models\Pago;
 use App\Models\Venta;
 use App\Support\Cache\TenantCacheVersion;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class ReportingService
 {

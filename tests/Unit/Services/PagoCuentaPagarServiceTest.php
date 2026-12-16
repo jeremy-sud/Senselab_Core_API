@@ -4,7 +4,6 @@ namespace Tests\Unit\Services;
 
 use App\Exceptions\BusinessException;
 use App\Models\CuentaPorPagar;
-use App\Models\FormaPago;
 use App\Models\PagoCuentaPagar;
 use App\Models\Proveedor;
 use App\Services\PagoCuentaPagarService;

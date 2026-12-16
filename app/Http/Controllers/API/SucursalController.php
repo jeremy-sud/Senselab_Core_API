@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\SucursalCreateDTO;
@@ -26,7 +28,8 @@ class SucursalController extends Controller
 
     public function __construct(
         private readonly SucursalService $service
-    ) {}
+    ) {
+    }
     /**
      * Display a listing of the resource.
      *

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -30,7 +32,7 @@ class SucursalResource extends JsonResource
             'distrito' => $this->getAttribute('distrito'),
             'es_principal' => (bool) $this->es_principal,
             'activo' => (bool) $this->activo,
-            
+
             // Relaciones
             'empresa' => $this->whenLoaded('empresa', function () {
                 if (!$this->empresa) {
@@ -43,12 +45,12 @@ class SucursalResource extends JsonResource
                     'razon_social' => $this->empresa->razon_social,
                 ];
             }),
-            
+
             // Estadísticas
             'almacenes_count' => $this->whenCounted('almacenes'),
             'cajas_count' => $this->whenCounted('cajas'),
             'ventas_count' => $this->whenCounted('ventas'),
-            
+
             // Timestamps
             'creado_en' => $this->creado_en?->toISOString(),
             'actualizado_en' => $this->actualizado_en?->toISOString(),

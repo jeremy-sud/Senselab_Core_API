@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +13,8 @@ use App\Traits\BelongsToTenant;
 class Notificacion extends Model
 {
     /** @use HasFactory<\Database\Factories\NotificacionFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'notificaciones';
 
@@ -92,7 +95,8 @@ class Notificacion extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo', $tipo);
     }
 
@@ -101,7 +105,8 @@ class Notificacion extends Model
      * @param \Illuminate\Database\Eloquent\Builder<static> $query
      * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePrioridad(Builder $query, mixed $prioridad): Builder{
+    public function scopePrioridad(Builder $query, mixed $prioridad): Builder
+    {
         return $query->where('prioridad', $prioridad);
     }
 

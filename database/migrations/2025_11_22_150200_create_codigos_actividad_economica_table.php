@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -23,7 +22,7 @@ return new class extends Migration
 
             // Indexes
             $table->index('codigo', 'idx_codigos_act_econ_codigo');
-            
+
             // Fulltext index only for MySQL/MariaDB (not supported by SQLite)
             if (DB::connection()->getDriverName() !== 'sqlite') {
                 $table->fullText('descripcion', 'idx_fulltext_descripcion');

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -32,7 +34,7 @@ class CajaChicaResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Relaciones
             'responsable' => $this->whenLoaded('responsable', function () {
                 if (!$this->responsable) {
@@ -44,7 +46,7 @@ class CajaChicaResource extends JsonResource
                     'nombre_completo' => $this->responsable->nombre_completo,
                 ];
             }),
-            
+
             'empresa' => $this->whenLoaded('empresa'),
         ];
     }

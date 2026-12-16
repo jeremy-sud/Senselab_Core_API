@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda\Xml;
 
 use App\Exceptions\HaciendaException;
 use App\Models\ComprobanteElectronicoFe;
-use App\Models\FeDetalleSurtido;
 use App\Models\FeLineaDetalle;
 use App\Models\FeLineaImpuesto;
 use App\Models\FeSurtidoImpuesto;
@@ -36,23 +37,23 @@ class XmlComprobanteBuilder
     /**
      * Versión del esquema XML
      */
-    const VERSION_ESQUEMA = '4.4';
+    public const VERSION_ESQUEMA = '4.4';
 
     /**
      * Namespaces XML v4.4 oficiales (CDN Hacienda CR)
      */
-    const NAMESPACE_FACTURA = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica';
-    const NAMESPACE_NOTA_DEBITO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/notaDebitoElectronica';
-    const NAMESPACE_NOTA_CREDITO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/notaCreditoElectronica';
-    const NAMESPACE_TIQUETE = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/tiqueteElectronico';
-    const NAMESPACE_FACTURA_COMPRA = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaCompra';
-    const NAMESPACE_FACTURA_EXPORTACION = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion';
-    const NAMESPACE_RECIBO_PAGO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/reciboElectronicoPago';
+    public const NAMESPACE_FACTURA = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronica';
+    public const NAMESPACE_NOTA_DEBITO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/notaDebitoElectronica';
+    public const NAMESPACE_NOTA_CREDITO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/notaCreditoElectronica';
+    public const NAMESPACE_TIQUETE = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/tiqueteElectronico';
+    public const NAMESPACE_FACTURA_COMPRA = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaCompra';
+    public const NAMESPACE_FACTURA_EXPORTACION = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion';
+    public const NAMESPACE_RECIBO_PAGO = 'https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/reciboElectronicoPago';
 
     /**
      * Cédula de proveedor de sistemas por defecto si no se configura
      */
-    const DEFAULT_PROVEEDOR_SISTEMAS = '3101000000';
+    public const DEFAULT_PROVEEDOR_SISTEMAS = '3101000000';
 
     /**
      * Códigos oficiales de NombreInstitucion en ExoneracionType v4.4

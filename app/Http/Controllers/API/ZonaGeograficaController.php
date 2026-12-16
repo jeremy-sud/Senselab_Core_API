@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -11,7 +13,6 @@ use App\Services\ZonaGeograficaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;
@@ -47,13 +48,13 @@ class ZonaGeograficaController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/zonas-geograficas',
         summary: 'Listar zonas geográficas',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de zonas geográficas'),
+        new OA\Response(response: 200, description: 'Listado de zonas geográficas'),
         ]
     )]
 
@@ -105,14 +106,14 @@ class ZonaGeograficaController extends Controller
      * @param StoreZonaGeograficaRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/zonas-geograficas',
         summary: 'Crear zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         responses: [
-            new OA\Response(response: 201, description: 'zona geográfica creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'zona geográfica creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -146,17 +147,17 @@ class ZonaGeograficaController extends Controller
      * @param int $id
      * @return ZonaGeograficaResource
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Obtener zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'zona geográfica encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'zona geográfica encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -176,18 +177,18 @@ class ZonaGeograficaController extends Controller
      * @param int $id
      * @return ZonaGeograficaResource
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Actualizar zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'zona geográfica actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'zona geográfica actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -211,17 +212,17 @@ class ZonaGeograficaController extends Controller
      * @param int $id
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/zonas-geograficas/{zonaGeografica}',
         summary: 'Eliminar zona geográfica',
         security: [['sanctum' => []]],
         tags: ['Zonas Geográficas'],
         parameters: [
-            new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'zonaGeografica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'zona geográfica eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'zona geográfica eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

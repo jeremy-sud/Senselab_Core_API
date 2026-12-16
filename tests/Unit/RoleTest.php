@@ -5,7 +5,6 @@ namespace Tests\Unit;
 use Tests\TestCase;
 use App\Models\Rol;
 use App\Models\Permiso;
-use App\Models\Usuario;
 
 class RoleTest extends TestCase
 {
@@ -58,7 +57,7 @@ class RoleTest extends TestCase
         // Arrange
         $this->seedRoles();
         $rol = Rol::where('nombre', 'Administrador')->first();
-        
+
         $usuario1 = $this->createUsuario([], ['Administrador']);
         $usuario2 = $this->createUsuario(['email' => 'user2@test.com'], ['Administrador']);
 
@@ -111,10 +110,10 @@ class RoleTest extends TestCase
         // Arrange
         $this->seedPermisos();
         $rol = Rol::create(['nombre' => 'Test Role']);
-        
+
         $permiso = Permiso::where('slug', 'ver-productos')->first();
         $rol->permisos()->attach($permiso->id);
-        
+
         $this->assertTrue($rol->hasPermission('ver-productos'));
 
         // Act
@@ -168,11 +167,11 @@ class RoleTest extends TestCase
         // Arrange
         $this->seedPermisos();
         $rol = Rol::create(['nombre' => 'Test Role']);
-        
+
         $permiso1 = Permiso::where('slug', 'ver-productos')->first();
         $permiso2 = Permiso::where('slug', 'crear-productos')->first();
         $permiso3 = Permiso::where('slug', 'editar-productos')->first();
-        
+
         // Asignar permisos iniciales
         $rol->permisos()->attach([$permiso1->id, $permiso2->id]);
         $this->assertCount(2, $rol->permisos);
