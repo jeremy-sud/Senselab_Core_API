@@ -61,7 +61,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "infection/infection": "^0.32",
+        "infection/infection": "^0.35",
         "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
