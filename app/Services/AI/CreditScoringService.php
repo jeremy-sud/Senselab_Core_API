@@ -120,7 +120,7 @@ class CreditScoringService
             return [
                 'success' => true,
                 'cliente_id' => $clienteId,
-                'cliente_nombre' => $cliente->nombre,
+                'cliente_nombre' => data_get($cliente, 'nombre'),
                 'score' => $scoreFinal,
                 'nivel_riesgo' => $nivelRiesgo['nivel'],
                 'color' => $nivelRiesgo['color'],

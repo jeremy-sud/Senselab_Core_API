@@ -2,6 +2,8 @@
 
 ## Senselab Core API v5.0.1 — Certificación de Autoría y Titularidad
 
+> **Actualización de licencia (2026-12-18):** El código fuente y la documentación de este repositorio se distribuyen bajo Apache License 2.0 (`Apache-2.0`). Se permite su uso en productos comerciales, incluidos productos cerrados, sujeto a los términos de la licencia. Las marcas, logos y assets gráficos de Senselab quedan excluidos; las dependencias de terceros mantienen sus propias licencias. Esta actualización de licencia no transfiere la titularidad del copyright.
+
 ***
 
 ### 1. Identificación del Activo
@@ -52,22 +54,16 @@ Se certifica que:
 
 ***
 
-### 5. Componentes Propietarios vs. Open Source
+### 5. Componentes y Licencias
 
-| Componente                                                       | Tipo            | Licencia                       |
-| ---------------------------------------------------------------- | --------------- | ------------------------------ |
-| Lógica de negocio ERP (95 controllers, 98 modelos, 67 servicios) | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Módulo Facturación Electrónica DGT v4.4                          | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Firma XAdES-EPES (implementación)                                | **Propietario** | Senselab (Bajo AGPLv3)         |
-| 10 Servicios de IA (prompts, orquestación, fallback)             | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Algoritmo de Credit Scoring                                      | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Módulo Multi-tenancy (configuración y customización)             | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Sistema RBAC (80 policies, configuración)                        | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Suite de Tests (1,261+ tests)                                    | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Documentación (200+ archivos)                                    | **Propietario** | Senselab (Bajo AGPLv3)         |
-| Laravel Framework                                                | Open Source     | MIT                            |
-| Spatie Multitenancy                                              | Open Source     | MIT                            |
-| Paquetes Composer (110 dependencias)                             | Open Source     | MIT/BSD/Apache (ver auditoría) |
+| Componente                                                       | Tipo            | Licencia                                  |
+| ---------------------------------------------------------------- | --------------- | ----------------------------------------- |
+| Código fuente de Senselab Core API                               | Open Source     | Apache License 2.0 (`Apache-2.0`)         |
+| Documentación y suite de tests del repositorio                   | Open Source     | Apache License 2.0 (`Apache-2.0`)         |
+| Marcas, nombres, logos y assets gráficos de Senselab             | No incluidos    | Derechos reservados; Apache 2.0 no concede uso de marca |
+| Laravel Framework                                                | Open Source     | MIT                                       |
+| Spatie Multitenancy                                              | Open Source     | MIT                                       |
+| Paquetes Composer (110 dependencias)                             | Open Source     | Cada paquete bajo su propia licencia      |
 
 ***
 
@@ -84,13 +80,14 @@ Se certifica que:
 
 ### 7. Registro y Protección
 
-| Mecanismo de Protección                             | Estado                          |
-| --------------------------------------------------- | ------------------------------- |
-| Licencia de propiedad exclusiva en repositorio      | ✅ Vigente                       |
-| Historial Git completo (trazabilidad de autoría)    | ✅ 1,500+ commits                |
-| Copyright en archivo LICENSE                        | ✅ © 2025-2026 Senselab          |
-| Acuerdos de confidencialidad internos               | ✅ En vigor                      |
-| Registro de propiedad intelectual (RPPI Costa Rica) | ⬜ Recomendado antes de la venta |
+| Mecanismo de Protección                             | Estado                                            |
+| --------------------------------------------------- | ------------------------------------------------- |
+| Licencia del código fuente en el repositorio        | ✅ Apache-2.0                                     |
+| Marcas y assets de Senselab                         | ✅ Excluidos de la licencia de código             |
+| Historial Git completo (trazabilidad de autoría)    | ✅ 1,500+ commits                                 |
+| Copyright en archivo LICENSE                        | ✅ © 2025-2026 Senselab / Jeremy Arias Solano     |
+| Acuerdos de confidencialidad internos               | ✅ En vigor                                      |
+| Registro de propiedad intelectual (RPPI Costa Rica) | ⬜ Recomendado antes de la venta                  |
 
 ***
 

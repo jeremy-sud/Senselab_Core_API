@@ -20,8 +20,8 @@ use OpenApi\Attributes as OA;
         email: 'contacto@scisenselab.com'
     ),
     license: new OA\License(
-        name: 'Proprietary — Sistemas Senselab',
-        url: 'https://scisenselab.com'
+        name: 'Apache License 2.0',
+        url: 'https://www.apache.org/licenses/LICENSE-2.0'
     )
 )]
 #[OA\ExternalDocumentation(

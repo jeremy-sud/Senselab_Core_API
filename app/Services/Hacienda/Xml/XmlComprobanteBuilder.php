@@ -1614,31 +1614,18 @@ class XmlComprobanteBuilder
 
     /**
      * Normalizar valor numérico a string decimal bcmath con la escala indicada
+     *
+     * @return numeric-string
      */
     protected function aDecimalBc(float|string|int|null $valor, int $escala = 5): string
     {
-        if ($valor === null || $valor === '') {
-            return '0.' . str_repeat('0', $escala);
-        }
-
-        if (is_int($valor)) {
-            return $valor . '.' . str_repeat('0', $escala);
-        }
-
-        if (is_float($valor)) {
-            return number_format($valor, $escala, '.', '');
-        }
-
-        $limpio = trim($valor);
-        if (!is_numeric($limpio)) {
-            return '0.' . str_repeat('0', $escala);
-        }
-
-        return bcadd($limpio, '0', $escala);
+        return \App\Support\Money\BcMath::decimal($valor, $escala);
     }
 
     /**
      * Formatear decimal monetario para XML (DecimalDineroType: 5 decimales vía bcmath)
+     *
+     * @return numeric-string
      */
     protected function formatearDecimal(float|string|int|null $valor): string
     {
@@ -1647,6 +1634,8 @@ class XmlComprobanteBuilder
 
     /**
      * Formatear cantidad para XML (fractionDigits=3)
+     *
+     * @return numeric-string
      */
     protected function formatearCantidad(float|string|int|null $valor): string
     {
@@ -1655,6 +1644,8 @@ class XmlComprobanteBuilder
 
     /**
      * Formatear tarifa porcentual para XML (totalDigits=4, fractionDigits=2)
+     *
+     * @return numeric-string
      */
     protected function formatearTarifa(float|string|int|null $valor): string
     {
@@ -1663,18 +1654,17 @@ class XmlComprobanteBuilder
 
     /**
      * Formatear decimal con escala exacta usando bcmath (redondeo mitad hacia arriba)
+     *
+     * @return numeric-string
      */
     protected function formatearDecimalConEscala(float|string|int|null $valor, int $escala): string
     {
         $raw = $this->aDecimalBc($valor, $escala + 1);
         if (bccomp($raw, '0', $escala + 1) < 0) {
-            $raw = '0.' . str_repeat('0', $escala + 1);
+            return bcadd('0', '0', $escala);
         }
 
-        $factor = '0.' . str_repeat('0', $escala) . '5';
-        $rounded = bcadd($raw, $factor, $escala + 1);
-
-        return bcadd($rounded, '0', $escala);
+        return \App\Support\Money\BcMath::round($raw, $escala);
     }
 
     /**

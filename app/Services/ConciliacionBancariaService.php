@@ -466,7 +466,7 @@ class ConciliacionBancariaService
         $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
 
         $headers = array_map(
-            static fn (string $h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', $h))),
+            static fn (?string $h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))),
             str_getcsv($firstLine, $delimiter)
         );
 
@@ -711,9 +711,14 @@ class ConciliacionBancariaService
         return ltrim($clean, '0');
     }
 
+    /**
+     * @param numeric-string $a
+     * @param numeric-string $b
+     * @param numeric-string $tolerancia
+     */
     private function montosCoinciden(string $a, string $b, string $tolerancia): bool
     {
-        $diff = ltrim(bcsub($a, $b, 2), '-');
+        $diff = \App\Support\Money\BcMath::abs(bcsub($a, $b, 2), 2);
 
         return bccomp($diff, $tolerancia, 2) <= 0;
     }
@@ -740,12 +745,11 @@ class ConciliacionBancariaService
         return null;
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizarDecimal(mixed $valor): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            return bcadd(trim($valor), '0', 2);
-        }
-
-        return number_format((float) $valor, 2, '.', '');
+        return \App\Support\Money\BcMath::decimal($valor, 2);
     }
 }

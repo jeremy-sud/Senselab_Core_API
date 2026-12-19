@@ -79,9 +79,9 @@ class MovimientoCajaChicaService extends BaseService
             $cajaChica = CajaChica::findOrFail($model->caja_chica_id);
 
             if ($model->tipo_movimiento === MovimientoCajaChica::TIPO_EGRESO) {
-                $cajaChica->increment('saldo_actual', $model->monto);
+                $cajaChica->increment('saldo_actual', (float) $model->monto);
             } else {
-                $cajaChica->decrement('saldo_actual', $model->monto);
+                $cajaChica->decrement('saldo_actual', (float) $model->monto);
             }
 
             $model->update(['activo' => false, 'eliminado' => true]);

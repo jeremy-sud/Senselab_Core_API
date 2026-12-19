@@ -288,7 +288,7 @@ Para consultas sobre el uso de la marca **Senselab** o **Senselab Core API**:
 
 © 2024-2025 **Senselab** - Todos los derechos reservados.
 
-Los logos y marcas son propiedad de **Senselab** El código fuente del proyecto está licenciado bajo **MIT License**, pero las marcas y logos mantienen derechos reservados.
+Los logos y marcas son propiedad de **Senselab**. El código fuente del proyecto está licenciado bajo **Apache License 2.0**; esta licencia no concede derechos de uso sobre las marcas ni los logos, que mantienen derechos reservados conforme a la Sección 6 de `LICENSE`.
 
 ***
 

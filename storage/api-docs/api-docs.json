@@ -9,8 +9,8 @@
             "email": "contacto@scisenselab.com"
         },
         "license": {
-            "name": "Proprietary — Sistemas Senselab",
-            "url": "https://scisenselab.com"
+            "name": "Apache License 2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
         "version": "6.0.0"
     },
@@ -22142,7 +22142,7 @@
                                         },
                                         "license": {
                                             "type": "string",
-                                            "example": "Proprietary — Sistemas Senselab"
+                                            "example": "Apache-2.0"
                                         },
                                         "documentation": {
                                             "type": "string",

@@ -359,7 +359,7 @@ class AuditService
      *
      * @param string $field
      * @param int|null $empresaId
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function getFieldChanges(string $field, ?int $empresaId = null)
     {
@@ -377,7 +377,7 @@ class AuditService
      *
      * @param string $term
      * @param int|null $empresaId
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function search(string $term, ?int $empresaId = null)
     {

@@ -386,7 +386,7 @@ class SafeWebhookHttpClient
 
             return array_values(array_unique(array_filter(
                 $custom,
-                static fn (mixed $ip): bool => is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false
+                static fn (string $ip): bool => filter_var($ip, FILTER_VALIDATE_IP) !== false
             )));
         }
 
@@ -414,7 +414,7 @@ class SafeWebhookHttpClient
             $fallback = @gethostbynamel($host);
             if (is_array($fallback)) {
                 foreach ($fallback as $ip) {
-                    if (is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                    if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
                         $ips[] = $ip;
                     }
                 }

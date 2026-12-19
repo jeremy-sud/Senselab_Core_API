@@ -110,7 +110,7 @@ class PredictionService
                     'id' => $producto->id,
                     'codigo' => $producto->codigo,
                     'nombre' => $producto->nombre,
-                    'unidad_medida' => $producto->unidad_medida,
+                    'unidad_medida' => $producto->getAttribute('unidad_medida'),
                 ],
                 'stock_actual' => $currentStock,
                 'estadisticas' => [
@@ -568,6 +568,8 @@ PROMPT;
 
     /**
      * Obtener historial de ventas de un producto
+     *
+     * @return Collection<int, \stdClass>
      */
     private function getSalesHistory(int $productoId): Collection
     {

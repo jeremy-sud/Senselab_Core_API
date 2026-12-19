@@ -109,17 +109,19 @@ class TipoCambioHistorialService
             throw new BusinessException("No existe tipo de cambio registrado para {$origen}/{$destino}");
         }
 
-        $tasaStr = $tipoTasa === 'compra'
-            ? (string) $registro->tasa_compra
-            : (string) $registro->tasa_venta;
+        $montoBc = \App\Support\Money\BcMath::decimal($monto, 6);
+        $tasaStr = \App\Support\Money\BcMath::decimal(
+            $tipoTasa === 'compra' ? $registro->tasa_compra : $registro->tasa_venta,
+            6
+        );
 
         if (bccomp($tasaStr, '0', 6) <= 0) {
             throw new BusinessException('La tasa de cambio registrada debe ser mayor a cero');
         }
 
         $convertidoStr = $invertido
-            ? bcdiv($monto, $tasaStr, 6)
-            : bcmul($monto, $tasaStr, 6);
+            ? bcdiv($montoBc, $tasaStr, 6)
+            : bcmul($montoBc, $tasaStr, 6);
 
         return [
             'monto_original' => round((float) $monto, 2),

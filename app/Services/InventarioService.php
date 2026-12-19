@@ -21,7 +21,7 @@ class InventarioService
      *
      * @param int $empresaId
      * @param array<string, mixed> $filtros
-     * @return Collection
+     * @return Collection<int, EntradaInventario>
      */
     public function listarEntradas(int $empresaId, array $filtros = []): Collection
     {
@@ -105,7 +105,7 @@ class InventarioService
      *
      * @param int $empresaId
      * @param array<string, mixed> $filtros
-     * @return Collection
+     * @return Collection<int, SalidaInventario>
      */
     public function listarSalidas(int $empresaId, array $filtros = []): Collection
     {

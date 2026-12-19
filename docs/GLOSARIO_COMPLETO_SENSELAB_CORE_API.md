@@ -622,7 +622,7 @@ Procesamiento asíncrono respaldado por una instancia Redis dedicada (`senselab_
 
 ### Quality Assurance (Anti-"Teatro de Calidad")
 Conjunto de guardianes automáticos de `v6.0.0 GA`:
-- `AntigravityRulesComplianceTest`: certifica 0 violaciones Regla 2 en controladores, 0 rutas RBAC con comas/dot-notation/`apiResource`, 0 traits de cifrado muertos, PHPStan L8 sin comodines (`<= 3,034`), **0 aserciones tautológicas** (`[200, 201, 422]`), higiene GA (`.gitignore`, `.env.example` 100%, licencia propietaria) y paridad SemVer SSOT (`VERSION`).
+- `AntigravityRulesComplianceTest`: certifica 0 violaciones Regla 2 en controladores, 0 rutas RBAC con comas/dot-notation/`apiResource`, 0 traits de cifrado muertos, PHPStan L8 sin comodines (`<= 3,034`), **0 aserciones tautológicas** (`[200, 201, 422]`), higiene GA (`.gitignore`, `.env.example` 100%, licencia Apache-2.0 coherente en Composer y npm) y paridad SemVer SSOT (`VERSION`).
 - `OpenApiRouterParityTest`: certifica 0 operaciones fantasma y 0 colisiones Swagger ↔ Router.
 - `MultiTenantIsolationTest`: certifica **63/63 modelos `BelongsToTenant`** en SQLite y MySQL 8.0.
 - `scripts/check-version-consistency.php`, `scripts/check-phpstan-baseline.php`, Laravel Pint, Infection (`--min-msi=60`), `composer audit` y `pnpm audit` (`0` CVEs).

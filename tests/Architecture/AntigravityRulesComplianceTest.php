@@ -215,13 +215,14 @@ class AntigravityRulesComplianceTest extends TestCase
         $gitignore = (string) file_get_contents(base_path('.gitignore'));
         $this->assertMatchesRegularExpression('/^\/vendor\s*$/m', $gitignore);
 
-        // Consistencia legal D1: composer.json = proprietary & package.json = UNLICENSED
+        // La licencia del código se declara igual en Composer y npm.
         $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
         $package = json_decode((string) file_get_contents(base_path('package.json')), true);
         $this->assertIsArray($composer);
         $this->assertIsArray($package);
-        $this->assertSame('proprietary', $composer['license'] ?? null);
-        $this->assertSame('UNLICENSED', $package['license'] ?? null);
+        $this->assertSame('Apache-2.0', $composer['license'] ?? null);
+        $this->assertSame('Apache-2.0', $package['license'] ?? null);
+        $this->assertFileExists(base_path('LICENSE'));
         $this->assertTrue($package['private'] ?? false);
 
         // .env.example cubre el 100% de variables env() declaradas en config/*.php y sin certificado personal

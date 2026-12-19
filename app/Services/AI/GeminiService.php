@@ -287,11 +287,11 @@ PROMPT;
         }
 
         // Intentar parsear JSON
-        $jsonText = $response['content'];
+        $jsonText = (string) $response['content'];
 
         // Limpiar posibles marcadores de código
-        $jsonText = preg_replace('/^```json\s*/i', '', $jsonText);
-        $jsonText = preg_replace('/\s*```$/i', '', $jsonText);
+        $jsonText = (string) preg_replace('/^```json\s*/i', '', $jsonText);
+        $jsonText = (string) preg_replace('/\s*```$/i', '', $jsonText);
         $jsonText = trim($jsonText);
 
         $parsed = json_decode($jsonText, true);

@@ -56,7 +56,7 @@ class SystemInfoController extends Controller
                                 new OA\Property(property: 'sunset_date', type: 'string', format: 'date-time', example: SunsetMonitorMiddleware::SUNSET_ISO_DATE),
                             ]
                         ),
-                        new OA\Property(property: 'license', type: 'string', example: 'Proprietary — Sistemas Senselab'),
+                        new OA\Property(property: 'license', type: 'string', example: 'Apache-2.0'),
                         new OA\Property(property: 'documentation', type: 'string', example: 'https://api.scisenselab.com/api/documentation'),
                     ]
                 )
@@ -76,7 +76,7 @@ class SystemInfoController extends Controller
                 'deprecation_standard' => 'RFC 8594 / RFC 9745',
                 'sunset_date' => SunsetMonitorMiddleware::SUNSET_ISO_DATE,
             ],
-            'license' => 'Proprietary — Sistemas Senselab',
+            'license' => 'Apache-2.0',
             'documentation' => url('/api/documentation'),
             'ecosystem' => [
                 'landing' => 'https://scisenselab.com',

@@ -1,6 +1,8 @@
 # 🛠️ PLAN DE IMPLEMENTACIÓN MAESTRO — `Senselab_Core_API` (`v5.7.0 → v6.0.0`)
 
 > **Blueprint de ingeniería ejecutable archivo por archivo** para ejecutar el 100% del nuevo **[ROADMAP.md](../ROADMAP.md)** (`FASES 44–57`, `56` tareas) y remediar los **74 grupos / 118 hallazgos verificados** de la **[Auditoría Maestra Integral (2026-12-09)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** sin romper compatibilidad con los frontends productivos ni introducir deuda técnica nueva.
+>
+> **Nota de vigencia (2026-12-18):** Este plan conserva las decisiones evaluadas el 11 de diciembre de 2026. La decisión D1 sobre licencia fue posteriormente sustituida: el código fuente del repositorio se distribuye ahora bajo Apache License 2.0 (`Apache-2.0`); consulta [`LICENSE`](../LICENSE).
 
 | Campo | Detalle |
 |---|---|

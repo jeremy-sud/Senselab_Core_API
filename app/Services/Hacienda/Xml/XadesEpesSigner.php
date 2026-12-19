@@ -583,7 +583,9 @@ class XadesEpesSigner
         $signatures = $xpath->query('//ds:Signature');
         if ($signatures !== false) {
             foreach ($signatures as $sig) {
-                $sig->parentNode?->removeChild($sig);
+                if ($sig instanceof \DOMNode) {
+                    $sig->parentNode?->removeChild($sig);
+                }
             }
         }
 

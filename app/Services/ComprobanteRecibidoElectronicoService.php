@@ -53,7 +53,7 @@ class ComprobanteRecibidoElectronicoService extends BaseService
     protected function beforeUpdate(Model $model, array &$data): void
     {
         /** @var ComprobanteRecibidoElectronico $model */
-        if ($model->confirmado_usuario == 1) {
+        if ($model->getAttribute('confirmado_usuario') == 1) {
             throw new BusinessException('No se puede modificar un comprobante confirmado');
         }
     }
@@ -64,7 +64,7 @@ class ComprobanteRecibidoElectronicoService extends BaseService
     public function eliminar(Model $model): bool
     {
         /** @var ComprobanteRecibidoElectronico $model */
-        if ($model->confirmado_usuario == 1) {
+        if ($model->getAttribute('confirmado_usuario') == 1) {
             throw new BusinessException('No se puede eliminar un comprobante confirmado');
         }
 
@@ -86,7 +86,7 @@ class ComprobanteRecibidoElectronicoService extends BaseService
 
     public function confirmar(ComprobanteRecibidoElectronico $comprobante, int $usuarioId): ComprobanteRecibidoElectronico
     {
-        if ($comprobante->confirmado_usuario == 1) {
+        if ($comprobante->getAttribute('confirmado_usuario') == 1) {
             throw new BusinessException('El comprobante ya fue confirmado');
         }
 

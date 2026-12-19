@@ -327,12 +327,11 @@ class EntradaInventarioService
             ->all();
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizarDecimal(mixed $valor, int $scale = 4): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            return bcadd(trim($valor), '0', $scale);
-        }
-
-        return number_format((float) $valor, $scale, '.', '');
+        return \App\Support\Money\BcMath::decimal($valor, $scale);
     }
 }

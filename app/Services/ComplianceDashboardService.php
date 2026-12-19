@@ -39,6 +39,7 @@ class ComplianceDashboardService
 
     /**
      * @param array<string, mixed> $filtros
+     * @return LengthAwarePaginator<int, AuditLog>
      */
     public function getAuditLogs(array $filtros = [], int $perPage = 20): LengthAwarePaginator
     {
@@ -103,6 +104,9 @@ class ComplianceDashboardService
         ];
     }
 
+    /**
+     * @return LengthAwarePaginator<int, DataRetentionPolicy>
+     */
     public function getRetentionPolicies(int $perPage = 10): LengthAwarePaginator
     {
         return DataRetentionPolicy::with('creator')->paginate($perPage);

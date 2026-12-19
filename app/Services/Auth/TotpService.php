@@ -136,7 +136,7 @@ class TotpService
         $decoded = '';
         foreach (str_split($bits, 8) as $byte) {
             if (strlen($byte) === 8) {
-                $decoded .= chr(bindec($byte));
+                $decoded .= chr((int) bindec($byte));
             }
         }
 

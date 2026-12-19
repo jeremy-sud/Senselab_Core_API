@@ -302,7 +302,7 @@ class CabysClassifierService
                 }
             }
 
-            $score = count($palabras) > 0 ? $matches / count($palabras) : 0;
+            $score = $matches / count($palabras);
 
             $scored[] = [
                 'codigo' => $result->codigo,
@@ -386,9 +386,9 @@ PROMPT;
         }
 
         // Parsear respuesta
-        $content = $result['content'] ?? '';
-        $content = preg_replace('/^```json\s*/i', '', $content);
-        $content = preg_replace('/\s*```$/i', '', $content);
+        $content = (string) ($result['content'] ?? '');
+        $content = (string) preg_replace('/^```json\s*/i', '', $content);
+        $content = (string) preg_replace('/\s*```$/i', '', $content);
 
         $parsed = json_decode(trim($content), true);
 
