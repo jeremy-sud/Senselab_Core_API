@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -10,6 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @package App\Http\Resources
  * @author Senselab - Jeremy Arias Solano
+ * @mixin \App\Models\AsientoContable
  */
 class AsientoContableResource extends JsonResource
 {
@@ -24,20 +27,24 @@ class AsientoContableResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'empresa' => $this->whenLoaded('empresa', function () {
+                if (!$this->empresa) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->empresa->id,
                     'nombre' => $this->empresa->nombre
                 ];
             }),
-            'fecha' => $this->fecha,
-            'descripcion' => $this->descripcion,
-            'total_debe' => number_format($this->total_debe, 2),
-            'total_haber' => number_format($this->total_haber, 2),
+            'fecha' => $this->getAttribute('fecha'),
+            'descripcion' => $this->getAttribute('descripcion'),
+            'total_debe' => number_format((float) $this->total_debe, 2),
+            'total_haber' => number_format((float) $this->total_haber, 2),
             'estado' => $this->estado,
             'activo' => (bool) $this->activo,
             'detalles' => DetalleAsientoResource::collection($this->whenLoaded('detalles')),
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString()
+            'created_at' => $this->getAttribute('creado_en') !== null ? $this->creado_en->toISOString() : null,
+            'updated_at' => $this->getAttribute('actualizado_en') !== null ? $this->actualizado_en->toISOString() : null
         ];
     }
 }

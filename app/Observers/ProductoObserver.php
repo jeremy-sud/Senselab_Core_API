@@ -66,7 +66,7 @@ class ProductoObserver
 
     private function flushProductCache(Producto $producto): void
     {
-        $tenantId = is_numeric($producto->empresa_id) ? (int) $producto->empresa_id : 0;
+        $tenantId = (int) $producto->empresa_id;
         if ($tenantId <= 0) {
             return;
         }

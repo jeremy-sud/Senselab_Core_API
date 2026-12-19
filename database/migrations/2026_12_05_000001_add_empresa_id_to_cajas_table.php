@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Agrega columna empresa_id a cajas para cumplir con el trait BelongsToTenant (Regla 1).
      * Reversible en MySQL, PostgreSQL y SQLite.

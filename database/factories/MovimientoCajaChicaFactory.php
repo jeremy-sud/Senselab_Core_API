@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\MovimientoCajaChica;
 use App\Models\CajaChica;
-use App\Models\CuentaContable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class MovimientoCajaChicaFactory extends Factory

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda;
 
 use App\Exceptions\HaciendaException;
@@ -158,7 +160,7 @@ class RateLimiter
     protected function incrementRequestCount(string $period, string $key, int $ttl): void
     {
         $cacheKey = "{$this->cachePrefix}:{$period}:{$key}";
-        
+
         if (!Cache::has($cacheKey)) {
             Cache::put($cacheKey, 1, $ttl);
         } else {
@@ -225,7 +227,7 @@ class RateLimiter
         // Esta operación depende del driver de cache usado
         // Por ahora solo registramos que se solicitó
         Log::info('Limpieza de cache de rate limiter solicitada');
-        
+
         // Los contadores se eliminan automáticamente por TTL
         return 0;
     }

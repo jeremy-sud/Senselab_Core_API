@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -11,10 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BusAsiento extends Model
 {
     /** @use HasFactory<\Database\Factories\BusAsientoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'bus_asientos';
 
@@ -43,11 +47,17 @@ class BusAsiento extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusPlantillaAsiento, $this>
+     */
     public function plantilla(): BelongsTo
     {
         return $this->belongsTo(BusPlantillaAsiento::class, 'plantilla_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusUnidad, $this>
+     */
     public function bus(): BelongsTo
     {
         return $this->belongsTo(BusUnidad::class, 'bus_id');

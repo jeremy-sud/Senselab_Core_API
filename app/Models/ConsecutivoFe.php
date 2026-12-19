@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ConsecutivoFe extends Model
 {
     /** @use HasFactory<\Database\Factories\ConsecutivoFeFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -23,26 +27,26 @@ class ConsecutivoFe extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Estados del consecutivo.
      */
-    const ESTADO_ACTIVO = 'Activo';
-    const ESTADO_AGOTADO = 'Agotado';
-    const ESTADO_INACTIVO = 'Inactivo';
+    public const ESTADO_ACTIVO = 'Activo';
+    public const ESTADO_AGOTADO = 'Agotado';
+    public const ESTADO_INACTIVO = 'Inactivo';
 
     /**
      * Tipos de documentos según DGT.
      */
-    const TIPO_FACTURA_ELECTRONICA = '01';
-    const TIPO_NOTA_DEBITO = '02';
-    const TIPO_NOTA_CREDITO = '03';
-    const TIPO_TIQUETE_ELECTRONICO = '04';
-    const TIPO_FACTURA_COMPRA = '08';
-    const TIPO_FACTURA_EXPORTACION = '09';
-    const TIPO_RECIBO_PAGO = '10';
+    public const TIPO_FACTURA_ELECTRONICA = '01';
+    public const TIPO_NOTA_DEBITO = '02';
+    public const TIPO_NOTA_CREDITO = '03';
+    public const TIPO_TIQUETE_ELECTRONICO = '04';
+    public const TIPO_FACTURA_COMPRA = '08';
+    public const TIPO_FACTURA_EXPORTACION = '09';
+    public const TIPO_RECIBO_PAGO = '10';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -77,6 +81,7 @@ class ConsecutivoFe extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -86,6 +91,7 @@ class ConsecutivoFe extends Model
 
     /**
      * Relación con la sucursal.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Sucursal, $this>
      */
     public function sucursal(): BelongsTo
     {
@@ -94,6 +100,8 @@ class ConsecutivoFe extends Model
 
     /**
      * Scope para obtener consecutivos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -103,8 +111,11 @@ class ConsecutivoFe extends Model
 
     /**
      * Scope para filtrar por tipo de comprobante.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipoComprobante(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipoComprobante(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_comprobante', $tipo);
     }
 
@@ -122,7 +133,7 @@ class ConsecutivoFe extends Model
             throw new \Exception('Se alcanzó el consecutivo final autorizado.');
         }
 
-        $siguiente = str_pad($this->consecutivo_actual, 10, '0', STR_PAD_LEFT);
+        $siguiente = str_pad((string) $this->consecutivo_actual, 10, '0', STR_PAD_LEFT);
         $this->increment('consecutivo_actual');
 
         return $siguiente;

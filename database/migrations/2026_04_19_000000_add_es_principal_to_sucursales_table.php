@@ -8,8 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Añade columna `es_principal` a la tabla `sucursales`.
  * SucursalService ya la utiliza para gestionar sucursal principal por empresa.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('sucursales', function (Blueprint $table) {

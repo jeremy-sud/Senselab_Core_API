@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Almacen;
@@ -25,7 +27,7 @@ class AlmacenService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, Almacen><int, \App\Models\Almacen>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-
 // Modelos
 use App\Models\Permiso;
 use App\Models\Rol;
@@ -18,7 +19,6 @@ use App\Models\CuentaPorPagar;
 use App\Models\MovimientoBancario;
 use App\Models\RetencionImpuesto;
 use App\Models\CajaChica;
-
 // Observers
 use App\Observers\PermisoObserver;
 use App\Observers\RolObserver;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -34,7 +36,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class HaciendaComprobante extends Model
 {
     /** @use HasFactory<\Database\Factories\HaciendaComprobanteFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'hacienda_comprobantes';
 
@@ -76,6 +79,7 @@ class HaciendaComprobante extends Model
 
     /**
      * Relación: Pertenece a un Comprobante
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
      */
     public function comprobante(): BelongsTo
     {
@@ -84,6 +88,7 @@ class HaciendaComprobante extends Model
 
     /**
      * Relación: Pertenece a una Empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -94,8 +99,11 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por estado
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByEstado(Builder $query, string $estado): Builder{
+    public function scopeByEstado(Builder $query, string $estado): Builder
+    {
         return $query->where('estado', $estado);
     }
 
@@ -107,71 +115,101 @@ class HaciendaComprobante extends Model
 
     /**
      * Scope: Filtrar por tipo de comprobante
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByTipo(Builder $query, string $tipo): Builder{
+    public function scopeByTipo(Builder $query, string $tipo): Builder
+    {
         return $query->where('tipo_comprobante', $tipo);
     }
 
     /**
      * Scope: Filtrar por empresa
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByEmpresa(Builder $query, int $empresaId): Builder{
+    public function scopeByEmpresa(Builder $query, int $empresaId): Builder
+    {
         return $query->where('empresa_id', $empresaId);
     }
 
     /**
      * Scope: Filtrar por clave
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByClave(Builder $query, string $clave): Builder{
+    public function scopeByClave(Builder $query, string $clave): Builder
+    {
         return $query->where('clave', $clave);
     }
 
     /**
      * Scope: Comprobantes pendientes
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePending(Builder $query): Builder{
+    public function scopePending(Builder $query): Builder
+    {
         return $query->where('estado', 'pending');
     }
 
     /**
      * Scope: Comprobantes firmados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeSigned(Builder $query): Builder{
+    public function scopeSigned(Builder $query): Builder
+    {
         return $query->where('estado', 'signed');
     }
 
     /**
      * Scope: Comprobantes enviados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeSent(Builder $query): Builder{
+    public function scopeSent(Builder $query): Builder
+    {
         return $query->where('estado', 'sent');
     }
 
     /**
      * Scope: Comprobantes aceptados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeAccepted(Builder $query): Builder{
+    public function scopeAccepted(Builder $query): Builder
+    {
         return $query->where('estado', 'accepted');
     }
 
     /**
      * Scope: Comprobantes rechazados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeRejected(Builder $query): Builder{
+    public function scopeRejected(Builder $query): Builder
+    {
         return $query->where('estado', 'rejected');
     }
 
     /**
      * Scope: Ordenar por fecha de creación descendente (más recientes primero)
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeLatest(Builder $query): Builder{
+    public function scopeLatest(Builder $query): Builder
+    {
         return $query->orderBy('created_at', 'desc');
     }
 
     /**
      * Scope: Comprobantes de los últimos N días
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeLastDays(Builder $query, int $days): Builder{
+    public function scopeLastDays(Builder $query, int $days): Builder
+    {
         return $query->where('created_at', '>=', now()->subDays($days));
     }
 

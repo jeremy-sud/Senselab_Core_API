@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToTenant;
@@ -16,7 +17,11 @@ use App\Traits\HasActiveScope;
 class SalidaInventario extends Model
 {
     /** @use HasFactory<\Database\Factories\SalidaInventarioFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * Tabla asociada al modelo.
      *
@@ -76,11 +81,12 @@ class SalidaInventario extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Relación con el modelo Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -89,6 +95,7 @@ class SalidaInventario extends Model
 
     /**
      * Relación con el modelo Almacen.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Almacen, $this>
      */
     public function almacen(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -97,6 +104,7 @@ class SalidaInventario extends Model
 
     /**
      * Relación con el modelo Cliente.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cliente, $this>
      */
     public function cliente(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -105,6 +113,7 @@ class SalidaInventario extends Model
 
     /**
      * Relación con el modelo Proveedor.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
      */
     public function proveedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -113,6 +122,7 @@ class SalidaInventario extends Model
 
     /**
      * Relación con el modelo Venta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Venta, $this>
      */
     public function venta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -132,6 +142,8 @@ class SalidaInventario extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -140,6 +152,8 @@ class SalidaInventario extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

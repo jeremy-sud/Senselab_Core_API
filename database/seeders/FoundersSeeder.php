@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * Seeder para crear los usuarios fundadores de Senselab
@@ -49,7 +48,7 @@ class FoundersSeeder extends Seeder
         // =============================================================
         // ADMINISTRADOR PRINCIPAL
         // =============================================================
-        
+
         // Obtener contraseña de variable de entorno (obligatoria en producción)
         $adminPassword = env('ADMIN_PASSWORD');
 
@@ -60,7 +59,7 @@ class FoundersSeeder extends Seeder
             $adminPassword = 'Senselab2024!';
             $this->command->warn('⚠️  ADMIN_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
-        
+
         $admin = [
             'nombre' => 'Admin',
             'apellidos' => 'Senselab',
@@ -119,10 +118,10 @@ class FoundersSeeder extends Seeder
         // =============================================================
         // CO-FUNDADOR: Jeremy Arias Solano
         // =============================================================
-        
+
         // Obtener contraseña de variable de entorno (obligatoria en producción)
         $jeremyPassword = env('FOUNDER2_PASSWORD');
-        
+
         if (!is_string($jeremyPassword) || trim($jeremyPassword) === '') {
             if (app()->environment('production')) {
                 throw new \RuntimeException('FOUNDER2_PASSWORD es obligatorio en producción antes de ejecutar FoundersSeeder.');
@@ -130,7 +129,7 @@ class FoundersSeeder extends Seeder
             $jeremyPassword = 'Senselab2024!';
             $this->command->warn('⚠️  FOUNDER2_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
-        
+
         $jeremy = [
             'nombre' => 'Jeremy',
             'apellidos' => 'Arias Solano',
@@ -220,4 +219,3 @@ class FoundersSeeder extends Seeder
         $this->command->info('═══════════════════════════════════════════════════════════');
     }
 }
-

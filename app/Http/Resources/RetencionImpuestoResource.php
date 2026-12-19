@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\RetencionImpuesto
+ */
 class RetencionImpuestoResource extends JsonResource
 {
     /**
@@ -25,23 +30,23 @@ class RetencionImpuestoResource extends JsonResource
             'monto_base' => (float) $this->monto_base,
             'monto_retenido' => (float) $this->monto_retenido,
             'numero_comprobante' => $this->numero_comprobante,
-            'fecha_retencion' => $this->fecha_retencion?->toISOString(),
+            'fecha_retencion' => $this->getAttribute('fecha_retencion') !== null ? $this->fecha_retencion->toISOString() : null,
             'periodo_declaracion' => $this->periodo_declaracion,
-            'declaracion_id' => $this->declaracion_id,
+            'declaracion_id' => $this->getAttribute('declaracion_id'),
             'declarado' => (bool) $this->declarado,
             'notas' => $this->notas,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            
+
             // Relaciones
-            'empresa' => $this->whenLoaded('empresa', fn() => [
+            'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,
                 'nombre' => $this->empresa->nombre,
-            ]),
-            'proveedor' => $this->whenLoaded('proveedor', fn() => [
+            ] : null),
+            'proveedor' => $this->whenLoaded('proveedor', fn () => $this->proveedor ? [
                 'id' => $this->proveedor->id,
                 'nombre' => $this->proveedor->nombre,
-            ]),
+            ] : null),
         ];
     }
 }

@@ -1,11 +1,18 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Http\Requests;
+
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePagoCuentaCobrarRequest extends FormRequest
 {
-    public function authorize(): bool { return true; }
-    
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -73,8 +80,8 @@ class StorePagoCuentaCobrarRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que el monto no exceda el saldo pendiente
             if ($this->has('monto_pago') && $this->has('cuenta_por_cobrar_id')) {
-                $cuentaPorCobrar = \App\Models\CuentaPorCobrar::find($this->cuenta_por_cobrar_id);
-                if ($cuentaPorCobrar) {
+                $cuentaPorCobrar = \App\Models\CuentaPorCobrar::find((int) $this->cuenta_por_cobrar_id);
+                if ($cuentaPorCobrar instanceof \App\Models\CuentaPorCobrar) {
                     $calculado = max(0.0, (float) $cuentaPorCobrar->monto_original - (float) $cuentaPorCobrar->monto_pagado);
                     $saldoPendiente = max((float) $cuentaPorCobrar->monto_pendiente, $calculado);
 

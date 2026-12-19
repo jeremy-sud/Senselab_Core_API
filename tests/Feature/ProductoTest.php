@@ -4,10 +4,6 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Producto;
-use App\Models\CategoriaProducto;
-use App\Models\UnidadMedida;
-use App\Models\Marca;
-use App\Models\TipoImpuesto;
 
 class ProductoTest extends TestCase
 {
@@ -268,7 +264,7 @@ class ProductoTest extends TestCase
         // Assert
         $response->assertStatus(200);
         $data = $response->json('data');
-        
+
         $this->assertCount(1, $data);
         $this->assertEquals('Laptop Dell', $data[0]['nombre']);
     }
@@ -308,7 +304,7 @@ class ProductoTest extends TestCase
         // Assert
         $response->assertStatus(200);
         $data = $response->json('data');
-        
+
         $this->assertCount(1, $data);
         $this->assertEquals('Producto Activo', $data[0]['nombre']);
     }
@@ -400,7 +396,7 @@ class ProductoTest extends TestCase
         // Assert: Solo ve producto de su empresa
         $response->assertStatus(200);
         $data = $response->json('data');
-        
+
         $this->assertCount(1, $data);
         $this->assertEquals('Producto Empresa 1', $data[0]['nombre']);
     }
@@ -440,7 +436,7 @@ class ProductoTest extends TestCase
         // Assert
         $response->assertStatus(200);
         $data = $response->json('data');
-        
+
         $this->assertCount(1, $data);
         $this->assertEquals('Producto Activo', $data[0]['nombre']);
     }

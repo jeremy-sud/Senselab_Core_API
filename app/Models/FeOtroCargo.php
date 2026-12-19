@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,6 +37,9 @@ class FeOtroCargo extends Model
         'monto_cargo' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\ComprobanteElectronicoFe, $this>
+     */
     public function comprobante(): BelongsTo
     {
         return $this->belongsTo(ComprobanteElectronicoFe::class, 'comprobante_id');

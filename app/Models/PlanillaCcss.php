@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -21,13 +23,16 @@ use Illuminate\Database\Eloquent\Model;
 class PlanillaCcss extends Model
 {
     /** @use HasFactory<\Database\Factories\PlanillaCcssFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
 
     protected $table = 'planillas_ccss';
     public $timestamps = true;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'periodo_nomina_id',
@@ -64,11 +69,17 @@ class PlanillaCcss extends Model
 
     /* --------------------- Relaciones --------------------- */
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\PeriodoNomina, $this>
+     */
     public function periodoNomina(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(PeriodoNomina::class);
@@ -76,22 +87,39 @@ class PlanillaCcss extends Model
 
     /* --------------------- Scopes --------------------- */
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeBorradores(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'borrador');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeEnviadas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'enviada');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePagadas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('estado', 'pagada');
     }
 
-    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder
+    {
         return $query->where('periodo', $periodo);
     }
 

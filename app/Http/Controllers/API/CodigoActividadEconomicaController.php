@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -39,13 +41,13 @@ class CodigoActividadEconomicaController extends Controller
     /**
      * Listar códigos de actividad económica
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/codigos-actividad-economica',
         summary: 'Listar códigos de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de códigos de actividad económica'),
+        new OA\Response(response: 200, description: 'Listado de códigos de actividad económica'),
         ]
     )]
 
@@ -71,14 +73,14 @@ class CodigoActividadEconomicaController extends Controller
     /**
      * Crear código de actividad económica
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/codigos-actividad-economica',
         summary: 'Crear código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         responses: [
-            new OA\Response(response: 201, description: 'código de actividad económica creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'código de actividad económica creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -97,17 +99,17 @@ class CodigoActividadEconomicaController extends Controller
     /**
      * Mostrar código específico
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Obtener código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'código de actividad económica encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'código de actividad económica encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -121,18 +123,18 @@ class CodigoActividadEconomicaController extends Controller
     /**
      * Actualizar código de actividad económica
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Actualizar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'código de actividad económica actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'código de actividad económica actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -151,17 +153,17 @@ class CodigoActividadEconomicaController extends Controller
     /**
      * Eliminar código de actividad económica
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/codigos-actividad-economica/{codigoActividadEconomica}',
         summary: 'Eliminar código de actividad económica',
         security: [['sanctum' => []]],
         tags: ['Códigos Actividad Económica'],
         parameters: [
-            new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'codigoActividadEconomica', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'código de actividad económica eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'código de actividad económica eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

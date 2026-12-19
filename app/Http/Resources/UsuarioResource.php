@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Usuario
+ */
 class UsuarioResource extends JsonResource
 {
     /**
@@ -39,20 +44,20 @@ class UsuarioResource extends JsonResource
             'telefono' => $this->telefono,
             'direccion' => $this->direccion,
             'roles' => $this->whenLoaded('roles', function () {
-                return $this->roles->map(function ($rol) {
+                return $this->roles->map(function (\App\Models\Rol $rol): array {
                     return [
                         'id' => $rol->id,
                         'nombre' => $rol->nombre,
                         'permisos' => $rol->relationLoaded('permisos')
-                            ? $rol->permisos->map(function ($permiso) {
+                            ? $rol->permisos->map(function (\App\Models\Permiso $permiso): array {
                                 return [
                                     'id' => $permiso->id,
                                     'slug' => $permiso->slug,
                                     'nombre' => $permiso->nombre,
-                                    'modulo' => $permiso->modulo
+                                    'modulo' => $permiso->modulo,
                                 ];
                             })
-                            : []
+                            : [],
                     ];
                 });
             }),

@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\TipoCambioHistorial
+ */
 class TipoCambioHistorialResource extends JsonResource
 {
     /**
@@ -25,7 +30,7 @@ class TipoCambioHistorialResource extends JsonResource
             'diferencial' => round($this->tasa_venta - $this->tasa_compra, 5),
             'fuente' => $this->fuente,
             'creado_en' => $this->creado_en,
-            
+
             // Cálculo de conversión inversa
             'conversion_inversa' => [
                 'par_monedas' => $this->moneda_destino . '/' . $this->moneda_origen,

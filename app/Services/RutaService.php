@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
@@ -93,12 +95,13 @@ class RutaService extends BaseService
      */
     public function calcularTarifa(Ruta $ruta, int $cantidadPasajeros = 1, float $descuento = 0): array
     {
-        $tarifaBase = $ruta->tarifa_base * $cantidadPasajeros;
+        $tarifaBaseUnitaria = (float) $ruta->tarifa_base;
+        $tarifaBase = $tarifaBaseUnitaria * $cantidadPasajeros;
         $montoDescuento = ($tarifaBase * $descuento) / 100;
         $tarifaFinal = $tarifaBase - $montoDescuento;
 
         return [
-            'tarifa_base_unitaria' => number_format($ruta->tarifa_base, 2),
+            'tarifa_base_unitaria' => number_format($tarifaBaseUnitaria, 2),
             'cantidad_pasajeros' => $cantidadPasajeros,
             'subtotal' => number_format($tarifaBase, 2),
             'descuento_porcentaje' => $descuento,

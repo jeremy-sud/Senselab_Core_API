@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,10 @@ use App\Traits\HasActiveScope;
 class DetalleVenta extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleVentaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * La tabla asociada al modelo.
      *
@@ -23,8 +28,8 @@ class DetalleVenta extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Atributos asignables.
@@ -106,17 +111,24 @@ class DetalleVenta extends Model
 
     /**
      * Relaciones
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Venta, $this>
      */
     public function venta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Venta::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Producto, $this>
+     */
     public function producto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Producto::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TipoImpuesto, $this>
+     */
     public function tipoImpuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(TipoImpuesto::class, 'tipo_impuesto_id');
@@ -124,13 +136,20 @@ class DetalleVenta extends Model
 
     /**
      * Scopes útiles.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorProducto(Builder $query, mixed $productoId): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorProducto(Builder $query, mixed $productoId): Builder
+    {
         return $query->where('producto_id', $productoId);
     }
 

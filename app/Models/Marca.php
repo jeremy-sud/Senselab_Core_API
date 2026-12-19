@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,11 +14,14 @@ use App\Traits\HasActiveScope;
 class Marca extends Model
 {
     /** @use HasFactory<\Database\Factories\MarcaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     protected $table = 'marcas';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'nombre',
@@ -52,18 +57,30 @@ class Marca extends Model
     ];
 
     // Relaciones
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
+     */
     public function productos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Producto::class, 'marca_id');
     }
 
     // Scopes
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'like', "%{$nombre}%");
     }
 

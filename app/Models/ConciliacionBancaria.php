@@ -31,7 +31,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ConciliacionBancaria extends Model
 {
     /** @use HasFactory<\Database\Factories\ConciliacionBancariaFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'conciliaciones_bancarias';
 

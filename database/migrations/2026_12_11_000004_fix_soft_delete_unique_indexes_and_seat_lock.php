@@ -15,8 +15,7 @@ use Illuminate\Support\Facades\Schema;
  * 4. `productos`: libera SKUs eliminados dentro del tenant (`empresa_id, active_codigo`).
  * 5. `ruta_paradas`: libera orden de parada eliminada dentro de la ruta (`ruta_id, active_orden`).
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         $driver = Schema::getConnection()->getDriverName();

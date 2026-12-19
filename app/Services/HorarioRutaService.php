@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
@@ -74,7 +76,7 @@ class HorarioRutaService extends BaseService
     public function crear(array $data): Model
     {
         return DB::transaction(function () use ($data) {
-            $bus = BusUnidad::findOrFail($data['bus_id']);
+            $bus = BusUnidad::findOrFail((int) $data['bus_id']);
 
             $data['asientos_disponibles'] = $bus->capacidad_asientos;
             $data['estado'] = $data['estado'] ?? 'Programado';

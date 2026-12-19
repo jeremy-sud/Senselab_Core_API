@@ -17,8 +17,7 @@ use Illuminate\Support\Facades\Schema;
  *    incorpora blind-index `iban_hash` / `numero_cuenta_hash` para unicidad determinística,
  *    y cifra en chunks de 100 las filas existentes en texto plano de forma idempotente.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         // 1. Consentimiento de procesamiento IA por tenant (SEC-09)

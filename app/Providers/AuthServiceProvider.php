@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
-
 // Modelos
 use App\Models\Empresa;
 use App\Models\Usuario;
@@ -87,7 +88,6 @@ use App\Models\RolPermiso;
 use App\Models\RolUsuario;
 use App\Models\SesionUsuario;
 use App\Models\TipoCambioHistorial;
-
 // Policies
 use App\Policies\EmpresaPolicy;
 use App\Policies\UsuarioPolicy;

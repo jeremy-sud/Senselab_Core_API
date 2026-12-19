@@ -32,7 +32,7 @@ class StructuredLoggingTest extends TestCase
         $response = $this->get('/up');
 
         $response->assertStatus(200);
-        
+
         // Verificar que X-Trace-ID está en la respuesta
         $response->assertHeader('X-Trace-ID');
     }
@@ -48,7 +48,7 @@ class StructuredLoggingTest extends TestCase
         $response = $this->get('/up');
 
         $response->assertHeader('X-Trace-ID');
-        
+
         $traceId = $response->headers->get('X-Trace-ID');
         $this->assertNotNull($traceId);
         $this->assertIsString($traceId);
@@ -180,7 +180,7 @@ class StructuredLoggingTest extends TestCase
 
         // ISO8601 contiene 'T' entre fecha y hora
         $this->assertStringContainsString('T', $timestamp);
-        
+
         // Contiene '+' o 'Z' para timezone
         $this->assertTrue(
             str_contains($timestamp, '+') || str_contains($timestamp, 'Z')

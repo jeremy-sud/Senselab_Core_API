@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,7 +27,7 @@ class StoreConfiguracionRequest extends FormRequest
                 'string',
                 'max:255',
                 Rule::unique('configuraciones')->where(function ($query) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id);
+                    return $query->where('empresa_id', auth()->user()?->empresa_id);
                 })
             ],
             'valor' => 'required|string',

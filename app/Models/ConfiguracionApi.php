@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,8 @@ use Illuminate\Support\Facades\Crypt;
 class ConfiguracionApi extends Model
 {
     /** @use HasFactory<\Database\Factories\ConfiguracionApiFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'configuraciones_api';
 
@@ -62,6 +65,7 @@ class ConfiguracionApi extends Model
 
     /**
      * Relación con la empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -70,6 +74,8 @@ class ConfiguracionApi extends Model
 
     /**
      * Scope para configuraciones activas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -78,15 +84,21 @@ class ConfiguracionApi extends Model
 
     /**
      * Scope para filtrar por categoría
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeCategoria(Builder $query, mixed $categoria): Builder{
+    public function scopeCategoria(Builder $query, mixed $categoria): Builder
+    {
         return $query->where('categoria', $categoria);
     }
 
     /**
      * Scope para filtrar por tipo
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo', $tipo);
     }
 

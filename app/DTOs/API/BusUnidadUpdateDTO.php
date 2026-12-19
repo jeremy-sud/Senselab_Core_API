@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -12,7 +14,8 @@ final class BusUnidadUpdateDTO
         public readonly ?int $capacidad_asientos = null,
         public readonly ?string $identificador_interno = null,
         public readonly ?bool $activo = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

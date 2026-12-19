@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -68,6 +70,9 @@ class FeLineaImpuesto extends Model
         'exoneracion_monto' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FeLineaDetalle, $this>
+     */
     public function lineaDetalle(): BelongsTo
     {
         return $this->belongsTo(FeLineaDetalle::class, 'linea_detalle_id');

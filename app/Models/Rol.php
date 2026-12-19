@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 /** @use HasFactory<\Database\Factories\RolFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,11 @@ use App\Traits\HasPermissionCache;
 class Rol extends Model
 {
     /** @use HasFactory<\Database\Factories\RolFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope, HasPermissionCache;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
+    use HasPermissionCache;
     /**
      * Tabla asociada al modelo.
      *
@@ -63,8 +68,8 @@ class Rol extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Boot del modelo.
@@ -82,6 +87,8 @@ class Rol extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -90,6 +97,8 @@ class Rol extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -98,6 +107,7 @@ class Rol extends Model
 
     /**
      * Relación muchos a muchos con Usuario.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Usuario, $this>
      */
     public function usuarios(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -109,6 +119,7 @@ class Rol extends Model
 
     /**
      * Relación muchos a muchos con Permiso.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Permiso, $this>
      */
     public function permisos(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -187,9 +198,9 @@ class Rol extends Model
         foreach ($permisoIds as $permisoId) {
             $syncData[$permisoId] = ['activo' => true];
         }
-        
+
         $this->permisos()->sync($syncData);
-        
+
         // Limpiar cache después de sincronizar
         $this->clearPermissionCache();
     }

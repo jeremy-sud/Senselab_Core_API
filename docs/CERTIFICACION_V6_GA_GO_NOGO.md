@@ -38,7 +38,7 @@
 | **Supply Chain (Composer + pnpm)** | `composer audit --locked` (PHP 8.4 Docker) + `pnpm audit --audit-level=low` | **`0` security advisories · `0` vulnerabilities** |
 | **Runtime FrankenPHP + Octane** | `docker build -f Dockerfile.frankenphp` + contenedor efímero `octane:frankenphp` | **`uid=1000(laravel)`**, **`0` secretos en imagen**, **`50/50` requests HTTP `200` OK en `/api/health/live`** |
 | **Kubernetes Kustomize** | `kustomize build` (`v5.4.3`) sobre `kubernetes/overlays/{production,development}` | **PASS** (`1,242` / `1,244` líneas YAML válidas, DNS `prod-`/`dev-` resuelto, `0` secretos en texto plano) |
-| **Higiene Git & `.env.example`** | `git ls-files vendor/ | wc -l`, `git ls-files '*.pdf' | wc -l`, auditoría `config/*.php` | **`0` archivos `vendor/`**, **`0` PDFs en raíz**, **`312/312` (`100%`)** variables en `.env.example`, licencia **`Proprietary`** |
+| **Higiene Git & `.env.example`** | `git ls-files vendor/ | wc -l`, `git ls-files '*.pdf' | wc -l`, auditoría `config/*.php` | **`0` archivos `vendor/`**, **`0` PDFs en raíz**, **`312/312` (`100%`)** variables en `.env.example`; licencia al cierre de v6.0.0: **`Proprietary`** (migrada a Apache-2.0 el 2026-12-18) |
 
 ---
 

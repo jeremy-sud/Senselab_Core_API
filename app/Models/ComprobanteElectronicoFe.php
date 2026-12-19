@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 /** @use HasFactory<\Database\Factories\ComprobanteElectronicoFeFactory> */
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,14 +15,16 @@ use App\Traits\BelongsToTenant;
 
 /**
  * Modelo para Comprobantes Electrónicos de Facturación Electrónica Costa Rica
- * 
+ *
  * Representa facturas, notas de crédito/débito y tiquetes electrónicos
  * según estándares del Ministerio de Hacienda de Costa Rica.
  */
 class ComprobanteElectronicoFe extends Model
 {
     /** @use HasFactory<\Database\Factories\ComprobanteElectronicoFeFactory> */
-    use HasFactory, SoftDeletes, BelongsToTenant;
+    use HasFactory;
+    use SoftDeletes;
+    use BelongsToTenant;
 
     /**
      * Nombre de la tabla en la base de datos.
@@ -138,6 +141,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Pertenece a una Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -146,6 +150,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Venta ERP asociada (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Venta, $this>
      */
     public function venta(): BelongsTo
     {
@@ -154,6 +159,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchas líneas de detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaDetalle, $this>
      */
     public function lineasDetalle(): HasMany
     {
@@ -162,6 +168,8 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Alias para lineasDetalle (compatibilidad).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeLineaDetalle, $this>
      */
     public function lineas(): HasMany
     {
@@ -170,6 +178,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchos medios de pago.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeMedioPago, $this>
      */
     public function mediosPago(): HasMany
     {
@@ -178,6 +187,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchas referencias.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeInformacionReferencia, $this>
      */
     public function informacionReferencia(): HasMany
     {
@@ -186,6 +196,7 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Relación: Tiene muchos otros cargos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeOtroCargo, $this>
      */
     public function otrosCargos(): HasMany
     {
@@ -194,43 +205,61 @@ class ComprobanteElectronicoFe extends Model
 
     /**
      * Scope: Filtrar por estado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEstado(Builder $query, string $estado): Builder{
+    public function scopeEstado(Builder $query, string $estado): Builder
+    {
         return $query->where('estado', $estado);
     }
 
     /**
      * Scope: Comprobantes pendientes de envío.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePendientes(Builder $query): Builder{
+    public function scopePendientes(Builder $query): Builder
+    {
         return $query->where('estado', 'pendiente');
     }
 
     /**
      * Scope: Comprobantes aceptados por Hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeAceptados(Builder $query): Builder{
+    public function scopeAceptados(Builder $query): Builder
+    {
         return $query->where('estado', 'aceptado');
     }
 
     /**
      * Scope: Comprobantes rechazados por Hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeRechazados(Builder $query): Builder{
+    public function scopeRechazados(Builder $query): Builder
+    {
         return $query->where('estado', 'rechazado');
     }
 
     /**
      * Scope: Filtrar por tipo de documento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipoDocumento(Builder $query, string $tipo): Builder{
+    public function scopeTipoDocumento(Builder $query, string $tipo): Builder
+    {
         return $query->where('tipo_documento', $tipo);
     }
 
     /**
      * Scope: Filtrar por rango de fechas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeFechaEmisionEntre(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder{
+    public function scopeFechaEmisionEntre(Builder $query, mixed $fechaInicio, mixed $fechaFin): Builder
+    {
         return $query->whereBetween('fecha_emision', [$fechaInicio, $fechaFin]);
     }
 

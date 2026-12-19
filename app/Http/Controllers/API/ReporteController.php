@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\ReportFilterDTO;
@@ -8,7 +10,6 @@ use App\Http\Requests\ReportFilterRequest;
 use App\Services\ReportExportService;
 use App\Services\ReportingService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -17,7 +18,8 @@ class ReporteController extends Controller
     public function __construct(
         private readonly ReportingService $reportingService,
         private readonly ReportExportService $exportService,
-    ) {}
+    ) {
+    }
 
     /**
      * Genera reporte financiero según tipo solicitado.

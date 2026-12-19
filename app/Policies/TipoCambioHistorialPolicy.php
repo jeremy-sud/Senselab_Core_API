@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\TipoCambioHistorial;
@@ -33,7 +35,7 @@ class TipoCambioHistorialPolicy
     public function update(User $user, TipoCambioHistorial $tipoCambio): bool
     {
         $fechaCreacion = $tipoCambio->creado_en;
-        if ($fechaCreacion && !$fechaCreacion->isToday()) {
+        if (! $fechaCreacion->isToday()) {
             return false;
         }
 
@@ -45,7 +47,7 @@ class TipoCambioHistorialPolicy
     public function delete(User $user, TipoCambioHistorial $tipoCambio): bool
     {
         $fechaCreacion = $tipoCambio->creado_en;
-        if ($fechaCreacion && !$fechaCreacion->isToday()) {
+        if (! $fechaCreacion->isToday()) {
             return false;
         }
 

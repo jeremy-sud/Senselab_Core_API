@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -31,7 +33,9 @@ class CuentaContableController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private CuentaContableService $cuentaContableService) {}
+    public function __construct(private CuentaContableService $cuentaContableService)
+    {
+    }
 
     /**
      * GET /api/cuentas-contables

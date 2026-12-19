@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure;
 
-use App\DTOs\API\ReportFilterDTO;
 use App\Jobs\CleanCacheJob;
 use App\Jobs\DeliverWebhookJob;
 use App\Jobs\DispatchScheduledReportsJob;
@@ -137,8 +136,7 @@ class QueuesCacheAndRateLimitTest extends TestCase
         $this->assertSame([], $matches, 'No debe existir ninguna llamada ejecutable a Cache::flush() en app/.');
 
         // 2. HasCacheableQueries: jamás contamina tenant_0:* cuando no hay tenant, y aísla API-key tenants
-        $probe = new class
-        {
+        $probe = new class () {
             use HasCacheableQueries;
 
             /** @var array<int, string> */

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\DTOs\API\ComprobanteElectronicoCreateDTO;
@@ -49,7 +51,7 @@ class ComprobanteElectronicoService
      * @param int $empresaId
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, ComprobanteElectronicoFe>
      */
     public function listarConFiltros(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
@@ -95,6 +97,8 @@ class ComprobanteElectronicoService
 
     /**
      * Listar comprobantes con paginación simple
+     *
+     * @return LengthAwarePaginator<int, ComprobanteElectronicoFe>
      */
     public function listar(int $perPage = 15): LengthAwarePaginator
     {

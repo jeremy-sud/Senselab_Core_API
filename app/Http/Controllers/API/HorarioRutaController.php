@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\HorarioRutaCreateDTO;
@@ -25,7 +27,8 @@ class HorarioRutaController extends Controller
 {
     public function __construct(
         private readonly HorarioRutaService $service
-    ) {}
+    ) {
+    }
     #[OA\Get(
         path: '/api/horarios-ruta',
         summary: 'Listar horarios de ruta',

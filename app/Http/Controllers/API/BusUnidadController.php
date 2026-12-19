@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\BusUnidadCreateDTO;
@@ -28,7 +30,8 @@ use OpenApi\Attributes as OA;
  */
 class BusUnidadController extends Controller
 {
-    use HasCacheableQueries, HasEmpresaContext;
+    use HasCacheableQueries;
+    use HasEmpresaContext;
     /** @var array<string> */
     /** @var array<int, string> */
     protected array $cacheTags = ['buses-unidades', 'transporte'];
@@ -36,7 +39,8 @@ class BusUnidadController extends Controller
 
     public function __construct(
         private readonly BusUnidadService $service
-    ) {}
+    ) {
+    }
     /**
      * Listar todos los buses de la empresa autenticada
      *

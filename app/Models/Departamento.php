@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,12 +27,15 @@ use App\Traits\HasActiveScope;
 class Departamento extends Model
 {
     /** @use HasFactory<\Database\Factories\DepartamentoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'departamentos';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * @var list<string>
@@ -55,6 +60,7 @@ class Departamento extends Model
 
     /**
      * Empleados asignados a este departamento.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Empleado, $this>
      */
     public function empleados(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -63,6 +69,8 @@ class Departamento extends Model
 
     /**
      * Scope: departamentos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(Builder $query): Builder
     {

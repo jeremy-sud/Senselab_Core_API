@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Rules\CrIdentificacion;
@@ -8,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para actualizar clientes
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
@@ -81,13 +83,15 @@ class UpdateClienteRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            $clienteId = $this->route('cliente');
-            $cliente = \App\Models\Cliente::find($clienteId);
+            $routeCliente = $this->route('cliente');
+            $cliente = $routeCliente instanceof \App\Models\Cliente
+                ? $routeCliente
+                : \App\Models\Cliente::find((int) $routeCliente);
 
-            if ($this->has('numero_identificacion') && $this->numero_identificacion !== $cliente->numero_identificacion) {
+            if ($cliente instanceof \App\Models\Cliente && $this->has('numero_identificacion') && $this->numero_identificacion !== $cliente->numero_identificacion) {
                 $existe = \App\Models\Cliente::where('empresa_id', $cliente->empresa_id)
                     ->where('numero_identificacion', $this->numero_identificacion)
-                    ->where('id', '!=', $clienteId)
+                    ->where('id', '!=', $cliente->id)
                     ->exists();
 
                 if ($existe) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,11 @@ use App\Traits\HasActiveScope;
 class Empleado extends Model
 {
     /** @use HasFactory<\Database\Factories\EmpleadoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada.
@@ -25,8 +31,8 @@ class Empleado extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Atributos asignables.
@@ -110,12 +116,16 @@ class Empleado extends Model
 
     /**
      * Relaciones
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cargo, $this>
+     */
     public function cargo(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Cargo::class);
@@ -123,6 +133,7 @@ class Empleado extends Model
 
     /**
      * Relación con el usuario del sistema asociado al empleado.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -131,6 +142,7 @@ class Empleado extends Model
 
     /**
      * Relación con el departamento del empleado.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Departamento, $this>
      */
     public function departamento(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -150,21 +162,38 @@ class Empleado extends Model
 
     /**
      * Scopes útiles.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorCargo(Builder $query, mixed $cargoId): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorCargo(Builder $query, mixed $cargoId): Builder
+    {
         return $query->where('cargo_id', $cargoId);
     }
 
-    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpresa(Builder $query, mixed $empresaId): Builder
+    {
         return $query->where('empresa_id', $empresaId);
     }
 
-    public function scopeBuscarDocumento(Builder $query, mixed $tipo, mixed $numero): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeBuscarDocumento(Builder $query, mixed $tipo, mixed $numero): Builder
+    {
         return $query->where('tipo_documento', $tipo)->where('numero_documento', $numero);
     }
 
@@ -175,11 +204,11 @@ class Empleado extends Model
     {
         parent::boot();
 
-        static::saving(function ($model) {
+        static::saving(function (self $model): void {
             // Normalizar espacios en nombres
-            $model->nombre = $model->nombre ? trim(preg_replace('/\s+/', ' ', $model->nombre)) : $model->nombre;
-            $model->primer_apellido = $model->primer_apellido ? trim(preg_replace('/\s+/', ' ', $model->primer_apellido)) : $model->primer_apellido;
-            $model->segundo_apellido = $model->segundo_apellido ? trim(preg_replace('/\s+/', ' ', $model->segundo_apellido)) : $model->segundo_apellido;
+            $model->nombre = $model->nombre ? trim((string) preg_replace('/\s+/', ' ', $model->nombre)) : $model->nombre;
+            $model->primer_apellido = $model->primer_apellido ? trim((string) preg_replace('/\s+/', ' ', $model->primer_apellido)) : $model->primer_apellido;
+            $model->segundo_apellido = $model->segundo_apellido ? trim((string) preg_replace('/\s+/', ' ', $model->segundo_apellido)) : $model->segundo_apellido;
 
             // Validaciones básicas
             if (($model->salario ?? 0) < 0) {

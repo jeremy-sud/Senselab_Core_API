@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,10 +14,13 @@ use App\Traits\HasActiveScope;
 class DetalleSalidaInventario extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleSalidaInventarioFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * La tabla asociada al modelo.
@@ -86,6 +91,7 @@ class DetalleSalidaInventario extends Model
 
     /**
      * Get the salida de inventario that owns the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\SalidaInventario, $this>
      */
     public function salidaInventario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -94,6 +100,7 @@ class DetalleSalidaInventario extends Model
 
     /**
      * Get the producto associated with the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Producto, $this>
      */
     public function producto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -103,8 +110,8 @@ class DetalleSalidaInventario extends Model
     /**
      * Scope para filtrar detalles activos.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -115,11 +122,12 @@ class DetalleSalidaInventario extends Model
     /**
      * Scope para filtrar por lote.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
      * @param  string  $lote
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorLote(Builder $query, mixed $lote): Builder{
+    public function scopePorLote(Builder $query, mixed $lote): Builder
+    {
         return $query->where('lote', $lote);
     }
 
@@ -137,7 +145,7 @@ class DetalleSalidaInventario extends Model
             if ($model->cantidad <= 0) {
                 throw new \Exception('La cantidad debe ser mayor que cero.');
             }
-            
+
             if ($model->costo_unitario < 0) {
                 throw new \Exception('El costo unitario no puede ser negativo.');
             }

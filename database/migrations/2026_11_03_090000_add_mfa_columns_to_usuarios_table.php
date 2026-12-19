@@ -13,8 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * - mfa_recovery_codes:  hashes SHA-256 de los códigos de recuperación vigentes (cast "encrypted:array").
  * - mfa_last_used_step:  último intervalo TOTP aceptado; impide reutilizar un mismo código (replay).
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('usuarios', function (Blueprint $table) {

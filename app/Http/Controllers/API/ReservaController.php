@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -42,7 +44,7 @@ class ReservaController extends Controller
     {
         $filtros = $request->all();
         $filtros['empresa_id'] = $request->user()->empresa_id;
-        
+
         $reservas = $this->service->listar(
             $filtros,
             (int) $request->input('per_page', 15)
@@ -109,7 +111,7 @@ class ReservaController extends Controller
     {
         // El load ya está o podemos devolver directamente ya que authorize() lo filtró por empresa
         $reserva->load(['cliente', 'usuario']);
-        
+
         return response()->json([
             'data' => $reserva
         ]);

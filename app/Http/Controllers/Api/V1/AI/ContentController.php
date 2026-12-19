@@ -24,7 +24,8 @@ class ContentController extends Controller
     public function __construct(
         private ContentGeneratorService $contentService,
         private ContentContextService $contextService
-    ) {}
+    ) {
+    }
 
     #[OA\Post(
         path: '/api/ai/content/payment-reminder',

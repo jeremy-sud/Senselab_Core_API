@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -30,7 +32,9 @@ class PeriodoNominaController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private PeriodoNominaService $periodoNominaService) {}
+    public function __construct(private PeriodoNominaService $periodoNominaService)
+    {
+    }
 
     /**
      * GET /api/periodos-nomina

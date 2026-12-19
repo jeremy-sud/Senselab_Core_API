@@ -128,7 +128,7 @@ class DetalleAsientoService
     }
 
     /**
-     * @return array{balance: Collection<int, array{cuenta_contable: \Illuminate\Database\Eloquent\Model|null, total_debe: float, total_haber: float, saldo_deudor: float, saldo_acreedor: float}>, totales: array<string, float>}
+     * @return array{balance: Collection<int, array{cuenta_contable: \App\Models\CuentaContable|null, total_debe: float, total_haber: float, saldo_deudor: float, saldo_acreedor: float}>, totales: array<string, float>}
      */
     public function balanceComprobacion(int $empresaId, ?string $desde = null, ?string $hasta = null): array
     {

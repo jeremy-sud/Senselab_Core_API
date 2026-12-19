@@ -6,7 +6,6 @@ use App\Models\Usuario;
 use App\Models\Webhook;
 use App\Models\Empresa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class WebhookTest extends TestCase

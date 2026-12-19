@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +29,7 @@ class UpdateUrlShortenerRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('id') ?? $this->route('url_shortener');
-        
+
         return [
             'url_original' => 'sometimes|required|url|max:2000',
             'slug' => 'sometimes|required|string|max:50|unique:url_shorter_db,slug,' . $id,

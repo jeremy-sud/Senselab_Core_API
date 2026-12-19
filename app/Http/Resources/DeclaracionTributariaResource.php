@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\DeclaracionTributaria
+ */
 class DeclaracionTributariaResource extends JsonResource
 {
     /**
@@ -19,8 +24,8 @@ class DeclaracionTributariaResource extends JsonResource
             'empresa_id' => $this->empresa_id,
             'tipo_declaracion' => $this->tipo_declaracion,
             'periodo_fiscal' => $this->periodo_fiscal,
-            'fecha_inicio_periodo' => $this->fecha_inicio_periodo?->toISOString(),
-            'fecha_fin_periodo' => $this->fecha_fin_periodo?->toISOString(),
+            'fecha_inicio_periodo' => $this->getAttribute('fecha_inicio_periodo') !== null ? $this->fecha_inicio_periodo->toISOString() : null,
+            'fecha_fin_periodo' => $this->getAttribute('fecha_fin_periodo') !== null ? $this->fecha_fin_periodo->toISOString() : null,
             'fecha_presentacion' => $this->fecha_presentacion?->toISOString(),
             'monto_base_imponible' => (float) $this->monto_base_imponible,
             'monto_impuesto' => (float) $this->monto_impuesto,
@@ -35,12 +40,12 @@ class DeclaracionTributariaResource extends JsonResource
             'notas' => $this->notas,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            
+
             // Relaciones
-            'empresa' => $this->whenLoaded('empresa', fn() => [
+            'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,
                 'nombre' => $this->empresa->nombre,
-            ]),
+            ] : null),
         ];
     }
 }

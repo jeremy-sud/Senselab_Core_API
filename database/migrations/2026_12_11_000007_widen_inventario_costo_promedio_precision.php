@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Amplía la precisión de `inventario_productos.costo_promedio` y `productos.precio_compra`
  * a `decimal(18,4)` para evitar errores acumulados por redondeo en costo promedio ponderado.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         if (Schema::hasTable('inventario_productos') && Schema::hasColumn('inventario_productos', 'costo_promedio')) {

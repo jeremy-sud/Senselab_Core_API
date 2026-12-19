@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,7 +35,7 @@ class StoreCuentaContableRequest extends FormRequest
      */
     public function rules(): array
     {
-        $empresaId = $this->user()->empresa_id;
+        $empresaId = $this->user()?->empresa_id;
 
         return [
             'nombre' => ['required', 'string', 'max:255'],

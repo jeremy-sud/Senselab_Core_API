@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ final class RutaCreateDTO
         public readonly ?int $duracion_estimada = null,
         public readonly ?string $observaciones = null,
         public readonly bool $activo = true,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

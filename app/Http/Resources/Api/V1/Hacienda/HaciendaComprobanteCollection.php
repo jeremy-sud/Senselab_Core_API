@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources\Api\V1\Hacienda;
 
 use Illuminate\Http\Request;
@@ -9,6 +11,8 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
  * API Resource Collection para HaciendaComprobante
  *
  * Formatea la respuesta JSON para listados de comprobantes Hacienda
+ *
+ * @mixin \Illuminate\Pagination\LengthAwarePaginator<int, \App\Models\HaciendaComprobante>
  */
 class HaciendaComprobanteCollection extends ResourceCollection
 {

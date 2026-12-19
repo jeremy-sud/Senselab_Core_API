@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Tests de integración para ComprobanteElectronicoController
- * 
+ *
  * Valida:
  * - Endpoints CRUD
  * - Creación de comprobantes con líneas
@@ -40,17 +40,17 @@ class ComprobanteElectronicoControllerTest extends TestCase
         $this->user = Usuario::factory()->create([
             'empresa_id' => $this->empresa->id,
         ]);
-        
+
         // Crear permisos necesarios
         $this->seedPermisos();
-        
+
         // Crear rol con permisos
         $rol = \App\Models\Rol::create([
             'nombre' => 'Admin Test',
             'descripcion' => 'Rol para tests',
             'activo' => true,
         ]);
-        
+
         // Asignar permisos al rol
         $permisos = \App\Models\Permiso::whereIn('slug', [
             'ver-facturacion_electronica',
@@ -58,9 +58,9 @@ class ComprobanteElectronicoControllerTest extends TestCase
             'editar-facturacion_electronica',
             'eliminar-facturacion_electronica',
         ])->pluck('id');
-        
+
         $rol->permisos()->attach($permisos);
-        
+
         // Asignar rol al usuario
         $this->user->roles()->attach($rol->id);
 
@@ -352,10 +352,10 @@ class ComprobanteElectronicoControllerTest extends TestCase
         $notaCredito = ComprobanteElectronicoFe::where('tipo_documento', '03')
             ->latest()
             ->first();
-            
+
         $this->assertNotNull($notaCredito);
         $this->assertEquals('03', $notaCredito->tipo_documento);
-        
+
         // Verificar referencia en metadata
         $this->assertNotNull($notaCredito->metadata);
         $this->assertArrayHasKey('documento_referencia', $notaCredito->metadata);

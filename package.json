@@ -13,7 +13,7 @@
     "author": {
         "name": "Senselab",
         "email": "deadmooncr@gmail.com",
-        "url": "https://senselab.com"
+        "url": "https://scisenselab.com"
     },
     "contributors": [
         {
@@ -24,13 +24,13 @@
     ],
     "repository": {
         "type": "git",
-        "url": "https://github.com/SenseLab-dev/Senselab_Core_API.git"
+        "url": "https://github.com/jeremy-sud/Senselab_Core_API.git"
     },
     "bugs": {
-        "url": "https://github.com/SenseLab-dev/Senselab_Core_API/issues",
+        "url": "https://github.com/jeremy-sud/Senselab_Core_API/issues",
         "email": "deadmooncr@gmail.com"
     },
-    "homepage": "https://senselab.com",
+    "homepage": "https://scisenselab.com",
     "keywords": [
         "erp",
         "facturacion-electronica",
@@ -41,7 +41,7 @@
         "accounting",
         "sistemas-senselab"
     ],
-    "license": "UNLICENSED",
+    "license": "Apache-2.0",
     "scripts": {
         "build": "vite build",
         "dev": "vite",

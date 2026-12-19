@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,10 +15,15 @@ use App\Traits\BelongsToTenant;
 class MovimientoPresupuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\MovimientoPresupuestoFactory> */
-    use HasFactory, UsesTenantConnection, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use UsesTenantConnection;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * La tabla asociada al modelo.
@@ -59,6 +66,7 @@ class MovimientoPresupuesto extends Model
 
     /**
      * Get the detalle de presupuesto associated with the movimiento.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\DetallePresupuesto, $this>
      */
     public function detallePresupuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -67,6 +75,7 @@ class MovimientoPresupuesto extends Model
 
     /**
      * Get the parent referencia model (factura, compra, etc).
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo<\Illuminate\Database\Eloquent\Model, $this>
      */
     public function referencia(): \Illuminate\Database\Eloquent\Relations\MorphTo
     {

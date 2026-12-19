@@ -23,7 +23,7 @@ class EncryptionGranularTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
-        
+
         // Cargar la configuración de encriptación para tests
         $this->loadEncryptionConfig();
     }
@@ -153,7 +153,7 @@ class EncryptionGranularTest extends TestCase
     public function test_different_users_see_same_encrypted_value(): void
     {
         // Nota: Laravel's Encrypter usa IV aleatorio, por lo que dos encriptaciones
-        // del mismo valor producen diferentes ciphertexts, pero ambos desencriptan 
+        // del mismo valor producen diferentes ciphertexts, pero ambos desencriptan
         // al mismo plaintext
         $plaintext = 'sensitive_data';
         $encrypted1 = EncryptionService::encrypt($plaintext);
@@ -231,7 +231,7 @@ class EncryptionGranularTest extends TestCase
     public function test_can_decrypt_returns_true_for_trusted_ip(): void
     {
         Config::set('encryption.trusted_decryptors.ip_whitelist', ['127.0.0.1']);
-        
+
         // Mock request IP
         $this->app['request']->server->set('REMOTE_ADDR', '127.0.0.1');
 
@@ -245,7 +245,7 @@ class EncryptionGranularTest extends TestCase
         Config::set('encryption.trusted_decryptors.ip_whitelist', ['999.999.999.999']);
         Config::set('encryption.trusted_decryptors.roles', []);
         Config::set('encryption.trusted_decryptors.permissions', []);
-        
+
         // Sin usuario autenticado y sin IP permitida, el método debe retornar false o true
         // dependiendo del ambiente. En testing, el localhost normalmente está permitido.
         // Así que solo verificamos que el método funciona
@@ -259,7 +259,7 @@ class EncryptionGranularTest extends TestCase
 
         // Should return plaintext as-is when disabled
         $plaintext = 'test_value';
-        
+
         // canDecrypt should return true when encryption is disabled
         $this->assertTrue(EncryptionService::canDecrypt());
     }
@@ -274,7 +274,7 @@ class EncryptionGranularTest extends TestCase
         // Con la misma clave, ambos desencriptan correctamente
         $decrypted1 = EncryptionService::decrypt($encrypted1);
         $this->assertEquals($plaintext, $decrypted1);
-        
+
         // Nota: Cambiar la APP_KEY realmente requeriría reiniciar la app,
         // esto es solo una verificación básica
         $this->assertNotNull($encrypted1);
@@ -285,7 +285,7 @@ class EncryptionGranularTest extends TestCase
         // Verificar que encrypt -> decrypt produce el mismo valor original
         $values = ['test123', 'ñoño', '!@#$', 'multi
 line'];
-        
+
         foreach ($values as $original) {
             $encrypted = EncryptionService::encrypt($original);
             $decrypted = EncryptionService::decrypt($encrypted);
@@ -324,7 +324,7 @@ line'];
     public function test_config_defines_encrypted_models(): void
     {
         $models = config('encryption.models');
-        
+
         $this->assertIsArray($models);
         $this->assertGreaterThan(0, count($models));
         $this->assertArrayHasKey('App\Models\Usuario', $models);
@@ -334,7 +334,7 @@ line'];
     public function test_usuario_model_has_encrypted_attributes(): void
     {
         $fields = EncryptionService::getEncryptedFields('App\Models\Usuario');
-        
+
         $this->assertArrayHasKey('document_number', $fields);
         $this->assertTrue($fields['document_number']['enabled']);
     }
@@ -342,7 +342,7 @@ line'];
     public function test_empresa_model_has_encrypted_attributes(): void
     {
         $fields = EncryptionService::getEncryptedFields('App\Models\Empresa');
-        
+
         $this->assertArrayHasKey('identification_number', $fields);
         $this->assertArrayHasKey('bank_account_number', $fields);
     }

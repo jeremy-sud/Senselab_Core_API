@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\EntradaInventario;
 use App\Models\SalidaInventario;
 use Illuminate\Support\Collection;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -20,7 +21,7 @@ class InventarioService
      *
      * @param int $empresaId
      * @param array<string, mixed> $filtros
-     * @return Collection
+     * @return Collection<int, EntradaInventario>
      */
     public function listarEntradas(int $empresaId, array $filtros = []): Collection
     {
@@ -104,7 +105,7 @@ class InventarioService
      *
      * @param int $empresaId
      * @param array<string, mixed> $filtros
-     * @return Collection
+     * @return Collection<int, SalidaInventario>
      */
     public function listarSalidas(int $empresaId, array $filtros = []): Collection
     {

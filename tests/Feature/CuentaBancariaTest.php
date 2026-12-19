@@ -6,6 +6,7 @@ use Tests\TestCase;
 use App\Models\CuentaBancaria;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+
 class CuentaBancariaTest extends TestCase
 {
     use RefreshDatabase;
@@ -174,7 +175,7 @@ class CuentaBancariaTest extends TestCase
         $response = $this->authenticatedJson('GET', "/api/cuentas-bancarias/{$cuenta->id}", [], $usuario);
 
         $response->assertStatus(200);
-        
+
         $numeroCuenta = $response->json('data.numero_cuenta');
         $this->assertStringContainsString('*', $numeroCuenta);
         $this->assertStringNotContainsString('456789', $numeroCuenta);

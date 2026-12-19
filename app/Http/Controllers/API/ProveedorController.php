@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -24,7 +26,9 @@ use OpenApi\Attributes as OA;
  */
 class ProveedorController extends Controller
 {
-    public function __construct(private ProveedorService $proveedorService) {}
+    public function __construct(private ProveedorService $proveedorService)
+    {
+    }
 
     /**
      * GET /api/proveedores

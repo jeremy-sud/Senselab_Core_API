@@ -346,4 +346,20 @@ class CostaRicaPayrollCalculatorTest extends TestCase
             $this->assertStringContainsString('pagado', mb_strtolower($e->getMessage()));
         }
     }
+
+    #[Test]
+    public function parametro_planilla_factory_creates_valid_regulatory_records(): void
+    {
+        $activo = ParametroPlanilla::factory()->create([
+            'tipo' => ParametroPlanilla::TIPO_CCSS_OBRERO,
+        ]);
+        $inactivo = ParametroPlanilla::factory()->inactivo()->create();
+
+        $this->assertDatabaseHas('parametros_planilla', [
+            'id' => $activo->id,
+            'tipo' => ParametroPlanilla::TIPO_CCSS_OBRERO,
+            'activo' => true,
+        ]);
+        $this->assertFalse($inactivo->activo);
+    }
 }

@@ -3,6 +3,8 @@
 **Fecha:** 15 de Abril 2026\
 **Propósito:** Verificar que todas las dependencias del proyecto son compatibles con la venta de propiedad intelectual y no existen conflictos de licencias copyleft que impidan la distribución comercial.
 
+> **Vigencia:** Este informe es una instantánea histórica de dependencias del 15 de abril de 2026. El código fuente del repositorio se distribuye actualmente bajo Apache License 2.0 (`Apache-2.0`); las dependencias conservan sus licencias individuales.
+
 ***
 
 ## Resumen Ejecutivo
@@ -56,7 +58,7 @@
 * [x] El código fuente de dompdf permanece disponible (es open source en Packagist)
 * [x] No se ha copiado código de dompdf al proyecto principal
 
-**Conclusión LGPL:** ✅ **Sin riesgo.** Uso estándar como librería. No afecta la licencia propietaria de Senselab Core API.
+**Conclusión LGPL:** ✅ **Sin riesgo identificado en este análisis.** Uso estándar como librería. Las obligaciones de cada dependencia siguen aplicando independientemente de que el código del proyecto use Apache-2.0.
 
 ### Alternativa (si el comprador lo requiere)
 

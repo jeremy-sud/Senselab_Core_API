@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Database\Factories\ParametroPlanillaFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -32,6 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ParametroPlanilla extends Model
 {
+    /** @use HasFactory<ParametroPlanillaFactory> */
+    use HasFactory;
+
     public const string TIPO_CCSS_OBRERO = 'ccss_obrero';
     public const string TIPO_CCSS_PATRONAL = 'ccss_patronal';
     public const string TIPO_INS_RIESGOS = 'ins_riesgos';

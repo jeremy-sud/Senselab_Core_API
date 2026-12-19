@@ -26,7 +26,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TenantDomain extends Model
 {
     /** @use HasFactory<\Database\Factories\TenantDomainFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'tenant_domains';
 

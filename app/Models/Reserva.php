@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +12,9 @@ use App\Traits\BelongsToTenant;
 class Reserva extends Model
 {
     /** @use HasFactory<\Database\Factories\ReservaFactory> */
-    use HasFactory, SoftDeletes, BelongsToTenant;
+    use HasFactory;
+    use SoftDeletes;
+    use BelongsToTenant;
 
     protected $table = 'reservas';
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
@@ -42,10 +44,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Register custom Carbon macro for microseconds format across all Carbon classes
         $iso8601MicroMacro = function (): string {
-            /** @var \Carbon\CarbonInterface $self */
-            $self = $this;
-
-            return $self->format('Y-m-d\TH:i:s.uP');
+            return AppServiceProvider::formatCarbonIso8601Micro($this);
         };
         \Illuminate\Support\Carbon::macro('iso8601Micro', $iso8601MicroMacro);
         \Carbon\Carbon::macro('iso8601Micro', $iso8601MicroMacro);
@@ -54,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->registerWebhookEvents();
         $this->configureStrictness();
+    }
+
+    public static function formatCarbonIso8601Micro(mixed $instance): string
+    {
+        return $instance instanceof \Carbon\CarbonInterface
+            ? $instance->format('Y-m-d\TH:i:s.uP')
+            : '';
     }
 
     /**

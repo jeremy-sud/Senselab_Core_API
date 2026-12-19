@@ -5,9 +5,6 @@ namespace Tests\Feature;
 use Tests\TestCase;
 use App\Models\Proveedor;
 use App\Models\OrdenCompra;
-use App\Models\Producto;
-use App\Models\Almacen;
-use App\Models\InventarioProducto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 

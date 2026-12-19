@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -20,13 +22,16 @@ use Illuminate\Database\Eloquent\Model;
 class RetencionImpuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\RetencionImpuestoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
 
     protected $table = 'retenciones_impuestos';
     public $timestamps = true;
 
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = 'updated_at';
+    public const CREATED_AT = 'created_at';
+    public const UPDATED_AT = 'updated_at';
 
     protected $fillable = [
         'proveedor_id',
@@ -57,11 +62,17 @@ class RetencionImpuesto extends Model
 
     /* --------------------- Relaciones --------------------- */
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
+     */
     public function proveedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Proveedor::class);
@@ -69,21 +80,39 @@ class RetencionImpuesto extends Model
 
     /* --------------------- Scopes --------------------- */
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeDeclaradas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('declarado', true);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePendientesDeclaracion(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('declarado', false);
     }
 
-    public function scopePorTipo(Builder $query, mixed $tipo): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_retencion', $tipo);
     }
 
-    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorPeriodo(Builder $query, mixed $periodo): Builder
+    {
         return $query->where('periodo_declaracion', $periodo);
     }
 

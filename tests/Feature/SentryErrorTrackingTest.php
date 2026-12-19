@@ -54,9 +54,9 @@ class SentryErrorTrackingTest extends TestCase
     {
         $reflection = new \ReflectionClass(SentryService::class);
         $methods = $reflection->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_STATIC);
-        
-        $methodNames = array_map(fn($method) => $method->getName(), $methods);
-        
+
+        $methodNames = array_map(fn ($method) => $method->getName(), $methods);
+
         // Verificar que todos los métodos principales existen
         $this->assertContains('captureException', $methodNames);
         $this->assertContains('captureMessage', $methodNames);
@@ -76,7 +76,7 @@ class SentryErrorTrackingTest extends TestCase
         // Verificar que todos los métodos son estáticos
         $reflection = new \ReflectionClass(SentryService::class);
         $methods = $reflection->getMethods(\ReflectionMethod::IS_PUBLIC);
-        
+
         foreach ($methods as $method) {
             if ($method->getName() !== 'setBootstrappers') {
                 $this->assertTrue(
@@ -95,7 +95,7 @@ class SentryErrorTrackingTest extends TestCase
     {
         $reflection = new \ReflectionClass(SentryService::class);
         $docBlock = $reflection->getDocComment();
-        
+
         // El servicio debe tener algunos comentarios de documentación
         $this->assertNotEmpty($docBlock);
     }
@@ -107,7 +107,7 @@ class SentryErrorTrackingTest extends TestCase
     public function test_sentry_service_structure(): void
     {
         $reflection = new \ReflectionClass(SentryService::class);
-        
+
         // Verificar que es una clase normal, no interface ni trait
         $this->assertFalse($reflection->isInterface());
         $this->assertFalse($reflection->isTrait());
@@ -121,7 +121,7 @@ class SentryErrorTrackingTest extends TestCase
     public function test_sentry_service_content(): void
     {
         $reflection = new \ReflectionClass(SentryService::class);
-        
+
         // Debe haber al menos 7 métodos públicos
         $methods = $reflection->getMethods(\ReflectionMethod::IS_PUBLIC);
         $this->assertGreaterThanOrEqual(7, count($methods));

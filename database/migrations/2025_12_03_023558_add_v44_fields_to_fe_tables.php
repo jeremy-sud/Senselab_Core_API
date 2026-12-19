@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * @see DGT-R-000-2024 Resolución de Comprobantes Electrónicos
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */

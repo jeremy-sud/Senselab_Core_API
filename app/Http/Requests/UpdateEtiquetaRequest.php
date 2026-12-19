@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,7 +35,7 @@ class UpdateEtiquetaRequest extends FormRequest
                 'string',
                 'max:100',
                 Rule::unique('etiquetas')->where(function ($query) {
-                    return $query->where('empresa_id', auth()->user()->empresa_id)
+                    return $query->where('empresa_id', auth()->user()?->empresa_id)
                                  ->where('eliminado', 0);
                 })->ignore($this->route('etiqueta')),
             ],

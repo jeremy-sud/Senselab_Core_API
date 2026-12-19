@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\CajaChica
+ */
 class CajaChicaResource extends JsonResource
 {
     /**
@@ -29,15 +34,19 @@ class CajaChicaResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Relaciones
             'responsable' => $this->whenLoaded('responsable', function () {
+                if (!$this->responsable) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->responsable->id,
                     'nombre_completo' => $this->responsable->nombre_completo,
                 ];
             }),
-            
+
             'empresa' => $this->whenLoaded('empresa'),
         ];
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class Proveedor extends Model
 {
     /** @use HasFactory<\Database\Factories\ProveedorFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'proveedores';
     public $timestamps = true;
@@ -27,8 +33,8 @@ class Proveedor extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'tipo_identificacion',
@@ -70,11 +76,17 @@ class Proveedor extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
+     */
     public function productos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Producto::class, 'proveedor_id');
@@ -82,6 +94,7 @@ class Proveedor extends Model
 
     /**
      * Relación con órdenes de compra.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\OrdenCompra, $this>
      */
     public function ordenesCompra(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -90,6 +103,7 @@ class Proveedor extends Model
 
     /**
      * Relación con cuentas por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CuentaPorPagar, $this>
      */
     public function cuentasPorPagar(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -98,6 +112,7 @@ class Proveedor extends Model
 
     /**
      * Relación con entradas de inventario.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\EntradaInventario, $this>
      */
     public function entradasInventario(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -106,6 +121,7 @@ class Proveedor extends Model
 
     /**
      * Relación con comprobantes recibidos electrónicos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\ComprobanteRecibidoElectronico, $this>
      */
     public function comprobantesRecibidos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -113,11 +129,19 @@ class Proveedor extends Model
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 

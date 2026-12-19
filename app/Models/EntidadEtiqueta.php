@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,10 +15,13 @@ use Illuminate\Support\Str;
 class EntidadEtiqueta extends Model
 {
     /** @use HasFactory<\Database\Factories\EntidadEtiquetaFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'entidad_etiquetas';
 
@@ -73,6 +78,7 @@ class EntidadEtiqueta extends Model
 
     /**
      * Relación con la etiqueta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Etiqueta, $this>
      */
     public function etiqueta(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -104,16 +110,30 @@ class EntidadEtiqueta extends Model
     }
 
     // Scopes útiles
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEtiqueta(Builder $query, mixed $etiquetaId): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEtiqueta(Builder $query, mixed $etiquetaId): Builder
+    {
         return $query->where('etiqueta_id', $etiquetaId);
     }
 
-    public function scopePorEntidad(Builder $query, mixed $tipo, mixed $id): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEntidad(Builder $query, mixed $tipo, mixed $id): Builder
+    {
         return $query->where('entidad_tipo', $tipo)->where('entidad_id', $id);
     }
 

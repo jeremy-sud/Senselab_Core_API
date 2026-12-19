@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -17,7 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class FeOAuthToken extends Model
 {
     /** @use HasFactory<\Database\Factories\FeOAuthTokenFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     /**
      * Margen en segundos antes de expiración para refrescar token (Hacienda emite tokens de 300s)
@@ -70,6 +73,7 @@ class FeOAuthToken extends Model
 
     /**
      * Relación: Pertenece a una Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -132,7 +136,7 @@ class FeOAuthToken extends Model
      */
     public function getProximoExpirarAttribute(): bool
     {
-        if (!$this->expires_at) {
+        if ($this->getAttribute('expires_at') === null) {
             return true;
         }
 
@@ -146,7 +150,7 @@ class FeOAuthToken extends Model
      */
     public function getExpiradoAttribute(): bool
     {
-        if (!$this->expires_at) {
+        if ($this->getAttribute('expires_at') === null) {
             return true;
         }
 
@@ -166,7 +170,7 @@ class FeOAuthToken extends Model
      */
     public function getSegundosRestantesAttribute(): int
     {
-        if (!$this->expires_at) {
+        if ($this->getAttribute('expires_at') === null) {
             return 0;
         }
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda;
 
 use App\Exceptions\HaciendaException;
@@ -26,25 +28,25 @@ class ClaveNumericaGenerator
     /**
      * Código de país (Costa Rica)
      */
-    const PAIS_COSTA_RICA = '506';
+    public const PAIS_COSTA_RICA = '506';
 
     /**
      * Longitud de cada segmento
      */
-    const LONGITUD_PAIS = 3;
-    const LONGITUD_FECHA = 6;
-    const LONGITUD_CEDULA = 12;
-    const LONGITUD_CONSECUTIVO = 20;
-    const LONGITUD_SITUACION = 1;
-    const LONGITUD_CODIGO_SEGURIDAD = 8;
-    const LONGITUD_TOTAL = 50;
+    public const LONGITUD_PAIS = 3;
+    public const LONGITUD_FECHA = 6;
+    public const LONGITUD_CEDULA = 12;
+    public const LONGITUD_CONSECUTIVO = 20;
+    public const LONGITUD_SITUACION = 1;
+    public const LONGITUD_CODIGO_SEGURIDAD = 8;
+    public const LONGITUD_TOTAL = 50;
 
     /**
      * Situaciones de emisión
      */
-    const SITUACION_NORMAL = '1';
-    const SITUACION_CONTINGENCIA = '2';
-    const SITUACION_SIN_INTERNET = '3';
+    public const SITUACION_NORMAL = '1';
+    public const SITUACION_CONTINGENCIA = '2';
+    public const SITUACION_SIN_INTERNET = '3';
 
     /**
      * Generar clave numérica completa
@@ -326,7 +328,7 @@ class ClaveNumericaGenerator
     {
         $validacion = $this->validar($clave);
         $esValido = is_array($validacion) ? $validacion['valido'] : $validacion;
-        
+
         if (!$esValido) {
             $errores = is_array($validacion) ? implode(', ', $validacion['errores']) : 'Clave inválida';
             throw new \InvalidArgumentException('Clave numérica inválida: ' . $errores);

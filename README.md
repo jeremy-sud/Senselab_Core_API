@@ -2055,7 +2055,7 @@ php artisan queue:failed
 
 ### ¿Cuál es el costo del ERP?
 
-Senselab Core API es software comercial **Propietario (Proprietary — Sistemas Senselab)**. Para licenciamiento empresarial, planes SaaS o despliegues on-premise, contacta a [deadmooncr@gmail.com](mailto:deadmooncr@gmail.com).
+Senselab Core API es software de código abierto bajo **Apache License 2.0**. Puedes usarlo, modificarlo y distribuirlo, incluso como parte de productos comerciales cerrados, respetando los términos de la licencia. Las marcas y logos de Senselab no están incluidos en esta concesión.
 
 ### ¿Necesito soporte técnico?
 
@@ -2262,7 +2262,7 @@ redis-cli FLUSHDB
 * [x] **Release `v5.8.0` (`FASES 47–50`):** Hacienda v4.4 real (9 XSD locales + XAdES-EPES + clave 50 dígitos `506`), precisión financiera CRC `DECIMAL(18,2)` + `ON DELETE RESTRICT`, integridad contable inmutable (`reversar`), CxC/CxP, D-104/D-151, conciliación bancaria aislada e inventario/ventas atómicos.
 * [x] **Release `v5.9.0` (`FASES 51–54`):** Colas `NotTenantAware` + Redis Dual (`redis-cache`/`redis-queue`), OpenAPI 0-Ghost (`OpenApiRouterParityTest`) + ADR-002, cierre real 100% Regla 2 + RBAC canónico (`391` permisos) + IA segura (`AiPiiRedactor`/`AiQuotaGuardService`), GDPR vs. CNPT (5 años) y telemetría real W3C.
 * [x] **Release `v5.10.0` (`FASES 55–56`):** PHPStan Nivel 8 Honesto (`0` comodines, `baseline = 3,190`), matriz CI MySQL 8.0 / PostgreSQL 16 + Pint único, `63/63` modelos `BelongsToTenant`, motor regulatorio Planilla CR CCSS/LISR/SICERE en `bcmath`, Transporte blindado (Nota de Crédito FE tipo `03` real) y Circuit Breaker en APIs públicas CR.
-* [x] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP + `laravel/octane`, manifiestos Kubernetes endurecidos (Kustomize `v5.4.3`), `0/81` API Resources con N+1, `vendor/` des-rastreado en Git, `.env.example` al `100%`, SSOT de versionado SemVer (`VERSION` + `AppVersion` + `X-API-Version` + `make version-check`), licencia propietaria unificada y acta final Go/No-Go (`9.6/10`).
+* [x] **Release `v6.0.0 GA` (`FASE 57`):** FrankenPHP + `laravel/octane`, manifiestos Kubernetes endurecidos (Kustomize `v5.4.3`), `0/81` API Resources con N+1, `vendor/` des-rastreado en Git, `.env.example` al `100%`, SSOT de versionado SemVer (`VERSION` + `AppVersion` + `X-API-Version` + `make version-check`), licencia inicial unificada y acta final Go/No-Go (`9.6/10`).
 
 ### Votación Comunitaria
 
@@ -2372,7 +2372,7 @@ Toda la documentación del proyecto vive en [`docs/`](docs/). A continuación lo
 
 ## 🤝 Contribuir
 
-¡Apreciamos todas las contribuciones! El proyecto es **100% Open Source** y cualquiera puede contribuir.
+¡Apreciamos todas las contribuciones! El código fuente se distribuye bajo **Apache License 2.0** y cualquiera puede contribuir. Las contribuciones enviadas para su inclusión se ofrecen bajo Apache-2.0 conforme a la Sección 5 de la licencia.
 
 ### Procedimiento de Contribución
 
@@ -2601,7 +2601,7 @@ Esperamos que todos los contribuyentes sean respetuosos y constructivos.
 
 ## 📄 Licencia
 
-Este proyecto se distribuye bajo **Licencia Propietaria de Sistemas Senselab (`Proprietary` / `UNLICENSED`)** — todos los derechos reservados. Consulta el archivo [`LICENSE`](LICENSE) para los términos completos.
+Este proyecto se distribuye bajo **Apache License 2.0 (`Apache-2.0`)**. Se permite su uso en productos comerciales, incluidos productos cerrados, conforme a sus términos. Al redistribuir el código o trabajos derivados, conserva la licencia y los avisos requeridos; identifica los archivos modificados. Consulta [`LICENSE`](LICENSE). Las marcas, logos y assets de Senselab no se licencian bajo Apache 2.0, y las dependencias de terceros mantienen sus propias licencias.
 
 ### 💼 Planes Comerciales
 
@@ -2746,7 +2746,7 @@ Estamos siempre buscando:
 
 ***
 
-<p align="center"><strong>"No hacemos cualquier cosa. Hacemos cosas con sentido."</strong><br><br><br><br><strong>Senselab</strong><br><em>Soluciones Tecnológicas Completas</em><br><em>SenseLab | Tecnología versátil con alma costarricense</em><br><br>📧 <a href="mailto:deadmooncr@gmail.com">deadmooncr@gmail.com</a><br><br><sub>© 2026 Senselab - Todos los derechos reservados</sub><br><sub>Licencia Propietaria — Sistemas Senselab</sub></p>
+<p align="center"><strong>"No hacemos cualquier cosa. Hacemos cosas con sentido."</strong><br><br><br><br><strong>Senselab</strong><br><em>Soluciones Tecnológicas Completas</em><br><em>SenseLab | Tecnología versátil con alma costarricense</em><br><br>📧 <a href="mailto:deadmooncr@gmail.com">deadmooncr@gmail.com</a><br><br><sub>© 2026 Senselab</sub><br><sub>Código bajo Apache License 2.0; las marcas y logos conservan sus derechos reservados</sub></p>
 
 ***
 

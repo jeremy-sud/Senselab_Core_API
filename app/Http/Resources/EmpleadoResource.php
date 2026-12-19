@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Empleado
+ */
 class EmpleadoResource extends JsonResource
 {
     /**
@@ -23,10 +28,14 @@ class EmpleadoResource extends JsonResource
             'numero_documento' => $this->numero_documento,
             'fecha_nacimiento' => $this->fecha_nacimiento,
             'edad' => $this->fecha_nacimiento ? \Carbon\Carbon::parse($this->fecha_nacimiento)->age : null,
-            'genero' => $this->genero,
-            'fecha_contratacion' => $this->fecha_contratacion,
-            'antiguedad_anos' => $this->fecha_contratacion ? \Carbon\Carbon::parse($this->fecha_contratacion)->diffInYears(now()) : null,
+            'genero' => $this->getAttribute('genero'),
+            'fecha_contratacion' => $fechaContratacion = $this->getAttribute('fecha_contratacion'),
+            'antiguedad_anos' => is_string($fechaContratacion) || $fechaContratacion instanceof \DateTimeInterface ? \Carbon\Carbon::parse($fechaContratacion)->diffInYears(now()) : null,
             'cargo' => $this->whenLoaded('cargo', function () {
+                if (!$this->cargo) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cargo->id,
                     'nombre' => $this->cargo->nombre
@@ -34,11 +43,11 @@ class EmpleadoResource extends JsonResource
             }),
             'cargo_id' => $this->cargo_id,
             'salario' => (float) $this->salario,
-            'salario_formateado' => number_format($this->salario, 2, '.', ','),
+            'salario_formateado' => number_format((float) $this->salario, 2, '.', ','),
             'usuario' => $this->whenLoaded('usuario', function () {
                 return $this->usuario ? [
                     'id' => $this->usuario->id,
-                    'nombre_usuario' => $this->usuario->nombre_usuario,
+                    'nombre_usuario' => $this->usuario->getAttribute('nombre_usuario'),
                     'email' => $this->usuario->email
                 ] : null;
             }),

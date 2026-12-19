@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -21,7 +23,8 @@ class FeCertificadoDigitalController extends Controller
 {
     public function __construct(
         private readonly FeCertificadoDigitalService $service
-    ) {}
+    ) {
+    }
     #[OA\Get(
         path: '/api/fe-certificados-digitales',
         summary: 'Listar certificados digitales',

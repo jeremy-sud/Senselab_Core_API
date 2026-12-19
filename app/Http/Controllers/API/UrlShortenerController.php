@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -42,13 +44,13 @@ class UrlShortenerController extends Controller
     /**
      * Display a listing of the resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/url-shortener',
         summary: 'Listar URLs acortadas',
         security: [['sanctum' => []]],
         tags: ['URL Shortener'],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
         ]
     )]
 
@@ -75,14 +77,14 @@ class UrlShortenerController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/url-shortener',
         summary: 'Crear URL corta',
         security: [['sanctum' => []]],
         tags: ['URL Shortener'],
         responses: [
-            new OA\Response(response: 201, description: 'Recurso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'Recurso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -121,17 +123,17 @@ class UrlShortenerController extends Controller
     /**
      * Display the specified resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/url-shortener/{id}',
         summary: 'Obtener URL corta',
         security: [['sanctum' => []]],
         tags: ['URL Shortener'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -210,17 +212,17 @@ class UrlShortenerController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/url-shortener/{id}',
         summary: 'Eliminar URL corta',
         security: [['sanctum' => []]],
         tags: ['URL Shortener'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

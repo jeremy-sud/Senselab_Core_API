@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ final class HorarioRutaUpdateDTO
         public readonly ?string $hora_llegada_estimada = null,
         public readonly ?string $estado = null,
         public readonly ?bool $activo = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

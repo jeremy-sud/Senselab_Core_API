@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class () extends Migration {
     /**
      * Tablas que tienen columna empresa_id sin foreign key explícita.
      * Política: ON UPDATE CASCADE, ON DELETE RESTRICT para no borrar datos históricos accidentalmente.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -46,13 +48,13 @@ class CheckPermission
 
         // Verificar si el usuario tiene al menos uno de los permisos usando cache
         $hasPermission = false;
-        
+
         if (count($permissions) === 1) {
             // Un solo permiso - verificación directa con cache
             $hasPermission = $this->permissionService->userHasPermission($user, $permissions[0]);
         } else {
             // Múltiples permisos - verificar si tiene alguno con cache
-            $hasPermission = $this->permissionService->userHasAnyPermission($user, $permissions);
+            $hasPermission = $this->permissionService->userHasAnyPermission($user, array_values($permissions));
         }
 
         if (!$hasPermission) {

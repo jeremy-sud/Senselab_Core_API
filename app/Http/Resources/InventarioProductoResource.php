@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\InventarioProducto
+ */
 class InventarioProductoResource extends JsonResource
 {
     /**
@@ -27,15 +32,23 @@ class InventarioProductoResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             'almacen' => $this->whenLoaded('almacen', function () {
+                if (!$this->almacen) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->almacen->id,
                     'nombre' => $this->almacen->nombre,
                 ];
             }),
-            
+
             'producto' => $this->whenLoaded('producto', function () {
+                if (!$this->producto) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->producto->id,
                     'nombre' => $this->producto->nombre,

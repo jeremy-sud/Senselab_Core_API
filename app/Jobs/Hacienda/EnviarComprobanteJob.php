@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs\Hacienda;
 
 use App\Exceptions\HaciendaException;

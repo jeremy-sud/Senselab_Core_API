@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -30,22 +29,22 @@ return new class extends Migration
             $table->index(['empresa_id', 'codigo'], 'cuentas_contables_ibfk_1');
             $table->index('cuenta_padre_id', 'fk_ctacont_padre');
             $table->index('tipo_cuenta_id', 'fk_ctacont_tipocuenta_final');
-            
+
             $table->foreign('cuenta_padre_id', 'cuentas_contables_ibfk_2')
                   ->references('id')->on('cuentas_contables')
                   ->onDelete('restrict')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('cuenta_padre_id', 'fk_ctacont_padre')
                   ->references('id')->on('cuentas_contables')
                   ->onDelete('set null')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('tipo_cuenta_id', 'fk_ctacont_tipocuenta_final')
                   ->references('id')->on('tipos_cuentas')
                   ->onDelete('restrict')
                   ->onUpdate('cascade');
-            
+
             $table->foreign('empresa_id', 'fk_cuentacont_empresa')
                   ->references('id')->on('empresas')
                   ->onDelete('restrict')

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,11 +47,17 @@ class FeDetalleSurtido extends Model
         'subtotal_surtido' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FeLineaDetalle, $this>
+     */
     public function lineaDetalle(): BelongsTo
     {
         return $this->belongsTo(FeLineaDetalle::class, 'linea_detalle_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\FeSurtidoImpuesto, $this>
+     */
     public function impuestos(): HasMany
     {
         return $this->hasMany(FeSurtidoImpuesto::class, 'detalle_surtido_id');

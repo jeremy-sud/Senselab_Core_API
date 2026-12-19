@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -110,8 +112,11 @@ class UpdateMovimientoBancarioRequest extends FormRequest
         $validator->after(function ($validator) {
             // Validar que si está conciliado, no se puede desconciliar sin autorización
             if ($this->has('conciliado') && $this->conciliado === false) {
-                $movimiento = \App\Models\MovimientoBancario::find($this->route('movimiento_bancario'));
-                if ($movimiento && $movimiento->conciliado) {
+                $routeMov = $this->route('movimiento_bancario');
+                $movimiento = $routeMov instanceof \App\Models\MovimientoBancario
+                    ? $routeMov
+                    : \App\Models\MovimientoBancario::find((int) $routeMov);
+                if ($movimiento instanceof \App\Models\MovimientoBancario && $movimiento->conciliado) {
                     $validator->errors()->add(
                         'conciliado',
                         'No se puede desconciliar un movimiento que ya fue conciliado. Contacte al administrador.'

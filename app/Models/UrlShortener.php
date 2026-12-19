@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,11 @@ use App\Traits\HasActiveScope;
 class UrlShortener extends Model
 {
     /** @use HasFactory<\Database\Factories\UrlShortenerFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * Nombre de la tabla asociada al modelo.
      *
@@ -27,14 +32,14 @@ class UrlShortener extends Model
      *
      * @var string
      */
-    const CREATED_AT = 'creado_en';
+    public const CREATED_AT = 'creado_en';
 
     /**
      * Nombre de la columna para updated_at.
      *
      * @var string
      */
-    const UPDATED_AT = 'actualizado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables en masa.
@@ -72,7 +77,7 @@ class UrlShortener extends Model
     /**
      * Relación con Empresa.
      *
-     * @return BelongsTo
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -82,7 +87,7 @@ class UrlShortener extends Model
     /**
      * Relación con Usuario.
      *
-     * @return BelongsTo
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): BelongsTo
     {
@@ -92,8 +97,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar solo URLs activas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -103,8 +108,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar URLs no eliminadas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -114,8 +119,8 @@ class UrlShortener extends Model
     /**
      * Scope para filtrar URLs no expiradas.
      *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoExpirados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -156,6 +161,8 @@ class UrlShortener extends Model
      */
     public function isAvailable(): bool
     {
-        return $this->activo && !$this->eliminado && !$this->isExpired();
+        return (bool) $this->getAttribute('activo')
+            && ! (bool) $this->getAttribute('eliminado')
+            && ! $this->isExpired();
     }
 }

@@ -1220,24 +1220,20 @@ class VentaService
         };
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizarDecimal(mixed $valor, int $scale = 2): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            return bcadd(trim($valor), '0', $scale);
-        }
-
-        return number_format((float) $valor, $scale, '.', '');
+        return \App\Support\Money\BcMath::decimal($valor, $scale);
     }
 
+    /**
+     * @param numeric-string $number
+     * @return numeric-string
+     */
     private function bcRound(string $number, int $precision = 2): string
     {
-        $neg = str_starts_with($number, '-');
-        $abs = $neg ? substr($number, 1) : $number;
-        $half = '0.' . str_repeat('0', $precision) . '5';
-        $rounded = bcadd($abs, $half, $precision);
-
-        return ($neg && bccomp($rounded, '0.' . str_repeat('0', $precision), $precision) > 0)
-            ? '-' . $rounded
-            : $rounded;
+        return \App\Support\Money\BcMath::round($number, $precision);
     }
 }

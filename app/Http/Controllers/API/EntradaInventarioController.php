@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -26,7 +28,9 @@ class EntradaInventarioController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private EntradaInventarioService $entradaService) {}
+    public function __construct(private EntradaInventarioService $entradaService)
+    {
+    }
 
     /**
      * GET /api/entradas-inventario

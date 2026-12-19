@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -12,10 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class RutaParada extends Model
 {
     /** @use HasFactory<\Database\Factories\RutaParadaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'ruta_paradas';
 
@@ -51,16 +55,25 @@ class RutaParada extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Ruta, $this>
+     */
     public function ruta(): BelongsTo
     {
         return $this->belongsTo(Ruta::class, 'ruta_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\RutaTarifaTramo, $this>
+     */
     public function tarifasOrigen(): HasMany
     {
         return $this->hasMany(RutaTarifaTramo::class, 'parada_origen_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\RutaTarifaTramo, $this>
+     */
     public function tarifasDestino(): HasMany
     {
         return $this->hasMany(RutaTarifaTramo::class, 'parada_destino_id');

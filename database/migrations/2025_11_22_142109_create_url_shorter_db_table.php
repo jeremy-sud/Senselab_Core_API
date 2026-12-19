@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
      */
@@ -25,19 +24,19 @@ return new class extends Migration
             $table->boolean('eliminado')->default(false);
             $table->timestamp('creado_en')->useCurrent();
             $table->timestamp('actualizado_en')->useCurrent()->useCurrentOnUpdate();
-            
+
             // Índices
             $table->index('empresa_id', 'idx_url_shorter_empresa');
             $table->index('usuario_id', 'idx_url_shorter_usuario');
             $table->index('slug', 'idx_url_shorter_slug');
             $table->index('activo', 'idx_url_shorter_activo');
             $table->index('eliminado', 'idx_url_shorter_eliminado');
-            
+
             // Foreign Keys
             $table->foreign('empresa_id', 'fk_url_shorter_empresa')
                   ->references('id')->on('empresas')
                   ->onDelete('cascade');
-            
+
             $table->foreign('usuario_id', 'fk_url_shorter_usuario')
                   ->references('id')->on('usuarios')
                   ->onDelete('set null');

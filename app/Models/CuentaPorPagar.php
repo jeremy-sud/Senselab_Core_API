@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\BelongsToTenant;
@@ -13,7 +14,11 @@ use App\Traits\HasActiveScope;
 class CuentaPorPagar extends Model
 {
     /** @use HasFactory<\Database\Factories\CuentaPorPagarFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -22,8 +27,8 @@ class CuentaPorPagar extends Model
      */
     protected $table = 'cuentas_por_pagar';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -103,6 +108,7 @@ class CuentaPorPagar extends Model
 
     /**
      * Get the empresa that owns the cuenta por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -111,6 +117,7 @@ class CuentaPorPagar extends Model
 
     /**
      * Get the proveedor that owns the cuenta por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
      */
     public function proveedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -119,6 +126,7 @@ class CuentaPorPagar extends Model
 
     /**
      * Get the orden de compra associated with the cuenta por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\OrdenCompra, $this>
      */
     public function ordenCompra(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -129,6 +137,7 @@ class CuentaPorPagar extends Model
 
     /**
      * Get the pagos for the cuenta por pagar.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\PagoCuentaPagar, $this>
      */
     public function pagos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -142,16 +151,16 @@ class CuentaPorPagar extends Model
      */
     public function getEstaVencidaAttribute(): mixed
     {
-        return $this->fecha_vencimiento < now() && 
-               $this->monto_pendiente > 0 && 
+        return $this->fecha_vencimiento < now() &&
+               $this->monto_pendiente > 0 &&
                $this->estado !== 'Anulada';
     }
 
     /**
      * Scope para filtrar cuentas por pagar activas.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -162,8 +171,8 @@ class CuentaPorPagar extends Model
     /**
      * Scope para filtrar cuentas por pagar pendientes.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopePendientes(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -174,8 +183,8 @@ class CuentaPorPagar extends Model
     /**
      * Scope para filtrar cuentas por pagar vencidas.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeVencidas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

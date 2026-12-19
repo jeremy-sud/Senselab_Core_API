@@ -26,7 +26,7 @@
 | **`v5.8.0`** | **Fases 47–50** | Hacienda v4.4 real (`proc_open` `pass:fd`, 9 XSD, clave 50 dígitos, `HaciendaWorkflowService`), BD CRC `DECIMAL(18,2)` + `RESTRICT`, integridad contable (`SecuenciaContable`), CxC/CxP, D-104/D-151, bancos (`ExtractoBancarioLinea`) e inventario | ✅ Completada |
 | **`v5.9.0`** | **Fases 51–54** | Colas tenant-aware + Redis Dual (`senselab_redis` / `senselab_redis_queue`), OpenAPI 0-Ghost (`455` paths / `680` ops), Regla 2 completa (`136` servicios, `17` DTOs activos), IA segura (`AiPiiRedactor`, `AiQuotaGuardService`) y GDPR/CNPT (`StatutoryRetentionRegistry`) | ✅ Completada |
 | **`v5.10.0`** | **Fases 55–56** | PHPStan L8 Honesto (`0` comodines), Laravel Pint, CI MySQL 8.0 / PostgreSQL 16, Planilla CCSS/Renta/SICERE CR (`ParametroPlanilla`, `CostaRicaPayrollCalculatorService`) y Transporte ARESEP / APIs CR (`ExternalApiCircuitBreaker`) | ✅ Completada |
-| **`v6.0.0 GA`** | **Fase 57** | FrankenPHP `v1.14` + `laravel/octane v2.28` no-root (`ResetSenselabRequestState`), `queue:health` + Kubernetes validado (Kustomize v5.4.3), `0/81` Resources N+1, `PERF-09` SQL/`chunkById`, cierre FASE 22 (`ADR-003`), `vendor/` des-rastreado (`0`), `.env.example` `312/312`, licencia `Proprietary` y certificación Go/No-Go (`9.6/10`) | ✅ Completada |
+| **`v6.0.0 GA`** | **Fase 57** | FrankenPHP `v1.14` + `laravel/octane v2.28` no-root (`ResetSenselabRequestState`), `queue:health` + Kubernetes validado (Kustomize v5.4.3), `0/81` Resources N+1, `PERF-09` SQL/`chunkById`, cierre FASE 22 (`ADR-003`), `vendor/` des-rastreado (`0`), `.env.example` `312/312`, licencia `Proprietary` al cierre de la versión (migrada a Apache-2.0 el 2026-12-18) y certificación Go/No-Go (`9.6/10`) | ✅ Completada |
 
 ---
 

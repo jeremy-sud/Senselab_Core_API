@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\UnidadMedida
+ */
 class UnidadMedidaResource extends JsonResource
 {
     /**
@@ -15,9 +20,9 @@ class UnidadMedidaResource extends JsonResource
         return [
             'id' => $this->id,
             'nombre' => $this->nombre,
-            'abreviatura' => $this->abreviatura,
-            'codigo_oficial' => $this->codigo_oficial,
-            'nombre_completo' => "{$this->nombre} ({$this->abreviatura})",
+            'abreviatura' => $abreviatura = $this->getAttribute('abreviatura'),
+            'codigo_oficial' => $this->getAttribute('codigo_oficial'),
+            'nombre_completo' => "{$this->nombre} (" . (string) $abreviatura . ')',
             'activo' => (bool) $this->activo,
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,

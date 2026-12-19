@@ -21,7 +21,8 @@ class CreditController extends Controller
 {
     public function __construct(
         private CreditScoringService $creditService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/ai/credit/score/{clienteId}',

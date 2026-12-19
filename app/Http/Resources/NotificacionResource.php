@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -19,55 +21,55 @@ class NotificacionResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            
+
             // Usuario receptor
             'usuario_id' => $this->usuario_id,
             'usuario' => new UsuarioResource($this->whenLoaded('usuario')),
-            
+
             // Tipo de notificación
             'tipo' => $this->tipo,
-            'categoria' => $this->categoria,
+            'categoria' => $this->getAttribute('categoria'),
             'prioridad' => $this->prioridad,
-            
+
             // Contenido
             'titulo' => $this->titulo,
             'mensaje' => $this->mensaje,
-            'icono' => $this->icono,
-            'color' => $this->color,
-            
+            'icono' => $this->getAttribute('icono'),
+            'color' => $this->getAttribute('color'),
+
             // Datos adicionales (JSON)
             'datos' => $this->datos,
-            
+
             // Entidad relacionada (morfable — solo si fue eager-loaded, 0 N+1)
-            'entidad_tipo' => $this->entidad_tipo,
-            'entidad_id' => $this->entidad_id,
+            'entidad_tipo' => $this->getAttribute('entidad_tipo'),
+            'entidad_id' => $this->getAttribute('entidad_id'),
             'entidad' => $this->whenLoaded(
                 'entidad',
                 fn () => $this->getEntidadResource()
             ),
-            
+
             // Acciones
-            'accion_url' => $this->accion_url,
-            'accion_texto' => $this->accion_texto,
-            
+            'accion_url' => $this->getAttribute('accion_url'),
+            'accion_texto' => $this->getAttribute('accion_texto'),
+
             // Estado
             'leida' => $this->leida,
-            'fecha_lectura' => $this->fecha_lectura,
-            'archivada' => $this->archivada,
-            
+            'fecha_lectura' => $this->getAttribute('fecha_lectura'),
+            'archivada' => $this->getAttribute('archivada'),
+
             // Canal de envío
-            'canal' => $this->canal,
-            'enviada_email' => $this->enviada_email,
-            'enviada_push' => $this->enviada_push,
-            
+            'canal' => $this->getAttribute('canal'),
+            'enviada_email' => $this->getAttribute('enviada_email'),
+            'enviada_push' => $this->getAttribute('enviada_push'),
+
             // Timestamps
             'created_at' => $this->creado_en,
             'updated_at' => null,
-            'expires_at' => $this->expires_at,
-            
+            'expires_at' => $expiresAt = $this->getAttribute('expires_at'),
+
             // Información adicional
-            'tiempo_transcurrido' => $this->creado_en?->diffForHumans(),
-            'esta_expirada' => $this->expires_at ? $this->expires_at < now() : false,
+            'tiempo_transcurrido' => $this->getAttribute('creado_en') !== null ? $this->creado_en->diffForHumans() : null,
+            'esta_expirada' => $expiresAt ? $expiresAt < now() : false,
         ];
     }
 
@@ -76,20 +78,28 @@ class NotificacionResource extends JsonResource
      */
     protected function getEntidadResource(): mixed
     {
-        if (!$this->relationLoaded('entidad') || !$this->entidad) {
+        if (!$this->relationLoaded('entidad')) {
             return null;
         }
 
-        return match ($this->entidad_tipo) {
-            'App\Models\ComprobanteElectronicoFe' => new ComprobanteElectronicoFeResource($this->entidad),
-            'App\Models\Venta' => new VentaResource($this->entidad),
-            'App\Models\OrdenCompra' => new OrdenCompraResource($this->entidad),
-            'App\Models\CuentaPorCobrar' => new CuentaPorCobrarResource($this->entidad),
-            'App\Models\CuentaPorPagar' => new CuentaPorPagarResource($this->entidad),
-            'App\Models\Usuario' => new UsuarioResource($this->entidad),
+        $entidad = $this->getRelation('entidad');
+
+        if (!$entidad) {
+            return null;
+        }
+
+        $entidadTipo = $this->getAttribute('entidad_tipo');
+
+        return match ($entidadTipo) {
+            'App\Models\ComprobanteElectronicoFe' => new ComprobanteElectronicoFeResource($entidad),
+            'App\Models\Venta' => new VentaResource($entidad),
+            'App\Models\OrdenCompra' => new OrdenCompraResource($entidad),
+            'App\Models\CuentaPorCobrar' => new CuentaPorCobrarResource($entidad),
+            'App\Models\CuentaPorPagar' => new CuentaPorPagarResource($entidad),
+            'App\Models\Usuario' => new UsuarioResource($entidad),
             default => [
-                'id' => $this->entidad->id ?? null,
-                'tipo' => class_basename($this->entidad_tipo),
+                'id' => data_get($entidad, 'id'),
+                'tipo' => is_string($entidadTipo) ? class_basename($entidadTipo) : '',
             ],
         };
     }

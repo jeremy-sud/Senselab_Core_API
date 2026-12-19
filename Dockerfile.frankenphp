@@ -17,7 +17,7 @@ LABEL org.opencontainers.image.title="Senselab Core API (FrankenPHP/Octane)"
 LABEL org.opencontainers.image.description="Senselab Core API — FrankenPHP (Caddy + PHP 8.4 Production Runtime)"
 LABEL org.opencontainers.image.version="6.0.0"
 LABEL org.opencontainers.image.vendor="Sistemas Senselab"
-LABEL org.opencontainers.image.licenses="Proprietary"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # Instalar extensiones PHP obligatorias para ERP, Hacienda v4.4, Redis y colas
 RUN install-php-extensions \

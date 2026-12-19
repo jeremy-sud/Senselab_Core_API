@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class Producto extends Model
 {
     /** @use HasFactory<\Database\Factories\ProductoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'productos';
     public $timestamps = true;
@@ -27,8 +33,8 @@ class Producto extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'categoria_id',
@@ -84,60 +90,100 @@ class Producto extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CategoriaProducto, $this>
+     */
     public function categoria(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(CategoriaProducto::class, 'categoria_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\UnidadMedida, $this>
+     */
     public function unidadMedida(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(UnidadMedida::class, 'unidad_medida_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Marca, $this>
+     */
     public function marca(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Marca::class, 'marca_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
+     */
     public function proveedor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Proveedor::class, 'proveedor_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TipoImpuesto, $this>
+     */
     public function tipoImpuesto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(TipoImpuesto::class, 'tipo_impuesto_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cabys, $this>
+     */
     public function cabys(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Cabys::class, 'cabys_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\InventarioProducto, $this>
+     */
     public function inventarios(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(InventarioProducto::class, 'producto_id');
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 
-    public function scopePorCategoria(mixed $q, mixed $categoriaId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorCategoria(mixed $q, mixed $categoriaId): Builder
+    {
         return $q->where('categoria_id', $categoriaId);
     }
 
-    public function scopePorTipo(mixed $q, mixed $tipo): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorTipo(mixed $q, mixed $tipo): Builder
+    {
         return $q->where('tipo_producto', $tipo);
     }
 

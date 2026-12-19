@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Events;
 
 use Illuminate\Broadcasting\InteractsWithSockets;
@@ -14,7 +16,9 @@ use Illuminate\Queue\SerializesModels;
  */
 abstract class WebhookEvent
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable;
+    use InteractsWithSockets;
+    use SerializesModels;
 
     /**
      * @param string $evento Nombre del evento (e.g. 'venta.creada')
@@ -25,5 +29,6 @@ abstract class WebhookEvent
         public readonly string $evento,
         public readonly int $empresaId,
         public readonly array $payload,
-    ) {}
+    ) {
+    }
 }

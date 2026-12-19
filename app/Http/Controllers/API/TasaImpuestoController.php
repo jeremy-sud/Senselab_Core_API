@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -27,7 +29,8 @@ class TasaImpuestoController extends Controller
 {
     public function __construct(
         private readonly TasaImpuestoService $service
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/tasas-impuesto',

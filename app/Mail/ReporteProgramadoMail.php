@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
@@ -11,14 +13,16 @@ use Illuminate\Queue\SerializesModels;
 
 class ReporteProgramadoMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable;
+    use SerializesModels;
 
     public function __construct(
         public readonly string $nombreReporte,
         public readonly string $tipoReporte,
         public readonly string $filePath,
         public readonly string $fileName,
-    ) {}
+    ) {
+    }
 
     public function envelope(): Envelope
     {

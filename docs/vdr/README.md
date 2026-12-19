@@ -73,7 +73,7 @@ Este directorio contiene todos los documentos organizados para el sitio de venta
 | 4.4 | Seguridad OWASP Top 10 | `SECURITY.md` | Subir PDF |
 | 4.5 | Security & Compliance Summary (VDR) | `docs/vdr/05_SECURITY_COMPLIANCE_SUMMARY.md` | **NUEVO** → Subir PDF |
 | 4.6 | Declaración de Propiedad Intelectual | `docs/vdr/04_IP_DECLARATION.md` | **NUEVO** → Subir PDF firmado |
-| 4.7 | Licencia de Propiedad Exclusiva | `LICENSE` | Subir PDF |
+| 4.7 | Licencia Apache 2.0 del código fuente | `LICENSE` | Revisar el texto vigente |
 
 **⚠️ NO subir:** `credenciales_sandbox_hacienda.txt`, archivos `.env`, API keys.
 

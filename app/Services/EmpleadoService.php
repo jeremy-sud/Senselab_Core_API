@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Empleado;
@@ -24,7 +26,7 @@ class EmpleadoService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, Empleado><int, \App\Models\Empleado>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

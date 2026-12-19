@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Etiqueta
+ */
 class EtiquetaResource extends JsonResource
 {
     /**
@@ -23,10 +28,10 @@ class EtiquetaResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             // Contador de usos
             'veces_usada' => $this->whenCounted('entidadEtiquetas'),
-            
+
             // Relaciones
             'empresa' => $this->whenLoaded('empresa'),
             'entidad_etiquetas' => EntidadEtiquetaResource::collection($this->whenLoaded('entidadEtiquetas')),

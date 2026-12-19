@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Caja
+ */
 class CajaResource extends JsonResource
 {
     /**
@@ -28,6 +33,10 @@ class CajaResource extends JsonResource
 
             // Relaciones
             'sucursal' => $this->whenLoaded('sucursal', function () {
+                if (!$this->sucursal) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->sucursal->id,
                     'nombre' => $this->sucursal->nombre,

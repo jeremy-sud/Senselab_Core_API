@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Rules\CrTelefono;
@@ -7,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para crear sucursales
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
@@ -67,7 +69,7 @@ class StoreSucursalRequest extends FormRequest
         $validator->after(function ($validator) {
             if ($this->es_principal) {
                 $authUser = $this->user();
-        $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+                $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
                 $existe = \App\Models\Sucursal::where('empresa_id', $empresaId)
                     ->where('es_principal', true)
                     ->exists();

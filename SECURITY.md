@@ -1,7 +1,7 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 15 de Diciembre de 2026  
-> **Versión:** `6.0.0 GA` (`0 CVEs activos` · 14/14 Fases Maestras `44–57` certificadas · Licencia Propietaria)  
+> **Última actualización:** 18 de Diciembre de 2026
+> **Versión:** `6.0.0 GA` (`0 CVEs activos` · 14/14 Fases Maestras `44–57` certificadas · Licencia Apache-2.0)
 > **Clasificación:** Documento Interno de Seguridad  
 > **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md) · [Certificación v6.0.0 GA](docs/CERTIFICACION_V6_GA_GO_NOGO.md)
 
@@ -24,7 +24,7 @@
 - **Runtime FrankenPHP/Octane, Kubernetes Hardened e Higiene Git (FASE 57 — `v6.0.0 GA`):**
   - `laravel/octane v2.28` + `Dockerfile.frankenphp` no-root (`uid=1000`, `0` secretos en imagen) con `ResetSenselabRequestState` + `FlushAuthenticationState` + `SentryService::resetRequestScope()` (0 fuga cross-tenant) y eliminación de `Monolog\Processor\UidProcessor`.
   - Kubernetes endurecido sin secretos en Git (`kubernetes/base/secret.yaml` eliminado → `external-secret.yaml`), `ServiceAccount` con `automountServiceAccountToken: false`, `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`, `drop: [ALL]`), `NetworkPolicy`, `PodDisruptionBudget`, bloqueo `403` de `/api/metrics*` y `/api/internal/*` en Ingress y CronJob de backup cifrado AES-256-CBC a S3.
-  - `vendor/` des-rastreado de Git (`0` archivos), `312/312` variables de entorno documentadas en `.env.example` sin contraseñas ni certificados personales, y licencia unificada `Proprietary`.
+  - `vendor/` des-rastreado de Git (`0` archivos), `312/312` variables de entorno documentadas en `.env.example` sin contraseñas ni certificados personales; código fuente bajo Apache-2.0 y marcas/assets excluidos según `LICENSE`.
 - **APIs Públicas CR y Supply Chain (`0 CVEs`):**
   - `BccrIndicadoresService` envía credenciales exclusivamente por `POST` form-urlencoded (nunca en query string/logs); `CostaRicaPublicApiService::consultarExoneracion()` opera en modo **fail-closed (`vigente = false`)** si falta `fechaVencimiento`; `ExternalApiCircuitBreaker` protege todas las integraciones externas.
   - `composer audit --locked` = **0 CVEs / 0 abandonados** · `pnpm audit` = **0 CVEs**.

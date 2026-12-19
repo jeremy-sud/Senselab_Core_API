@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class Presupuesto extends Model
 {
     /** @use HasFactory<\Database\Factories\PresupuestoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'presupuestos';
     public $timestamps = true;
@@ -27,8 +33,8 @@ class Presupuesto extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'nombre',
@@ -65,26 +71,44 @@ class Presupuesto extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DetallePresupuesto, $this>
+     */
     public function detalles(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(DetallePresupuesto::class, 'presupuesto_id');
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 
-    public function scopePorEstado(mixed $q, mixed $estado): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEstado(mixed $q, mixed $estado): Builder
+    {
         return $q->where('estado', $estado);
     }
 
@@ -111,7 +135,7 @@ class Presupuesto extends Model
     /* --------------------- Helpers --------------------- */
     public function duracionDias(): mixed
     {
-        if (!$this->periodo_inicio || !$this->periodo_fin) {
+        if ($this->getAttribute('periodo_inicio') === null || $this->getAttribute('periodo_fin') === null) {
             return null;
         }
         return (int) abs($this->periodo_inicio->diffInDays($this->periodo_fin)) + 1;

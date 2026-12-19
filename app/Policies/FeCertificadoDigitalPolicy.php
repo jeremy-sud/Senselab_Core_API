@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\Usuario;
@@ -25,12 +27,15 @@ class FeCertificadoDigitalPolicy extends BasePolicy
      */
     public function view(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $certificado = $model;
-        if (!$user->hasPermission('ver-facturacion_electronica')) {
+        if (! $model instanceof FeCertificadoDigital) {
             return false;
         }
 
-        return $certificado->empresa_id === $user->empresa_id;
+        if (! $user->hasPermission('ver-facturacion_electronica')) {
+            return false;
+        }
+
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -47,16 +52,19 @@ class FeCertificadoDigitalPolicy extends BasePolicy
      */
     public function update(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $certificado = $model;
-        if (!$user->hasPermission('editar-facturacion_electronica')) {
+        if (! $model instanceof FeCertificadoDigital) {
             return false;
         }
 
-        if (!$user->hasAnyRole(['Administrador', 'Gerente'])) {
+        if (! $user->hasPermission('editar-facturacion_electronica')) {
             return false;
         }
 
-        return $certificado->empresa_id === $user->empresa_id;
+        if (! $user->hasAnyRole(['Administrador', 'Gerente'])) {
+            return false;
+        }
+
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -64,22 +72,25 @@ class FeCertificadoDigitalPolicy extends BasePolicy
      */
     public function delete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $certificado = $model;
-        if (!$user->hasPermission('eliminar-facturacion_electronica')) {
+        if (! $model instanceof FeCertificadoDigital) {
+            return false;
+        }
+
+        if (! $user->hasPermission('eliminar-facturacion_electronica')) {
             return false;
         }
 
         // Solo administradores pueden eliminar certificados
-        if (!$user->hasRole('Administrador')) {
+        if (! $user->hasRole('Administrador')) {
             return false;
         }
 
         // No se puede eliminar el certificado activo
-        if ($certificado->activo) {
+        if ($model->activo) {
             return false;
         }
 
-        return $certificado->empresa_id === $user->empresa_id;
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -87,10 +98,13 @@ class FeCertificadoDigitalPolicy extends BasePolicy
      */
     public function restore(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $certificado = $model;
+        if (! $model instanceof FeCertificadoDigital) {
+            return false;
+        }
+
         return $user->hasPermission('editar-facturacion_electronica')
             && $user->hasRole('Administrador')
-            && $certificado->empresa_id === $user->empresa_id;
+            && $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -98,10 +112,13 @@ class FeCertificadoDigitalPolicy extends BasePolicy
      */
     public function forceDelete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $certificado = $model;
+        if (! $model instanceof FeCertificadoDigital) {
+            return false;
+        }
+
         return $user->hasPermission('eliminar-facturacion_electronica')
             && $user->hasRole('Administrador')
-            && $certificado->empresa_id === $user->empresa_id;
+            && $model->empresa_id === $user->empresa_id;
     }
 
     /**

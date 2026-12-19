@@ -7,7 +7,6 @@ use App\Models\Empleado;
 use App\Models\Cargo;
 use App\Models\Departamento;
 use App\Models\PeriodoNomina;
-use App\Models\PagoNomina;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 

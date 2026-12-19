@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +37,7 @@ class ModeloBus extends Model
 
     /**
      * Relación con las unidades de este modelo (Alias para 'unidades' usado en controlador).
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\BusUnidad, $this>
      */
     public function busesUnidades(): HasMany
     {
@@ -43,8 +46,11 @@ class ModeloBus extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
     }
 }

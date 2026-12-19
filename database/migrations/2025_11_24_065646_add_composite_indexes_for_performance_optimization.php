@@ -4,11 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     /**
      * Run the migrations.
-     * 
+     *
      * Sprint 8.2: Índices compuestos estratégicos para optimización de performance
      * Estos índices mejoran las consultas más frecuentes del sistema
      */
@@ -35,7 +34,7 @@ return new class extends Migration
         // === CLIENTES: Optimización de búsquedas y filtros ===
         // (empresa_id, tipo_identificacion) omitido: ya cubierto por prefijo de UNIQUE(empresa_id, tipo_identificacion, numero_identificacion)
         Schema::table('clientes', function (Blueprint $table) {
-            if (Schema::hasColumn('clientes','empresa_id') && Schema::hasColumn('clientes','activo') && Schema::hasColumn('clientes','eliminado')) {
+            if (Schema::hasColumn('clientes', 'empresa_id') && Schema::hasColumn('clientes', 'activo') && Schema::hasColumn('clientes', 'eliminado')) {
                 $table->index(['empresa_id', 'activo', 'eliminado'], 'idx_clientes_empresa_activo_eliminado');
             }
         });
@@ -114,7 +113,7 @@ return new class extends Migration
         // === NOTIFICACIONES: Optimización de consultas de usuario ===
         Schema::table('notificaciones', function (Blueprint $table) {
             // Tabla no contiene columna 'eliminado'; ya existe índice usuario+leida creado en migración base.
-            if (Schema::hasColumn('notificaciones','usuario_id') && Schema::hasColumn('notificaciones','tipo')) {
+            if (Schema::hasColumn('notificaciones', 'usuario_id') && Schema::hasColumn('notificaciones', 'tipo')) {
                 $table->index(['usuario_id', 'tipo'], 'idx_notif_usuario_tipo');
             }
         });
@@ -135,14 +134,14 @@ return new class extends Migration
             return; // Nada que revertir en testing
         }
         // === ELIMINAR ÍNDICES EN ORDEN INVERSO ===
-        
+
         Schema::table('auditoria_actividades', function (Blueprint $table) {
             $table->dropIndex('idx_audit_empresa_tabla_accion');
             $table->dropIndex('idx_audit_usuario_accion');
         });
 
         Schema::table('notificaciones', function (Blueprint $table) {
-            if (Schema::hasColumn('notificaciones','usuario_id')) {
+            if (Schema::hasColumn('notificaciones', 'usuario_id')) {
                 $table->dropIndex('idx_notif_usuario_tipo');
             }
         });
@@ -206,7 +205,7 @@ return new class extends Migration
         });
 
         Schema::table('clientes', function (Blueprint $table) {
-            if (Schema::hasColumn('clientes','empresa_id')) {
+            if (Schema::hasColumn('clientes', 'empresa_id')) {
                 $table->dropIndex('idx_clientes_empresa_activo_eliminado');
             }
         });

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -26,6 +28,10 @@ class DetallePresupuestoResource extends JsonResource
             'presupuesto_id' => $this->presupuesto_id,
             'cuenta_contable_id' => $this->cuenta_contable_id,
             'cuenta_contable' => $this->whenLoaded('cuentaContable', function () {
+                if (!$this->cuentaContable) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->cuentaContable->id,
                     'codigo' => $this->cuentaContable->codigo,
@@ -35,7 +41,7 @@ class DetallePresupuestoResource extends JsonResource
                         : null,
                 ];
             }),
-            'monto_presupuestado' => number_format($this->monto_presupuestado, 2),
+            'monto_presupuestado' => number_format((float) $this->monto_presupuestado, 2),
             'activo' => (bool) $this->activo,
             'created_at' => $this->creado_en?->toISOString(),
             'updated_at' => $this->actualizado_en?->toISOString()

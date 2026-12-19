@@ -2,7 +2,7 @@
 
 /**
  * Rutas de Autenticación y Perfil de Usuario
- * 
+ *
  * @package routes/api
  */
 
@@ -10,7 +10,6 @@ use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\GoogleAuthController;
 use App\Http\Controllers\API\AppleAuthController;
 use App\Http\Controllers\API\MfaController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*

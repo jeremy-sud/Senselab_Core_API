@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -25,7 +27,7 @@ class FixModelTimestamps extends Command
 
         foreach ($files as $file) {
             $content = File::get($file->getPathname());
-            
+
             // Verificar si ya tiene las constantes
             if (str_contains($content, "const CREATED_AT = 'creado_en'")) {
                 $skipped++;
@@ -37,10 +39,10 @@ class FixModelTimestamps extends Command
                 // Reemplazar por timestamps = true y agregar constantes
                 $pattern = '/public \$timestamps = false;/';
                 $replacement = "public \$timestamps = true;\n\n    /**\n     * Nombres personalizados de las marcas de tiempo.\n     */\n    const CREATED_AT = 'creado_en';\n    const UPDATED_AT = 'actualizado_en';";
-                
+
                 $newContent = preg_replace($pattern, $replacement, $content);
-                
-                if ($newContent !== $content) {
+
+                if (is_string($newContent) && $newContent !== $content) {
                     File::put($file->getPathname(), $newContent);
                     $this->info("✓ Actualizado: {$file->getFilename()}");
                     $updated++;

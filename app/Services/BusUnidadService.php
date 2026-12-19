@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
@@ -7,7 +9,6 @@ use App\Models\BusUnidad;
 use App\Models\HorarioRuta;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 /** @extends BaseService<BusUnidad> */
 class BusUnidadService extends BaseService

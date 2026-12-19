@@ -24,7 +24,8 @@ class TenantPortalController extends Controller
 {
     public function __construct(
         private readonly TenantPortalService $portalService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/v5/tenant/webhooks',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -45,13 +47,13 @@ class TipoComprobanteFeController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/tipos-comprobantes-fe',
         summary: 'Listar tipos de comprobante',
         security: [['sanctum' => []]],
         tags: ['Tipos de Comprobante FE'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de tipos de comprobante'),
+        new OA\Response(response: 200, description: 'Listado de tipos de comprobante'),
         ]
     )]
 
@@ -86,14 +88,14 @@ class TipoComprobanteFeController extends Controller
      * @param StoreTipoComprobanteFeRequest $request
      * @return JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/tipos-comprobantes-fe',
         summary: 'Crear tipo de comprobante',
         security: [['sanctum' => []]],
         tags: ['Tipos de Comprobante FE'],
         responses: [
-            new OA\Response(response: 201, description: 'tipo de comprobante creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'tipo de comprobante creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -127,17 +129,17 @@ class TipoComprobanteFeController extends Controller
      * @param int $id
      * @return TipoComprobanteFeResource
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/tipos-comprobantes-fe/{tipoComprobanteFe}',
         summary: 'Obtener tipo de comprobante',
         security: [['sanctum' => []]],
         tags: ['Tipos de Comprobante FE'],
         parameters: [
-            new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de comprobante encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'tipo de comprobante encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -157,18 +159,18 @@ class TipoComprobanteFeController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/tipos-comprobantes-fe/{tipoComprobanteFe}',
         summary: 'Actualizar tipo de comprobante',
         security: [['sanctum' => []]],
         tags: ['Tipos de Comprobante FE'],
         parameters: [
-            new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de comprobante actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'tipo de comprobante actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -206,17 +208,17 @@ class TipoComprobanteFeController extends Controller
      * @param int $id
      * @return JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/tipos-comprobantes-fe/{tipoComprobanteFe}',
         summary: 'Eliminar tipo de comprobante',
         security: [['sanctum' => []]],
         tags: ['Tipos de Comprobante FE'],
         parameters: [
-            new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'tipoComprobanteFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'tipo de comprobante eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'tipo de comprobante eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

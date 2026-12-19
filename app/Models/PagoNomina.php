@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class PagoNomina extends Model
 {
     /** @use HasFactory<\Database\Factories\PagoNominaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'pagos_nomina';
 
@@ -28,8 +34,8 @@ class PagoNomina extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'empleado_id',
@@ -73,16 +79,25 @@ class PagoNomina extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empleado, $this>
+     */
     public function empleado(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empleado::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\PeriodoNomina, $this>
+     */
     public function periodoNomina(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(PeriodoNomina::class, 'periodo_nomina_id');
@@ -90,6 +105,7 @@ class PagoNomina extends Model
 
     /**
      * Relación con la forma de pago.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
      */
     public function formaPago(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -98,6 +114,7 @@ class PagoNomina extends Model
 
     /**
      * Alias: relación con método de pago (misma FK metodo_pago_id).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FormaPago, $this>
      */
     public function metodoPago(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -105,19 +122,35 @@ class PagoNomina extends Model
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEmpleado(mixed $q, mixed $empleadoId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpleado(mixed $q, mixed $empleadoId): Builder
+    {
         return $q->where('empleado_id', $empleadoId);
     }
 
-    public function scopePorPeriodo(mixed $q, mixed $periodoId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorPeriodo(mixed $q, mixed $periodoId): Builder
+    {
         return $q->where('periodo_nomina_id', $periodoId);
     }
 
-    public function scopeRecientes(mixed $q, mixed $limit = 10): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeRecientes(mixed $q, mixed $limit = 10): Builder
+    {
         return $q->orderBy('fecha_pago', 'desc')->limit($limit);
     }
 

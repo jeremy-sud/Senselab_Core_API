@@ -287,11 +287,11 @@ PROMPT;
         }
 
         // Intentar parsear JSON
-        $jsonText = $response['content'];
-        
+        $jsonText = (string) $response['content'];
+
         // Limpiar posibles marcadores de código
-        $jsonText = preg_replace('/^```json\s*/i', '', $jsonText);
-        $jsonText = preg_replace('/\s*```$/i', '', $jsonText);
+        $jsonText = (string) preg_replace('/^```json\s*/i', '', $jsonText);
+        $jsonText = (string) preg_replace('/\s*```$/i', '', $jsonText);
         $jsonText = trim($jsonText);
 
         $parsed = json_decode($jsonText, true);
@@ -359,7 +359,7 @@ PROMPT;
 
             if ($response->successful()) {
                 $models = $response->json()['models'] ?? [];
-                return array_map(fn($m) => [
+                return array_map(fn ($m) => [
                     'name' => $m['name'] ?? '',
                     'displayName' => $m['displayName'] ?? '',
                     'description' => $m['description'] ?? '',
@@ -477,7 +477,7 @@ PROMPT;
         // Verificar si Imagick está disponible
         if (!extension_loaded('imagick')) {
             Log::warning('Imagick extension not available for PDF conversion');
-            
+
             // Fallback: leer PDF como texto si es posible
             return null;
         }
@@ -487,7 +487,7 @@ PROMPT;
             $imagick->setResolution(150, 150);
             $imagick->readImage($pdfPath . '[0]'); // Primera página
             $imagick->setImageFormat('png');
-            
+
             $imageData = $imagick->getImageBlob();
             $imagick->destroy();
 
@@ -577,4 +577,3 @@ PROMPT;
         ];
     }
 }
-

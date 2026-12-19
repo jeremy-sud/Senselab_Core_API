@@ -32,7 +32,8 @@ use Illuminate\Support\Facades\Storage;
 class DataRetentionPolicy extends Model
 {
     /** @use HasFactory<\Database\Factories\DataRetentionPolicyFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'data_retention_policies';
 
@@ -100,11 +101,17 @@ class DataRetentionPolicy extends Model
     // RELACIONES
     // ════════════════════════════════════════════════════════════════
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'created_by');
@@ -114,27 +121,47 @@ class DataRetentionPolicy extends Model
     // SCOPES
     // ════════════════════════════════════════════════════════════════
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('enabled', true);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeAutoExecute(Builder $query): Builder
     {
         return $query->where('auto_execute', true)
             ->where('enabled', true);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeForTable(Builder $query, string $table): Builder
     {
         return $query->where('table_name', $table);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeNeverExecuted(Builder $query): Builder
     {
         return $query->whereNull('last_execution_at');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeWithErrors(Builder $query): Builder
     {
         return $query->whereNotNull('last_error');
@@ -233,13 +260,23 @@ class DataRetentionPolicy extends Model
                 return ['success' => true, 'affected' => 0, 'message' => 'Sin registros que procesar'];
             }
 
-            $result = match ($this->action_on_expiry) {
-                'hard_delete' => $this->executeHardDelete(),
-                'soft_delete' => $this->executeSoftDelete(),
-                'archive' => $this->executeArchive(),
-                'anonymize' => $this->executeAnonymize(),
-                default => ['success' => false, 'error' => 'Acción desconocida'],
-            };
+            switch ($this->action_on_expiry) {
+                case 'hard_delete':
+                    $result = $this->executeHardDelete();
+                    break;
+                case 'soft_delete':
+                    $result = $this->executeSoftDelete();
+                    break;
+                case 'archive':
+                    $result = $this->executeArchive();
+                    break;
+                case 'anonymize':
+                    $result = $this->executeAnonymize();
+                    break;
+                default:
+                    $result = ['success' => false, 'error' => 'Acción desconocida'];
+                    break;
+            }
 
             if (!empty($result['success'])) {
                 $this->recordSuccessfulExecution((int) ($result['affected'] ?? $affectedCount));

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Usuario;
 use App\Models\Empresa;
 use App\Models\ComprobanteElectronicoFe;
-use App\Models\FeLineaDetalle;
 use App\Models\FeCertificadoDigital;
 use App\Services\Hacienda\ClaveNumericaGenerator;
 use Tests\TestCase;
@@ -18,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests E2E de Casos Edge para Facturación Electrónica
- * 
+ *
  * Valida:
  * - Tiquetes electrónicos (sin receptor)
  * - Validaciones de totales incorrectos
@@ -26,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
  * - Contingencia (situación 2 y 3)
  * - Múltiples impuestos
  * - Casos de error de Hacienda
- * 
+ *
  */
 #[Group('e2e')]
 #[Group('facturacion-electronica')]
@@ -60,18 +59,18 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
         ]);
 
         $this->seedPermisos();
-        
+
         $rol = \App\Models\Rol::create([
             'nombre' => 'Admin FE',
             'descripcion' => 'Rol para facturación electrónica',
             'activo' => true,
         ]);
-        
+
         $permisos = \App\Models\Permiso::whereIn('slug', [
             'ver-facturacion_electronica',
             'crear-facturacion_electronica',
         ])->pluck('id');
-        
+
         $rol->permisos()->attach($permisos);
         $this->user->roles()->attach($rol->id);
 
@@ -120,16 +119,16 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
             ->postJson('/api/comprobantes', $tiqueteData);
 
         $response->assertCreated();
-        
+
         $comprobante = ComprobanteElectronicoFe::find($response->json('data.id'));
-        
+
         // Validar que es tiquete
         $this->assertEquals('04', $comprobante->tipo_documento);
-        
+
         // Validar que NO requiere receptor
         $this->assertNull($comprobante->receptor_nombre);
         $this->assertNull($comprobante->receptor_numero_identificacion);
-        
+
         Queue::assertPushed(EnviarComprobanteJob::class);
     }
 
@@ -137,7 +136,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
     public function validacion_totales_incorrectos_rechaza_comprobante()
     {
         // $this->markTestSkipped('Validación de totales aún no implementada en FormRequest');
-        
+
         $facturaData = [
             'tipo_documento' => '01',
             'consecutivo' => '00100001010000000001',
@@ -221,9 +220,9 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
             ->postJson('/api/comprobantes', $facturaData);
 
         $response->assertCreated();
-        
+
         $comprobante = ComprobanteElectronicoFe::find($response->json('data.id'));
-        
+
         // Validar cálculo de descuentos
         $this->assertEquals(2000, $comprobante->total_descuentos);
         $this->assertEquals(18000, $comprobante->total_venta_neta);
@@ -236,7 +235,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
         // $this->markTestSkipped('Test presenta error 500 - requiere investigación adicional del cálculo de totales con líneas exentas');
 
         Queue::fake();
-        
+
         // Mock de servicios externos
         $this->instance(
             \App\Services\Hacienda\HaciendaApiClient::class,
@@ -272,9 +271,9 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
             ->postJson('/api/comprobantes', $facturaData);
 
         $response->assertCreated();
-        
+
         $comprobante = ComprobanteElectronicoFe::find($response->json('data.id'));
-        
+
         // Validar que es exento
         $this->assertEquals(0, $comprobante->total_impuesto);
         $this->assertEquals(50000, $comprobante->total_exento);
@@ -286,7 +285,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
     {
         $generador = new ClaveNumericaGenerator();
         $fecha = Carbon::create(2023, 11, 15);
-        
+
         // Situación 2 = Contingencia
         $clave = $generador->generar(
             $fecha,
@@ -298,7 +297,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
         // Validar formato
         $this->assertEquals(50, strlen($clave));
         $this->assertTrue(ctype_digit($clave));
-        
+
         // Validar que contiene situación 2 en posición 42
         $situacion = substr($clave, 41, 1);
         $this->assertEquals('2', $situacion);
@@ -309,7 +308,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
     {
         $generador = new ClaveNumericaGenerator();
         $fecha = Carbon::create(2023, 11, 15);
-        
+
         // Situación 3 = Sin internet
         $clave = $generador->generar(
             $fecha,
@@ -320,7 +319,7 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
 
         // Validar formato
         $this->assertEquals(50, strlen($clave));
-        
+
         // Validar que contiene situación 3 en posición 42
         $situacion = substr($clave, 41, 1);
         $this->assertEquals('3', $situacion);
@@ -373,9 +372,9 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
             ->postJson('/api/comprobantes', $facturaData);
 
         $response->assertCreated();
-        
+
         $comprobante = ComprobanteElectronicoFe::find($response->json('data.id'));
-        
+
         // Validar que suma todos los impuestos
         $this->assertEquals(1800, $comprobante->total_impuesto); // 1300 + 500
         $this->assertEquals(11800, $comprobante->total_comprobante);

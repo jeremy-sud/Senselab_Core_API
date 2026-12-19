@@ -21,7 +21,8 @@ class TenantDomainController extends Controller
 {
     public function __construct(
         private readonly TenantDomainService $domainService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/v5/tenant/domains',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -39,13 +41,13 @@ class LogAccesoSistemaController extends Controller
     /**
      * Listar logs de acceso
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/logs-acceso-sistema',
         summary: 'Listar logs de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de logs de acceso'),
+        new OA\Response(response: 200, description: 'Listado de logs de acceso'),
         ]
     )]
 
@@ -72,14 +74,14 @@ class LogAccesoSistemaController extends Controller
     /**
      * Crear log de acceso (normalmente automático)
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/logs-acceso-sistema',
         summary: 'Crear log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         responses: [
-            new OA\Response(response: 201, description: 'log de acceso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'log de acceso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -99,17 +101,17 @@ class LogAccesoSistemaController extends Controller
     /**
      * Mostrar log de acceso
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Obtener log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'log de acceso encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'log de acceso encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -123,18 +125,18 @@ class LogAccesoSistemaController extends Controller
     /**
      * Actualizar log (solo duracion_sesion normalmente)
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Actualizar log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'log de acceso actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'log de acceso actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -152,17 +154,17 @@ class LogAccesoSistemaController extends Controller
     /**
      * Eliminar log (soft delete para auditoría)
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/logs-acceso-sistema/{logAccesoSistema}',
         summary: 'Eliminar log de acceso',
         security: [['sanctum' => []]],
         tags: ['Logs de Acceso'],
         parameters: [
-            new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'logAccesoSistema', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'log de acceso eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'log de acceso eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Configuracion extends Model
 {
     /** @use HasFactory<\Database\Factories\ConfiguracionFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -23,18 +27,18 @@ class Configuracion extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Tipos de datos soportados.
      */
-    const TIPO_STRING = 'string';
-    const TIPO_INTEGER = 'integer';
-    const TIPO_FLOAT = 'float';
-    const TIPO_BOOLEAN = 'boolean';
-    const TIPO_JSON = 'json';
-    const TIPO_ARRAY = 'array';
+    public const TIPO_STRING = 'string';
+    public const TIPO_INTEGER = 'integer';
+    public const TIPO_FLOAT = 'float';
+    public const TIPO_BOOLEAN = 'boolean';
+    public const TIPO_JSON = 'json';
+    public const TIPO_ARRAY = 'array';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -59,6 +63,7 @@ class Configuracion extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -68,6 +73,8 @@ class Configuracion extends Model
 
     /**
      * Scope para obtener configuraciones activas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -77,15 +84,21 @@ class Configuracion extends Model
 
     /**
      * Scope para buscar por clave.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorClave(Builder $query, mixed $clave): Builder{
+    public function scopePorClave(Builder $query, mixed $clave): Builder
+    {
         return $query->where('clave', $clave);
     }
 
     /**
      * Scope para buscar por tipo de dato.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipoDato(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipoDato(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_dato', $tipo);
     }
 
@@ -99,8 +112,8 @@ class Configuracion extends Model
             self::TIPO_INTEGER => (int) $this->valor,
             self::TIPO_FLOAT => (float) $this->valor,
             self::TIPO_BOOLEAN => filter_var($this->valor, FILTER_VALIDATE_BOOLEAN),
-            self::TIPO_JSON => json_decode($this->valor, true),
-            self::TIPO_ARRAY => explode(',', $this->valor),
+            self::TIPO_JSON => json_decode((string) $this->valor, true),
+            self::TIPO_ARRAY => explode(',', (string) $this->valor),
             default => $this->valor
         };
     }

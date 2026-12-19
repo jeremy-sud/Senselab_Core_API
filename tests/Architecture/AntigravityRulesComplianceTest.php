@@ -163,9 +163,9 @@ class AntigravityRulesComplianceTest extends TestCase
         preg_match_all('/count:\s*(\d+)/', $baseline, $matches);
         $totalDebt = array_sum(array_map('intval', $matches[1]));
         $this->assertLessThanOrEqual(
-            3034,
+            595,
             $totalDebt,
-            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 3034."
+            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 595."
         );
     }
 
@@ -215,13 +215,14 @@ class AntigravityRulesComplianceTest extends TestCase
         $gitignore = (string) file_get_contents(base_path('.gitignore'));
         $this->assertMatchesRegularExpression('/^\/vendor\s*$/m', $gitignore);
 
-        // Consistencia legal D1: composer.json = proprietary & package.json = UNLICENSED
+        // La licencia del código se declara igual en Composer y npm.
         $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
         $package = json_decode((string) file_get_contents(base_path('package.json')), true);
         $this->assertIsArray($composer);
         $this->assertIsArray($package);
-        $this->assertSame('proprietary', $composer['license'] ?? null);
-        $this->assertSame('UNLICENSED', $package['license'] ?? null);
+        $this->assertSame('Apache-2.0', $composer['license'] ?? null);
+        $this->assertSame('Apache-2.0', $package['license'] ?? null);
+        $this->assertFileExists(base_path('LICENSE'));
         $this->assertTrue($package['private'] ?? false);
 
         // .env.example cubre el 100% de variables env() declaradas en config/*.php y sin certificado personal
@@ -298,5 +299,55 @@ class AntigravityRulesComplianceTest extends TestCase
 
         $configMap = (string) file_get_contents(base_path('kubernetes/base/configmap.yaml'));
         $this->assertStringContainsString("APP_VERSION: \"{$expected}\"", $configMap);
+    }
+
+    #[Test]
+    public function all_app_php_files_declare_strict_types(): void
+    {
+        $appDir = base_path('app');
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($appDir));
+        $missing = [];
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $content = (string) file_get_contents($file->getPathname());
+            if (! preg_match('/^\s*declare\s*\(\s*strict_types\s*=\s*1\s*\)\s*;/m', $content)) {
+                $missing[] = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            "Archivos en app/ sin declare(strict_types=1);:\n" . implode("\n", $missing)
+        );
+    }
+
+    #[Test]
+    public function all_eloquent_models_have_matching_factories(): void
+    {
+        $models = array_map(
+            static fn (string $file): string => basename($file, '.php'),
+            glob(base_path('app/Models/*.php')) ?: []
+        );
+        $this->assertNotEmpty($models);
+
+        $missing = [];
+        foreach ($models as $model) {
+            $factoryPath = base_path("database/factories/{$model}Factory.php");
+            if (! is_file($factoryPath)) {
+                $missing[] = $model;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            'Modelos sin Factory correspondiente en database/factories/: ' . implode(', ', $missing)
+        );
     }
 }

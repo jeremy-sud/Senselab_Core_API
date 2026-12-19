@@ -48,7 +48,7 @@ LABEL org.opencontainers.image.title="Senselab Core API"
 LABEL org.opencontainers.image.description="Senselab Core API - ERP System (Hardened Production Runtime)"
 LABEL org.opencontainers.image.version="6.0.0"
 LABEL org.opencontainers.image.vendor="Sistemas Senselab"
-LABEL org.opencontainers.image.licenses="Proprietary"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # Instalar únicamente librerías de runtime + compilar extensiones en deps virtuales que se purgan
 RUN apk add --no-cache \

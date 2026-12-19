@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\UsuarioCreateDTO;
@@ -37,7 +39,8 @@ class UsuarioController extends Controller
 
     public function __construct(
         private readonly UsuarioService $service
-    ) {}
+    ) {
+    }
     /**
      * Listar todos los usuarios de la empresa
      *

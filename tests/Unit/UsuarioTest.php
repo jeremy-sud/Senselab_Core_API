@@ -69,11 +69,11 @@ class UsuarioTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-clientes')->first();
         $rol->permisos()->attach($permiso->id);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
 
         // Act & Assert
@@ -102,16 +102,16 @@ class UsuarioTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rolVendedor = Rol::where('nombre', 'Vendedor')->first();
         $rolBodeguero = Rol::where('nombre', 'Bodeguero')->first();
-        
+
         $permisoClientes = Permiso::where('slug', 'ver-clientes')->first();
         $permisoProductos = Permiso::where('slug', 'ver-productos')->first();
-        
+
         $rolVendedor->permisos()->attach($permisoClientes->id);
         $rolBodeguero->permisos()->attach($permisoProductos->id);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor', 'Bodeguero']);
 
         // Act
@@ -251,13 +251,13 @@ class UsuarioTest extends TestCase
         // Arrange
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $rol = Rol::where('nombre', 'Vendedor')->first();
         $permiso = Permiso::where('slug', 'ver-clientes')->first();
         $rol->permisos()->attach($permiso->id);
-        
+
         $usuario = $this->createUsuario([], ['Vendedor']);
-        
+
         // Verificar que tiene el permiso
         $this->assertTrue($usuario->hasPermission('ver-clientes'));
 
@@ -291,7 +291,7 @@ class UsuarioTest extends TestCase
     {
         // Arrange
         $empresa = $this->createEmpresa();
-        
+
         // Act
         $usuario = Usuario::create([
             'nombre' => 'Juan',

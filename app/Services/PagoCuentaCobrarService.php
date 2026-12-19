@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Events\PagoRecibidoEvent;
@@ -212,7 +214,11 @@ class PagoCuentaCobrarService extends BaseService
             ->paginate($perPage);
     }
 
-    private function resolverEstadoCuenta(string $montoOriginal, string $nuevoPagado, ?\Illuminate\Support\Carbon $fechaVencimiento): string
+    /**
+     * @param numeric-string $montoOriginal
+     * @param numeric-string $nuevoPagado
+     */
+    private function resolverEstadoCuenta(string $montoOriginal, string $nuevoPagado, ?\Carbon\CarbonInterface $fechaVencimiento): string
     {
         if (bccomp($montoOriginal, '0.00', 2) > 0 && bccomp($nuevoPagado, $montoOriginal, 2) >= 0) {
             return 'Pagada Totalmente';
@@ -229,12 +235,11 @@ class PagoCuentaCobrarService extends BaseService
         return 'Pendiente';
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizarDecimal(mixed $valor): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            return bcadd(trim($valor), '0', 2);
-        }
-
-        return number_format((float) $valor, 2, '.', '');
+        return \App\Support\Money\BcMath::decimal($valor, 2);
     }
 }

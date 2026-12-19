@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +17,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CajaChica extends Model
 {
     /** @use HasFactory<\Database\Factories\CajaChicaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -25,8 +31,8 @@ class CajaChica extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -61,12 +67,13 @@ class CajaChica extends Model
     /**
      * Estados permitidos para el fondo de caja chica.
      */
-    const ESTADO_ABIERTA = 'Abierta';
-    const ESTADO_CERRADA = 'Cerrada';
-    const ESTADO_LIQUIDADA = 'Liquidada';
+    public const ESTADO_ABIERTA = 'Abierta';
+    public const ESTADO_CERRADA = 'Cerrada';
+    public const ESTADO_LIQUIDADA = 'Liquidada';
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -76,6 +83,7 @@ class CajaChica extends Model
 
     /**
      * Relación con el empleado responsable.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empleado, $this>
      */
     public function responsable(): BelongsTo
     {
@@ -84,6 +92,7 @@ class CajaChica extends Model
 
     /**
      * Relación con los movimientos de caja chica.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\MovimientoCajaChica, $this>
      */
     public function movimientos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -92,6 +101,8 @@ class CajaChica extends Model
 
     /**
      * Scope para obtener fondos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -101,13 +112,18 @@ class CajaChica extends Model
 
     /**
      * Scope para filtrar por estado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEstado(Builder $query, mixed $estado): Builder{
+    public function scopePorEstado(Builder $query, mixed $estado): Builder
+    {
         return $query->where('estado', $estado);
     }
 
     /**
      * Scope para filtrar fondos abiertos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAbiertas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -116,8 +132,11 @@ class CajaChica extends Model
 
     /**
      * Scope para filtrar por responsable.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorResponsable(Builder $query, mixed $responsableId): Builder{
+    public function scopePorResponsable(Builder $query, mixed $responsableId): Builder
+    {
         return $query->where('responsable_id', $responsableId);
     }
 

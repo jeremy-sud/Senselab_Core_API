@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -76,23 +78,25 @@ class StoreSalidaInventarioRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
+            $empresaId = auth()->user()?->empresa_id;
+
             if ($this->filled('almacen_id')) {
-                $almacen = \App\Models\Almacen::find($this->almacen_id);
-                if ($almacen && $almacen->empresa_id != auth()->user()->empresa_id) {
+                $almacen = \App\Models\Almacen::find((int) $this->almacen_id);
+                if ($almacen instanceof \App\Models\Almacen && $almacen->empresa_id != $empresaId) {
                     $validator->errors()->add('almacen_id', 'El almacén no pertenece a tu empresa');
                 }
             }
 
             if ($this->filled('venta_id')) {
-                $venta = \App\Models\Venta::find($this->venta_id);
-                if ($venta && $venta->empresa_id != auth()->user()->empresa_id) {
+                $venta = \App\Models\Venta::find((int) $this->venta_id);
+                if ($venta instanceof \App\Models\Venta && $venta->empresa_id != $empresaId) {
                     $validator->errors()->add('venta_id', 'La venta no pertenece a tu empresa');
                 }
             }
 
             if ($this->filled('cliente_id')) {
-                $cliente = \App\Models\Cliente::find($this->cliente_id);
-                if ($cliente && $cliente->empresa_id != auth()->user()->empresa_id) {
+                $cliente = \App\Models\Cliente::find((int) $this->cliente_id);
+                if ($cliente instanceof \App\Models\Cliente && $cliente->empresa_id != $empresaId) {
                     $validator->errors()->add('cliente_id', 'El cliente no pertenece a tu empresa');
                 }
             }

@@ -9,16 +9,8 @@ use App\Models\FeCertificadoDigital;
 use App\Models\FeOAuthToken;
 use App\Models\Usuario;
 use App\Services\Hacienda\ClaveNumericaGenerator;
-use App\Services\Hacienda\HaciendaApiClient;
-use App\Services\Hacienda\OAuthTokenManager;
-use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use Carbon\Carbon;
-use GuzzleHttp\Client;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery;
 use Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -498,4 +490,3 @@ class FacturacionElectronicaE2ETest extends TestCase
         $this->assertEquals('4.4', $version);
     }
 }
-

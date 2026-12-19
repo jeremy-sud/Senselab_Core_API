@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\ComprobanteElectronicoFe;
@@ -7,7 +9,6 @@ use App\Http\Requests\AnularComprobanteRequest;
 use App\Http\Requests\ReenviarComprobanteRequest;
 use App\Http\Requests\StoreComprobanteElectronicoRequest;
 use App\Http\Requests\ValidarExoneracionFeRequest;
-use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Services\ComprobanteElectronicoService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,8 @@ class ComprobanteElectronicoController extends Controller
 {
     public function __construct(
         private readonly ComprobanteElectronicoService $service,
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/comprobantes',
@@ -374,7 +376,7 @@ class ComprobanteElectronicoController extends Controller
         }
 
         $tipo = $request->input('tipo', 'firmado'); // 'original' o 'firmado'
-        
+
         $xml = $tipo === 'original' ? $comprobante->xml_original : $comprobante->xml_firmado;
 
         if (!$xml) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +13,8 @@ use App\Traits\BelongsToTenant;
 class Notificacion extends Model
 {
     /** @use HasFactory<\Database\Factories\NotificacionFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
     protected $table = 'notificaciones';
 
@@ -51,6 +54,7 @@ class Notificacion extends Model
 
     /**
      * Relación con el usuario
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -59,6 +63,7 @@ class Notificacion extends Model
 
     /**
      * Relación con la empresa
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -67,6 +72,8 @@ class Notificacion extends Model
 
     /**
      * Scope para notificaciones no leídas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoLeidas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -75,6 +82,8 @@ class Notificacion extends Model
 
     /**
      * Scope para notificaciones leídas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeLeidas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -83,20 +92,28 @@ class Notificacion extends Model
 
     /**
      * Scope para filtrar por tipo
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo', $tipo);
     }
 
     /**
      * Scope para filtrar por prioridad
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePrioridad(Builder $query, mixed $prioridad): Builder{
+    public function scopePrioridad(Builder $query, mixed $prioridad): Builder
+    {
         return $query->where('prioridad', $prioridad);
     }
 
     /**
      * Scope para notificaciones recientes (últimas 24 horas)
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeRecientes(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -105,6 +122,8 @@ class Notificacion extends Model
 
     /**
      * Scope para notificaciones de alta prioridad
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeAltaPrioridad(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -138,11 +157,11 @@ class Notificacion extends Model
      */
     public static function crear(mixed $usuarioId, mixed $tipo, mixed $titulo, mixed $mensaje, mixed $datos = null, mixed $url = null, mixed $prioridad = self::PRIORIDAD_NORMAL): mixed
     {
-        $usuario = Usuario::find($usuarioId);
+        $usuario = Usuario::find((int) $usuarioId);
 
         return self::withoutGlobalScopes()->forceCreate([
             'usuario_id' => $usuarioId,
-            'empresa_id' => $usuario->empresa_id,
+            'empresa_id' => $usuario instanceof Usuario ? $usuario->empresa_id : null,
             'tipo' => $tipo,
             'titulo' => $titulo,
             'mensaje' => $mensaje,

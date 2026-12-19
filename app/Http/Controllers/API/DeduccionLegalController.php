@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -39,13 +41,13 @@ class DeduccionLegalController extends Controller
     /**
      * Listar deducciones legales
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/deducciones-legales',
         summary: 'Listar deducciones legales',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de deducciones legales'),
+        new OA\Response(response: 200, description: 'Listado de deducciones legales'),
         ]
     )]
 
@@ -71,14 +73,14 @@ class DeduccionLegalController extends Controller
     /**
      * Crear deducción legal
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/deducciones-legales',
         summary: 'Crear deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         responses: [
-            new OA\Response(response: 201, description: 'deducción legal creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'deducción legal creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -96,17 +98,17 @@ class DeduccionLegalController extends Controller
     /**
      * Mostrar deducción específica
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Obtener deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'deducción legal encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'deducción legal encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -119,18 +121,18 @@ class DeduccionLegalController extends Controller
     /**
      * Actualizar deducción legal
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Actualizar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'deducción legal actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'deducción legal actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -148,17 +150,17 @@ class DeduccionLegalController extends Controller
     /**
      * Eliminar deducción legal
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/deducciones-legales/{deduccionLegal}',
         summary: 'Eliminar deducción legal',
         security: [['sanctum' => []]],
         tags: ['Deducciones Legales'],
         parameters: [
-            new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'deduccionLegal', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'deducción legal eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'deducción legal eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Request de validación para actualizar órdenes de compra
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
@@ -67,10 +69,12 @@ class UpdateOrdenCompraRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            $ordenId = $this->route('ordenes_compra');
-            $orden = \App\Models\OrdenCompra::find($ordenId);
+            $routeOrden = $this->route('ordenes_compra');
+            $orden = $routeOrden instanceof \App\Models\OrdenCompra
+                ? $routeOrden
+                : \App\Models\OrdenCompra::find((int) $routeOrden);
 
-            if ($orden && !in_array($orden->estado, ['borrador', 'pendiente'])) {
+            if ($orden instanceof \App\Models\OrdenCompra && !in_array($orden->estado, ['borrador', 'pendiente'])) {
                 $validator->errors()->add(
                     'estado',
                     'Solo se pueden editar órdenes en estado borrador o pendiente'

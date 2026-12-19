@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\RutaCreateDTO;
@@ -31,7 +33,8 @@ use OpenApi\Attributes as OA;
  */
 class RutaController extends Controller
 {
-    use HasCacheableQueries, HasEmpresaContext;
+    use HasCacheableQueries;
+    use HasEmpresaContext;
     /** @var array<string> */
     /** @var array<int, string> */
     protected array $cacheTags = ['rutas', 'transporte'];
@@ -40,7 +43,8 @@ class RutaController extends Controller
     public function __construct(
         private readonly RutaService $service,
         private readonly ?AresepTransportService $aresepService = null
-    ) {}
+    ) {
+    }
     /**
      * Listar todas las rutas de la empresa autenticada
      *

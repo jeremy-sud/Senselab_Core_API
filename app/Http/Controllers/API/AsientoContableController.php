@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Exceptions\DomainException;
@@ -28,7 +30,9 @@ class AsientoContableController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private AsientoContableService $asientoService) {}
+    public function __construct(private AsientoContableService $asientoService)
+    {
+    }
 
     /**
      * GET /api/asientos-contables

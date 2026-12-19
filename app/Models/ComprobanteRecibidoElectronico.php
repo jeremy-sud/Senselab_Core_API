@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ComprobanteRecibidoElectronico extends Model
 {
     /** @use HasFactory<\Database\Factories\ComprobanteRecibidoElectronicoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     /**
      * La tabla asociada al modelo.
@@ -23,25 +27,25 @@ class ComprobanteRecibidoElectronico extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Estados de confirmación del usuario.
      */
-    const ESTADO_PENDIENTE = 0;
-    const ESTADO_ACEPTADO = 1;
-    const ESTADO_RECHAZADO = 2;
+    public const ESTADO_PENDIENTE = 0;
+    public const ESTADO_ACEPTADO = 1;
+    public const ESTADO_RECHAZADO = 2;
 
     /**
      * Tipos de documentos según DGT.
      */
-    const TIPO_FACTURA_ELECTRONICA = '01';
-    const TIPO_NOTA_DEBITO = '02';
-    const TIPO_NOTA_CREDITO = '03';
-    const TIPO_TIQUETE_ELECTRONICO = '04';
-    const TIPO_FACTURA_COMPRA = '08';
-    const TIPO_FACTURA_EXPORTACION = '09';
+    public const TIPO_FACTURA_ELECTRONICA = '01';
+    public const TIPO_NOTA_DEBITO = '02';
+    public const TIPO_NOTA_CREDITO = '03';
+    public const TIPO_TIQUETE_ELECTRONICO = '04';
+    public const TIPO_FACTURA_COMPRA = '08';
+    public const TIPO_FACTURA_EXPORTACION = '09';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -87,6 +91,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con la empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -96,6 +101,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con el proveedor.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Proveedor, $this>
      */
     public function proveedor(): BelongsTo
     {
@@ -104,6 +110,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con la entrada de inventario asociada (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\EntradaInventario, $this>
      */
     public function entradaInventario(): BelongsTo
     {
@@ -112,6 +119,7 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Relación con el usuario que realizó la confirmación (opcional).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuarioConfirmacion(): BelongsTo
     {
@@ -120,6 +128,8 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para obtener comprobantes activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -129,43 +139,61 @@ class ComprobanteRecibidoElectronico extends Model
 
     /**
      * Scope para filtrar por estado de validación.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorEstadoValidacion(Builder $query, mixed $estado): Builder{
+    public function scopePorEstadoValidacion(Builder $query, mixed $estado): Builder
+    {
         return $query->where('estado_validacion', $estado);
     }
 
     /**
      * Scope para filtrar por contabilizado.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeContabilizados(Builder $query, mixed $contabilizado = true): Builder{
+    public function scopeContabilizados(Builder $query, mixed $contabilizado = true): Builder
+    {
         return $query->where('contabilizado', $contabilizado);
     }
 
     /**
      * Scope para filtrar por mensaje de hacienda.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorMensajeHacienda(Builder $query, mixed $mensaje): Builder{
+    public function scopePorMensajeHacienda(Builder $query, mixed $mensaje): Builder
+    {
         return $query->where('mensaje_hacienda', $mensaje);
     }
 
     /**
      * Scope para filtrar por tipo de documento.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorTipoDocumento(Builder $query, mixed $tipo): Builder{
+    public function scopePorTipoDocumento(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('tipo_documento', $tipo);
     }
 
     /**
      * Scope para filtrar por rango de fechas de emisión.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorFechaEmision(Builder $query, mixed $start, mixed $end): Builder{
+    public function scopePorFechaEmision(Builder $query, mixed $start, mixed $end): Builder
+    {
         return $query->whereBetween('fecha_emision', [$start, $end]);
     }
 
     /**
      * Scope para buscar por clave numérica.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorClaveNumerica(Builder $query, mixed $clave): Builder{
+    public function scopePorClaveNumerica(Builder $query, mixed $clave): Builder
+    {
         return $query->where('clave_numerica', 'LIKE', "%{$clave}%");
     }
 

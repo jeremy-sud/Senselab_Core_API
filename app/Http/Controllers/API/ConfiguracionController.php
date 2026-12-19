@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -26,7 +28,8 @@ use OpenApi\Attributes as OA;
  */
 class ConfiguracionController extends Controller
 {
-    use HasCacheableQueries, HasEmpresaContext;
+    use HasCacheableQueries;
+    use HasEmpresaContext;
 
     /** @var array<string> */
     /** @var array<int, string> */

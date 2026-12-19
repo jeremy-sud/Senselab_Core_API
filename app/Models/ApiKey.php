@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +12,8 @@ use App\Traits\BelongsToTenant;
 class ApiKey extends Model
 {
     /** @use HasFactory<\Database\Factories\ApiKeyFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
     /**
      * The table associated with the model.
      *
@@ -44,6 +47,7 @@ class ApiKey extends Model
 
     /**
      * Relación con la empresa/inquilino propietaria de esta llave de API.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {

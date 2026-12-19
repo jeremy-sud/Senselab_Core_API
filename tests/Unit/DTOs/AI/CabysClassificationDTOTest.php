@@ -6,7 +6,6 @@ use App\DTOs\AI\Cabys\ClassifyProductDTO;
 use App\DTOs\AI\Cabys\BatchClassifyDTO;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CabysClassificationDTOTest extends TestCase

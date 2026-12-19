@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\AI;
 
 use App\Exceptions\AIServiceException;
@@ -28,7 +30,7 @@ class OpenAIService implements AIServiceInterface
     protected ?string $organization = null;
     /** @var array<string, mixed> */
     protected array $config = [];
-    
+
     /** @var array<string, mixed> */
     protected array $usageStats = [
         'requests' => 0,
@@ -223,7 +225,7 @@ class OpenAIService implements AIServiceInterface
             $this->trackUsage($response);
 
             $embeddings = array_map(
-                fn($item) => $item['embedding'],
+                fn ($item) => $item['embedding'],
                 $response['data'] ?? []
             );
 
@@ -508,4 +510,3 @@ class OpenAIService implements AIServiceInterface
         return $result;
     }
 }
-

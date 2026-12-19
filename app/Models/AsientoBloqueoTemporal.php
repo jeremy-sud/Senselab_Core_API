@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -11,10 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AsientoBloqueoTemporal extends Model
 {
     /** @use HasFactory<\Database\Factories\AsientoBloqueoTemporalFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $table = 'asientos_bloqueos_temporales';
 
@@ -47,36 +50,58 @@ class AsientoBloqueoTemporal extends Model
         'actualizado_en' => 'datetime',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\HorarioRuta, $this>
+     */
     public function horarioRuta(): BelongsTo
     {
         return $this->belongsTo(HorarioRuta::class, 'horario_ruta_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\BusAsiento, $this>
+     */
     public function busAsiento(): BelongsTo
     {
         return $this->belongsTo(BusAsiento::class, 'bus_asiento_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
+     */
     public function paradaOrigen(): BelongsTo
     {
         return $this->belongsTo(RutaParada::class, 'parada_origen_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
+     */
     public function paradaDestino(): BelongsTo
     {
         return $this->belongsTo(RutaParada::class, 'parada_destino_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
+     */
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Cliente, $this>
+     */
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id');
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivos(Builder $query): Builder
     {
         return $query->where('estado', 'bloqueado')
@@ -85,6 +110,6 @@ class AsientoBloqueoTemporal extends Model
 
     public function isActivo(): bool
     {
-        return $this->estado === 'bloqueado' && $this->expira_en && $this->expira_en->isFuture();
+        return $this->estado === 'bloqueado' && $this->expira_en->isFuture();
     }
 }

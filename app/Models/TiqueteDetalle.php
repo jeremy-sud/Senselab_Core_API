@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -12,7 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TiqueteDetalle extends Model
 {
     /** @use HasFactory<\Database\Factories\TiqueteDetalleFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     /**
      * Estados terminales o sustituidos que liberan el asiento para reventa (FASE 56 — DOM-13).
@@ -86,11 +90,12 @@ class TiqueteDetalle extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Relación con el modelo Empresa (Multi-Tenancy).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -99,6 +104,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el modelo DetalleVenta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\DetalleVenta, $this>
      */
     public function detalleVenta(): BelongsTo
     {
@@ -107,6 +113,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el modelo HorarioRuta.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\HorarioRuta, $this>
      */
     public function horarioRuta(): BelongsTo
     {
@@ -115,6 +122,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con la parada de origen (embarque).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
      */
     public function paradaOrigen(): BelongsTo
     {
@@ -123,6 +131,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con la parada de destino (desembarque).
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\RutaParada, $this>
      */
     public function paradaDestino(): BelongsTo
     {
@@ -131,6 +140,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el bloqueo temporal que reservó este boleto.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\AsientoBloqueoTemporal, $this>
      */
     public function bloqueoTemporal(): BelongsTo
     {
@@ -139,6 +149,7 @@ class TiqueteDetalle extends Model
 
     /**
      * Relación con el nuevo tiquete emitido en caso de cambio de viaje.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\TiqueteDetalle, $this>
      */
     public function tiqueteReemplazo(): BelongsTo
     {
@@ -147,6 +158,8 @@ class TiqueteDetalle extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(Builder $query): Builder
     {
@@ -155,6 +168,8 @@ class TiqueteDetalle extends Model
 
     /**
      * Scope para filtrar solo los registros no eliminados.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(Builder $query): Builder
     {

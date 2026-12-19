@@ -180,12 +180,11 @@ class MovimientoBancarioService
         return in_array($tipo, self::TIPOS_INGRESO, true);
     }
 
+    /**
+     * @return numeric-string
+     */
     private function normalizarDecimal(mixed $valor): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            return bcadd(trim($valor), '0', 2);
-        }
-
-        return number_format((float) $valor, 2, '.', '');
+        return \App\Support\Money\BcMath::decimal($valor, 2);
     }
 }

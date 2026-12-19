@@ -49,7 +49,7 @@ class VersioningContractTest extends TestCase
             ->assertJsonPath('api_versioning.canonical_prefix', AppVersion::CANONICAL_PREFIX)
             ->assertJsonPath('api_versioning.version_header', AppVersion::HEADER_NAME)
             ->assertJsonPath('api_versioning.sunset_date', SunsetMonitorMiddleware::SUNSET_ISO_DATE)
-            ->assertJsonPath('license', 'Proprietary — Sistemas Senselab');
+            ->assertJsonPath('license', 'Apache-2.0');
 
         $liveness = $this->getJson('/api/health/live');
         $liveness->assertOk()

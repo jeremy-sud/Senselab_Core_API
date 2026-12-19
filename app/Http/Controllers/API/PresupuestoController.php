@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -25,7 +27,9 @@ class PresupuestoController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private PresupuestoService $service) {}
+    public function __construct(private PresupuestoService $service)
+    {
+    }
     /**
      * Listar presupuestos de la empresa
      */

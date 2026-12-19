@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -108,7 +110,7 @@ class StoreEmpleadoRequest extends FormRequest
             if ($this->filled('fecha_ingreso') && $this->filled('fecha_nacimiento')) {
                 $fechaNac = \Carbon\Carbon::parse($this->fecha_nacimiento);
                 $fechaIngreso = \Carbon\Carbon::parse($this->fecha_ingreso);
-                
+
                 if ($fechaNac->diffInYears($fechaIngreso) < 15) {
                     $validator->errors()->add(
                         'fecha_ingreso',

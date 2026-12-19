@@ -912,18 +912,7 @@ class TaxReportingService
      */
     private function bcRound(string $number, int $precision = 2): string
     {
-        $neg = str_starts_with($number, '-');
-        /** @var numeric-string $abs */
-        $abs = $neg ? substr($number, 1) : $number;
-        /** @var numeric-string $half */
-        $half = '0.' . str_repeat('0', $precision) . '5';
-        $rounded = bcadd($abs, $half, $precision);
-        /** @var numeric-string $zero */
-        $zero = '0.' . str_repeat('0', $precision);
-
-        return ($neg && bccomp($rounded, $zero, $precision) > 0)
-            ? ('-' . $rounded)
-            : $rounded;
+        return \App\Support\Money\BcMath::round($number, $precision);
     }
 
     /**
@@ -999,16 +988,6 @@ class TaxReportingService
      */
     private function normalizarDecimal(mixed $valor, int $scale = 2): string
     {
-        if (is_string($valor) && is_numeric(trim($valor))) {
-            /** @var numeric-string $clean */
-            $clean = trim($valor);
-
-            return bcadd($clean, '0', $scale);
-        }
-
-        /** @var numeric-string $formatted */
-        $formatted = number_format((float) $valor, $scale, '.', '');
-
-        return $formatted;
+        return \App\Support\Money\BcMath::decimal($valor, $scale);
     }
 }

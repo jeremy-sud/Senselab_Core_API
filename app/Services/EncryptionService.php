@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use Illuminate\Encryption\Encrypter;
@@ -194,7 +196,7 @@ class EncryptionService
                 static::logEncryptionAccess('decryption', '***');
             }
 
-            return $decrypted;
+            return is_scalar($decrypted) ? (string) $decrypted : null;
         } catch (\Exception $e) {
             Log::error('Decryption failed', [
                 'error' => $e->getMessage(),
@@ -457,7 +459,7 @@ class EncryptionService
     {
         $config = config("encryption.models.{$modelClass}", []);
 
-        return array_filter($config, fn($field) => $field['enabled'] ?? false);
+        return array_filter($config, fn ($field) => $field['enabled'] ?? false);
     }
 
     /**
@@ -533,7 +535,7 @@ class EncryptionService
 
         foreach ($modelsConfig as $modelClass => $fields) {
             $totalFields += count($fields);
-            $totalEncryptedFields += count(array_filter($fields, fn($f) => $f['enabled'] ?? false));
+            $totalEncryptedFields += count(array_filter($fields, fn ($f) => $f['enabled'] ?? false));
         }
 
         return [

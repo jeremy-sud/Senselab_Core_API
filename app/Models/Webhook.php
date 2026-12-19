@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -14,15 +16,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Webhook extends Model
 {
     /** @use HasFactory<\Database\Factories\WebhookFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasActiveScope;
 
     protected $table = 'webhooks';
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /** Eventos disponibles para suscripción */
-    const EVENTOS_DISPONIBLES = [
+    public const EVENTOS_DISPONIBLES = [
         'venta.creada',
         'factura.emitida',
         'pago.recibido',
@@ -59,12 +64,18 @@ class Webhook extends Model
         'secret',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id')
                     ->withoutGlobalScopes();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\WebhookLog, $this>
+     */
     public function logs(): HasMany
     {
         return $this->hasMany(WebhookLog::class, 'webhook_id');

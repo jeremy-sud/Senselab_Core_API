@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\ZonaGeografica
+ */
 class ZonaGeograficaResource extends JsonResource
 {
     /**
@@ -24,24 +29,24 @@ class ZonaGeograficaResource extends JsonResource
             'provincias_incluidas' => $this->provincias_incluidas,
             'vendedor_asignado_id' => $this->vendedor_asignado_id,
             'activa' => (bool) $this->activa,
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString(),
-            'deleted_at' => $this->deleted_at?->toISOString(),
-            
+            'created_at' => ($creadoEn = $this->getAttribute('creado_en')) instanceof \Carbon\CarbonInterface ? $creadoEn->toISOString() : null,
+            'updated_at' => ($actualizadoEn = $this->getAttribute('actualizado_en')) instanceof \Carbon\CarbonInterface ? $actualizadoEn->toISOString() : null,
+            'deleted_at' => null,
+
             // Relaciones
-            'empresa' => $this->whenLoaded('empresa', fn() => [
+            'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,
                 'nombre' => $this->empresa->nombre,
-            ]),
-            'zona_padre' => $this->whenLoaded('zonaPadre', fn() => [
+            ] : null),
+            'zona_padre' => $this->whenLoaded('zonaPadre', fn () => $this->zonaPadre ? [
                 'id' => $this->zonaPadre->id,
                 'nombre' => $this->zonaPadre->nombre,
                 'tipo' => $this->zonaPadre->tipo,
-            ]),
-            'vendedor_asignado' => $this->whenLoaded('vendedorAsignado', fn() => [
+            ] : null),
+            'vendedor_asignado' => $this->whenLoaded('vendedorAsignado', fn () => $this->vendedorAsignado ? [
                 'id' => $this->vendedorAsignado->id,
                 'nombre_completo' => $this->vendedorAsignado->nombre_completo,
-            ]),
+            ] : null),
         ];
     }
 }

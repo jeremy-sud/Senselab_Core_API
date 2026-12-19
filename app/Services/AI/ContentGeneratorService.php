@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AI;
 
-use App\Models\Cliente;
-use App\Models\Empresa;
 use Carbon\Carbon;
 
 /**
@@ -155,9 +153,9 @@ PROMPT;
         }
 
         // Parsear respuesta JSON
-        $content = $result['content'] ?? '';
-        $content = preg_replace('/^```json\s*/i', '', $content);
-        $content = preg_replace('/\s*```$/i', '', $content);
+        $content = (string) ($result['content'] ?? '');
+        $content = (string) preg_replace('/^```json\s*/i', '', $content);
+        $content = (string) preg_replace('/\s*```$/i', '', $content);
 
         $parsed = json_decode(trim($content), true);
 
@@ -320,9 +318,9 @@ PROMPT;
             return $result;
         }
 
-        $content = $result['content'] ?? '';
-        $content = preg_replace('/^```json\s*/i', '', $content);
-        $content = preg_replace('/\s*```$/i', '', $content);
+        $content = (string) ($result['content'] ?? '');
+        $content = (string) preg_replace('/^```json\s*/i', '', $content);
+        $content = (string) preg_replace('/\s*```$/i', '', $content);
 
         $parsed = json_decode(trim($content), true);
 
@@ -505,4 +503,3 @@ PROMPT;
         return $date->isoFormat('D [de] MMMM [de] YYYY');
     }
 }
-

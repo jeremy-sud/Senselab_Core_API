@@ -96,15 +96,15 @@ class SendSingleScheduledReportJob implements ShouldQueue, NotTenantAware
             $filePath = $exportService->fullPath($relativePath);
             $downloadName = basename($relativePath);
 
-            /** @var array<int, string> $destinatarios */
-            $destinatarios = is_array($reporte->destinatarios) ? $reporte->destinatarios : [];
+            $destinatarios = $reporte->destinatarios;
 
             foreach ($destinatarios as $email) {
-                if (! is_string($email) || trim($email) === '') {
+                $trimmedEmail = trim((string) $email);
+                if ($trimmedEmail === '') {
                     continue;
                 }
 
-                Mail::to($email)->send(new ReporteProgramadoMail(
+                Mail::to($trimmedEmail)->send(new ReporteProgramadoMail(
                     nombreReporte: (string) $reporte->nombre,
                     tipoReporte: (string) $reporte->tipo_reporte,
                     filePath: $filePath,

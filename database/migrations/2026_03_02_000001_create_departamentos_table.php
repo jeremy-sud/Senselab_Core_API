@@ -10,8 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * Necesaria para la relación Empleado->departamento() usada en EmpleadoController.
  * Los departamentos son catálogos globales compartidos entre empresas.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('departamentos', function (Blueprint $table) {

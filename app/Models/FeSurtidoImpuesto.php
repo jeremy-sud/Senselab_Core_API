@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,6 +38,9 @@ class FeSurtidoImpuesto extends Model
         'monto_exportacion' => 'decimal:5',
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\FeDetalleSurtido, $this>
+     */
     public function detalleSurtido(): BelongsTo
     {
         return $this->belongsTo(FeDetalleSurtido::class, 'detalle_surtido_id');

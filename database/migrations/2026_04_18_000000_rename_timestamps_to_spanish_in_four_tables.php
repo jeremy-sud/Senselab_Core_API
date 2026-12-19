@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * Tablas afectadas: zonas_geograficas, cuentas_bancarias,
  * planillas_ccss, movimientos_bancarios.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     /** @var array<int, string> */
     private array $tables = [
         'zonas_geograficas',

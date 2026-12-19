@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -27,7 +29,9 @@ use OpenApi\Attributes as OA;
  */
 class EmpleadoController extends Controller
 {
-    public function __construct(private EmpleadoService $empleadoService) {}
+    public function __construct(private EmpleadoService $empleadoService)
+    {
+    }
 
     /**
      * GET /api/empleados

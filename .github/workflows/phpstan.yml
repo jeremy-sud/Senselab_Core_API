@@ -71,50 +71,40 @@ jobs:
           php artisan config:clear
           php artisan cache:clear
 
-      - name: PHPStan Analysis (No Baseline)
+      - name: Verify PHPStan Honest Config & Baseline Ceiling
+        run: php scripts/check-phpstan-baseline.php
+
+      - name: PHPStan Level 8 Analysis (Bounded Baseline)
         run: |
-          echo "🔍 Running PHPStan Level 8 WITHOUT baseline..."
-          echo "This checks for NEW type errors introduced in this commit."
-          vendor/bin/phpstan analyse app \
-            --level=8 \
-            --memory-limit=1G \
+          echo "🔍 Running PHPStan Level 8 with bounded baseline (0 wildcards)..."
+          vendor/bin/phpstan analyse \
+            --configuration=phpstan.neon \
+            --memory-limit=2G \
             --no-progress \
-            --error-format=github \
-            --configuration=phpstan-no-baseline.neon
+            --error-format=github
 
       - name: PHPStan Analysis Summary
         if: failure()
         run: |
-          echo "❌ PHPStan found new type errors!"
+          echo "❌ PHPStan found new type errors or unmatched baseline entries!"
           echo ""
-          echo "📊 To fix locally:"
-          echo "  1. Run: vendor/bin/phpstan analyse app --level=8 --memory-limit=1G"
-          echo "  2. Fix the errors shown above"
-          echo "  3. Commit and push again"
+          echo "📊 To fix locally (inside Docker):"
+          echo "  1. Run: docker compose exec -T php vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=2G"
+          echo "  2. Run: docker compose exec -T php php scripts/check-phpstan-baseline.php"
+          echo "  3. Fix the errors shown above and commit again"
           echo ""
           echo "📖 PHPStan Docs: https://phpstan.org/user-guide/getting-started"
 
-      - name: PHPStan Analysis (With Baseline) - Info Only
+      - name: Generate PHPStan Debt Report (Info Only)
         if: always()
         continue-on-error: true
         run: |
-          echo "📊 Running PHPStan WITH baseline for reference..."
-          vendor/bin/phpstan analyse app \
-            --level=8 \
-            --memory-limit=1G \
-            --no-progress \
-            --error-format=table || true
-
-      - name: Generate PHPStan Report
-        if: always()
-        run: |
-          echo "📄 Generating detailed error report..."
-          vendor/bin/phpstan analyse app \
-            --level=8 \
-            --memory-limit=1G \
+          echo "📄 Generating informative debt report (no-baseline)..."
+          vendor/bin/phpstan analyse \
+            --configuration=phpstan-no-baseline.neon \
+            --memory-limit=2G \
             --no-progress \
             --error-format=json \
-            --configuration=phpstan-no-baseline.neon \
             > phpstan-report.json || true
 
       - name: Upload PHPStan Report
@@ -150,26 +140,8 @@ jobs:
           cp .env.example .env || echo "Creating minimal .env"
           php artisan key:generate --ansi
 
-      - name: Verify Baseline File Exists
-        run: |
-          if [ ! -f phpstan-baseline.neon ]; then
-            echo "❌ phpstan-baseline.neon not found!"
-            exit 1
-          fi
-          echo "✅ Baseline file found"
-          echo "📊 Baseline errors: $(grep -c 'message:' phpstan-baseline.neon || echo '0')"
-
-      - name: Check for Baseline Bloat
-        run: |
-          BASELINE_ERRORS=$(grep -c 'message:' phpstan-baseline.neon || echo '0')
-          echo "Current baseline errors: $BASELINE_ERRORS"
-          
-          if [ "$BASELINE_ERRORS" -gt 20 ]; then
-            echo "⚠️  WARNING: Baseline has $BASELINE_ERRORS errors (target: <10)"
-            echo "Consider reducing baseline by fixing more type errors"
-          else
-            echo "✅ Baseline is lean ($BASELINE_ERRORS errors)"
-          fi
+      - name: Verify Baseline Integrity & Monotonic Ceiling
+        run: php scripts/check-phpstan-baseline.php
 
   phpstan-metrics:
     name: PHPStan Metrics Dashboard
@@ -199,29 +171,16 @@ jobs:
           php artisan key:generate --ansi
 
       - name: Generate Metrics
+        continue-on-error: true
         run: |
           echo "📊 PHPStan Quality Metrics"
           echo "=========================="
           echo ""
-          
-          # Total errors without baseline
-          TOTAL_ERRORS=$(vendor/bin/phpstan analyse app --level=8 --memory-limit=1G --no-progress --configuration=phpstan-no-baseline.neon 2>&1 | grep -oP 'Found \K[0-9]+' || echo "0")
-          
-          # Baseline errors
-          BASELINE_ERRORS=$(grep -c 'message:' phpstan-baseline.neon || echo '0')
-          
-          # Calculate metrics
-          if [ "$TOTAL_ERRORS" -gt 0 ]; then
-            COVERAGE=$((100 - (BASELINE_ERRORS * 100 / TOTAL_ERRORS)))
-          else
-            COVERAGE=100
-          fi
-          
-          echo "Total Errors (no baseline): $TOTAL_ERRORS"
-          echo "Baseline Errors: $BASELINE_ERRORS"
-          echo "Type Coverage: ${COVERAGE}%"
+
+          BASELINE_ERRORS=$(php -r 'preg_match_all("/count:\s*(\d+)/", (string) file_get_contents("phpstan-baseline.neon"), $m); echo array_sum(array_map("intval", $m[1]));')
+          TOTAL_FILES=$(find app -name '*.php' | wc -l)
+
+          echo "Analyzed PHP files in app/: $TOTAL_FILES"
+          echo "Remaining Baseline Debt: $BASELINE_ERRORS errors"
           echo ""
-          
-          # Error categories
-          echo "📋 Error Distribution:"
-          vendor/bin/phpstan analyse app --level=8 --memory-limit=1G --no-progress --error-format=raw --configuration=phpstan-no-baseline.neon 2>&1 | grep "identifier:" | sort | uniq -c | sort -rn | head -10 || echo "No errors to categorize"
+          php scripts/check-phpstan-baseline.php

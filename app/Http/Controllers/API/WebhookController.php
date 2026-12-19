@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\DTOs\API\WebhookCreateDTO;
@@ -31,7 +33,8 @@ class WebhookController extends Controller
 
     public function __construct(
         private readonly WebhookService $service
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: "/api/webhooks",

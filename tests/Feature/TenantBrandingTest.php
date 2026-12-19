@@ -6,7 +6,6 @@ use App\Models\Empresa;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Tests\TestCase;
-
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class TenantBrandingTest extends TestCase
@@ -44,7 +43,7 @@ class TenantBrandingTest extends TestCase
             'actividad_economica_principal' => 'Servicios',
             'direccion' => 'San José',
         ]);
-        
+
         \Illuminate\Support\Facades\Auth::forgetUser();
         $usuario->unsetRelation('empresa');
 
@@ -69,7 +68,7 @@ class TenantBrandingTest extends TestCase
         $this->seedPermisos();
         $this->assignAllPermissionsToRole(Rol::where('nombre', 'Administrador')->first());
         $usuario = $this->createUsuario([], ['Administrador']);
-        
+
         $response = $this->authenticatedJson('POST', '/api/v5/tenant/branding', [
             'company_name' => 'Senselab Partner S.A.',
             'identificacion' => '3-101-998877',

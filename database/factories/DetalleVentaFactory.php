@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Models\DetalleVenta;
 use App\Models\Venta;
 use App\Models\Producto;
-use App\Models\TipoImpuesto;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class DetalleVentaFactory extends Factory

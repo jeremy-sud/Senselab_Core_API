@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasCustomSoftDeletes;
@@ -12,11 +13,14 @@ use App\Traits\HasActiveScope;
 class DetalleOrdenCompra extends Model
 {
     /** @use HasFactory<\Database\Factories\DetalleOrdenCompraFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     public $timestamps = true;
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
     /**
      * La tabla asociada al modelo.
      *
@@ -93,6 +97,7 @@ class DetalleOrdenCompra extends Model
 
     /**
      * Get the orden de compra that owns the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\OrdenCompra, $this>
      */
     public function ordenCompra(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -101,6 +106,7 @@ class DetalleOrdenCompra extends Model
 
     /**
      * Get the producto associated with the detalle.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Producto, $this>
      */
     public function producto(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -110,8 +116,8 @@ class DetalleOrdenCompra extends Model
     /**
      * Scope para filtrar detalles activos.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -27,7 +29,9 @@ class CuentaPorCobrarController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private CuentaPorCobrarService $service) {}
+    public function __construct(private CuentaPorCobrarService $service)
+    {
+    }
     /**
      * Listar todas las cuentas por cobrar de la empresa autenticada
      *

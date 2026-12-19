@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Exceptions\DomainException;
@@ -14,7 +16,8 @@ class TransportSelfServiceTicketController extends Controller
 {
     public function __construct(
         private readonly TransportSelfServiceTicketService $selfService
-    ) {}
+    ) {
+    }
 
     #[OA\Post(
         path: '/api/v1/transport/tickets/change-trip',

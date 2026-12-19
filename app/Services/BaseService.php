@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Traits\HasCustomSoftDeletes;
@@ -30,7 +32,7 @@ abstract class BaseService
     /** @var string[] Campos para búsqueda textual (LIKE %term%) */
     protected array $searchFields = [];
 
-    /** @var array<int, string|array<string, \Closure>> Relaciones eager load por defecto */
+    /** @var array<int|string, array<int|string, string>|\Closure|string> Relaciones eager load por defecto */
     protected array $defaultRelations = [];
 
     /** @var string Campo de ordenamiento por defecto */
@@ -139,6 +141,9 @@ abstract class BaseService
         });
     }
 
+    /**
+     * @param TModel $model
+     */
     public function eliminar(Model $model): bool
     {
         return DB::transaction(function () use ($model): bool {
@@ -166,7 +171,9 @@ abstract class BaseService
      *
      * @param array<string, mixed> $data
      */
-    protected function beforeCreate(array &$data): void {}
+    protected function beforeCreate(array &$data): void
+    {
+    }
 
     /**
      * Se ejecuta después de crear el modelo.
@@ -175,7 +182,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function afterCreate(Model $model, array $data): void {}
+    protected function afterCreate(Model $model, array $data): void
+    {
+    }
 
     /**
      * Se ejecuta antes de actualizar el modelo.
@@ -183,7 +192,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function beforeUpdate(Model $model, array &$data): void {}
+    protected function beforeUpdate(Model $model, array &$data): void
+    {
+    }
 
     /**
      * Se ejecuta después de actualizar el modelo.
@@ -191,7 +202,9 @@ abstract class BaseService
      * @param TModel $model
      * @param array<string, mixed> $data
      */
-    protected function afterUpdate(Model $model, array $data): void {}
+    protected function afterUpdate(Model $model, array $data): void
+    {
+    }
 
     /**
      * Se ejecuta antes de eliminar (soft delete).
@@ -199,7 +212,9 @@ abstract class BaseService
      *
      * @param TModel $model
      */
-    protected function beforeDelete(Model $model): void {}
+    protected function beforeDelete(Model $model): void
+    {
+    }
 
     // ─── Query helpers ──────────────────────────────────────────
 
@@ -309,8 +324,7 @@ abstract class BaseService
 
         return array_values(array_unique(array_filter(
             $candidates,
-            static fn ($col): bool => is_string($col)
-                && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $col) === 1
+            static fn (string $col): bool => preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $col) === 1
                 && !in_array($col, $hidden, true)
                 && !str_contains($col, 'password')
                 && !str_contains($col, 'secret')
@@ -323,7 +337,7 @@ abstract class BaseService
      * Por defecto usa $defaultRelations, pero puede sobreescribirse
      * para cargar relaciones más profundas en detalle.
      *
-     * @return array<int, string|array<string, \Closure>>
+     * @return array<int|string, array<int|string, string>|\Closure|string>
      */
     protected function getRelationsForDetail(): array
     {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\DTOs\API;
 
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ final class RutaUpdateDTO
         public readonly ?float $tarifa_base = null,
         public readonly ?string $observaciones = null,
         public readonly ?bool $activo = null,
-    ) {}
+    ) {
+    }
 
     public static function fromRequest(Request $request): self
     {

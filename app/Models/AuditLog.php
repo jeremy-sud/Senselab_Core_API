@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
@@ -21,9 +23,10 @@ use Carbon\Carbon;
 class AuditLog extends Model
 {
     /** @use HasFactory<\Database\Factories\AuditLogFactory> */
-    use HasFactory, BelongsToTenant;
+    use HasFactory;
+    use BelongsToTenant;
 
-    const UPDATED_AT = null; // Auditoría es immutable, solo created_at
+    public const UPDATED_AT = null; // Auditoría es immutable, solo created_at
 
     protected $table = 'audit_logs';
 
@@ -79,6 +82,7 @@ class AuditLog extends Model
 
     /**
      * Relación: Empresa inquilina propietaria del log de auditoría (SEC-07)
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -87,6 +91,7 @@ class AuditLog extends Model
 
     /**
      * Relación: Usuario que realizó el cambio
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function user(): BelongsTo
     {
@@ -107,78 +112,108 @@ class AuditLog extends Model
 
     /**
      * Scope: Registros recientes
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeRecent(Builder $query): Builder{
+    public function scopeRecent(Builder $query): Builder
+    {
         return $query->orderBy('created_at', 'desc');
     }
 
     /**
      * Scope: Solo cambios de datos sensibles
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeSensitiveOnly(Builder $query): Builder{
+    public function scopeSensitiveOnly(Builder $query): Builder
+    {
         return $query->where('involves_sensitive_data', true);
     }
 
     /**
      * Scope: Registros vencidos para retención
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeExpiredRetention(Builder $query): Builder{
+    public function scopeExpiredRetention(Builder $query): Builder
+    {
         return $query->where('retention_expires_at', '<=', Carbon::now())
                      ->where('is_archived', false);
     }
 
     /**
      * Scope: Por usuario
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByUser(Builder $query, mixed $userId): Builder{
+    public function scopeByUser(Builder $query, mixed $userId): Builder
+    {
         return $query->where('user_id', $userId);
     }
 
     /**
      * Scope: Por modelo
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeForModel(Builder $query, string $modelType, ?int $modelId = null): Builder{
+    public function scopeForModel(Builder $query, string $modelType, ?int $modelId = null): Builder
+    {
         $query->where('auditable_type', $modelType);
-        
+
         if ($modelId) {
             $query->where('auditable_id', $modelId);
         }
-        
+
         return $query;
     }
 
     /**
      * Scope: Por acción
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByAction(Builder $query, string $action): Builder{
+    public function scopeByAction(Builder $query, string $action): Builder
+    {
         return $query->where('action', $action);
     }
 
     /**
      * Scope: Rango de fechas
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeDateRange(Builder $query, Carbon $from, Carbon $to): Builder{
+    public function scopeDateRange(Builder $query, Carbon $from, Carbon $to): Builder
+    {
         return $query->whereBetween('created_at', [$from, $to]);
     }
 
     /**
      * Scope: Por dirección IP
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByIp(Builder $query, string $ip): Builder{
+    public function scopeByIp(Builder $query, string $ip): Builder
+    {
         return $query->where('ip_address', $ip);
     }
 
     /**
      * Scope: Por empresa (columna directa empresa_id)
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeByEmpresa(Builder $query, int $empresaId): Builder{
+    public function scopeByEmpresa(Builder $query, int $empresaId): Builder
+    {
         return $query->where('empresa_id', $empresaId);
     }
 
     /**
      * Scope: Por campo cambiado
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeChangedField(Builder $query, string $field): Builder{
+    public function scopeChangedField(Builder $query, string $field): Builder
+    {
         return $query->where(function (Builder $q) use ($field) {
             $q->whereNotNull('old_values->' . $field)
               ->orWhereNotNull('new_values->' . $field);
@@ -187,8 +222,11 @@ class AuditLog extends Model
 
     /**
      * Scope: Búsqueda general
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeSearch(Builder $query, string $term): Builder{
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
         return $query->where(function (Builder $q) use ($term) {
             $q->where('user_name', 'like', "%{$term}%")
               ->orWhere('user_email', 'like', "%{$term}%")
@@ -259,7 +297,7 @@ class AuditLog extends Model
     {
         $userName = $this->user_name ?? 'System';
         $summary = "{$userName} ";
-        
+
         switch ($this->action) {
             case 'created':
                 $summary .= "creó un nuevo {$this->auditable_type}";
@@ -373,4 +411,3 @@ class AuditLog extends Model
         ];
     }
 }
-

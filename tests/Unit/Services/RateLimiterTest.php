@@ -29,9 +29,9 @@ class RateLimiterTest extends TestCase
     public function registra_request_correctamente()
     {
         $this->rateLimiter->recordRequest();
-        
+
         $estadisticas = $this->rateLimiter->getEstadisticas();
-        
+
         $this->assertEquals(1, $estadisticas['current_second']['requests']);
         $this->assertEquals(1, $estadisticas['current_minute']['requests']);
     }
@@ -41,10 +41,10 @@ class RateLimiterTest extends TestCase
     {
         Config::set('hacienda.rate_limit.max_requests_per_second', 2);
         $limiter = new RateLimiter();
-        
+
         $limiter->recordRequest();
         $limiter->recordRequest();
-        
+
         $this->assertFalse($limiter->canMakeRequest());
     }
 
@@ -53,10 +53,10 @@ class RateLimiterTest extends TestCase
     {
         Config::set('hacienda.rate_limit.max_requests_per_minute', 2);
         $limiter = new RateLimiter();
-        
+
         $limiter->recordRequest();
         $limiter->recordRequest();
-        
+
         $this->assertFalse($limiter->canMakeRequest());
     }
 
@@ -65,9 +65,9 @@ class RateLimiterTest extends TestCase
     {
         $this->rateLimiter->recordRequest();
         $this->rateLimiter->reset();
-        
+
         $estadisticas = $this->rateLimiter->getEstadisticas();
-        
+
         $this->assertEquals(0, $estadisticas['current_second']['requests']);
     }
 
@@ -75,7 +75,7 @@ class RateLimiterTest extends TestCase
     public function obtiene_estadisticas_correctamente()
     {
         $estadisticas = $this->rateLimiter->getEstadisticas();
-        
+
         $this->assertArrayHasKey('enabled', $estadisticas);
         $this->assertArrayHasKey('current_second', $estadisticas);
         $this->assertArrayHasKey('current_minute', $estadisticas);
@@ -86,7 +86,7 @@ class RateLimiterTest extends TestCase
     public function obtiene_configuracion_correctamente()
     {
         $config = $this->rateLimiter->getConfiguracion();
-        
+
         $this->assertArrayHasKey('enabled', $config);
         $this->assertArrayHasKey('max_requests_per_second', $config);
         $this->assertArrayHasKey('max_requests_per_minute', $config);
@@ -97,12 +97,12 @@ class RateLimiterTest extends TestCase
     {
         Config::set('hacienda.rate_limit.max_requests_per_second', 10);
         $limiter = new RateLimiter();
-        
+
         $limiter->recordRequest();
         $limiter->recordRequest();
-        
+
         $estadisticas = $limiter->getEstadisticas();
-        
+
         $this->assertEquals(8, $estadisticas['current_second']['available']);
     }
 
@@ -111,12 +111,12 @@ class RateLimiterTest extends TestCase
     {
         Config::set('hacienda.rate_limit.max_requests_per_second', 10);
         $limiter = new RateLimiter();
-        
+
         $limiter->recordRequest();
         $limiter->recordRequest();
-        
+
         $estadisticas = $limiter->getEstadisticas();
-        
+
         $this->assertEquals(20.0, $estadisticas['current_second']['percentage_used']);
     }
 
@@ -125,10 +125,10 @@ class RateLimiterTest extends TestCase
     {
         Config::set('hacienda.rate_limit.enabled', false);
         $limiter = new RateLimiter();
-        
+
         $limiter->recordRequest();
         $estadisticas = $limiter->getEstadisticas();
-        
+
         $this->assertEquals(0, $estadisticas['current_second']['requests']);
     }
 }

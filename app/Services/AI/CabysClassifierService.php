@@ -272,7 +272,7 @@ class CabysClassifierService
         // Extraer palabras significativas (>3 caracteres)
         $palabras = array_filter(
             explode(' ', strtolower($descripcion)),
-            fn($p) => strlen($p) > 3
+            fn ($p) => strlen($p) > 3
         );
 
         if (empty($palabras)) {
@@ -302,7 +302,7 @@ class CabysClassifierService
                 }
             }
 
-            $score = count($palabras) > 0 ? $matches / count($palabras) : 0;
+            $score = $matches / count($palabras);
 
             $scored[] = [
                 'codigo' => $result->codigo,
@@ -313,7 +313,7 @@ class CabysClassifierService
         }
 
         // Ordenar por score descendente
-        usort($scored, fn($a, $b) => $b['score'] <=> $a['score']);
+        usort($scored, fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return $scored;
     }
@@ -386,9 +386,9 @@ PROMPT;
         }
 
         // Parsear respuesta
-        $content = $result['content'] ?? '';
-        $content = preg_replace('/^```json\s*/i', '', $content);
-        $content = preg_replace('/\s*```$/i', '', $content);
+        $content = (string) ($result['content'] ?? '');
+        $content = (string) preg_replace('/^```json\s*/i', '', $content);
+        $content = (string) preg_replace('/\s*```$/i', '', $content);
 
         $parsed = json_decode(trim($content), true);
 
@@ -424,4 +424,3 @@ PROMPT;
         ];
     }
 }
-

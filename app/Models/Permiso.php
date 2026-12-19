@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +20,10 @@ use Illuminate\Support\Str;
 class Permiso extends Model
 {
     /** @use HasFactory<\Database\Factories\PermisoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'permisos';
     public $timestamps = true;
@@ -26,8 +31,8 @@ class Permiso extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'nombre',
@@ -59,9 +64,10 @@ class Permiso extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
-    
+
     /**
      * Relación muchos a muchos con Rol.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<\App\Models\Rol, $this>
      */
     public function roles(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
@@ -71,11 +77,19 @@ class Permiso extends Model
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorModulo(mixed $q, mixed $modulo): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorModulo(mixed $q, mixed $modulo): Builder
+    {
         return $q->where('modulo', $modulo);
     }
 

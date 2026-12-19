@@ -13,8 +13,7 @@ use Illuminate\Support\Facades\Schema;
  * y backfill portable (MySQL 8 / PostgreSQL 16 / SQLite) a `audit_logs`,
  * `gdpr_deletion_requests` y `data_retention_policies`.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         $fallbackEmpresaId = Schema::hasTable('empresas')

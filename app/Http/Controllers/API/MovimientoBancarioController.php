@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -56,13 +58,13 @@ class MovimientoBancarioController extends Controller
      * @param Request $request
      * @return AnonymousResourceCollection
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/movimientos-bancarios',
         summary: 'Listar movimientos bancarios',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         responses: [
-            new OA\Response(response: 200, description: 'Listado de movimientos bancarios'),
+        new OA\Response(response: 200, description: 'Listado de movimientos bancarios'),
         ]
     )]
 
@@ -223,14 +225,14 @@ class MovimientoBancarioController extends Controller
      * @param StoreMovimientoBancarioRequest $request
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/movimientos-bancarios',
         summary: 'Crear movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         responses: [
-            new OA\Response(response: 201, description: 'movimiento bancario creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'movimiento bancario creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -267,17 +269,17 @@ class MovimientoBancarioController extends Controller
      * @param int $id
      * @return MovimientoBancarioResource
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Obtener movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'movimiento bancario encontrado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'movimiento bancario encontrado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -310,18 +312,18 @@ class MovimientoBancarioController extends Controller
      * @param int $id
      * @return MovimientoBancarioResource
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Actualizar movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'movimiento bancario actualizado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 200, description: 'movimiento bancario actualizado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -357,17 +359,17 @@ class MovimientoBancarioController extends Controller
      * @param int $id
      * @return \Illuminate\Http\JsonResponse
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/movimientos-bancarios/{movimientoBancario}',
         summary: 'Eliminar movimiento bancario',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
         parameters: [
-            new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'movimientoBancario', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'movimiento bancario eliminado'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'movimiento bancario eliminado'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

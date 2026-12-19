@@ -90,13 +90,5 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Run Laravel Pint (dry-run on changed files in PR / full on push)
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            CHANGED=$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD" -- '*.php' | tr '\n' ' ')
-            if [ -n "$CHANGED" ]; then
-              vendor/bin/pint --test $CHANGED
-            fi
-          else
-            vendor/bin/pint --test app/Services/Payroll app/Services/Http
-          fi
+      - name: Run Laravel Pint (PSR-12 Global)
+        run: vendor/bin/pint --test app/ tests/ database/ config/ routes/ scripts/

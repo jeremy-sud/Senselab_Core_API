@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\NominaEmpleado
+ */
 class NominaEmpleadoResource extends JsonResource
 {
     /**
@@ -31,7 +36,7 @@ class NominaEmpleadoResource extends JsonResource
             'eliminado' => (bool) $this->eliminado,
             'creado_en' => $this->creado_en,
             'actualizado_en' => $this->actualizado_en,
-            
+
             'periodo' => $this->whenLoaded('periodoNomina'),
             'empleado' => $this->whenLoaded('empleado'),
         ];

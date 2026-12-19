@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -31,7 +33,9 @@ class InventarioController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private InventarioService $service) {}
+    public function __construct(private InventarioService $service)
+    {
+    }
 
     /**
      * Listar todas las entradas de inventario

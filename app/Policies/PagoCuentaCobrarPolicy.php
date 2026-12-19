@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\PagoCuentaCobrar;
@@ -35,7 +37,7 @@ class PagoCuentaCobrarPolicy
 
     public function update(User $user, PagoCuentaCobrar $pago): bool
     {
-        if ($pago->estado === 'Aplicado') {
+        if ($pago->getAttribute('estado') === 'Aplicado') {
             return false;
         }
 

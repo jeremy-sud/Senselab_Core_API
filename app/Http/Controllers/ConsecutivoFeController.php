@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\ConsecutivoFe;
@@ -14,7 +16,6 @@ use App\Http\Requests\ResetearConsecutivoRequest;
 use App\Traits\HasEmpresaContext;
 use OpenApi\Attributes as OA;
 
-
 #[OA\Tag(
     name: 'Consecutivos FE',
     description: 'Gestión de consecutivos de facturación electrónica por tipo de documento'
@@ -25,18 +26,19 @@ class ConsecutivoFeController extends Controller
 
     public function __construct(
         private readonly ConsecutivoFeService $service
-    ) {}
+    ) {
+    }
 
     /**
      * Display a listing of the resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/consecutivos-fe',
         summary: 'Listar consecutivos FE',
         security: [['sanctum' => []]],
         tags: ['Consecutivos FE'],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
         ]
     )]
 
@@ -64,14 +66,14 @@ class ConsecutivoFeController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-        #[OA\Post(
+    #[OA\Post(
         path: '/api/consecutivos-fe',
         summary: 'Crear consecutivo FE',
         security: [['sanctum' => []]],
         tags: ['Consecutivos FE'],
         responses: [
-            new OA\Response(response: 201, description: 'Recurso creado'),
-            new OA\Response(response: 422, description: 'Error de validación'),
+        new OA\Response(response: 201, description: 'Recurso creado'),
+        new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
 
@@ -99,17 +101,17 @@ class ConsecutivoFeController extends Controller
     /**
      * Display the specified resource.
      */
-        #[OA\Get(
+    #[OA\Get(
         path: '/api/consecutivos-fe/{consecutivoFe}',
         summary: 'Obtener consecutivo FE',
         security: [['sanctum' => []]],
         tags: ['Consecutivos FE'],
         parameters: [
-            new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -131,17 +133,17 @@ class ConsecutivoFeController extends Controller
     /**
      * Update the specified resource in storage.
      */
-        #[OA\Put(
+    #[OA\Put(
         path: '/api/consecutivos-fe/{consecutivoFe}',
         summary: 'Actualizar consecutivo FE',
         security: [['sanctum' => []]],
         tags: ['Consecutivos FE'],
         parameters: [
-            new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 
@@ -166,17 +168,17 @@ class ConsecutivoFeController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-        #[OA\Delete(
+    #[OA\Delete(
         path: '/api/consecutivos-fe/{consecutivoFe}',
         summary: 'Eliminar consecutivo FE',
         security: [['sanctum' => []]],
         tags: ['Consecutivos FE'],
         parameters: [
-            new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        new OA\Parameter(name: 'consecutivoFe', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Operación exitosa'),
-            new OA\Response(response: 404, description: 'No encontrado'),
+        new OA\Response(response: 200, description: 'Operación exitosa'),
+        new OA\Response(response: 404, description: 'No encontrado'),
         ]
     )]
 

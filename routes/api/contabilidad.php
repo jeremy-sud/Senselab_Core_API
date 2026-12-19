@@ -3,7 +3,7 @@
 /**
  * Rutas de Contabilidad
  * - Cuentas Contables, Asientos, Presupuestos, Tipos de Cambio
- * 
+ *
  * @package routes/api
  */
 

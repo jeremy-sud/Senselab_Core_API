@@ -132,7 +132,7 @@ San José, Costa Rica 🇨🇷
 
 Todos los derechos reservados © 2024-2025
 
-El código del proyecto está bajo **MIT License**, pero los assets gráficos mantienen derechos reservados.
+El código fuente del proyecto está bajo **Apache License 2.0**. Esta licencia no concede derechos de uso sobre las marcas, logos ni otros assets gráficos de Senselab; estos conservan sus derechos reservados. Consulta la Sección 6 de `LICENSE` sobre marcas.
 
 ---
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class CategoriaProducto extends Model
 {
     /** @use HasFactory<\Database\Factories\CategoriaProductoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -25,8 +30,8 @@ class CategoriaProducto extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -51,6 +56,7 @@ class CategoriaProducto extends Model
 
     /**
      * Relación con la categoría padre.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CategoriaProducto, $this>
      */
     public function categoriaPadre(): BelongsTo
     {
@@ -59,6 +65,7 @@ class CategoriaProducto extends Model
 
     /**
      * Relación con las categorías hijas.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\CategoriaProducto, $this>
      */
     public function categoriasHijas(): HasMany
     {
@@ -68,6 +75,7 @@ class CategoriaProducto extends Model
     /**
     /**
      * Relación con los productos.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Producto, $this>
      */
     public function productos(): HasMany
     {
@@ -75,6 +83,8 @@ class CategoriaProducto extends Model
     }
     /**
      * Scope para obtener categorías activas.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -84,8 +94,11 @@ class CategoriaProducto extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
     }
 
@@ -99,12 +112,12 @@ class CategoriaProducto extends Model
         // Asegurar que el nombre sea único (case-insensitive)
         static::saving(function ($categoria) {
             $categoria->nombre = trim($categoria->nombre);
-            
+
             // Verificar si existe otra categoría con el mismo nombre
             $exists = static::where('id', '!=', $categoria->id)
                           ->where('nombre', 'LIKE', $categoria->nombre)
                           ->exists();
-            
+
             if ($exists) {
                 throw new \Exception('Ya existe una categoría con este nombre.');
             }

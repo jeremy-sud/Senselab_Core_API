@@ -4,16 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Usuario;
 use App\Models\Rol;
-use App\Models\Permiso;
 use App\Models\TipoComprobanteFe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\Test;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
  * Tests para TipoComprobanteFeController (Sprint 2)
- * 
+ *
  * Verifica:
  * - Catálogo de comprobantes DGT
  * - Filtros por código DGT y características
@@ -29,10 +26,10 @@ class TipoComprobanteFeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->seedRoles();
         $this->seedPermisos();
-        
+
         $this->usuario = $this->createAdminUsuario();
         $this->rol = Rol::where('nombre', 'Administrador')->first();
     }
@@ -62,7 +59,7 @@ class TipoComprobanteFeTest extends TestCase
     public function test_codigos_dgt_validos(): void
     {
         $codigosValidos = ['01', '02', '03', '04'];
-        
+
         foreach ($codigosValidos as $codigo) {
             $response = $this->authenticatedJson('POST', '/api/tipos-comprobantes-fe', [
                 'nombre' => "Tipo {$codigo}",
@@ -145,7 +142,7 @@ class TipoComprobanteFeTest extends TestCase
 
         $response->assertStatus(200);
         $data = $response->json('data');
-        
+
         // Verificar que estén ordenados por codigo_dgt ASC
         $this->assertEquals('01', $data[0]['codigo_dgt']);
         $this->assertEquals('02', $data[1]['codigo_dgt']);

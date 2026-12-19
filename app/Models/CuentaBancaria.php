@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,22 +16,26 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Modelo para la tabla `cuentas_bancarias`.
  * Gestiona cuentas bancarias de las empresas.
- * 
+ *
  * @author Jeremy Arias Solano <deadmooncr@gmail.com>
  * @copyright 2025 Senselab
  */
 class CuentaBancaria extends Model
 {
     /** @use HasFactory<\Database\Factories\CuentaBancariaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     public const ACTIVE_COLUMN = 'activa';
 
     protected $table = 'cuentas_bancarias';
     public $timestamps = true;
 
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'banco',
@@ -80,9 +86,7 @@ class CuentaBancaria extends Model
     protected static function booted(): void
     {
         static::saving(static function (self $cuenta): void {
-            $cuenta->attributes['numero_cuenta_hash'] = self::blindHash(
-                is_string($cuenta->numero_cuenta) ? $cuenta->numero_cuenta : null
-            );
+            $cuenta->attributes['numero_cuenta_hash'] = self::blindHash($cuenta->numero_cuenta);
             $cuenta->attributes['iban_hash'] = self::blindHash(
                 is_string($cuenta->iban) ? $cuenta->iban : null
             );
@@ -91,16 +95,25 @@ class CuentaBancaria extends Model
 
     /* --------------------- Relaciones --------------------- */
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\CuentaContable, $this>
+     */
     public function cuentaContable(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(CuentaContable::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\MovimientoBancario, $this>
+     */
     public function movimientos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(MovimientoBancario::class);
@@ -108,15 +121,28 @@ class CuentaBancaria extends Model
 
     /* --------------------- Scopes --------------------- */
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopeActivas(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('activa', true)->where('eliminado', false);
     }
 
-    public function scopePorMoneda(Builder $query, mixed $moneda): Builder{
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorMoneda(Builder $query, mixed $moneda): Builder
+    {
         return $query->where('moneda', $moneda);
     }
 
+    /**
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
     public function scopePrincipales(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('es_principal', true);

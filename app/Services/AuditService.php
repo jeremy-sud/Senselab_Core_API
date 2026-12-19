@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\AuditLog;
@@ -49,7 +51,7 @@ class AuditService
         if ($oldValues && $newValues) {
             $changedFields = array_keys(array_filter(
                 $newValues,
-                fn($value, $key) => ($oldValues[$key] ?? null) !== $value,
+                fn ($value, $key) => ($oldValues[$key] ?? null) !== $value,
                 ARRAY_FILTER_USE_BOTH
             ));
         }
@@ -357,7 +359,7 @@ class AuditService
      *
      * @param string $field
      * @param int|null $empresaId
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function getFieldChanges(string $field, ?int $empresaId = null)
     {
@@ -375,7 +377,7 @@ class AuditService
      *
      * @param string $term
      * @param int|null $empresaId
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return \Illuminate\Database\Eloquent\Collection<int, AuditLog>
      */
     public static function search(string $term, ?int $empresaId = null)
     {

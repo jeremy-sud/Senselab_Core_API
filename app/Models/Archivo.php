@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 class Archivo extends Model
 {
     /** @use HasFactory<\Database\Factories\ArchivoFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
 
     protected $table = 'archivos';
 
@@ -45,6 +49,7 @@ class Archivo extends Model
 
     /**
      * Relación polimórfica con la entidad (producto, cliente, venta, etc.)
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo<\Illuminate\Database\Eloquent\Model, $this>
      */
     public function entidad(): \Illuminate\Database\Eloquent\Relations\MorphTo
     {
@@ -53,6 +58,7 @@ class Archivo extends Model
 
     /**
      * Relación con la empresa propietaria
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -61,6 +67,7 @@ class Archivo extends Model
 
     /**
      * Relación con el usuario que subió el archivo
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Usuario, $this>
      */
     public function usuario(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -69,6 +76,8 @@ class Archivo extends Model
 
     /**
      * Scope para archivos activos
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -77,6 +86,8 @@ class Archivo extends Model
 
     /**
      * Scope para archivos no eliminados
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeNoEliminados(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -85,15 +96,21 @@ class Archivo extends Model
 
     /**
      * Scope para filtrar por categoría
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeCategoria(Builder $query, mixed $categoria): Builder{
+    public function scopeCategoria(Builder $query, mixed $categoria): Builder
+    {
         return $query->where('categoria', $categoria);
     }
 
     /**
      * Scope para filtrar por tipo de entidad
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeEntidadTipo(Builder $query, mixed $tipo): Builder{
+    public function scopeEntidadTipo(Builder $query, mixed $tipo): Builder
+    {
         return $query->where('entidad_tipo', $tipo);
     }
 
@@ -112,11 +129,11 @@ class Archivo extends Model
     {
         $bytes = $this->tamano_bytes;
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        
+
         for ($i = 0; $bytes > 1024; $i++) {
             $bytes /= 1024;
         }
-        
+
         return round($bytes, 2) . ' ' . $units[$i];
     }
 }

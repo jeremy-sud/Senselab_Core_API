@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -19,6 +21,10 @@ class EntradaInventarioResource extends JsonResource
             'id' => $this->id,
             'empresa_id' => $this->empresa_id,
             'almacen' => $this->whenLoaded('almacen', function () {
+                if (!$this->almacen) {
+                    return null;
+                }
+
                 return [
                     'id' => $this->almacen->id,
                     'nombre' => $this->almacen->nombre,
@@ -49,19 +55,19 @@ class EntradaInventarioResource extends JsonResource
             'observaciones' => $this->observaciones,
             'estado' => $this->estado,
             'monto_total' => (float) $this->monto_total,
-            'monto_total_formateado' => number_format($this->monto_total, 2, '.', ','),
+            'monto_total_formateado' => number_format((float) $this->monto_total, 2, '.', ','),
             'detalles' => $this->whenLoaded('detalles', function () {
-                return $this->detalles->map(function ($detalle) {
+                return $this->detalles->map(function (\App\Models\DetalleEntradaInventario $detalle): array {
                     return [
                         'id' => $detalle->id,
                         'producto' => $detalle->relationLoaded('producto') && $detalle->producto ? [
                             'id' => $detalle->producto->id,
                             'nombre' => $detalle->producto->nombre,
                             'codigo_barras' => $detalle->producto->codigo_barras,
-                            'sku' => $detalle->producto->sku,
+                            'sku' => $detalle->producto->getAttribute('sku'),
                         ] : null,
                         'cantidad' => (float) $detalle->cantidad,
-                        'precio_unitario' => (float) $detalle->precio_unitario,
+                        'precio_unitario' => (float) $detalle->getAttribute('precio_unitario'),
                         'subtotal' => (float) $detalle->subtotal,
                         'lote' => $detalle->lote,
                         'fecha_vencimiento' => $detalle->fecha_vencimiento

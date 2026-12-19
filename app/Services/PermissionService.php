@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Usuario;
@@ -142,7 +144,7 @@ class PermissionService
     {
         $rol->syncPermissions($permisoIds);
         $rol->refreshPermissionCache();
-        
+
         // También limpiar cache de todos los usuarios con este rol
         $this->clearCacheForUsersWithRole($rol);
     }
@@ -199,13 +201,13 @@ class PermissionService
             'total_users' => Usuario::activos()->count(),
             'cache_entries' => 0,
         ];
-        
+
         if (config('cache.default') === 'database') {
             $stats['cache_entries'] = DB::table(config('cache.stores.database.table'))
                 ->where('key', 'like', config('cache.prefix') . 'permissions.%')
                 ->count();
         }
-        
+
         return $stats;
     }
 
@@ -219,17 +221,17 @@ class PermissionService
     public function warmupPermissionCache(?int $limit = null): int
     {
         $query = Usuario::activos()->with('roles.permisos');
-        
+
         if ($limit) {
             $query->limit($limit);
         }
-        
+
         $usuarios = $query->get();
-        
+
         foreach ($usuarios as $usuario) {
             $usuario->refreshPermissionCache();
         }
-        
+
         return $usuarios->count();
     }
 }

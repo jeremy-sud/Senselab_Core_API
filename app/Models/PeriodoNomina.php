@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,11 @@ use Illuminate\Support\Str;
 class PeriodoNomina extends Model
 {
     /** @use HasFactory<\Database\Factories\PeriodoNominaFactory> */
-    use HasFactory, BelongsToTenant, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use BelongsToTenant;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     protected $table = 'periodos_nomina';
 
@@ -28,8 +34,8 @@ class PeriodoNomina extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     protected $fillable = [
         'nombre_periodo',
@@ -74,11 +80,17 @@ class PeriodoNomina extends Model
     ];
 
     /* --------------------- Relaciones --------------------- */
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
+     */
     public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Empresa::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\PagoNomina, $this>
+     */
     public function pagosNomina(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(PagoNomina::class, 'periodo_nomina_id');
@@ -86,6 +98,8 @@ class PeriodoNomina extends Model
 
     /**
      * Alias: pagos del período (usado en GeneratePdfReportJob).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\PagoNomina, $this>
      */
     public function pagos(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
@@ -93,15 +107,27 @@ class PeriodoNomina extends Model
     }
 
     /* --------------------- Scopes --------------------- */
-    public function scopeActivos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeActivos(mixed $q): Builder
+    {
         return $q->where('activo', true)->where('eliminado', false);
     }
 
-    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopePorEmpresa(mixed $q, mixed $empresaId): Builder
+    {
         return $q->where('empresa_id', $empresaId);
     }
 
-    public function scopeAbiertos(mixed $q): Builder{
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeAbiertos(mixed $q): Builder
+    {
         return $q->where('estado', 'Abierto');
     }
 
@@ -132,7 +158,7 @@ class PeriodoNomina extends Model
     /* --------------------- Helpers --------------------- */
     public function duracionDias(): mixed
     {
-        if (!$this->fecha_inicio || !$this->fecha_fin) {
+        if ($this->getAttribute('fecha_inicio') === null || $this->getAttribute('fecha_fin') === null) {
             return null;
         }
 

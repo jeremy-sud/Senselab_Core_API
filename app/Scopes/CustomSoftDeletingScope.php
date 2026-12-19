@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Scopes;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -80,8 +82,9 @@ class CustomSoftDeletingScope implements Scope
      */
     protected function addRestore(Builder $builder): void
     {
-        $builder->macro('restore', function (Builder $builder): int {
-            $builder->withoutGlobalScope($this);
+        $scope = $this;
+        $builder->macro('restore', function (Builder $builder) use ($scope): int {
+            $builder->withoutGlobalScope($scope);
 
             $model = $builder->getModel();
             $deletedColumn = method_exists($model, 'getDeletedAtColumn')
@@ -115,12 +118,19 @@ class CustomSoftDeletingScope implements Scope
      */
     protected function addWithTrashed(Builder $builder): void
     {
-        $builder->macro('withTrashed', function (Builder $builder, bool $withTrashed = true): Builder {
+        $scope = $this;
+        $builder->macro('withTrashed', function (Builder $builder, bool $withTrashed = true) use ($scope): Builder {
             if (!$withTrashed) {
-                return $builder->withoutGlobalScope($this)->where($this->getDeletedColumn($builder), false);
+                $model = $builder->getModel();
+                $deletedColumn = method_exists($model, 'getDeletedAtColumn')
+                    ? $model->getDeletedAtColumn()
+                    : 'eliminado';
+
+                return $builder->withoutGlobalScope($scope)
+                    ->where($model->qualifyColumn($deletedColumn), false);
             }
 
-            return $builder->withoutGlobalScope($this);
+            return $builder->withoutGlobalScope($scope);
         });
     }
 
@@ -129,13 +139,14 @@ class CustomSoftDeletingScope implements Scope
      */
     protected function addWithoutTrashed(Builder $builder): void
     {
-        $builder->macro('withoutTrashed', function (Builder $builder): Builder {
+        $scope = $this;
+        $builder->macro('withoutTrashed', function (Builder $builder) use ($scope): Builder {
             $model = $builder->getModel();
             $deletedColumn = method_exists($model, 'getDeletedAtColumn')
                 ? $model->getDeletedAtColumn()
                 : 'eliminado';
 
-            return $builder->withoutGlobalScope($this)
+            return $builder->withoutGlobalScope($scope)
                 ->where($model->qualifyColumn($deletedColumn), false);
         });
     }
@@ -145,13 +156,14 @@ class CustomSoftDeletingScope implements Scope
      */
     protected function addOnlyTrashed(Builder $builder): void
     {
-        $builder->macro('onlyTrashed', function (Builder $builder): Builder {
+        $scope = $this;
+        $builder->macro('onlyTrashed', function (Builder $builder) use ($scope): Builder {
             $model = $builder->getModel();
             $deletedColumn = method_exists($model, 'getDeletedAtColumn')
                 ? $model->getDeletedAtColumn()
                 : 'eliminado';
 
-            return $builder->withoutGlobalScope($this)
+            return $builder->withoutGlobalScope($scope)
                 ->where($model->qualifyColumn($deletedColumn), true);
         });
     }

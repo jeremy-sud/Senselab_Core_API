@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class UsuarioAdminSeeder extends Seeder
 {
@@ -16,7 +15,7 @@ class UsuarioAdminSeeder extends Seeder
     {
         // Obtener empresa demo
         $empresa = DB::table('empresas')->where('nombre', 'Senselab')->first();
-        
+
         if (!$empresa) {
             $this->command->error('✗ Error: Empresa demo no encontrada. Ejecuta EmpresaDemoSeeder primero.');
             return;
@@ -24,7 +23,7 @@ class UsuarioAdminSeeder extends Seeder
 
         // Obtener cargo de administrador
         $cargo = DB::table('cargos')->where('nombre', 'Administrador de Sistema')->first();
-        
+
         if (!$cargo) {
             $this->command->error('✗ Error: Cargo no encontrado. Ejecuta CargosSeeder primero.');
             return;
@@ -56,7 +55,7 @@ class UsuarioAdminSeeder extends Seeder
 
         $existingUser = DB::table('usuarios')->where('email', 'admin@scisenselab.com')->first();
         $creadoNuevo = false;
-        
+
         if ($existingUser) {
             $this->command->info('✓ El usuario admin@scisenselab.com ya existe en el sistema. Omitiendo creación.');
             $usuarioId = $existingUser->id;
@@ -67,14 +66,14 @@ class UsuarioAdminSeeder extends Seeder
 
         // Asignar rol de Administrador
         $rolAdmin = DB::table('roles')->where('nombre', 'Administrador')->first();
-        
+
         if ($rolAdmin) {
             // Evitar duplicación en la asignación de rol
             $existingRol = DB::table('rol_usuario')
                 ->where('usuario_id', $usuarioId)
                 ->where('rol_id', $rolAdmin->id)
                 ->first();
-                
+
             if (!$existingRol) {
                 DB::table('rol_usuario')->insert([
                     'usuario_id' => $usuarioId,
@@ -83,17 +82,17 @@ class UsuarioAdminSeeder extends Seeder
                     'eliminado' => false,
                 ]);
             }
- 
+
             // Asignar TODOS los permisos al rol Administrador
             $permisos = DB::table('permisos')->where('activo', true)->where('eliminado', false)->get();
-            
+
             foreach ($permisos as $permiso) {
                 DB::table('roles_permisos')->updateOrInsert(
                     ['rol_id' => $rolAdmin->id, 'permiso_id' => $permiso->id],
                     ['activo' => true]
                 );
             }
- 
+
             if ($creadoNuevo) {
                 $this->command->info('✓ Usuario administrador creado exitosamente.');
                 $this->command->info('   Email: admin@scisenselab.com');

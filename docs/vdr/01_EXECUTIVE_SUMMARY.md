@@ -10,7 +10,7 @@
 | --------------------------- | --------------------------------------------------- |
 | **Producto**                | Senselab Core API — Backend ERP completo (API REST) |
 | **Versión**                 | 5.0.1 (Abril 2026)                                  |
-| **Open Source (AGPLv3)**    | Senselab (Costa Rica)                               |
+| **Licencia open source vigente** | Apache License 2.0 (`Apache-2.0`); permite uso comercial y productos cerrados sujetos a sus términos |
 | **Desarrollador Principal** | Jeremy Arias Solano                                 |
 | **Valoración**              | **$120,000 — $150,000 USD** (costo de replicación)  |
 | **Auditoría Independiente** | **9.2 / 10** (13 Abril 2026)                        |
@@ -147,7 +147,7 @@ $1,500+/mes     │ SAP, Softland         │ Enterprise legacy
 | ✅ Documentación completa          | 200+ archivos .md + Swagger             |
 | ✅ Infraestructura como código     | Docker, K8s, CI/CD                      |
 | ✅ Suite de testing                | 159 archivos, 1,261+ tests              |
-| ✅ Licencia de propiedad exclusiva | Transferencia total de IP               |
+| ✅ Licencia del código fuente      | Apache-2.0; la titularidad de IP no se transfiere por esta licencia |
 | ✅ Guía de transición              | De compra → producción en 48h           |
 | ✅ Soporte de transición           | 30 días post-venta con el desarrollador |
 

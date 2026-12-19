@@ -1,10 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\CuentaBancaria
+ */
 class CuentaBancariaResource extends JsonResource
 {
     /**
@@ -30,14 +35,14 @@ class CuentaBancariaResource extends JsonResource
             'es_principal' => (bool) $this->es_principal,
             'activa' => (bool) $this->activa,
             'notas' => $this->notas,
-            'created_at' => $this->creado_en?->toISOString(),
-            'updated_at' => $this->actualizado_en?->toISOString(),
-            
+            'created_at' => ($creadoEn = $this->getAttribute('creado_en')) instanceof \Carbon\CarbonInterface ? $creadoEn->toISOString() : null,
+            'updated_at' => ($actualizadoEn = $this->getAttribute('actualizado_en')) instanceof \Carbon\CarbonInterface ? $actualizadoEn->toISOString() : null,
+
             // Relaciones
-            'empresa' => $this->whenLoaded('empresa', fn() => [
+            'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa ? [
                 'id' => $this->empresa->id,
                 'nombre' => $this->empresa->nombre,
-            ]),
+            ] : null),
         ];
     }
 }

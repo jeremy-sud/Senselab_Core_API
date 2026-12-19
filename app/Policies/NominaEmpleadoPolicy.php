@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\NominaEmpleado;
@@ -19,7 +21,8 @@ class NominaEmpleadoPolicy
 
     public function view(User $user, NominaEmpleado $nomina): bool
     {
-        if ($user->empleado && $user->empleado->id === $nomina->empleado_id) {
+        $empleado = $user->getAttribute('empleado');
+        if ($empleado instanceof \App\Models\Empleado && $empleado->id === $nomina->empleado_id) {
             return true;
         }
 
@@ -40,7 +43,7 @@ class NominaEmpleadoPolicy
 
     public function update(User $user, NominaEmpleado $nomina): bool
     {
-        if ($nomina->estado === 'Pagada') {
+        if ($nomina->getAttribute('estado') === 'Pagada') {
             return false;
         }
 
@@ -54,7 +57,7 @@ class NominaEmpleadoPolicy
 
     public function delete(User $user, NominaEmpleado $nomina): bool
     {
-        if ($nomina->estado === 'Pagada') {
+        if ($nomina->getAttribute('estado') === 'Pagada') {
             return false;
         }
 

@@ -121,7 +121,7 @@ class HaciendaIntegrationTest extends TestCase
     {
         $rateLimiter = new RateLimiter();
         $rateLimiter->recordRequest();
-        
+
         $stats = $rateLimiter->getEstadisticas();
         $this->assertIsArray($stats);
         $this->assertArrayHasKey('current_second', $stats);
@@ -134,7 +134,7 @@ class HaciendaIntegrationTest extends TestCase
     public function test_hacienda_model_structure(): void
     {
         $this->assertTrue(class_exists(HaciendaComprobante::class));
-        
+
         $hacienda = new HaciendaComprobante();
         $fillable = $hacienda->getFillable();
 
@@ -166,7 +166,7 @@ class HaciendaIntegrationTest extends TestCase
     {
         $reflection = new \ReflectionClass('App\Http\Controllers\Api\V1\HaciendaController');
         $constructor = $reflection->getConstructor();
-        
+
         $this->assertNotNull($constructor, 'HaciendaController debe tener constructor con DI');
         $this->assertGreaterThanOrEqual(1, $constructor->getNumberOfParameters());
     }

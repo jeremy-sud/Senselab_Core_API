@@ -31,7 +31,8 @@ class DispatchWebhookListener implements ShouldQueue, NotTenantAware
 
     public function __construct(
         private readonly WebhookDispatcherService $dispatcher,
-    ) {}
+    ) {
+    }
 
     public function handle(WebhookEvent $event): void
     {

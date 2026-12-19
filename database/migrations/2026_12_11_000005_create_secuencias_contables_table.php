@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * Tabla de secuencias contables atómicas por empresa y año fiscal para garantizar
  * numeración correlativa sin colisiones bajo concurrencia vía SELECT ... FOR UPDATE.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         if (Schema::hasTable('secuencias_contables')) {

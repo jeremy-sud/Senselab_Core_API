@@ -76,7 +76,7 @@ class FeLineaDetalleFactory extends Factory
             $precioUnitario = $attributes['precio_unitario'];
             $montoTotal = $cantidad * $precioUnitario;
             $impuesto = $montoTotal * 0.13;
-            
+
             return [
                 'monto_descuento' => 0,
                 'subtotal' => $montoTotal,

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use App\Exceptions\MultiTenancyException;
@@ -99,7 +101,7 @@ trait BelongsToTenant
         if (auth('sanctum')->check()) {
             $user = auth('sanctum')->user();
 
-            return $user instanceof \App\Models\Usuario && $user->empresa_id !== null
+            return $user instanceof \App\Models\Usuario && $user->empresa_id > 0
                 ? (int) $user->empresa_id
                 : null;
         }

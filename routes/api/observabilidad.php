@@ -3,7 +3,7 @@
 /**
  * Rutas de Observabilidad
  * - Health Checks, Métricas, Prometheus
- * 
+ *
  * @package routes/api
  */
 

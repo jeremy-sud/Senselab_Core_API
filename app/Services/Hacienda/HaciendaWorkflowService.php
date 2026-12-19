@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Hacienda;
 
 use App\Exceptions\BusinessException;
@@ -21,7 +23,8 @@ class HaciendaWorkflowService
     public function __construct(
         protected XmlComprobanteBuilder $xmlBuilder,
         protected FirmaDigitalService $firmaService,
-    ) {}
+    ) {
+    }
 
     /**
      * Preparar un comprobante existente para el flujo Hacienda (genera clave 506 si falta).

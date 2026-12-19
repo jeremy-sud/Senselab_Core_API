@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\AI;
 
 use Illuminate\Http\UploadedFile;
@@ -159,7 +161,7 @@ class OCRService
         return [
             'success' => true,
             'total' => count($files),
-            'processed' => count(array_filter($results, fn($r) => $r['success'])),
+            'processed' => count(array_filter($results, fn ($r) => $r['success'])),
             'results' => $results,
         ];
     }
@@ -419,7 +421,11 @@ PROMPT;
             Log::warning('OCR: Imagick no disponible para convertir PDF');
 
             // Alternativa: intentar enviar el PDF directamente como base64
-            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $contents = file_get_contents($file->getRealPath());
+            if ($contents === false) {
+                return null;
+            }
+            $base64 = base64_encode($contents);
             return "data:application/pdf;base64,{$base64}";
         }
 
@@ -449,8 +455,8 @@ PROMPT;
     {
         // Limpiar posibles artefactos de markdown
         $content = trim($content);
-        $content = preg_replace('/^```json\s*/i', '', $content);
-        $content = preg_replace('/\s*```$/i', '', $content);
+        $content = (string) preg_replace('/^```json\s*/i', '', $content);
+        $content = (string) preg_replace('/\s*```$/i', '', $content);
 
         $data = json_decode($content, true);
 
@@ -490,4 +496,3 @@ PROMPT;
         return $this->invoiceSchema;
     }
 }
-

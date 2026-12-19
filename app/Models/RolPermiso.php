@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasAuditFields;
@@ -11,7 +12,9 @@ use App\Traits\HasActiveScope;
 class RolPermiso extends Model
 {
     /** @use HasFactory<\Database\Factories\RolPermisoFactory> */
-    use HasFactory, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasAuditFields;
+    use HasActiveScope;
     /**
      * Tabla asociada al modelo.
      *
@@ -58,11 +61,12 @@ class RolPermiso extends Model
     /**
      * Nombres personalizados de las marcas de tiempo.
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Relación con el modelo Permiso.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Permiso, $this>
      */
     public function permiso(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
@@ -71,6 +75,8 @@ class RolPermiso extends Model
 
     /**
      * Scope para filtrar solo los registros activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {

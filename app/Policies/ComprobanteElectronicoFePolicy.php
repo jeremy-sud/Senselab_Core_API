@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\Usuario;
@@ -25,13 +27,16 @@ class ComprobanteElectronicoFePolicy extends BasePolicy
      */
     public function view(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $comprobante = $model;
-        if (!$user->hasPermission('ver-facturacion_electronica')) {
+        if (! $model instanceof ComprobanteElectronicoFe) {
+            return false;
+        }
+
+        if (! $user->hasPermission('ver-facturacion_electronica')) {
             return false;
         }
 
         // Verificar que el comprobante pertenece a la empresa del usuario
-        return $comprobante->empresa_id === $user->empresa_id;
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -47,17 +52,20 @@ class ComprobanteElectronicoFePolicy extends BasePolicy
      */
     public function update(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $comprobante = $model;
-        if (!$user->hasPermission('editar-facturacion_electronica')) {
+        if (! $model instanceof ComprobanteElectronicoFe) {
+            return false;
+        }
+
+        if (! $user->hasPermission('editar-facturacion_electronica')) {
             return false;
         }
 
         // No se puede editar un comprobante aceptado por Hacienda
-        if ($comprobante->estado === 'aceptado') {
+        if ($model->estado === 'aceptado') {
             return false;
         }
 
-        return $comprobante->empresa_id === $user->empresa_id;
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -65,17 +73,20 @@ class ComprobanteElectronicoFePolicy extends BasePolicy
      */
     public function delete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $comprobante = $model;
-        if (!$user->hasPermission('eliminar-facturacion_electronica')) {
+        if (! $model instanceof ComprobanteElectronicoFe) {
+            return false;
+        }
+
+        if (! $user->hasPermission('eliminar-facturacion_electronica')) {
             return false;
         }
 
         // Solo se pueden eliminar comprobantes rechazados o en borrador
-        if (!in_array($comprobante->estado, ['borrador', 'rechazado'])) {
+        if (! in_array($model->estado, ['borrador', 'rechazado'])) {
             return false;
         }
 
-        return $comprobante->empresa_id === $user->empresa_id;
+        return $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -83,9 +94,12 @@ class ComprobanteElectronicoFePolicy extends BasePolicy
      */
     public function restore(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $comprobante = $model;
+        if (! $model instanceof ComprobanteElectronicoFe) {
+            return false;
+        }
+
         return $user->hasPermission('editar-facturacion_electronica')
-            && $comprobante->empresa_id === $user->empresa_id;
+            && $model->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -93,10 +107,13 @@ class ComprobanteElectronicoFePolicy extends BasePolicy
      */
     public function forceDelete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $comprobante = $model;
+        if (! $model instanceof ComprobanteElectronicoFe) {
+            return false;
+        }
+
         return $user->hasPermission('eliminar-facturacion_electronica')
             && $user->hasRole('Administrador')
-            && $comprobante->empresa_id === $user->empresa_id;
+            && $model->empresa_id === $user->empresa_id;
     }
 
     /**

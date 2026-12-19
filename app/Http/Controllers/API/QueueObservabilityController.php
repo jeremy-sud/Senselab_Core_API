@@ -18,7 +18,8 @@ class QueueObservabilityController extends Controller
 {
     public function __construct(
         private readonly QueueObservabilityService $queueService
-    ) {}
+    ) {
+    }
 
     #[OA\Get(
         path: '/api/observabilidad/colas',

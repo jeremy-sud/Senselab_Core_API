@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -13,13 +15,15 @@ use App\Traits\BelongsToTenant;
 
 /**
  * Modelo para Certificados Digitales de Firma Electrónica
- * 
+ *
  * Gestiona los certificados .p12 utilizados para firmar comprobantes electrónicos.
  */
 class FeCertificadoDigital extends Model
 {
     /** @use HasFactory<\Database\Factories\FeCertificadoDigitalFactory> */
-    use HasFactory, SoftDeletes, BelongsToTenant;
+    use HasFactory;
+    use SoftDeletes;
+    use BelongsToTenant;
 
     /**
      * Nombre de la tabla en la base de datos.
@@ -67,6 +71,7 @@ class FeCertificadoDigital extends Model
 
     /**
      * Relación: Pertenece a una Empresa.
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Empresa, $this>
      */
     public function empresa(): BelongsTo
     {
@@ -75,23 +80,32 @@ class FeCertificadoDigital extends Model
 
     /**
      * Scope: Certificados activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeActivos(Builder $query): Builder{
+    public function scopeActivos(Builder $query): Builder
+    {
         return $query->where('activo', true);
     }
 
     /**
      * Scope: Certificados válidos (no expirados).
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeValidos(Builder $query): Builder{
+    public function scopeValidos(Builder $query): Builder
+    {
         return $query->where('valido', true)
             ->where('fecha_vencimiento', '>', Carbon::now());
     }
 
     /**
      * Scope: Filtrar por ambiente.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopeAmbiente(Builder $query, string $ambiente): Builder{
+    public function scopeAmbiente(Builder $query, string $ambiente): Builder
+    {
         return $query->where('ambiente', $ambiente);
     }
 

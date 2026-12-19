@@ -11,8 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * 2. Añade campos fiscales DGT v4.4 en `comprobantes_recibidos_electronicos` (`condicion_impuesto`,
  *    `monto_impuesto_acreditable`, `tipo_cambio`) requeridos para liquidación exacta del IVA D-104.
  */
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         if (!Schema::hasTable('extractos_bancarios_lineas')) {

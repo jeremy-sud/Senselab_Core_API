@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Empresa;
@@ -182,19 +184,19 @@ class TenantMigrateAllCommand extends Command
         $allResults = [];
 
         foreach ($tenantChunks as $chunk) {
-            $pool = Process::pool(function (Pool $pool) use ($chunk, $baseCmd) {
-                foreach ($chunk as $tenant) {
+            $indexedChunk = $chunk->values();
+            $pool = Process::pool(function (Pool $pool) use ($indexedChunk, $baseCmd) {
+                foreach ($indexedChunk as $tenant) {
                     $cmd = array_merge($baseCmd, ["--tenant={$tenant->id}"]);
-                    $pool->as("tenant_{$tenant->id}")->command($cmd);
+                    $pool->command($cmd);
                 }
             });
 
             $responses = $pool->start()->wait();
 
-            foreach ($chunk as $tenant) {
-                $key = "tenant_{$tenant->id}";
+            foreach ($indexedChunk as $index => $tenant) {
                 /** @var \Illuminate\Contracts\Process\ProcessResult|null $response */
-                $response = $responses->offsetExists($key) ? $responses->offsetGet($key) : null;
+                $response = $responses->offsetExists($index) ? $responses->offsetGet($index) : null;
                 $success = $response && $response->successful();
 
                 $allResults[] = [

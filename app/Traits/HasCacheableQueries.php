@@ -37,10 +37,12 @@ trait HasCacheableQueries
      */
     protected function getTenantId(): ?int
     {
-        /** @var \App\Models\Usuario|null $user */
         $user = auth('sanctum')->user() ?? auth()->user();
-        if ($user !== null && is_numeric($user->empresa_id) && (int) $user->empresa_id > 0) {
-            return (int) $user->empresa_id;
+        if ($user instanceof \App\Models\Usuario) {
+            $empresaId = $user->getAttribute('empresa_id');
+            if (is_numeric($empresaId) && (int) $empresaId > 0) {
+                return (int) $empresaId;
+            }
         }
 
         $containerKey = (string) config('multitenancy.current_tenant_container_key', 'currentTenant');
@@ -83,7 +85,7 @@ trait HasCacheableQueries
     /**
      * Normaliza y filtra parámetros de caché (whitelist opcional + ksort recursivo).
      *
-     * @param array<string, mixed> $params
+     * @param array<array-key, mixed> $params
      * @return array<string, mixed>
      */
     protected function normalizeCacheParams(array $params, int $tenantId): array
@@ -137,14 +139,13 @@ trait HasCacheableQueries
 
     protected function resolveScopeSignature(): string
     {
-        /** @var \App\Models\Usuario|null $user */
         $user = auth('sanctum')->user() ?? auth()->user();
-        if ($user === null) {
+        if (! $user instanceof \App\Models\Usuario) {
             return 'apikey';
         }
 
         $sucursal = $user->sucursal_id ?? 'all';
-        $roleScope = method_exists($user, 'hasRole') && $user->hasRole('Super Administrador') ? 'super' : 'std';
+        $roleScope = $user->hasRole('Super Administrador') ? 'super' : 'std';
 
         return "r_{$roleScope}_s_{$sucursal}";
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\CuentaContable;
@@ -26,7 +28,7 @@ class CuentaContableService
      * @param int $empresaId
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, CuentaContable>
      */
     public function listar(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
@@ -149,7 +151,7 @@ class CuentaContableService
      * Obtener árbol jerárquico de cuentas contables
      *
      * @param int $empresaId
-     * @return Collection
+     * @return Collection<int, CuentaContable>
      */
     public function arbol(int $empresaId): Collection
     {
@@ -167,7 +169,7 @@ class CuentaContableService
      * Obtener cuentas que permiten movimientos directos (para asientos)
      *
      * @param int $empresaId
-     * @return Collection
+     * @return Collection<int, CuentaContable>
      */
     public function paraMovimientos(int $empresaId): Collection
     {

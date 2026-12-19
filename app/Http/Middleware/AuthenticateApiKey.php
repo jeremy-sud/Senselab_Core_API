@@ -22,7 +22,8 @@ class AuthenticateApiKey
 {
     public function __construct(
         private readonly TenantApiKeyService $apiKeyService
-    ) {}
+    ) {
+    }
 
     /**
      * Handle an incoming request.

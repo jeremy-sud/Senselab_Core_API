@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +16,10 @@ use App\Traits\HasActiveScope;
 class Cargo extends Model
 {
     /** @use HasFactory<\Database\Factories\CargoFactory> */
-    use HasFactory, HasCustomSoftDeletes, HasAuditFields, HasActiveScope;
+    use HasFactory;
+    use HasCustomSoftDeletes;
+    use HasAuditFields;
+    use HasActiveScope;
 
     /**
      * La tabla asociada al modelo.
@@ -24,8 +29,8 @@ class Cargo extends Model
     /**
      * Nombre personalizado para los timestamps
      */
-    const CREATED_AT = 'creado_en';
-    const UPDATED_AT = 'actualizado_en';
+    public const CREATED_AT = 'creado_en';
+    public const UPDATED_AT = 'actualizado_en';
 
     /**
      * Los atributos que son asignables masivamente.
@@ -49,6 +54,7 @@ class Cargo extends Model
 
     /**
      * Obtiene los empleados que tienen este cargo.
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Empleado, $this>
      */
     public function empleados(): HasMany
     {
@@ -57,6 +63,8 @@ class Cargo extends Model
 
     /**
      * Scope para obtener cargos activos.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
     public function scopeActivos(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
@@ -66,8 +74,11 @@ class Cargo extends Model
 
     /**
      * Scope para buscar por nombre.
+     * @param \Illuminate\Database\Eloquent\Builder<static> $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
      */
-    public function scopePorNombre(Builder $query, mixed $nombre): Builder{
+    public function scopePorNombre(Builder $query, mixed $nombre): Builder
+    {
         return $query->where('nombre', 'LIKE', "%{$nombre}%");
     }
 
@@ -81,12 +92,12 @@ class Cargo extends Model
         // Asegurar que el nombre sea único (case-insensitive)
         static::saving(function ($cargo) {
             $cargo->nombre = trim($cargo->nombre);
-            
+
             // Verificar si existe otro cargo con el mismo nombre
             $exists = static::where('id', '!=', $cargo->id)
                           ->where('nombre', 'LIKE', $cargo->nombre)
                           ->exists();
-            
+
             if ($exists) {
                 throw new \Exception('Ya existe un cargo con este nombre.');
             }

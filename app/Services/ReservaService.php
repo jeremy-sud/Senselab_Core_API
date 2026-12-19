@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Reserva;
@@ -12,9 +14,9 @@ use Illuminate\Database\Eloquent\Builder;
 class ReservaService extends BaseService
 {
     protected string $modelClass = Reserva::class;
-    
+
     protected array $searchFields = ['servicio', 'notas'];
-    
+
     protected array $defaultRelations = ['cliente', 'usuario'];
 
     /**
@@ -40,7 +42,7 @@ class ReservaService extends BaseService
         if (!empty($filtros['estado'])) {
             $query->where('estado', $filtros['estado']);
         }
-        
+
         if (!empty($filtros['cliente_id'])) {
             $query->where('cliente_id', $filtros['cliente_id']);
         }

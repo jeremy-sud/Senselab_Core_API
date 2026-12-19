@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Auth;
 
 use App\Models\Usuario;
@@ -153,6 +155,10 @@ class MfaService
      */
     private function consumeTotp(Usuario $usuario, string $code): bool
     {
+        if ($usuario->mfa_secret === null || $usuario->mfa_secret === '') {
+            return false;
+        }
+
         $step = $this->totp->verify($usuario->mfa_secret, $code, $usuario->mfa_last_used_step);
 
         if ($step === null) {

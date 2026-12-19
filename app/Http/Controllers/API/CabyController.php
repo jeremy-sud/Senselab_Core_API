@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -32,7 +34,9 @@ class CabyController extends Controller
     protected array $cacheTags = ['cabys', 'catalogos', 'hacienda'];
     protected int $cacheTTL = 86400; // 24 horas - catálogo fiscal muy estable
 
-    public function __construct(private readonly CabysCatalogoService $cabysCatalogoService) {}
+    public function __construct(private readonly CabysCatalogoService $cabysCatalogoService)
+    {
+    }
 
     /**
      * Listar todos los códigos CAByS

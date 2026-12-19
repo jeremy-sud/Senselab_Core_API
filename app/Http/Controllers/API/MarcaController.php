@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -32,7 +34,8 @@ class MarcaController extends Controller
 
     public function __construct(
         private readonly MarcaService $service
-    ) {}
+    ) {
+    }
 
     /**
      * Listar todas las marcas activas

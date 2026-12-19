@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Rules;
 
 use Closure;
@@ -43,7 +45,8 @@ class CrIdentificacion implements ValidationRule
 
     public function __construct(
         private readonly ?string $tipoIdentificacion = null,
-    ) {}
+    ) {
+    }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -62,7 +65,7 @@ class CrIdentificacion implements ValidationRule
         $formato = self::FORMATOS[$tipo];
 
         // Limpiar guiones y espacios del número
-        $cleaned = preg_replace('/[\s\-]+/', '', $value);
+        $cleaned = (string) preg_replace('/[\s\-]+/', '', $value);
 
         if (!preg_match($formato['pattern'], $cleaned)) {
             $fail("El :attribute no tiene formato válido de {$formato['label']}.");

@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
+use App\Models\FeLineaDetalle;
 use App\Models\Usuario;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
@@ -24,13 +27,16 @@ class FeLineaDetallePolicy extends BasePolicy
      */
     public function view(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $lineaDetalle = $model;
-        if (!$user->hasPermission('ver-facturacion_electronica')) {
+        if (! $model instanceof FeLineaDetalle || $model->comprobante === null) {
+            return false;
+        }
+
+        if (! $user->hasPermission('ver-facturacion_electronica')) {
             return false;
         }
 
         // Verificar a través del comprobante
-        return $lineaDetalle->comprobante->empresa_id === $user->empresa_id;
+        return $model->comprobante->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -46,17 +52,20 @@ class FeLineaDetallePolicy extends BasePolicy
      */
     public function update(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $lineaDetalle = $model;
-        if (!$user->hasPermission('editar-facturacion_electronica')) {
+        if (! $model instanceof FeLineaDetalle || $model->comprobante === null) {
+            return false;
+        }
+
+        if (! $user->hasPermission('editar-facturacion_electronica')) {
             return false;
         }
 
         // No se puede editar si el comprobante está aceptado
-        if ($lineaDetalle->comprobante->estado === 'aceptado') {
+        if ($model->comprobante->estado === 'aceptado') {
             return false;
         }
 
-        return $lineaDetalle->comprobante->empresa_id === $user->empresa_id;
+        return $model->comprobante->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -64,17 +73,20 @@ class FeLineaDetallePolicy extends BasePolicy
      */
     public function delete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $lineaDetalle = $model;
-        if (!$user->hasPermission('eliminar-facturacion_electronica')) {
+        if (! $model instanceof FeLineaDetalle || $model->comprobante === null) {
+            return false;
+        }
+
+        if (! $user->hasPermission('eliminar-facturacion_electronica')) {
             return false;
         }
 
         // Solo se pueden eliminar líneas de comprobantes en borrador
-        if ($lineaDetalle->comprobante->estado !== 'borrador') {
+        if ($model->comprobante->estado !== 'borrador') {
             return false;
         }
 
-        return $lineaDetalle->comprobante->empresa_id === $user->empresa_id;
+        return $model->comprobante->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -82,9 +94,12 @@ class FeLineaDetallePolicy extends BasePolicy
      */
     public function restore(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $lineaDetalle = $model;
+        if (! $model instanceof FeLineaDetalle || $model->comprobante === null) {
+            return false;
+        }
+
         return $user->hasPermission('editar-facturacion_electronica')
-            && $lineaDetalle->comprobante->empresa_id === $user->empresa_id;
+            && $model->comprobante->empresa_id === $user->empresa_id;
     }
 
     /**
@@ -92,9 +107,12 @@ class FeLineaDetallePolicy extends BasePolicy
      */
     public function forceDelete(Usuario $user, \Illuminate\Database\Eloquent\Model $model): bool
     {
-        $lineaDetalle = $model;
+        if (! $model instanceof FeLineaDetalle || $model->comprobante === null) {
+            return false;
+        }
+
         return $user->hasPermission('eliminar-facturacion_electronica')
             && $user->hasRole('Administrador')
-            && $lineaDetalle->comprobante->empresa_id === $user->empresa_id;
+            && $model->comprobante->empresa_id === $user->empresa_id;
     }
 }

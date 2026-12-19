@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Security;
 
 use App\Models\Rol;
-use App\Models\RolUsuario;
 use App\Models\Usuario;
 use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\RolesSeeder;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Security;
 
 use App\Models\Cargo;
-use App\Models\Empresa;
 use App\Models\Rol;
 use App\Models\Usuario;
 use App\Services\Auth\AppleOAuthService;

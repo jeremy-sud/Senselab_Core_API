@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\AI;
 
 use App\Exceptions\BusinessException;
@@ -602,4 +604,3 @@ PROMPT;
         Cache::forget("ai_chat_history_{$empresaId}_{$userId}");
     }
 }
-

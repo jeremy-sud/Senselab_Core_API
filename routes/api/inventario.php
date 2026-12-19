@@ -3,7 +3,7 @@
 /**
  * Rutas de Inventario
  * - Productos, Almacenes, Entradas, Salidas, Stock
- * 
+ *
  * @package routes/api
  */
 
@@ -67,7 +67,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // CATÁLOGOS DE INVENTARIO
     // ------------------------------------------------------------------------
-    
+
     // Categorías de Productos
     Route::get('/categorias-productos', [CategoriaProductoController::class, 'index'])
         ->middleware('permission:ver-categorias_producto');

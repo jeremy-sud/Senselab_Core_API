@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
@@ -25,7 +27,9 @@ use OpenApi\Attributes as OA;
  */
 class AlmacenController extends Controller
 {
-    public function __construct(private AlmacenService $almacenService) {}
+    public function __construct(private AlmacenService $almacenService)
+    {
+    }
 
     /**
      * GET /api/almacenes

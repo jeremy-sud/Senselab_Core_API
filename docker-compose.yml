@@ -47,6 +47,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-senselab_password}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
       - REDIS_QUEUE_HOST=${REDIS_QUEUE_HOST:-redis-queue}
       - REDIS_QUEUE_PORT=${REDIS_QUEUE_PORT:-6379}
       - REDIS_QUEUE_PASSWORD=${REDIS_QUEUE_PASSWORD:-}
