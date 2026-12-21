@@ -19,7 +19,7 @@ class CuentaPorPagarService
      * @param int $empresaId
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator<int, CuentaPorPagar><int, \App\Models\CuentaPorPagar>
+     * @return LengthAwarePaginator<int, CuentaPorPagar>
      */
     public function listar(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
@@ -178,7 +178,7 @@ class CuentaPorPagarService
     /**
      * Listar cuentas por pagar de un proveedor específico dentro del tenant
      *
-     * @return LengthAwarePaginator<int, CuentaPorPagar><int, CuentaPorPagar>
+     * @return LengthAwarePaginator<int, CuentaPorPagar>
      */
     public function porProveedor(int $empresaId, int $proveedorId, int $perPage = 15): LengthAwarePaginator
     {

@@ -106,7 +106,7 @@ class DetalleVentaController extends Controller
             $perPage = $request->input('per_page', 15);
 
             $query = DetalleVenta::whereHas('venta', function ($q) use ($request) {
-                $q->where('empresa_id', $request->user()->empresa_id);
+                $q->where('empresa_id', $this->authenticatedUser($request)->empresa_id);
             })->with(['venta', 'producto', 'tipoImpuesto'])
                 ->activos();
 

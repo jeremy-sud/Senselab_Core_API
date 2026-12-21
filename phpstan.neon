@@ -1,14 +1,13 @@
 includes:
     - vendor/larastan/larastan/extension.neon
-    - phpstan-baseline.neon
 
 parameters:
-    # Level 8 - Strict type checking (maximum, sin supresiones comodín — FASE 55 QA-01)
+    # Level 8 - Strict type checking (maximum, 0 baseline y 0 supresiones — FASE 60)
     level: 8
 
     # Paths to analyze
     paths:
         - app
 
-    # Reporta errores ignorados o líneas del baseline que ya fueron resueltos
+    # Reporta errores ignorados o reglas que ya no apliquen
     reportUnmatchedIgnoredErrors: true

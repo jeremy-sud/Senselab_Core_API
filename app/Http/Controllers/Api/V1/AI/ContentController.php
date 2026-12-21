@@ -58,7 +58,7 @@ class ContentController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
             $documentoIds = $validated['cuenta_cobrar_ids']
@@ -133,7 +133,7 @@ class ContentController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
 
             $cliente = $this->contextService->getClienteContext($empresaId, (int) $validated['cliente_id']);
@@ -199,7 +199,7 @@ class ContentController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $documentId = (int) ($validated['venta_id'] ?? $validated['factura_id']);
 
             $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
@@ -260,7 +260,7 @@ class ContentController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $reportType = (string) ($validated['report_type'] ?? 'general');
 
             $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));
@@ -327,7 +327,7 @@ class ContentController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $type = (string) ($validated['type'] ?? 'product');
 
             $this->contentService->setEmpresa($this->contextService->getEmpresaContext($empresaId));

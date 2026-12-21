@@ -24,7 +24,7 @@ class InstallSecurityFeatures extends Command
                             {--models= : Modelos específicos a actualizar (separados por coma)}
                             {--force : Ignorar confirmación y ejecutar inmediatamente}';
 
-    protected $description = 'Instala traits de seguridad (HasAuditableEvents) en modelos';
+    protected $description = 'Instala traits de seguridad (HasAuditFields) en modelos';
 
     /**
      * Modelos críticos recomendados para instalación automática
@@ -48,7 +48,7 @@ class InstallSecurityFeatures extends Command
      * @var array<string, string>
      */
     protected array $traits = [
-        'HasAuditableEvents' => 'App\Traits\HasAuditableEvents',
+        'HasAuditFields' => 'App\Traits\HasAuditFields',
     ];
 
     public function handle(): int
@@ -199,7 +199,7 @@ class InstallSecurityFeatures extends Command
             }
         }
 
-        if (! $alreadyHasTraits && strpos($content, 'HasAuditableEvents') !== false) {
+        if (! $alreadyHasTraits && strpos($content, 'HasAuditFields') !== false) {
             return false; // Ya tiene al menos uno
         }
 
@@ -221,7 +221,7 @@ class InstallSecurityFeatures extends Command
         }
 
         // Agregar trait a la clase (cifrado en reposo usa casts nativos 'encrypted' de Laravel desde FASE 53)
-        $traitUses = "\n        use HasAuditableEvents;";
+        $traitUses = "\n        use HasAuditFields;";
 
         if (strpos($content, $traitUses) === false) {
             // Buscar la apertura de clase y agregar traits después
@@ -268,7 +268,7 @@ class InstallSecurityFeatures extends Command
                 '   AUDIT_ENABLED=true',
                 '   AUDIT_RETENTION_DAYS=365',
             ],
-            '4. Verificar traits fueron instalados:' => '   grep -r "HasAuditableEvents" app/Models',
+            '4. Verificar traits fueron instalados:' => '   grep -r "HasAuditFields" app/Models',
             '5. Ejecutar tests:' => '   php artisan test',
         ];
 

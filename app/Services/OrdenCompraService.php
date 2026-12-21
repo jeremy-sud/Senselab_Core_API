@@ -332,7 +332,7 @@ class OrdenCompraService
 
             /** @var array<int, DetalleOrdenCompra> $detallesPorProducto */
             $detallesPorProducto = [];
-            /** @var array<int, string> $ordenadoPorProducto */
+            /** @var array<int, numeric-string> $ordenadoPorProducto */
             $ordenadoPorProducto = [];
             foreach ($lockedOrden->detalles as $det) {
                 $pid = (int) $det->producto_id;
@@ -671,7 +671,7 @@ class OrdenCompraService
     }
 
     /**
-     * @return array<int, string>
+     * @return array<int, numeric-string>
      */
     private function obtenerCantidadesRecibidasPorProducto(int $ordenCompraId): array
     {
@@ -700,10 +700,10 @@ class OrdenCompraService
      * sobre-recepciones fragmentadas y validando cantidades > 0 en bcmath.
      *
      * @param array<int, DetalleOrdenCompra> $detallesPorProducto
-     * @param array<int, string> $ordenadoPorProducto
-     * @param array<int, string> $yaRecibidoPorProducto
+     * @param array<int, numeric-string> $ordenadoPorProducto
+     * @param array<int, numeric-string> $yaRecibidoPorProducto
      * @param array<int, array<string, mixed>>|null $itemsSolicitados
-     * @return list<array{producto_id: int, cantidad_recibida: string, costo_unitario: string, porcentaje_impuesto: string, lote: string|null, fecha_vencimiento: string|null}>
+     * @return list<array{producto_id: int, cantidad_recibida: numeric-string, costo_unitario: numeric-string, porcentaje_impuesto: numeric-string, lote: string|null, fecha_vencimiento: string|null}>
      */
     private function resolverLineasARecibir(
         OrdenCompra $orden,
@@ -734,7 +734,7 @@ class OrdenCompraService
         }
 
         // Acumular cantidades solicitadas por producto_id para detectar sobre-recepción con ítems duplicados
-        /** @var array<int, string> $acumuladoSolicitado */
+        /** @var array<int, numeric-string> $acumuladoSolicitado */
         $acumuladoSolicitado = [];
 
         foreach ($itemsSolicitados as $item) {
@@ -802,6 +802,8 @@ class OrdenCompraService
     /**
      * Actualiza stock bajo `lockForUpdate()` y recalcula el Costo Promedio Ponderado a 4 decimales en bcmath.
      *
+     * @param numeric-string $cantidadEntrante
+     * @param numeric-string $costoUnitarioEntrante
      * @return array<string, mixed>
      */
     private function actualizarKardexYCostoPromedio(
@@ -873,6 +875,10 @@ class OrdenCompraService
     /**
      * Genera y mayoriza el asiento contable balanceado en partida doble.
      * Exige cuenta contable explícita de IVA cuando existe impuesto (no capitaliza IVA en inventario).
+     *
+     * @param numeric-string $subtotal
+     * @param numeric-string $impuesto
+     * @param numeric-string $total
      */
     private function generarAsientoRecepcionCompra(
         OrdenCompra $orden,

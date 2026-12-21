@@ -99,7 +99,7 @@ class VentaService
             $productos = $this->validarProductos($dto->getProductoIds(), $empresaId);
 
             // 1. Validar líneas, agregar cantidades por producto_id y bloquear inventario EN ORDEN ASCENDENTE
-            /** @var array<int, string> $cantidadesPorProducto */
+            /** @var array<int, numeric-string> $cantidadesPorProducto */
             $cantidadesPorProducto = [];
             foreach ($detalles as $detalle) {
                 $pid = (int) ($detalle['producto_id'] ?? 0);
@@ -771,11 +771,11 @@ class VentaService
      * @param Collection<int, Producto> $productos
      * @param array<int, InventarioProducto> $inventariosBloqueados
      * @return array{
-     *     subtotal: string,
-     *     descuentos: string,
-     *     impuestos: string,
-     *     mercancias_gravadas: string,
-     *     mercancias_exentas: string,
+     *     subtotal: numeric-string,
+     *     descuentos: numeric-string,
+     *     impuestos: numeric-string,
+     *     mercancias_gravadas: numeric-string,
+     *     mercancias_exentas: numeric-string,
      *     lineas_fe: list<array<string, mixed>>,
      *     bajo_stock: list<array<string, mixed>>
      * }
@@ -814,7 +814,7 @@ class VentaService
             ]);
         }
 
-        /** @var array<int, string> $descontadoPorProducto */
+        /** @var array<int, numeric-string> $descontadoPorProducto */
         $descontadoPorProducto = [];
 
         foreach ($detalles as $index => $detalle) {
@@ -956,6 +956,10 @@ class VentaService
 
     /**
      * Genera y mayoriza asiento contable de venta si la empresa posee catálogo de cuentas configurado.
+     *
+     * @param numeric-string $subtotalNeto
+     * @param numeric-string $impuestos
+     * @param numeric-string $totalVenta
      */
     private function generarAsientoVenta(
         Venta $venta,

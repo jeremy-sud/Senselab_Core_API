@@ -132,7 +132,7 @@ class DetalleEntradaInventarioController extends Controller
         $empresaId = $this->getEmpresaId();
 
         $entrada = EntradaInventario::where('empresa_id', $empresaId)
-            ->findOrFail($request->entrada_inventario_id);
+            ->findOrFail((int) $request->entrada_inventario_id);
 
         if ($entrada->estado === 'Procesada') {
             return response()->json([
@@ -195,7 +195,7 @@ class DetalleEntradaInventarioController extends Controller
             ->findOrFail($id);
 
         $empresaId = $this->getEmpresaId();
-        if ($detalle->entradaInventario->empresa_id !== $empresaId) {
+        if ($detalle->entradaInventario === null || $detalle->entradaInventario->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -257,7 +257,7 @@ class DetalleEntradaInventarioController extends Controller
         $detalle = DetalleEntradaInventario::with('entradaInventario')
             ->findOrFail($id);
 
-        if ($detalle->entradaInventario->empresa_id !== $empresaId) {
+        if ($detalle->entradaInventario === null || $detalle->entradaInventario->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -330,7 +330,7 @@ class DetalleEntradaInventarioController extends Controller
         $detalle = DetalleEntradaInventario::with('entradaInventario')
             ->findOrFail($id);
 
-        if ($detalle->entradaInventario->empresa_id !== $empresaId) {
+        if ($detalle->entradaInventario === null || $detalle->entradaInventario->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'

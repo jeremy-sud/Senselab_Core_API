@@ -67,7 +67,7 @@ class CuentaContableController extends Controller
         $this->authorize('viewAny', CuentaContable::class);
 
         $cuentas = $this->cuentaContableService->listar(
-            empresaId: $this->getEmpresaId(),
+            empresaId: $this->resolveEmpresaOrFail(),
             filtros: $request->only([
                 'tipo_cuenta_id', 'cuenta_padre_id', 'principales',
                 'codigo', 'permite_movimientos', 'sort_by', 'sort_order',
@@ -114,7 +114,7 @@ class CuentaContableController extends Controller
         $this->authorize('create', CuentaContable::class);
 
         $cuenta = $this->cuentaContableService->crear(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->validated()
         );
 
@@ -142,7 +142,7 @@ class CuentaContableController extends Controller
     )]
     public function show(int $id): CuentaContableResource
     {
-        $cuenta = $this->cuentaContableService->obtener($this->getEmpresaId(), $id);
+        $cuenta = $this->cuentaContableService->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('view', $cuenta);
 
         return (new CuentaContableResource($cuenta))
@@ -185,7 +185,7 @@ class CuentaContableController extends Controller
     )]
     public function update(UpdateCuentaContableRequest $request, int $id): CuentaContableResource
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
         $cuenta = $this->cuentaContableService->obtener($empresaId, $id);
         $this->authorize('update', $cuenta);
 
@@ -216,7 +216,7 @@ class CuentaContableController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
         $cuenta = $this->cuentaContableService->obtener($empresaId, $id);
         $this->authorize('delete', $cuenta);
 
@@ -251,7 +251,7 @@ class CuentaContableController extends Controller
     )]
     public function arbol(): AnonymousResourceCollection
     {
-        $cuentas = $this->cuentaContableService->arbol($this->getEmpresaId());
+        $cuentas = $this->cuentaContableService->arbol($this->resolveEmpresaOrFail());
 
         return CuentaContableResource::collection($cuentas)
             ->additional(['success' => true]);
@@ -273,7 +273,7 @@ class CuentaContableController extends Controller
     )]
     public function paraMovimientos(): AnonymousResourceCollection
     {
-        $cuentas = $this->cuentaContableService->paraMovimientos($this->getEmpresaId());
+        $cuentas = $this->cuentaContableService->paraMovimientos($this->resolveEmpresaOrFail());
 
         return CuentaContableResource::collection($cuentas)
             ->additional(['success' => true]);
@@ -293,7 +293,7 @@ class CuentaContableController extends Controller
         $this->authorize('viewAny', CuentaContable::class);
 
         return CuentaContableResource::collection(
-            $this->cuentaContableService->porTipo($this->getEmpresaId(), $tipoCuentaId)
+            $this->cuentaContableService->porTipo($this->resolveEmpresaOrFail(), $tipoCuentaId)
         );
     }
 
@@ -312,7 +312,7 @@ class CuentaContableController extends Controller
     public function porCodigo(string $codigo): JsonResponse|CuentaContableResource
     {
         $this->authorize('viewAny', CuentaContable::class);
-        $cuenta = $this->cuentaContableService->porCodigo($this->getEmpresaId(), $codigo);
+        $cuenta = $this->cuentaContableService->porCodigo($this->resolveEmpresaOrFail(), $codigo);
 
         if (!$cuenta) {
             return response()->json(['message' => 'Cuenta contable no encontrada'], 404);
@@ -335,7 +335,7 @@ class CuentaContableController extends Controller
         $this->authorize('viewAny', CuentaContable::class);
 
         return CuentaContableResource::collection(
-            $this->cuentaContableService->porNaturaleza($this->getEmpresaId(), $naturaleza)
+            $this->cuentaContableService->porNaturaleza($this->resolveEmpresaOrFail(), $naturaleza)
         );
     }
 }

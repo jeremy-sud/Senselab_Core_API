@@ -380,7 +380,7 @@ class TenantPortalService
                 'total' => (float) ($venta->monto_total_venta ?? 0),
                 'currency' => $venta->moneda ?? 'CRC',
                 'status' => strtolower((string) ($venta->estado_hacienda ?: ($venta->estado_venta ?? 'emitida'))),
-                'date' => $venta->fecha_venta ? (string) $venta->fecha_venta : null,
+                'date' => $venta->getAttribute('fecha_venta') !== null ? (string) $venta->fecha_venta : null,
             ];
         }
 

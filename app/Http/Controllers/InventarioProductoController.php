@@ -39,7 +39,7 @@ class InventarioProductoController extends Controller
     public function index(Request $request): JsonResponse
     {
         $inventarios = $this->service->listar(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['almacen_id', 'producto_id']),
             (int) $request->get('per_page', 15)
         );
@@ -149,7 +149,7 @@ class InventarioProductoController extends Controller
     )]
     public function porAlmacen(int $almacenId): JsonResponse
     {
-        $inventarios = $this->service->porAlmacen($this->getEmpresaId(), $almacenId);
+        $inventarios = $this->service->porAlmacen($this->resolveEmpresaOrFail(), $almacenId);
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -165,7 +165,7 @@ class InventarioProductoController extends Controller
     )]
     public function bajoStockMinimo(): JsonResponse
     {
-        $inventarios = $this->service->bajoStockMinimo($this->getEmpresaId());
+        $inventarios = $this->service->bajoStockMinimo($this->resolveEmpresaOrFail());
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -181,7 +181,7 @@ class InventarioProductoController extends Controller
     )]
     public function sobreStockMaximo(): JsonResponse
     {
-        $inventarios = $this->service->sobreStockMaximo($this->getEmpresaId());
+        $inventarios = $this->service->sobreStockMaximo($this->resolveEmpresaOrFail());
 
         return $this->successResponse(InventarioProductoResource::collection($inventarios));
     }
@@ -197,7 +197,7 @@ class InventarioProductoController extends Controller
     )]
     public function resumenPorAlmacen(): JsonResponse
     {
-        $resumen = $this->service->resumenPorAlmacen($this->getEmpresaId());
+        $resumen = $this->service->resumenPorAlmacen($this->resolveEmpresaOrFail());
 
         return $this->successResponse($resumen);
     }

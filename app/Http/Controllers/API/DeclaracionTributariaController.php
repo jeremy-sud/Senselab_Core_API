@@ -78,7 +78,7 @@ class DeclaracionTributariaController extends Controller
 
         return $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
             $declaraciones = $this->service->listar(
-                (int) Auth::user()->empresa_id,
+                (int) $this->authenticatedUser()->empresa_id,
                 $request->only([
                     'search', 'tipo_declaracion', 'solo_iva', 'solo_renta', 'estado',
                     'periodo_fiscal', 'periodo', 'anio_fiscal', 'fecha_desde', 'fecha_hasta',
@@ -113,7 +113,7 @@ class DeclaracionTributariaController extends Controller
         $this->authorize('create', DeclaracionTributaria::class);
 
         try {
-            $declaracion = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
+            $declaracion = $this->service->crear((int) $this->authenticatedUser()->empresa_id, $request->validated());
 
             $this->flushCache();
 

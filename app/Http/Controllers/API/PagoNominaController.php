@@ -48,7 +48,7 @@ class PagoNominaController extends Controller
         $this->authorize('viewAny', PagoNomina::class);
 
         $pagos = $this->pagoNominaService->listar(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['empleado_id', 'periodo_nomina_id', 'estado', 'desde', 'hasta']),
             (int) $request->input('per_page', 15)
         );
@@ -72,7 +72,7 @@ class PagoNominaController extends Controller
     {
         $this->authorize('create', PagoNomina::class);
 
-        $pago = $this->pagoNominaService->crear($request->validated(), $this->getEmpresaId());
+        $pago = $this->pagoNominaService->crear($request->validated(), $this->resolveEmpresaOrFail());
 
         return $this->createdResponse(
             PagoNominaResource::make($pago)->resolve(),
@@ -94,7 +94,7 @@ class PagoNominaController extends Controller
     )]
     public function show(int $id): PagoNominaResource
     {
-        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
+        $pago = $this->pagoNominaService->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('view', $pago);
         return new PagoNominaResource($pago);
@@ -115,7 +115,7 @@ class PagoNominaController extends Controller
     )]
     public function update(UpdatePagoNominaRequest $request, int $id): JsonResponse
     {
-        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
+        $pago = $this->pagoNominaService->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('update', $pago);
 
@@ -145,7 +145,7 @@ class PagoNominaController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
+        $pago = $this->pagoNominaService->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('delete', $pago);
 
@@ -171,7 +171,7 @@ class PagoNominaController extends Controller
     )]
     public function marcarPagado(int $id, Request $request): JsonResponse
     {
-        $pago = $this->pagoNominaService->obtener($this->getEmpresaId(), $id);
+        $pago = $this->pagoNominaService->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('update', $pago);
 
         if ($pago->estado === 'pagado') {
@@ -203,7 +203,7 @@ class PagoNominaController extends Controller
         $this->authorize('viewAny', PagoNomina::class);
 
         return PagoNominaResource::collection(
-            $this->pagoNominaService->porEmpleado($this->getEmpresaId(), $empleadoId)
+            $this->pagoNominaService->porEmpleado($this->resolveEmpresaOrFail(), $empleadoId)
         );
     }
 
@@ -226,7 +226,7 @@ class PagoNominaController extends Controller
         $periodoId = $request->filled('periodo_nomina_id') ? (int) $request->input('periodo_nomina_id') : null;
 
         return response()->json(
-            $this->pagoNominaService->resumenPorMetodoPago($this->getEmpresaId(), $periodoId)
+            $this->pagoNominaService->resumenPorMetodoPago($this->resolveEmpresaOrFail(), $periodoId)
         );
     }
 
@@ -249,7 +249,7 @@ class PagoNominaController extends Controller
         $anio = $request->filled('anio') ? (int) $request->input('anio') : null;
 
         return response()->json(
-            $this->pagoNominaService->totalesPorPeriodo($this->getEmpresaId(), $anio)
+            $this->pagoNominaService->totalesPorPeriodo($this->resolveEmpresaOrFail(), $anio)
         );
     }
 }

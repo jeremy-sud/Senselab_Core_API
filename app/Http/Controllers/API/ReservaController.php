@@ -43,7 +43,7 @@ class ReservaController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filtros = $request->all();
-        $filtros['empresa_id'] = $request->user()->empresa_id;
+        $filtros['empresa_id'] = $this->authenticatedUser($request)->empresa_id;
 
         $reservas = $this->service->listar(
             $filtros,
@@ -82,8 +82,8 @@ class ReservaController extends Controller
     public function store(StoreReservaRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $data['empresa_id'] = $request->user()->empresa_id;
-        $data['usuario_id'] = $request->user()->id;
+        $data['empresa_id'] = $this->authenticatedUser($request)->empresa_id;
+        $data['usuario_id'] = $this->authenticatedUser($request)->id;
 
         $reserva = $this->service->crear($data);
 

@@ -204,6 +204,9 @@ class PagoService extends BaseService
             ->get();
     }
 
+    /**
+     * @param numeric-string $delta
+     */
     private function aplicarDeltaCuentaPorPagar(int $cuentaId, string $delta): void
     {
         /** @var CuentaPorPagar $cuenta */
@@ -235,6 +238,9 @@ class PagoService extends BaseService
         ]);
     }
 
+    /**
+     * @param numeric-string $delta
+     */
     private function aplicarDeltaCuentaPorCobrar(int $cuentaId, string $delta): void
     {
         /** @var CuentaPorCobrar $cuenta */

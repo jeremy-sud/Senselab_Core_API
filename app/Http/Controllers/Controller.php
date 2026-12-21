@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Usuario;
 use App\Support\AppVersion;
 use App\Traits\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
@@ -54,4 +58,17 @@ abstract class Controller extends BaseController
 {
     use AuthorizesRequests;
     use ApiResponse;
+
+    protected function authenticatedUser(?Request $request = null): Usuario
+    {
+        $user = $request?->user()
+            ?? Auth::guard('sanctum')->user()
+            ?? Auth::user();
+
+        if (! $user instanceof Usuario) {
+            throw new AuthenticationException('Unauthenticated.');
+        }
+
+        return $user;
+    }
 }

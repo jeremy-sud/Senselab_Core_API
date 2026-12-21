@@ -71,6 +71,7 @@ class TenantPortalController extends Controller
     )]
     public function storeWebhook(StoreTenantWebhookRequest $request): JsonResponse
     {
+        /** @var array{url: string, events: list<string>, name?: string|null, active?: bool} $validated */
         $validated = $request->validated();
 
         /** @var Usuario $user */
@@ -191,7 +192,7 @@ class TenantPortalController extends Controller
         /** @var Usuario $user */
         $user = $request->user();
         $currentToken = $user->currentAccessToken();
-        $currentTokenId = is_object($currentToken) && isset($currentToken->id) ? (int) $currentToken->id : null;
+        $currentTokenId = isset($currentToken->id) ? (int) $currentToken->id : null;
 
         return response()->json(
             $this->portalService->listSessions($user, $currentTokenId, $request->ip())
@@ -294,6 +295,7 @@ class TenantPortalController extends Controller
     )]
     public function updateBranding(UpdateTenantBrandingRequest $request): JsonResponse
     {
+        /** @var array{company_name: string, identificacion: string, actividad_economica: string, direccion: string, primary_color?: string|null, logo_url?: string|null} $validated */
         $validated = $request->validated();
 
         /** @var Usuario $user */

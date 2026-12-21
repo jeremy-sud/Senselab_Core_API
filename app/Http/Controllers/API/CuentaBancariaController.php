@@ -63,7 +63,7 @@ class CuentaBancariaController extends Controller
 
         try {
             $perPage = (int) $request->input('per_page', 15);
-            $empresaId = (int) Auth::user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser()->empresa_id;
 
             $cuentasBancarias = $this->cacheQueryIfEnabled(
                 $this->getCacheKey('index', array_merge($request->all(), ['empresa_id' => $empresaId])),
@@ -108,7 +108,7 @@ class CuentaBancariaController extends Controller
         $this->authorize('create', CuentaBancaria::class);
 
         try {
-            $cuentaBancaria = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
+            $cuentaBancaria = $this->service->crear((int) $this->authenticatedUser()->empresa_id, $request->validated());
 
             $this->flushCache();
 

@@ -66,7 +66,7 @@ class PresupuestoController extends Controller
     {
         $this->authorize('viewAny', Presupuesto::class);
 
-        $presupuestos = $this->service->listar($this->getEmpresaId());
+        $presupuestos = $this->service->listar($this->resolveEmpresaOrFail());
 
         return response()->json([
             'success' => true,
@@ -120,7 +120,7 @@ class PresupuestoController extends Controller
         $this->authorize('create', Presupuesto::class);
 
         $presupuesto = $this->service->crear([
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             'nombre' => $request->nombre,
             'periodo_inicio' => $request->periodo_inicio,
             'periodo_fin' => $request->periodo_fin,
@@ -168,7 +168,7 @@ class PresupuestoController extends Controller
     )]
     public function show(Request $request, int $id): JsonResponse
     {
-        $presupuesto = $this->service->obtener($this->getEmpresaId(), $id);
+        $presupuesto = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('view', $presupuesto);
 
         return response()->json([
@@ -224,7 +224,7 @@ class PresupuestoController extends Controller
     )]
     public function update(UpdatePresupuestoRequest $request, int $id): JsonResponse
     {
-        $presupuesto = $this->service->obtener($this->getEmpresaId(), $id);
+        $presupuesto = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('update', $presupuesto);
 
         $presupuesto = $this->service->actualizar($presupuesto, $request->only([
@@ -276,7 +276,7 @@ class PresupuestoController extends Controller
     )]
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $presupuesto = $this->service->obtener($this->getEmpresaId(), $id);
+        $presupuesto = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('delete', $presupuesto);
 
         $this->service->eliminar($presupuesto);
@@ -324,7 +324,7 @@ class PresupuestoController extends Controller
     )]
     public function activar(Request $request, int $id): JsonResponse
     {
-        $presupuesto = $this->service->obtener($this->getEmpresaId(), $id);
+        $presupuesto = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $presupuesto = $this->service->activar($presupuesto);
 
         return response()->json([
@@ -371,7 +371,7 @@ class PresupuestoController extends Controller
     )]
     public function finalizar(Request $request, int $id): JsonResponse
     {
-        $presupuesto = $this->service->obtener($this->getEmpresaId(), $id);
+        $presupuesto = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $presupuesto = $this->service->finalizar($presupuesto);
 
         return response()->json([
@@ -406,7 +406,7 @@ class PresupuestoController extends Controller
     )]
     public function activos(Request $request): JsonResponse
     {
-        $presupuestos = $this->service->activos($this->getEmpresaId());
+        $presupuestos = $this->service->activos($this->resolveEmpresaOrFail());
 
         return response()->json([
             'success' => true,
@@ -458,7 +458,7 @@ class PresupuestoController extends Controller
     )]
     public function resumen(Request $request, int $id): JsonResponse
     {
-        $data = $this->service->resumen($this->getEmpresaId(), $id);
+        $data = $this->service->resumen($this->resolveEmpresaOrFail(), $id);
 
         return response()->json([
             'success' => true,

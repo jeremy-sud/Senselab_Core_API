@@ -105,7 +105,7 @@ class InventarioController extends Controller
         $this->authorize('viewAny', EntradaInventario::class);
 
         $entradas = $this->service->listarEntradas(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['almacen_id', 'estado', 'tipo_entrada', 'fecha_desde', 'fecha_hasta'])
         );
 
@@ -162,7 +162,7 @@ class InventarioController extends Controller
         $this->authorize('create', EntradaInventario::class);
 
         $data = $request->validated();
-        $data['empresa_id'] = $this->getEmpresaId();
+        $data['empresa_id'] = $this->resolveEmpresaOrFail();
         $entrada = $this->service->crearEntrada($data);
 
         return (new EntradaInventarioResource($entrada))
@@ -208,7 +208,7 @@ class InventarioController extends Controller
     )]
     public function showEntrada(int $id): EntradaInventarioResource
     {
-        $entrada = $this->service->obtenerEntrada($this->getEmpresaId(), $id);
+        $entrada = $this->service->obtenerEntrada($this->resolveEmpresaOrFail(), $id);
         $this->authorize('view', $entrada);
 
         return new EntradaInventarioResource($entrada);
@@ -282,7 +282,7 @@ class InventarioController extends Controller
         $this->authorize('viewAny', SalidaInventario::class);
 
         $salidas = $this->service->listarSalidas(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['almacen_id', 'estado', 'tipo_salida', 'fecha_desde', 'fecha_hasta'])
         );
 
@@ -340,7 +340,7 @@ class InventarioController extends Controller
         $this->authorize('create', SalidaInventario::class);
 
         $data = $request->validated();
-        $data['empresa_id'] = $this->getEmpresaId();
+        $data['empresa_id'] = $this->resolveEmpresaOrFail();
         $salida = $this->service->crearSalida($data);
 
         return (new SalidaInventarioResource($salida))
@@ -386,7 +386,7 @@ class InventarioController extends Controller
     )]
     public function showSalida(int $id): SalidaInventarioResource
     {
-        $salida = $this->service->obtenerSalida($this->getEmpresaId(), $id);
+        $salida = $this->service->obtenerSalida($this->resolveEmpresaOrFail(), $id);
         $this->authorize('view', $salida);
 
         return new SalidaInventarioResource($salida);
@@ -439,7 +439,7 @@ class InventarioController extends Controller
     )]
     public function cancelarEntrada(int $id): JsonResponse
     {
-        $entrada = $this->service->obtenerEntrada($this->getEmpresaId(), $id);
+        $entrada = $this->service->obtenerEntrada($this->resolveEmpresaOrFail(), $id);
         $this->service->cancelarEntrada($entrada);
 
         return $this->successResponse(
@@ -495,7 +495,7 @@ class InventarioController extends Controller
     )]
     public function cancelarSalida(int $id): JsonResponse
     {
-        $salida = $this->service->obtenerSalida($this->getEmpresaId(), $id);
+        $salida = $this->service->obtenerSalida($this->resolveEmpresaOrFail(), $id);
         $this->service->cancelarSalida($salida);
 
         return $this->successResponse(

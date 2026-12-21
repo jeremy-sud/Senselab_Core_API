@@ -45,7 +45,7 @@ class ConsecutivoFeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filtros = [
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             ...$request->only(['sucursal_id', 'tipo_documento_dgt', 'estado']),
         ];
 
@@ -80,7 +80,7 @@ class ConsecutivoFeController extends Controller
     public function store(StoreConsecutivoFeRequest $request): JsonResponse
     {
         $data = [
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             'sucursal_id' => $request->sucursal_id,
             'tipo_documento_dgt' => $request->tipo_documento_dgt,
             'prefijo' => $request->prefijo,
@@ -117,7 +117,7 @@ class ConsecutivoFeController extends Controller
 
     public function show(ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -149,7 +149,7 @@ class ConsecutivoFeController extends Controller
 
     public function update(UpdateConsecutivoFeRequest $request, ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -184,7 +184,7 @@ class ConsecutivoFeController extends Controller
 
     public function destroy(ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -217,7 +217,7 @@ class ConsecutivoFeController extends Controller
     {
         try {
             $params = $request->only(['tipo_documento_dgt', 'sucursal_id', 'prefijo']);
-            $resultado = $this->service->obtenerSiguiente($this->getEmpresaId(), $params);
+            $resultado = $this->service->obtenerSiguiente($this->resolveEmpresaOrFail(), $params);
 
             return response()->json([
                 'success' => true,
@@ -257,7 +257,7 @@ class ConsecutivoFeController extends Controller
     )]
     public function resetear(ResetearConsecutivoRequest $request, ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -289,7 +289,7 @@ class ConsecutivoFeController extends Controller
     )]
     public function porTipoDocumento(Request $request, string $tipoDocumentoDgt): JsonResponse
     {
-        $consecutivos = $this->service->porTipoDocumento($this->getEmpresaId(), $tipoDocumentoDgt);
+        $consecutivos = $this->service->porTipoDocumento($this->resolveEmpresaOrFail(), $tipoDocumentoDgt);
 
         return response()->json([
             'success' => true,
@@ -313,7 +313,7 @@ class ConsecutivoFeController extends Controller
     )]
     public function marcarAgotado(ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -345,7 +345,7 @@ class ConsecutivoFeController extends Controller
     )]
     public function activar(ConsecutivoFe $consecutivoFe): JsonResponse
     {
-        if ($consecutivoFe->empresa_id !== $this->getEmpresaId()) {
+        if ($consecutivoFe->empresa_id !== $this->resolveEmpresaOrFail()) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -376,7 +376,7 @@ class ConsecutivoFeController extends Controller
     )]
     public function resumenPorEstado(): JsonResponse
     {
-        $resumen = $this->service->resumenPorEstado($this->getEmpresaId());
+        $resumen = $this->service->resumenPorEstado($this->resolveEmpresaOrFail());
 
         return response()->json([
             'success' => true,

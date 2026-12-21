@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Gate CI (FASE 55 — QA-01):
+ * Gate CI (FASE 55 + FASE 60):
  * 1. Verifica que phpstan.neon y phpstan-no-baseline.neon mantengan level: 8,
- *    reportUnmatchedIgnoredErrors: true y 0 supresiones comodín.
- * 2. Verifica que la deuda legada en phpstan-baseline.neon nunca crezca por encima del techo.
+ *    reportUnmatchedIgnoredErrors: true, 0 supresiones comodín y 0 includes de baseline.
+ * 2. Verifica que phpstan-baseline.neon permanezca erradicado (MAX_ALLOWED_BASELINE_ERRORS = 0).
  */
 
-const MAX_ALLOWED_BASELINE_ERRORS = 595;
+const MAX_ALLOWED_BASELINE_ERRORS = 0;
 
 $root = dirname(__DIR__);
 $errors = [];
@@ -22,6 +22,7 @@ $bannedWildcards = [
     '.* on (int|string|bool|float|array|null|mixed)',
     'is always (true|false)',
     'reportUnmatchedIgnoredErrors: false',
+    'phpstan-baseline.neon',
 ];
 
 foreach (['phpstan.neon', 'phpstan-no-baseline.neon'] as $configFile) {
@@ -41,29 +42,28 @@ foreach (['phpstan.neon', 'phpstan-no-baseline.neon'] as $configFile) {
         $errors[] = "{$configFile} debe activar reportUnmatchedIgnoredErrors: true";
     }
 
+    if (preg_match('/^\s*ignoreErrors:/m', $content)) {
+        $errors[] = "{$configFile} no debe declarar ignoreErrors (0 supresiones desde FASE 60)";
+    }
+
     foreach ($bannedWildcards as $pattern) {
         if (str_contains($content, $pattern)) {
-            $errors[] = "{$configFile} contiene supresión comodín prohibida: {$pattern}";
+            $errors[] = "{$configFile} contiene patrón prohibido: {$pattern}";
         }
     }
 }
 
 $baselinePath = $root . DIRECTORY_SEPARATOR . 'phpstan-baseline.neon';
-if (! is_file($baselinePath)) {
-    $errors[] = 'Falta phpstan-baseline.neon';
-    $totalDebt = -1;
-} else {
+$totalDebt = 0;
+if (is_file($baselinePath)) {
     $baselineContent = (string) file_get_contents($baselinePath);
     preg_match_all('/count:\s*(\d+)/', $baselineContent, $matches);
     $totalDebt = array_sum(array_map('intval', $matches[1]));
-
-    if ($totalDebt > MAX_ALLOWED_BASELINE_ERRORS) {
-        $errors[] = sprintf(
-            'La deuda en phpstan-baseline.neon aumentó a %d errores (máximo permitido: %d). Corrige los nuevos errores en lugar de añadirlos al baseline.',
-            $totalDebt,
-            MAX_ALLOWED_BASELINE_ERRORS
-        );
-    }
+    $errors[] = sprintf(
+        'phpstan-baseline.neon fue erradicado en FASE 60 (contiene %d errores; máximo permitido: %d). Elimina el archivo y corrige los tipos.',
+        $totalDebt,
+        MAX_ALLOWED_BASELINE_ERRORS
+    );
 }
 
 if ($errors !== []) {
@@ -77,7 +77,7 @@ if ($errors !== []) {
 fwrite(
     STDOUT,
     sprintf(
-        "PHPStan Quality Gate PASSED: level 8 honesto (0 comodines), baseline = %d / %d max.\n",
+        "PHPStan Quality Gate PASSED: level 8 puro (0 baseline, 0 comodines), deuda = %d / %d max.\n",
         $totalDebt,
         MAX_ALLOWED_BASELINE_ERRORS
     )

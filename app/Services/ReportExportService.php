@@ -143,10 +143,12 @@ class ReportExportService
             return $empresaId;
         }
 
-        /** @var \App\Models\Usuario|null $user */
         $user = auth('sanctum')->user() ?? auth()->user();
-        if ($user !== null && is_numeric($user->empresa_id) && (int) $user->empresa_id > 0) {
-            return (int) $user->empresa_id;
+        if ($user instanceof \App\Models\Usuario) {
+            $userEmpresaId = $user->getAttribute('empresa_id');
+            if (is_numeric($userEmpresaId) && (int) $userEmpresaId > 0) {
+                return (int) $userEmpresaId;
+            }
         }
 
         $containerKey = (string) config('multitenancy.current_tenant_container_key', 'currentTenant');
@@ -208,7 +210,6 @@ class ReportExportService
             $sheet->setCellValue("A{$row}", strtoupper(str_replace('_', ' ', $section)));
             $row++;
 
-            /** @var array<string|int, mixed> $sectionData */
             $sectionData = $data[$section];
 
             if (is_array($sectionData) && !empty($sectionData)) {

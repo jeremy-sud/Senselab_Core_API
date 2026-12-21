@@ -73,7 +73,7 @@ class MovimientoBancarioController extends Controller
         $this->authorize('viewAny', MovimientoBancario::class);
 
         $perPage = $request->input('per_page', 15);
-        $empresaId = Auth::user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
 
         $cacheKey = $this->getCacheKey('index', $this->getIndexCacheParams($request, $perPage));
 
@@ -243,7 +243,7 @@ class MovimientoBancarioController extends Controller
         try {
             $movimiento = $this->movimientoBancarioService->crear(
                 $request->validated(),
-                (int) Auth::user()->empresa_id
+                (int) $this->authenticatedUser()->empresa_id
             );
 
             $this->flushCache();

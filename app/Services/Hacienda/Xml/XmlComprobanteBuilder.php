@@ -1311,7 +1311,7 @@ class XmlComprobanteBuilder
      */
     protected function agregarTotalDesgloseImpuesto(DOMElement $resumen, ComprobanteElectronicoFe $comprobante): void
     {
-        /** @var array<string, array{codigo: string, codigo_tarifa: string, monto: string}> $impuestosAgrupados */
+        /** @var array<string, array{codigo: string, codigo_tarifa: string, monto: numeric-string}> $impuestosAgrupados */
         $impuestosAgrupados = [];
 
         foreach ($comprobante->lineasDetalle as $linea) {

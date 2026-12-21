@@ -49,7 +49,7 @@ class PagoController extends Controller
 
         $filtros = array_merge(
             $request->only(['estado', 'forma_pago_id', 'proveedor_id', 'cliente_id', 'desde', 'hasta', 'sort_by', 'sort_order']),
-            ['empresa_id' => $this->getEmpresaId()]
+            ['empresa_id' => $this->resolveEmpresaOrFail()]
         );
 
         $pagos = $this->service->listar($filtros, (int) $request->get('per_page', 15));
@@ -74,7 +74,7 @@ class PagoController extends Controller
         $this->authorize('create', Pago::class);
 
         $pago = $this->service->crear([
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             ...$request->validated()
         ]);
 
@@ -168,7 +168,7 @@ class PagoController extends Controller
     )]
     public function resumenPorFormaPago(): JsonResponse
     {
-        $resumen = $this->service->resumenPorFormaPago($this->getEmpresaId());
+        $resumen = $this->service->resumenPorFormaPago($this->resolveEmpresaOrFail());
 
         return response()->json(['success' => true, 'data' => $resumen]);
     }

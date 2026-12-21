@@ -59,7 +59,6 @@ class PredictionService
         $cacheKey = "prediction:demand:{$this->empresaId}:{$productoId}:{$days}";
 
         /** @var array<string, mixed> $result */
-        // @phpstan-ignore-next-line
         $result = Cache::remember($cacheKey, $this->config['cache_ttl'], function () use ($productoId, $days): array {
             $producto = Producto::where('id', $productoId)
                 ->where('empresa_id', $this->empresaId)

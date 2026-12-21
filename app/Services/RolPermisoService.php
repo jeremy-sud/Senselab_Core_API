@@ -18,6 +18,7 @@ class RolPermisoService
 {
     /**
      * @param array<string, mixed> $filtros
+     * @return LengthAwarePaginator<int, RolPermiso>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

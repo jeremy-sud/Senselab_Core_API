@@ -44,7 +44,7 @@ class CreditController extends Controller
     public function calculateScore(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
             $this->creditService->assertClienteBelongsToEmpresa($clienteId);
@@ -86,7 +86,7 @@ class CreditController extends Controller
     public function getDetailedAnalysis(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
             $this->creditService->assertClienteBelongsToEmpresa($clienteId);
@@ -132,7 +132,7 @@ class CreditController extends Controller
     public function recommendCreditLimit(Request $request, int $clienteId): JsonResponse
     {
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
             $this->creditService->assertClienteBelongsToEmpresa($clienteId);
@@ -184,7 +184,7 @@ class CreditController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $this->creditService->setEmpresa($empresaId);
 
             $results = [];
@@ -248,7 +248,7 @@ class CreditController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $limit = (int) ($validated['limit'] ?? 20);
             $riskLevel = $validated['risk_level'] ?? null;
 
@@ -306,7 +306,7 @@ class CreditController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
 
             $this->creditService->setEmpresa($empresaId);
 

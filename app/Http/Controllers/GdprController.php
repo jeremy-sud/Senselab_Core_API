@@ -325,7 +325,7 @@ class GdprController extends Controller
     {
         /** @var \App\Models\Usuario|null $user */
         $user = Auth::user();
-        if (!$this->gdprService->canManageTenantGdpr($user)) {
+        if ($user === null || !$this->gdprService->canManageTenantGdpr($user)) {
             return response()->json(['error' => 'No autorizado'], 403);
         }
 

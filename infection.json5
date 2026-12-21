@@ -3,6 +3,7 @@
     "source": {
         "directories": [
             "app/Services",
+            "app/Support/Money",
             "app/Rules",
             "app/Exceptions",
             "app/Policies",
@@ -27,7 +28,7 @@
         "@conditional_boundary": true,
 
         // Negación condicional — == vs != en comparaciones
-        "@conditional_negation": true,
+        "@conditional_negotiation": true,
 
         // Retornos — detecta return values incorrectos
         "@return_value": true,
@@ -66,6 +67,6 @@
     "testFramework": "phpunit",
     "timeout": 30,
     "tmpDir": "storage/framework/cache/infection",
-    "minMsi": 60,
-    "minCoveredMsi": 70
+    "minMsi": 75,
+    "minCoveredMsi": 85
 }

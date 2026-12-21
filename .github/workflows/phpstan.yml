@@ -74,9 +74,9 @@ jobs:
       - name: Verify PHPStan Honest Config & Baseline Ceiling
         run: php scripts/check-phpstan-baseline.php
 
-      - name: PHPStan Level 8 Analysis (Bounded Baseline)
+      - name: PHPStan Level 8 Analysis (Zero Baseline)
         run: |
-          echo "🔍 Running PHPStan Level 8 with bounded baseline (0 wildcards)..."
+          echo "🔍 Running PHPStan Level 8 with ZERO baseline and ZERO wildcards..."
           vendor/bin/phpstan analyse \
             --configuration=phpstan.neon \
             --memory-limit=2G \
@@ -177,10 +177,9 @@ jobs:
           echo "=========================="
           echo ""
 
-          BASELINE_ERRORS=$(php -r 'preg_match_all("/count:\s*(\d+)/", (string) file_get_contents("phpstan-baseline.neon"), $m); echo array_sum(array_map("intval", $m[1]));')
           TOTAL_FILES=$(find app -name '*.php' | wc -l)
 
           echo "Analyzed PHP files in app/: $TOTAL_FILES"
-          echo "Remaining Baseline Debt: $BASELINE_ERRORS errors"
+          echo "Baseline Debt: 0 errors (phpstan-baseline.neon eradicated in FASE 60)"
           echo ""
           php scripts/check-phpstan-baseline.php

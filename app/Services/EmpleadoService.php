@@ -26,7 +26,7 @@ class EmpleadoService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator<int, Empleado><int, \App\Models\Empleado>
+     * @return LengthAwarePaginator<int, Empleado>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

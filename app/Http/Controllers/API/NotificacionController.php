@@ -149,7 +149,7 @@ class NotificacionController extends Controller
         $this->authorize('create', Notificacion::class);
 
         $validated = $request->validated();
-        $validated['empresa_id'] = auth('sanctum')->user()->empresa_id;
+        $validated['empresa_id'] = $this->authenticatedUser()->empresa_id;
 
         $notificacion = $this->service->crear($validated);
 

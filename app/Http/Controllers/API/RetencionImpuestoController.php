@@ -77,7 +77,7 @@ class RetencionImpuestoController extends Controller
         return $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
             try {
                 $retenciones = $this->service->listar(
-                    (int) Auth::user()->empresa_id,
+                    (int) $this->authenticatedUser()->empresa_id,
                     $request->only([
                         'search', 'proveedor_id', 'tipo_retencion', 'declaradas', 'pendientes_declaracion',
                         'periodo_declaracion', 'periodo', 'fecha_desde', 'fecha_hasta', 'monto_minimo',
@@ -120,7 +120,7 @@ class RetencionImpuestoController extends Controller
         $this->authorize('create', RetencionImpuesto::class);
 
         try {
-            $retencion = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
+            $retencion = $this->service->crear((int) $this->authenticatedUser()->empresa_id, $request->validated());
 
             $this->flushCache();
 

@@ -125,7 +125,7 @@ class EtiquetaController extends Controller
         $this->authorize('create', Etiqueta::class);
 
         $validated = $request->validated();
-        $validated['empresa_id'] = auth('sanctum')->user()->empresa_id;
+        $validated['empresa_id'] = $this->authenticatedUser()->empresa_id;
 
         $etiqueta = $this->service->crear($validated);
         $this->clearCache();

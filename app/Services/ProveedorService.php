@@ -26,7 +26,7 @@ class ProveedorService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, Proveedor>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

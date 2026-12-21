@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Test;
  *
  */
 #[CoversClass(\App\Http\Middleware\LogRequest::class)]
-#[CoversClass(\App\Traits\HasSafeErrorHandling::class)]
+#[CoversClass(\App\Traits\ApiResponse::class)]
 class StructuredLoggingTest extends TestCase
 {
     /**
@@ -175,7 +175,7 @@ class StructuredLoggingTest extends TestCase
     #[Test]
     public function test_timestamps_use_iso8601_format(): void
     {
-        // El clase HasSafeErrorHandling usa now()->toIso8601String()
+        // Las respuestas estructuradas usan now()->toIso8601String()
         $timestamp = now()->toIso8601String();
 
         // ISO8601 contiene 'T' entre fecha y hora

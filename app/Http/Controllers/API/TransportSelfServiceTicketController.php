@@ -51,7 +51,9 @@ class TransportSelfServiceTicketController extends Controller
     public function changeTrip(ChangeTripRequest $request): JsonResponse
     {
         try {
-            $result = $this->selfService->changeTrip($request->validated());
+            /** @var array{codigo_boleto: string, identificacion_pasajero: string, nuevo_horario_ruta_id: int, nuevo_asiento_numero: string, motivo?: string|null, horas_minimas_anticipacion?: int|null} $validated */
+            $validated = $request->validated();
+            $result = $this->selfService->changeTrip($validated);
 
             return response()->json($result, 200);
         } catch (DomainException $e) {
@@ -97,7 +99,9 @@ class TransportSelfServiceTicketController extends Controller
         try {
             /** @var \App\Models\Usuario $user */
             $user = $request->user();
-            $result = $this->selfService->verifyFailedBooking($request->validated(), (int) $user->empresa_id);
+            /** @var array{referencia_pasarela: string, action?: 'audit'|'refund'|'reissue'|null, session_id?: string|null, horario_ruta_id?: int|null, asiento_numero?: string|null} $validated */
+            $validated = $request->validated();
+            $result = $this->selfService->verifyFailedBooking($validated, (int) $user->empresa_id);
 
             return response()->json($result, 200);
         } catch (DomainException $e) {

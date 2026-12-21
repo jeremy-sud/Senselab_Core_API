@@ -55,7 +55,7 @@ class AnomalyController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
@@ -114,7 +114,7 @@ class AnomalyController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
@@ -165,7 +165,7 @@ class AnomalyController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $startDate = Carbon::parse((string) $validated['start_date']);
 
             $this->anomalyService->setEmpresa($empresaId);
@@ -217,7 +217,7 @@ class AnomalyController extends Controller
         $validated = $request->validated();
 
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $startDate = Carbon::parse((string) $validated['start_date']);
             $endDate = Carbon::parse((string) $validated['end_date']);
             $days = (int) $startDate->diffInDays($endDate);

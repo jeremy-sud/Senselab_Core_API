@@ -19,7 +19,7 @@ class ProductoService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, Producto>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
@@ -122,7 +122,7 @@ class ProductoService
      */
     public function actualizarStock(Producto $producto, float $cantidad): Producto
     {
-        $producto->stock_actual = $cantidad;
+        $producto->setAttribute('stock_actual', $cantidad);
         $producto->save();
         return $producto->fresh() ?? $producto;
     }

@@ -43,6 +43,10 @@ trait HasEmpresaContext
 
     /**
      * Aplica scope por empresa_id al query builder.
+     *
+     * @template TModel of Model
+     * @param Builder<TModel> $query
+     * @return Builder<TModel>
      */
     protected function scopeEmpresa(Builder $query, ?int $empresaId = null): Builder
     {

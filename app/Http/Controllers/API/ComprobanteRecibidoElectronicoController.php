@@ -48,7 +48,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     {
         $this->authorize('viewAny', ComprobanteRecibidoElectronico::class);
 
-        $comprobantes = $this->service->listar(['empresa_id' => $this->getEmpresaId()]);
+        $comprobantes = $this->service->listar(['empresa_id' => $this->resolveEmpresaOrFail()]);
 
         return ComprobanteRecibidoElectronicoResource::collection($comprobantes)
             ->additional(['success' => true]);
@@ -71,7 +71,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
         $this->authorize('create', ComprobanteRecibidoElectronico::class);
 
         $data = [
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             ...$request->validated(),
         ];
 
@@ -98,7 +98,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function show(int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('view', $comprobante);
 
@@ -123,7 +123,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function update(UpdateComprobanteRecibidoElectronicoRequest $request, int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
         $this->authorize('update', $comprobante);
 
         try {
@@ -153,7 +153,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
         $this->authorize('delete', $comprobante);
 
         try {
@@ -179,10 +179,10 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function confirmar(Request $request, int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
 
         try {
-            $comprobante = $this->service->confirmar($comprobante, $request->user()->id);
+            $comprobante = $this->service->confirmar($comprobante, $this->authenticatedUser($request)->id);
         } catch (\App\Exceptions\BusinessException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
@@ -208,9 +208,9 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function rechazar(Request $request, int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
 
-        $comprobante = $this->service->rechazar($comprobante, $request->user()->id);
+        $comprobante = $this->service->rechazar($comprobante, $this->authenticatedUser($request)->id);
 
         return response()->json([
             'success' => true,
@@ -233,7 +233,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function porProveedor(int $proveedorId): AnonymousResourceCollection
     {
-        $comprobantes = $this->service->porProveedor($this->getEmpresaId(), $proveedorId);
+        $comprobantes = $this->service->porProveedor($this->resolveEmpresaOrFail(), $proveedorId);
 
         return ComprobanteRecibidoElectronicoResource::collection($comprobantes)
             ->additional(['success' => true]);
@@ -253,7 +253,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function pendientes(): AnonymousResourceCollection
     {
-        $comprobantes = $this->service->pendientes($this->getEmpresaId());
+        $comprobantes = $this->service->pendientes($this->resolveEmpresaOrFail());
 
         return ComprobanteRecibidoElectronicoResource::collection($comprobantes)
             ->additional(['success' => true]);
@@ -261,7 +261,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
 
     public function resumenPorProveedor(): JsonResponse
     {
-        $resumen = $this->service->resumenPorEstadoHacienda($this->getEmpresaId());
+        $resumen = $this->service->resumenPorEstadoHacienda($this->resolveEmpresaOrFail());
 
         return response()->json(['success' => true, 'data' => $resumen]);
     }
@@ -281,7 +281,7 @@ class ComprobanteRecibidoElectronicoController extends Controller
     )]
     public function actualizarRespuestaHacienda(ActualizarRespuestaHaciendaRequest $request, int $id): JsonResponse
     {
-        $comprobante = $this->service->obtenerPorEmpresa($this->getEmpresaId(), $id);
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
 
         $comprobante = $this->service->actualizarRespuestaHacienda($comprobante, $request->validated());
 

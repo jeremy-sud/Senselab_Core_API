@@ -119,6 +119,8 @@ class AntigravityRulesComplianceTest extends TestCase
     {
         $this->assertFileDoesNotExist(base_path('app/Traits/EncryptsAttributes.php'));
         $this->assertFileDoesNotExist(base_path('app/Traits/HasEncryptedAttributes.php'));
+        $this->assertFileDoesNotExist(base_path('app/Traits/HasSafeErrorHandling.php'));
+        $this->assertFileDoesNotExist(base_path('app/Traits/HasAuditableEvents.php'));
 
         $this->assertSame('encrypted', (new \App\Models\Webhook())->getCasts()['secret'] ?? null);
         $this->assertSame('encrypted', (new \App\Models\CuentaBancaria())->getCasts()['numero_cuenta'] ?? null);
@@ -139,6 +141,7 @@ class AntigravityRulesComplianceTest extends TestCase
             '.* on (int|string|bool|float|array|null|mixed)',
             'is always (true|false)',
             'reportUnmatchedIgnoredErrors: false',
+            'phpstan-baseline.neon',
         ];
 
         foreach (['phpstan.neon', 'phpstan-no-baseline.neon'] as $file) {
@@ -148,6 +151,11 @@ class AntigravityRulesComplianceTest extends TestCase
                 '/^\s*reportUnmatchedIgnoredErrors:\s*true\s*$/m',
                 $content,
                 "{$file} debe activar reportUnmatchedIgnoredErrors: true"
+            );
+            $this->assertDoesNotMatchRegularExpression(
+                '/^\s*ignoreErrors:/m',
+                $content,
+                "{$file} no puede contener ignoreErrors tras la erradicación total del baseline (FASE 60)"
             );
 
             foreach ($bannedWildcards as $pattern) {
@@ -159,13 +167,9 @@ class AntigravityRulesComplianceTest extends TestCase
             }
         }
 
-        $baseline = (string) file_get_contents(base_path('phpstan-baseline.neon'));
-        preg_match_all('/count:\s*(\d+)/', $baseline, $matches);
-        $totalDebt = array_sum(array_map('intval', $matches[1]));
-        $this->assertLessThanOrEqual(
-            595,
-            $totalDebt,
-            "La deuda en phpstan-baseline.neon ({$totalDebt}) no puede superar el techo de 595."
+        $this->assertFileDoesNotExist(
+            base_path('phpstan-baseline.neon'),
+            'phpstan-baseline.neon fue erradicado en FASE 60 (techo = 0) y no debe reintroducirse.'
         );
     }
 

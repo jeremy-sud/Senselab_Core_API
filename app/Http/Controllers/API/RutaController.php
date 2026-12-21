@@ -98,7 +98,7 @@ class RutaController extends Controller
         $this->authorize('viewAny', Ruta::class);
 
         $filtros = array_filter([
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
             'origen' => $request->get('origen'),
             'destino' => $request->get('destino'),
             'activo' => $request->get('activo'),
@@ -151,7 +151,7 @@ class RutaController extends Controller
 
         $dto = RutaCreateDTO::fromRequest($request);
         $data = array_merge($dto->toArray(), [
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
         ]);
 
         $ruta = $this->service->crear($data);
@@ -193,7 +193,7 @@ class RutaController extends Controller
     )]
     public function show(int $id, Request $request): RutaResource
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('view', $ruta);
 
@@ -246,7 +246,7 @@ class RutaController extends Controller
     )]
     public function update(UpdateRutaRequest $request, int $id): RutaResource
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('update', $ruta);
 
@@ -296,7 +296,7 @@ class RutaController extends Controller
     )]
     public function destroy(int $id, Request $request): JsonResponse
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('delete', $ruta);
 
@@ -343,7 +343,7 @@ class RutaController extends Controller
     )]
     public function activas(Request $request): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         $cacheKey = $this->getCacheKey('activas', ['empresa_id' => $empresaId]);
 
@@ -420,7 +420,7 @@ class RutaController extends Controller
     )]
     public function calcularTarifa(int $id, Request $request): JsonResponse
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $calculo = $this->service->calcularTarifa(
             $ruta,
@@ -497,7 +497,7 @@ class RutaController extends Controller
     )]
     public function estadisticas(int $id, Request $request): JsonResponse
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         return response()->json([
             'ruta' => [
@@ -531,7 +531,7 @@ class RutaController extends Controller
     )]
     public function estimarCombustible(EstimarCombustibleRutaRequest $request, int $id): JsonResponse
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
         $this->authorize('view', $ruta);
 
         $validated = $request->validated();
@@ -567,7 +567,7 @@ class RutaController extends Controller
     )]
     public function auditarTarifaAresep(AuditarTarifaRutaAresepRequest $request, int $id): JsonResponse
     {
-        $ruta = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $ruta = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
         $this->authorize('view', $ruta);
 
         $validated = $request->validated();

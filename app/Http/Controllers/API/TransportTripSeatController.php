@@ -51,7 +51,8 @@ class TransportTripSeatController extends Controller
     )]
     public function seatmap(Request $request, int $trip): JsonResponse
     {
-        $sessionId = $request->query('session_id') ?? $request->header('X-Session-ID');
+        $rawSession = $request->query('session_id') ?? $request->header('X-Session-ID');
+        $sessionId = is_string($rawSession) ? $rawSession : null;
         $seatmapData = $this->holdingService->getSeatMap($trip, $sessionId);
 
         return response()->json([

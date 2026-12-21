@@ -89,7 +89,7 @@ class NominaEmpleadoController extends Controller
             $perPage = $request->input('per_page', 15);
 
             $query = NominaEmpleado::whereHas('empleado', function ($q) use ($request) {
-                $q->where('empresa_id', $request->user()->empresa_id);
+                $q->where('empresa_id', $this->authenticatedUser($request)->empresa_id);
             })->with(['periodoNomina', 'empleado'])
                 ->activos();
 

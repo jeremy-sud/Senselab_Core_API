@@ -53,7 +53,7 @@ class MensajeHaciendaController extends Controller
         $perPage = (int) $request->get('per_page', 20);
 
         $filtros = [
-            'empresa_id' => auth('sanctum')->user()->empresa_id,
+            'empresa_id' => $this->authenticatedUser()->empresa_id,
             ...$request->only(['estado', 'tipo_mensaje', 'comprobante_id', 'fecha_desde', 'fecha_hasta']),
         ];
 

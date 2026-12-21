@@ -27,7 +27,7 @@ class AlmacenService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator<int, Almacen><int, \App\Models\Almacen>
+     * @return LengthAwarePaginator<int, Almacen>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

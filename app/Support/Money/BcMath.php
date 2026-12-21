@@ -31,9 +31,7 @@ final class BcMath
             }
         }
 
-        $formatted = number_format((float) $valor, $scale, '.', '');
-
-        return is_numeric($formatted) ? $formatted : bcadd('0', '0', $scale);
+        return number_format((float) $valor, $scale, '.', '');
     }
 
     /**

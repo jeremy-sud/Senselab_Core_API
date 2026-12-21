@@ -61,7 +61,7 @@ class PeriodoNominaController extends Controller
         $this->authorize('viewAny', PeriodoNomina::class);
 
         $periodos = $this->periodoNominaService->listar(
-            empresaId: $this->getEmpresaId(),
+            empresaId: $this->resolveEmpresaOrFail(),
             filtros: $request->only(['estado', 'anio', 'mes'])
         );
 
@@ -101,7 +101,7 @@ class PeriodoNominaController extends Controller
         $this->authorize('create', PeriodoNomina::class);
 
         $periodo = $this->periodoNominaService->crear(
-            empresaId: $this->getEmpresaId(),
+            empresaId: $this->resolveEmpresaOrFail(),
             data: $request->validated()
         );
 
@@ -127,7 +127,7 @@ class PeriodoNominaController extends Controller
     public function show(int $id): PeriodoNominaResource
     {
         $periodo = $this->periodoNominaService->obtener(
-            empresaId: $this->getEmpresaId(),
+            empresaId: $this->resolveEmpresaOrFail(),
             id: $id
         );
 
@@ -166,7 +166,7 @@ class PeriodoNominaController extends Controller
     )]
     public function update(UpdatePeriodoNominaRequest $request, int $id): PeriodoNominaResource
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         // Obtener el período primero para autorizar
         $periodo = $this->periodoNominaService->obtener($empresaId, $id);
@@ -199,7 +199,7 @@ class PeriodoNominaController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
         $periodo = $this->periodoNominaService->obtener($empresaId, $id);
         $this->authorize('delete', $periodo);
 
@@ -229,7 +229,7 @@ class PeriodoNominaController extends Controller
     public function cerrar(int $id): PeriodoNominaResource
     {
         $periodo = $this->periodoNominaService->cerrar(
-            empresaId: $this->getEmpresaId(),
+            empresaId: $this->resolveEmpresaOrFail(),
             id: $id
         );
 
@@ -257,7 +257,7 @@ class PeriodoNominaController extends Controller
     {
         try {
             $periodo = $this->periodoNominaService->procesar(
-                empresaId: $this->getEmpresaId(),
+                empresaId: $this->resolveEmpresaOrFail(),
                 id: $id
             );
 
@@ -300,7 +300,7 @@ class PeriodoNominaController extends Controller
     {
         return response()->json(
             $this->periodoNominaService->resumen(
-                empresaId: $this->getEmpresaId(),
+                empresaId: $this->resolveEmpresaOrFail(),
                 id: $id
             )
         );
@@ -330,7 +330,7 @@ class PeriodoNominaController extends Controller
     public function activos(): JsonResponse
     {
         return response()->json(
-            $this->periodoNominaService->activos($this->getEmpresaId())
+            $this->periodoNominaService->activos($this->resolveEmpresaOrFail())
         );
     }
 }

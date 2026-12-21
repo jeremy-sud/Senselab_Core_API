@@ -61,7 +61,7 @@ class CuentaPorCobrarController extends Controller
         $this->authorize('viewAny', CuentaPorCobrar::class);
 
         $cuentas = $this->service->listar(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['estado', 'cliente_id', 'vencidas', 'fecha_desde', 'fecha_hasta', 'sort_by', 'sort_order']),
             $request->integer('per_page', 15)
         );
@@ -105,7 +105,7 @@ class CuentaPorCobrarController extends Controller
         $this->authorize('create', CuentaPorCobrar::class);
 
         $data = $request->validated();
-        $data['empresa_id'] = $this->getEmpresaId();
+        $data['empresa_id'] = $this->resolveEmpresaOrFail();
         $cuenta = $this->service->crear($data);
 
         return (new CuentaPorCobrarResource($cuenta))
@@ -136,7 +136,7 @@ class CuentaPorCobrarController extends Controller
     )]
     public function show(int $id, Request $request): CuentaPorCobrarResource|JsonResponse
     {
-        $cuenta = $this->service->obtener($this->getEmpresaId(), $id);
+        $cuenta = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('view', $cuenta);
 
         return (new CuentaPorCobrarResource($cuenta))
@@ -160,7 +160,7 @@ class CuentaPorCobrarController extends Controller
     )]
     public function update(UpdateCuentaPorCobrarRequest $request, int $id): CuentaPorCobrarResource|JsonResponse
     {
-        $cuenta = $this->service->obtener($this->getEmpresaId(), $id);
+        $cuenta = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('update', $cuenta);
 
         $cuenta = $this->service->actualizar($cuenta, $request->validated());
@@ -193,7 +193,7 @@ class CuentaPorCobrarController extends Controller
     )]
     public function destroy(int $id, Request $request): JsonResponse
     {
-        $cuenta = $this->service->obtener($this->getEmpresaId(), $id);
+        $cuenta = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
         $this->authorize('delete', $cuenta);
 
         $this->service->eliminar($cuenta);
@@ -232,7 +232,7 @@ class CuentaPorCobrarController extends Controller
     )]
     public function vencidas(Request $request): JsonResponse
     {
-        $data = $this->service->vencidas($this->getEmpresaId());
+        $data = $this->service->vencidas($this->resolveEmpresaOrFail());
 
         return response()->json([
             'success' => true,
@@ -264,7 +264,7 @@ class CuentaPorCobrarController extends Controller
     public function porVencer(Request $request): JsonResponse
     {
         $dias = (int) $request->query('dias', '7');
-        $data = $this->service->porVencer($this->getEmpresaId(), $dias);
+        $data = $this->service->porVencer($this->resolveEmpresaOrFail(), $dias);
 
         return response()->json([
             'success' => true,
@@ -305,7 +305,7 @@ class CuentaPorCobrarController extends Controller
     )]
     public function resumen(Request $request): JsonResponse
     {
-        $data = $this->service->resumen($this->getEmpresaId());
+        $data = $this->service->resumen($this->resolveEmpresaOrFail());
 
         return response()->json([
             'success' => true,
@@ -328,7 +328,7 @@ class CuentaPorCobrarController extends Controller
         $perPage = (int) $request->input('per_page', 15);
 
         return CuentaPorCobrarResource::collection(
-            $this->service->porCliente($this->getEmpresaId(), $clienteId, $perPage)
+            $this->service->porCliente($this->resolveEmpresaOrFail(), $clienteId, $perPage)
         );
     }
 }

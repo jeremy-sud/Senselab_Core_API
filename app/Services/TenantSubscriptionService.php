@@ -67,14 +67,26 @@ class TenantSubscriptionService
         $aiQueriesUsed = $usage !== null ? (int) $usage->ai_queries_count_current_month : 0;
 
         $isUnlimited = ($plan === 'business' || $plan === 'enterprise');
-        $planPrice = match ($plan) {
-            'free' => 0,
-            'starter' => 29,
-            'pro' => 79,
-            'business' => 149,
-            'enterprise' => 950,
-            default => 29,
-        };
+        switch ($plan) {
+            case 'free':
+                $planPrice = 0;
+                break;
+            case 'starter':
+                $planPrice = 29;
+                break;
+            case 'pro':
+                $planPrice = 79;
+                break;
+            case 'business':
+                $planPrice = 149;
+                break;
+            case 'enterprise':
+                $planPrice = 950;
+                break;
+            default:
+                $planPrice = 29;
+                break;
+        }
 
         return [
             'status' => 'success',
@@ -339,7 +351,7 @@ class TenantSubscriptionService
                 'status' => 200,
                 'payload' => [
                     'requires_action' => true,
-                    'payment_intent_client_secret' => $paymentIntent->client_secret,
+                    'payment_intent_client_secret' => data_get($paymentIntent, 'client_secret'),
                     'message' => 'Autenticación 3D Secure requerida por el banco emisor.',
                 ],
             ];
@@ -354,7 +366,7 @@ class TenantSubscriptionService
             'max_users' => $isActiveStripeSub ? $maxUsers : $subscription->max_users,
             'max_invoices_month' => $isActiveStripeSub ? $maxInvoices : $subscription->max_invoices_month,
             'max_ai_queries_month' => $isActiveStripeSub ? $maxAi : $subscription->max_ai_queries_month,
-            'current_period_end' => Carbon::createFromTimestamp((int) $stripeSub->current_period_end),
+            'current_period_end' => Carbon::createFromTimestamp((int) data_get($stripeSub, 'current_period_end', 0)),
         ]);
 
         return [
@@ -428,7 +440,7 @@ class TenantSubscriptionService
                         $stripeSub = $stripe->subscriptions->retrieve($invoice->subscription);
                         $subscription->update([
                             'status' => 'active',
-                            'current_period_end' => Carbon::createFromTimestamp((int) $stripeSub->current_period_end),
+                            'current_period_end' => Carbon::createFromTimestamp((int) data_get($stripeSub, 'current_period_end', 0)),
                         ]);
                         Log::info('[Stripe Webhook] Suscripción renovada exitosamente para tenant: ' . $subscription->tenant_id);
                     }

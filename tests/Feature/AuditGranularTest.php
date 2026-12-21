@@ -17,7 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
  */
 #[CoversClass(\App\Services\AuditService::class)]
 #[CoversClass(\App\Models\AuditLog::class)]
-#[CoversClass(\App\Traits\HasAuditableEvents::class)]
 class AuditGranularTest extends TestCase
 {
     protected function setUp(): void

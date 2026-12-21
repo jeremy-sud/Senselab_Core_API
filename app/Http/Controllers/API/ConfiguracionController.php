@@ -56,7 +56,7 @@ class ConfiguracionController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Configuracion::class);
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         $configuraciones = $this->cacheQueryIfEnabled(
             $this->getCacheKey('index', ['empresa_id' => $empresaId]),
@@ -95,7 +95,7 @@ class ConfiguracionController extends Controller
     public function store(StoreConfiguracionRequest $request): ConfiguracionResource
     {
         $this->authorize('create', Configuracion::class);
-        $configuracion = $this->service->crear($this->getEmpresaId(), $request->validated());
+        $configuracion = $this->service->crear($this->resolveEmpresaOrFail(), $request->validated());
 
         $this->flushCache();
 
@@ -122,7 +122,7 @@ class ConfiguracionController extends Controller
     )]
     public function show(Request $request, int $id): ConfiguracionResource
     {
-        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
+        $configuracion = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('view', $configuracion);
 
@@ -143,7 +143,7 @@ class ConfiguracionController extends Controller
     )]
     public function update(UpdateConfiguracionRequest $request, int $id): ConfiguracionResource
     {
-        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
+        $configuracion = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('update', $configuracion);
 
@@ -176,7 +176,7 @@ class ConfiguracionController extends Controller
     )]
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $configuracion = $this->service->obtener($this->getEmpresaId(), $id);
+        $configuracion = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('delete', $configuracion);
 
@@ -207,7 +207,7 @@ class ConfiguracionController extends Controller
     )]
     public function porClave(Request $request, string $clave): ConfiguracionResource|JsonResponse
     {
-        $configuracion = $this->service->porClave($this->getEmpresaId(), $clave);
+        $configuracion = $this->service->porClave($this->resolveEmpresaOrFail(), $clave);
 
         if (!$configuracion) {
             return response()->json([
@@ -246,7 +246,7 @@ class ConfiguracionController extends Controller
     )]
     public function obtenerValor(Request $request, string $clave): JsonResponse
     {
-        $valorTipado = $this->service->obtenerValorTipado($this->getEmpresaId(), $clave);
+        $valorTipado = $this->service->obtenerValorTipado($this->resolveEmpresaOrFail(), $clave);
 
         if ($valorTipado === null) {
             return response()->json([
@@ -310,7 +310,7 @@ class ConfiguracionController extends Controller
     public function actualizarMultiples(ActualizarMultiplesConfiguracionesRequest $request): JsonResponse
     {
         $actualizadas = $this->service->actualizarMultiples(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             (array) $request->configuraciones
         );
 

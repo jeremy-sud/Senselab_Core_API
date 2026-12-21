@@ -41,7 +41,7 @@ class PredictionController extends Controller
     )]
     public function predictProduct(Request $request, int $productoId): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $days = (int)$request->input('days', 30);
 
         if ($days < 1 || $days > 365) {
@@ -82,7 +82,7 @@ class PredictionController extends Controller
     )]
     public function alerts(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $limit = (int)$request->input('limit', 20);
 
         $limit = max(1, min(100, $limit));
@@ -108,7 +108,7 @@ class PredictionController extends Controller
     )]
     public function recommendations(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $recommendations = $this->predictionService
             ->setEmpresa($user->empresa_id)
@@ -134,7 +134,7 @@ class PredictionController extends Controller
     )]
     public function trends(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $months = (int)$request->input('months', 6);
 
         $months = max(1, min(24, $months));
@@ -164,7 +164,7 @@ class PredictionController extends Controller
     )]
     public function revenue(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $days = (int)$request->input('days', 30);
 
         $days = max(1, min(365, $days));
@@ -194,7 +194,7 @@ class PredictionController extends Controller
     )]
     public function dashboard(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         $service = $this->predictionService->setEmpresa($user->empresa_id);
 
@@ -217,8 +217,10 @@ class PredictionController extends Controller
             'prediccion_ingresos' => $revenue['success'] ? [
                 'estimado_30_dias' => $revenue['prediccion']['ingreso_estimado'] ?? 0,
                 'tendencia' => $revenue['estadisticas']['direccion'] ?? 'desconocida',
-                'mejor_dia' => collect($revenue['analisis_semanal'] ?? [])
-                    ->firstWhere('mejor_dia', true)['dia'] ?? null,
+                'mejor_dia' => (\Illuminate\Support\Arr::first(
+                    is_array($revenue['analisis_semanal'] ?? null) ? $revenue['analisis_semanal'] : [],
+                    static fn (mixed $item): bool => is_array($item) && ($item['mejor_dia'] ?? false) === true
+                ))['dia'] ?? null,
             ] : [
                 'mensaje' => $revenue['error'] ?? 'No disponible',
             ],

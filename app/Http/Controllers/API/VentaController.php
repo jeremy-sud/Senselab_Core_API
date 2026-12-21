@@ -280,7 +280,7 @@ class VentaController extends Controller
     public function generatePdfReport(VentaReportePdfRequest $request): Response
     {
         $this->authorize('viewAny', Venta::class);
-        $pdfBinary = $this->ventaService->generarReportePdf($this->getEmpresaId(), $request->validated());
+        $pdfBinary = $this->ventaService->generarReportePdf($this->resolveEmpresaOrFail(), $request->validated());
 
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',

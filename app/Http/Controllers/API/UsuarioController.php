@@ -64,7 +64,7 @@ class UsuarioController extends Controller
     {
         $this->authorize('viewAny', Usuario::class);
 
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
 
         $filtros = array_merge($request->all(), ['empresa_id' => $empresaId]);
 
@@ -113,7 +113,7 @@ class UsuarioController extends Controller
 
         $dto = UsuarioCreateDTO::fromRequest($request);
         $data = array_merge($dto->toArray(), [
-            'empresa_id' => auth('sanctum')->user()->empresa_id,
+            'empresa_id' => $this->authenticatedUser()->empresa_id,
             'roles' => $dto->getRoles(),
         ]);
 
@@ -147,7 +147,7 @@ class UsuarioController extends Controller
     )]
     public function show(int $id): UsuarioResource
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
 
         $usuario = Usuario::where('empresa_id', $empresaId)->findOrFail($id);
 
@@ -173,7 +173,7 @@ class UsuarioController extends Controller
     )]
     public function update(UpdateUsuarioRequest $request, int $id): UsuarioResource
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
 
         $usuario = Usuario::where('empresa_id', $empresaId)->findOrFail($id);
 
@@ -214,7 +214,7 @@ class UsuarioController extends Controller
     )]
     public function destroy(int $id): JsonResponse
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
 
         $usuario = Usuario::where('empresa_id', $empresaId)->findOrFail($id);
 
@@ -289,7 +289,7 @@ class UsuarioController extends Controller
     )]
     public function cambiarPassword(CambiarPasswordRequest $request, int $id): JsonResponse
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
         $usuario = Usuario::where('empresa_id', $empresaId)->findOrFail($id);
 
         $this->service->cambiarPassword($usuario, $request->password_actual, $request->password_nueva);
@@ -315,7 +315,7 @@ class UsuarioController extends Controller
     )]
     public function toggleActivo(int $usuario): JsonResponse
     {
-        $empresaId = auth('sanctum')->user()->empresa_id;
+        $empresaId = $this->authenticatedUser()->empresa_id;
         $modelo = Usuario::where('empresa_id', $empresaId)->findOrFail($usuario);
 
         $this->authorize('update', $modelo);

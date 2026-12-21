@@ -20,7 +20,7 @@ class PresupuestoService
      *
      * @param int $empresaId
      * @param int $perPage
-     * @return LengthAwarePaginator
+     * @return LengthAwarePaginator<int, Presupuesto>
      */
     public function listar(int $empresaId, int $perPage = 15): LengthAwarePaginator
     {
@@ -148,7 +148,7 @@ class PresupuestoService
      * Obtener presupuestos activos
      *
      * @param int $empresaId
-     * @return Collection
+     * @return Collection<int, Presupuesto>
      */
     public function activos(int $empresaId): Collection
     {

@@ -20,6 +20,7 @@ class RolUsuarioService
 {
     /**
      * @param array<string, mixed> $filtros
+     * @return LengthAwarePaginator<int, RolUsuario>
      */
     public function listar(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

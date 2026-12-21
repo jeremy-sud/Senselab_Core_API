@@ -278,7 +278,7 @@ class TransportSeatHoldingService
 
             if ($existingHold) {
                 // Si el bloqueo está activo y vigente
-                if ($existingHold->estado === 'bloqueado' && $existingHold->expira_en && $existingHold->expira_en->isFuture()) {
+                if ($existingHold->estado === 'bloqueado' && $existingHold->getAttribute('expira_en') !== null && $existingHold->expira_en->isFuture()) {
                     $isSameSession = ($sessionId && $existingHold->session_id === $sessionId);
                     $isSameUser = ($userId && $existingHold->usuario_id === $userId);
 

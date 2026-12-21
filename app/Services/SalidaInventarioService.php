@@ -194,7 +194,7 @@ class SalidaInventarioService
             }
 
             // Agregar cantidades por producto_id (orden ascendente anti-deadlock)
-            /** @var array<int, string> $cantidadesPorProducto */
+            /** @var array<int, numeric-string> $cantidadesPorProducto */
             $cantidadesPorProducto = [];
             foreach ($detalles as $detalle) {
                 $pid = (int) $detalle->producto_id;

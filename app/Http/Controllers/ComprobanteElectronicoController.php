@@ -138,7 +138,7 @@ class ComprobanteElectronicoController extends Controller
     public function index(Request $request): JsonResponse
     {
         $comprobantes = $this->service->listarConFiltros(
-            $request->user()->empresa_id,
+            $this->authenticatedUser($request)->empresa_id,
             $request->only([
                 'tipo_documento', 'estado', 'fecha_desde', 'fecha_hasta',
                 'clave', 'consecutivo', 'receptor_numero_identificacion',
@@ -247,10 +247,16 @@ class ComprobanteElectronicoController extends Controller
     public function store(StoreComprobanteElectronicoRequest $request): JsonResponse
     {
         try {
+            $user = $this->authenticatedUser($request);
+            $empresa = $user->empresa;
+            if ($empresa === null) {
+                return response()->json(['message' => 'Usuario sin empresa asociada'], 422);
+            }
+
             $comprobante = $this->service->almacenar(
                 $request->validated(),
-                $request->user()->empresa,
-                $request->user()->empresa_id,
+                $empresa,
+                $user->empresa_id,
                 $request->certificado_id
             );
 
@@ -611,7 +617,7 @@ class ComprobanteElectronicoController extends Controller
     )]
     public function estadisticas(Request $request): JsonResponse
     {
-        $empresaId = $request->user()->empresa_id;
+        $empresaId = $this->authenticatedUser($request)->empresa_id;
         $fechaDesde = $request->input('fecha_desde', Carbon::now()->subMonth());
         $fechaHasta = $request->input('fecha_hasta', Carbon::now());
 

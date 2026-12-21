@@ -127,7 +127,7 @@ class DetalleAsientoController extends Controller
     {
         $this->authorize('viewAny', DetalleAsiento::class);
 
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         $cacheKey = $this->getCacheKey('index', [
             'asiento_contable_id' => $request->asiento_contable_id,
@@ -189,7 +189,7 @@ class DetalleAsientoController extends Controller
     )]
     public function show(int $id, Request $request): DetalleAsientoResource
     {
-        $detalle = $this->service->obtener($this->getEmpresaId(), $id);
+        $detalle = $this->service->obtener($this->resolveEmpresaOrFail(), $id);
 
         $this->authorize('view', $detalle);
 
@@ -258,7 +258,7 @@ class DetalleAsientoController extends Controller
     public function porCuenta(int $cuentaContableId, Request $request): JsonResponse
     {
         $resultado = $this->service->porCuenta(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $cuentaContableId,
             $request->filled('desde') ? (string) $request->desde : null,
             $request->filled('hasta') ? (string) $request->hasta : null
@@ -335,7 +335,7 @@ class DetalleAsientoController extends Controller
     public function libroMayor(LibroMayorRequest $request): JsonResponse
     {
         $cuentas = $this->service->libroMayor(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->filled('desde') ? (string) $request->desde : null,
             $request->filled('hasta') ? (string) $request->hasta : null
         );
@@ -432,7 +432,7 @@ class DetalleAsientoController extends Controller
     public function balanceComprobacion(BalanceComprobacionRequest $request): JsonResponse
     {
         $data = $this->service->balanceComprobacion(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->filled('desde') ? (string) $request->desde : null,
             $request->filled('hasta') ? (string) $request->hasta : null
         );

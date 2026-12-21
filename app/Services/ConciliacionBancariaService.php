@@ -351,7 +351,7 @@ class ConciliacionBancariaService
             $diferenciaStr = bcsub($saldoBancoStr, $saldoLibrosStr, 2);
 
             $totalPendientes = count($pendientesExtracto) + count($pendientesLibros);
-            $absDiferencia = ltrim($diferenciaStr, '-');
+            $absDiferencia = \App\Support\Money\BcMath::abs($diferenciaStr, 2);
             $estado = ($totalPendientes === 0 && bccomp($absDiferencia, $toleranciaStr, 2) <= 0)
                 ? 'conciliada'
                 : 'con_diferencias';
@@ -453,7 +453,7 @@ class ConciliacionBancariaService
     /**
      * Parsea extractos CSV de BNCR, BCR, BAC o formato estándar SINPE/ACH.
      *
-     * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: string}>
+     * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: numeric-string}>
      */
     public function parsearExtractoCsv(string $csvContent, string $banco = 'SINPE'): array
     {
@@ -498,8 +498,8 @@ class ConciliacionBancariaService
             $tipoMovimiento = 'transferencia_entrada';
 
             if ($debitoIdx !== null || $creditoIdx !== null) {
-                $debito = $debitoIdx !== null ? ltrim($this->normalizarMonto((string) ($cols[$debitoIdx] ?? '0')), '-') : '0.00';
-                $credito = $creditoIdx !== null ? ltrim($this->normalizarMonto((string) ($cols[$creditoIdx] ?? '0')), '-') : '0.00';
+                $debito = $debitoIdx !== null ? \App\Support\Money\BcMath::abs($this->normalizarMonto((string) ($cols[$debitoIdx] ?? '0')), 2) : '0.00';
+                $credito = $creditoIdx !== null ? \App\Support\Money\BcMath::abs($this->normalizarMonto((string) ($cols[$creditoIdx] ?? '0')), 2) : '0.00';
 
                 if (bccomp($credito, '0.00', 2) > 0) {
                     $monto = $credito;
@@ -516,7 +516,7 @@ class ConciliacionBancariaService
                     continue;
                 }
                 $esNegativo = str_starts_with($signed, '-');
-                $monto = ltrim($signed, '-');
+                $monto = \App\Support\Money\BcMath::abs($signed, 2);
                 $tipoMovimiento = $esNegativo ? 'transferencia_salida' : 'transferencia_entrada';
             } else {
                 continue;
@@ -572,6 +572,8 @@ class ConciliacionBancariaService
     /**
      * Normaliza montos en formato costarricense/europeo o US a string decimal exacto (scale 2).
      * Reconoce `"1250,50"` -> `'1250.50'`, `"1.250,50"` -> `'1250.50'`, `"1,250.50"` -> `'1250.50'`.
+     *
+     * @return numeric-string
      */
     public function normalizarMonto(string $raw): string
     {
@@ -601,6 +603,8 @@ class ConciliacionBancariaService
     /**
      * Calcula el saldo en libros histórico a la fecha `periodoFin` revirtiendo
      * los movimientos registrados posteriormente a esa fecha de corte.
+     *
+     * @return numeric-string
      */
     private function calcularSaldoLibrosHistorico(int $empresaId, CuentaBancaria $cuenta, string $periodoFin): string
     {
@@ -648,7 +652,7 @@ class ConciliacionBancariaService
 
     /**
      * @param list<array<string, mixed>> $items
-     * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: string}>
+     * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: numeric-string}>
      */
     private function normalizarLineasExternas(array $items): array
     {
@@ -662,7 +666,7 @@ class ConciliacionBancariaService
             }
 
             $rawMonto = isset($item['monto']) ? (string) $item['monto'] : '0';
-            $monto = ltrim($this->normalizarMonto($rawMonto), '-');
+            $monto = \App\Support\Money\BcMath::abs($this->normalizarMonto($rawMonto), 2);
 
             $result[] = [
                 'fecha' => $this->normalizarFecha((string) ($item['fecha'] ?? now()->toDateString())),

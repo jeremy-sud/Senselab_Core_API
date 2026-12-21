@@ -92,7 +92,7 @@ class BusUnidadController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', BusUnidad::class);
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         $filtros = array_filter([
             'empresa_id' => $empresaId,
@@ -145,7 +145,7 @@ class BusUnidadController extends Controller
 
         $dto = BusUnidadCreateDTO::fromRequest($request);
         $data = array_merge($dto->toArray(), [
-            'empresa_id' => $this->getEmpresaId(),
+            'empresa_id' => $this->resolveEmpresaOrFail(),
         ]);
 
         $bus = $this->service->crear($data);
@@ -188,7 +188,7 @@ class BusUnidadController extends Controller
     )]
     public function show(int $id, Request $request): BusUnidadResource
     {
-        $bus = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $bus = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('view', $bus);
 
@@ -238,7 +238,7 @@ class BusUnidadController extends Controller
     )]
     public function update(UpdateBusUnidadRequest $request, int $id): BusUnidadResource
     {
-        $bus = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $bus = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('update', $bus);
 
@@ -289,7 +289,7 @@ class BusUnidadController extends Controller
     )]
     public function destroy(int $id, Request $request): JsonResponse
     {
-        $bus = $this->service->obtenerPorEmpresa($id, $this->getEmpresaId());
+        $bus = $this->service->obtenerPorEmpresa($id, $this->resolveEmpresaOrFail());
 
         $this->authorize('delete', $bus);
 
@@ -335,7 +335,7 @@ class BusUnidadController extends Controller
     )]
     public function disponibles(Request $request): AnonymousResourceCollection
     {
-        $buses = $this->service->disponibles($this->getEmpresaId());
+        $buses = $this->service->disponibles($this->resolveEmpresaOrFail());
 
         return BusUnidadResource::collection($buses);
     }
@@ -348,7 +348,7 @@ class BusUnidadController extends Controller
      */
     public function resumenEstado(Request $request): JsonResponse
     {
-        return response()->json($this->service->resumenFlota($this->getEmpresaId()));
+        return response()->json($this->service->resumenFlota($this->resolveEmpresaOrFail()));
     }
 
     /**
@@ -388,7 +388,7 @@ class BusUnidadController extends Controller
     )]
     public function porModelo(int $modeloId, Request $request): AnonymousResourceCollection
     {
-        $buses = $this->service->porModelo($this->getEmpresaId(), $modeloId);
+        $buses = $this->service->porModelo($this->resolveEmpresaOrFail(), $modeloId);
 
         return BusUnidadResource::collection($buses);
     }
@@ -408,7 +408,7 @@ class BusUnidadController extends Controller
     public function resumenFlota(): JsonResponse
     {
         return response()->json([
-            'data' => $this->service->resumenFlota($this->getEmpresaId()),
+            'data' => $this->service->resumenFlota($this->resolveEmpresaOrFail()),
         ]);
     }
 }

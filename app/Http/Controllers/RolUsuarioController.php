@@ -56,7 +56,7 @@ class RolUsuarioController extends Controller
         }
 
         $rolesUsuarios = $this->service->listar(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $filtros,
             (int) $request->get('per_page', 15)
         );
@@ -163,7 +163,7 @@ class RolUsuarioController extends Controller
     {
         $this->authorize('viewAny', RolUsuario::class);
 
-        $roles = $this->service->rolesPorUsuario($this->getEmpresaId(), $usuarioId);
+        $roles = $this->service->rolesPorUsuario($this->resolveEmpresaOrFail(), $usuarioId);
 
         return response()->json([
             'success' => true,
@@ -175,7 +175,7 @@ class RolUsuarioController extends Controller
     {
         $this->authorize('viewAny', RolUsuario::class);
 
-        $usuarios = $this->service->usuariosPorRol($this->getEmpresaId(), $rolId);
+        $usuarios = $this->service->usuariosPorRol($this->resolveEmpresaOrFail(), $rolId);
 
         return response()->json([
             'success' => true,
@@ -190,7 +190,7 @@ class RolUsuarioController extends Controller
         /** @var Usuario $actor */
         $actor = $request->user();
         $rolesAsignados = $this->service->asignarRoles(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             (int) $request->usuario_id,
             $request->roles,
             $actor

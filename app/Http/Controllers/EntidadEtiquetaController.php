@@ -47,7 +47,7 @@ class EntidadEtiquetaController extends Controller
     public function index(Request $request): JsonResponse
     {
         $entidadEtiquetas = $this->service->listar(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $request->only(['etiqueta_id', 'entidad_tipo', 'entidad_id']),
             (int) $request->get('per_page', 15)
         );
@@ -246,7 +246,7 @@ class EntidadEtiquetaController extends Controller
     public function porEntidad(BuscarEntidadPorTipoRequest $request): JsonResponse
     {
         $etiquetas = $this->service->porEntidad(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             (string) $request->entidad_tipo,
             (int) $request->entidad_id
         );
@@ -275,7 +275,7 @@ class EntidadEtiquetaController extends Controller
     public function porEtiqueta(PorEtiquetaRequest $request, int $etiquetaId): JsonResponse
     {
         $entidades = $this->service->porEtiqueta(
-            $this->getEmpresaId(),
+            $this->resolveEmpresaOrFail(),
             $etiquetaId,
             $request->filled('entidad_tipo') ? (string) $request->entidad_tipo : null
         );

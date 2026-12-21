@@ -20,7 +20,7 @@ class ClienteService
      *
      * @param array<string, mixed> $filtros
      * @param int $perPage
-     * @return LengthAwarePaginator<int, Cliente><int, \App\Models\Cliente>
+     * @return LengthAwarePaginator<int, Cliente>
      */
     public function listar(array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {

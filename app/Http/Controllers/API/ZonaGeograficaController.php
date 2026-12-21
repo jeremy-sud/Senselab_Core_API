@@ -65,7 +65,7 @@ class ZonaGeograficaController extends Controller
         try {
             $perPage = $request->input('per_page', 15);
             $search = $request->input('search');
-            $empresaId = Auth::user()->empresa_id;
+            $empresaId = $this->authenticatedUser()->empresa_id;
 
             $cacheKey = $this->getCacheKey('index', [
                 'search' => $search,
@@ -122,7 +122,7 @@ class ZonaGeograficaController extends Controller
         $this->authorize('create', ZonaGeografica::class);
 
         try {
-            $zonaGeografica = $this->service->crear((int) Auth::user()->empresa_id, $request->validated());
+            $zonaGeografica = $this->service->crear((int) $this->authenticatedUser()->empresa_id, $request->validated());
 
             $this->flushCache();
 

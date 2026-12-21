@@ -76,7 +76,7 @@ class DetallePresupuestoController extends Controller
     {
         $this->authorize('viewAny', DetallePresupuesto::class);
 
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
 
         $cacheKey = $this->getCacheKey('index', ['presupuesto_id' => $presupuestoId]);
 
@@ -116,7 +116,7 @@ class DetallePresupuestoController extends Controller
     {
         $this->authorize('create', DetallePresupuesto::class);
 
-        $detalle = $this->service->crear($this->getEmpresaId(), $request->validated());
+        $detalle = $this->service->crear($this->resolveEmpresaOrFail(), $request->validated());
 
         $this->flushCache();
 
@@ -153,8 +153,8 @@ class DetallePresupuestoController extends Controller
     {
         $detalle = $this->service->obtenerConPresupuesto($id);
 
-        $empresaId = $this->getEmpresaId();
-        if ($detalle->presupuesto->empresa_id !== $empresaId) {
+        $empresaId = $this->resolveEmpresaOrFail();
+        if ($detalle->presupuesto === null || $detalle->presupuesto->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -203,10 +203,10 @@ class DetallePresupuestoController extends Controller
     )]
     public function update(UpdateDetallePresupuestoRequest $request, int $id): DetallePresupuestoResource|JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
         $detalle = $this->service->obtenerConPresupuesto($id);
 
-        if ($detalle->presupuesto->empresa_id !== $empresaId) {
+        if ($detalle->presupuesto === null || $detalle->presupuesto->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'
@@ -260,10 +260,10 @@ class DetallePresupuestoController extends Controller
     )]
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $empresaId = $this->getEmpresaId();
+        $empresaId = $this->resolveEmpresaOrFail();
         $detalle = $this->service->obtenerConPresupuesto($id);
 
-        if ($detalle->presupuesto->empresa_id !== $empresaId) {
+        if ($detalle->presupuesto === null || $detalle->presupuesto->empresa_id !== $empresaId) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado'

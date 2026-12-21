@@ -259,7 +259,7 @@ class CabysController extends Controller
     public function suggestForProduct(Request $request, int $productoId): JsonResponse
     {
         try {
-            $empresaId = (int) $request->user()->empresa_id;
+            $empresaId = (int) $this->authenticatedUser($request)->empresa_id;
             $producto = $this->contextService->getProductContext($empresaId, $productoId);
 
             if ($producto === null) {
