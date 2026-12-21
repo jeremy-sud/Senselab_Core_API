@@ -90,7 +90,7 @@
 - **Autenticación:** Laravel Sanctum `v4.3.3` + Socialite + `firebase/php-jwt v7.1.0` (Apple RS256) + MFA TOTP
 - **Multi-tenancy:** `spatie/laravel-multitenancy` `4.2.0` (`63` modelos `BelongsToTenant`)
 - **Pagos & Observabilidad:** `stripe/stripe-php 20.3.1` + `sentry/sentry-laravel 4.27.0`
-- **Node / pnpm:** `>=20.0.0` / `pnpm@9.15.0` (Vite `^7.3.7`, Tailwind `^4.3.1`, Axios `^1.21.0`)
+- **Node / pnpm:** `>=20.0.0` / `pnpm@9.15.0` (Vite `^7.3.8`, Tailwind `^4.3.1`, Axios `^1.21.0`)
 
 ### Módulo de IA (Eón AI — verificado en código)
 - **Servicios IA (12):** `GeminiService`, `OpenAIService`, `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AiPiiRedactor`, `AiQuotaGuardService`, `AIServiceInterface`

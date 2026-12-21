@@ -315,6 +315,19 @@ Verificación ejecutada en vivo (`2026-12-11`): `composer audit --locked --no-in
 
 ---
 
+#### Remediación Dependabot — 2026-12-20 (`v6.1.0`)
+
+| Alerta | Paquete | Severidad | Antes | Después | Mecanismo |
+|---|---|---|---|---|---|
+| `#190` (`GHSA-p4f5-76q4-ffq7` / `CVE-2026-140097`) RCE en dev server expuesto en red | `vite` | Critical | `7.3.7` | **`7.3.8`** | `devDependency` + `pnpm.overrides` + `server.host: '127.0.0.1'` en `vite.config.js` |
+| `PKSA-m2sm-vwsc-j9wy` (`GHSA-jxpx-53gf-mvvw`) Proxy header en CLI servers | `guzzlehttp/guzzle` | High | `7.19.0` | **`7.19.1`** | `composer.lock` |
+| `CVE-2026-149647` / `CVE-2026-149648` bypass `UriSigner` / spoofing headers | `symfony/psr-http-message-bridge` | Critical / Medium | `8.2.1` | **`8.2.2`** | `composer.lock` |
+| 25 advisories Symfony (`CVE-2026-149601`–`CVE-2026-151726`) | `symfony/{error-handler,http-foundation,http-kernel,mailer,mime,routing}` | High / Medium / Low | `7.4.26` | **`7.4.27`** | `composer.json` + `composer.lock` |
+
+Verificación ejecutada en vivo (`2026-12-20`): `composer audit --locked --format=plain` → *No security vulnerability advisories found* (`0`); `pnpm audit --audit-level=low` → *No known vulnerabilities found* (`0`).
+
+---
+
 #### Remediación Dependabot — 2026-11-02
 
 | Alerta | Paquete | Severidad | Antes | Después | Mecanismo |

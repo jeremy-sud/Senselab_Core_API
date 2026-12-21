@@ -57,6 +57,7 @@
     },
     "pnpm": {
         "overrides": {
+            "vite": "^7.3.8",
             "rollup": "^4.59.0",
             "axios": "^1.21.0",
             "postcss": "^8.5.23",
