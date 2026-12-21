@@ -1,5 +1,5 @@
 # GitHub Actions — Mutation Testing con Infection PHP
-# FASE 19.3 + FASE 55 (QA-02): Valida la calidad real de los tests existentes con --min-msi=60
+# FASE 19.3 + FASE 55 (QA-02) + FASE 60.4 (v6.1.0): --min-msi=75 / --min-covered-msi=85
 
 name: Mutation Testing
 
@@ -16,6 +16,7 @@ on:
       - 'app/Policies/**'
       - 'app/Multitenancy/**'
       - 'app/Jobs/**'
+      - 'app/Support/Money/**'
       - 'tests/**'
       - 'infection.json5'
   pull_request:
@@ -27,6 +28,7 @@ on:
       - 'app/Policies/**'
       - 'app/Multitenancy/**'
       - 'app/Jobs/**'
+      - 'app/Support/Money/**'
       - 'tests/**'
       - 'infection.json5'
 
@@ -72,8 +74,8 @@ jobs:
         run: |
           vendor/bin/infection \
             --threads=$(nproc) \
-            --min-msi=60 \
-            --min-covered-msi=70 \
+            --min-msi=75 \
+            --min-covered-msi=85 \
             --test-framework-options="--testsuite=Unit" \
             --logger-github \
             --show-mutations
@@ -87,8 +89,8 @@ jobs:
             --threads=$(nproc) \
             --git-diff-lines \
             --git-diff-base=origin/${{ github.base_ref }} \
-            --min-msi=60 \
-            --min-covered-msi=70 \
+            --min-msi=75 \
+            --min-covered-msi=85 \
             --test-framework-options="--testsuite=Unit" \
             --logger-github \
             --show-mutations \

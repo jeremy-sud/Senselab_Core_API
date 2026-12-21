@@ -5,8 +5,9 @@ namespace Tests\Unit\Services\Hacienda;
 use App\Services\Hacienda\RateLimiter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
 /**
  * Tests para RateLimiter de Hacienda
@@ -31,6 +32,7 @@ class RateLimiterTest extends TestCase
 
         // Limpiar cache entre tests
         Cache::flush();
+        Log::spy();
     }
 
     #[Test]
@@ -53,6 +55,12 @@ class RateLimiterTest extends TestCase
 
         // Debería poder seguir haciendo requests
         $this->assertTrue($rateLimiter->canMakeRequest());
+
+        Log::shouldHaveReceived('debug')->withArgs(
+            static fn (string $msg, array $ctx): bool => $msg === 'Request registrado en rate limiter'
+                && ($ctx['count_second'] ?? null) === 3
+                && ($ctx['count_minute'] ?? null) === 3
+        );
     }
 
     #[Test]
@@ -69,6 +77,11 @@ class RateLimiterTest extends TestCase
 
         // El siguiente debería ser bloqueado
         $this->assertFalse($rateLimiter->canMakeRequest());
+
+        Log::shouldHaveReceived('debug')->with('Rate limit por segundo alcanzado', [
+            'current' => 3,
+            'max' => 3,
+        ]);
     }
 
     #[Test]
@@ -86,6 +99,11 @@ class RateLimiterTest extends TestCase
 
         // El siguiente debería ser bloqueado
         $this->assertFalse($rateLimiter->canMakeRequest());
+
+        Log::shouldHaveReceived('debug')->with('Rate limit por minuto alcanzado', [
+            'current' => 5,
+            'max' => 5,
+        ]);
     }
 
     #[Test]
@@ -111,22 +129,60 @@ class RateLimiterTest extends TestCase
     #[Test]
     public function obtiene_estadisticas_correctas(): void
     {
-        $rateLimiter = new RateLimiter();
+        Config::set('hacienda.rate_limit.max_requests_per_second', 3);
+        Config::set('hacienda.rate_limit.max_requests_per_minute', 7);
 
-        // Registrar requests
-        $rateLimiter->recordRequest();
+        $rateLimiter = new RateLimiter();
         $rateLimiter->recordRequest();
 
         $stats = $rateLimiter->getEstadisticas();
 
-        $this->assertArrayHasKey('current_second', $stats);
-        $this->assertArrayHasKey('current_minute', $stats);
-        $this->assertArrayHasKey('enabled', $stats);
-        $this->assertArrayHasKey('can_make_request', $stats);
+        $this->assertTrue($stats['enabled']);
+        $this->assertTrue($stats['can_make_request']);
+        $this->assertNotEmpty($stats['current_second']['timestamp']);
+        $this->assertSame(1, $stats['current_second']['requests']);
+        $this->assertSame(3, $stats['current_second']['limit']);
+        $this->assertSame(2, $stats['current_second']['available']);
+        $this->assertSame(33.33, $stats['current_second']['percentage_used']);
 
-        // Verificar estructura interna
-        $this->assertArrayHasKey('requests', $stats['current_second']);
-        $this->assertArrayHasKey('limit', $stats['current_second']);
+        $this->assertNotEmpty($stats['current_minute']['timestamp']);
+        $this->assertSame(1, $stats['current_minute']['requests']);
+        $this->assertSame(7, $stats['current_minute']['limit']);
+        $this->assertSame(6, $stats['current_minute']['available']);
+        $this->assertSame(14.29, $stats['current_minute']['percentage_used']);
+
+        // Exceder el límite por segundo para verificar floor en 0 (available = 0, nunca negativo)
+        $rateLimiter->recordRequest();
+        $rateLimiter->recordRequest();
+        $rateLimiter->recordRequest();
+
+        $overStats = $rateLimiter->getEstadisticas();
+        $this->assertFalse($overStats['can_make_request']);
+        $this->assertSame(0, $overStats['current_second']['available']);
+        $this->assertSame(3, $overStats['current_minute']['available']);
+
+        // Exceder también el límite por minuto para verificar floor en 0 (8 > 7)
+        for ($i = 0; $i < 4; $i++) {
+            $rateLimiter->recordRequest();
+        }
+        $overMinuteStats = $rateLimiter->getEstadisticas();
+        $this->assertSame(0, $overMinuteStats['current_minute']['available']);
+
+        $config = $rateLimiter->getConfiguracion();
+        $this->assertTrue($config['enabled']);
+        $this->assertSame('hacienda_rate_limit', $config['cache_prefix']);
+        $this->assertSame(3, $config['max_requests_per_second']);
+        $this->assertSame(7, $config['max_requests_per_minute']);
+
+        // Verificar defaults del constructor cuando no existen claves de configuración
+        $savedConfig = config('hacienda.rate_limit');
+        config()->set('hacienda.rate_limit', []);
+        $defaultLimiter = new RateLimiter();
+        $defaultConfig = $defaultLimiter->getConfiguracion();
+        config()->set('hacienda.rate_limit', $savedConfig);
+
+        $this->assertSame(8, $defaultConfig['max_requests_per_second']);
+        $this->assertSame(480, $defaultConfig['max_requests_per_minute']);
     }
 
     #[Test]
@@ -163,9 +219,12 @@ class RateLimiterTest extends TestCase
 
         $this->assertFalse($rateLimiter->canMakeRequest());
 
-        // Reiniciar contadores
+        // Reiniciar contadores (segundo y minuto)
         $rateLimiter->reset();
 
         $this->assertTrue($rateLimiter->canMakeRequest());
+        $afterReset = $rateLimiter->getEstadisticas();
+        $this->assertSame(0, $afterReset['current_second']['requests']);
+        $this->assertSame(0, $afterReset['current_minute']['requests']);
     }
 }

@@ -16,10 +16,6 @@ final class BcMath
      */
     public static function decimal(mixed $valor, int $scale = 2): string
     {
-        if ($valor === null || $valor === '') {
-            return bcadd('0', '0', $scale);
-        }
-
         if (is_int($valor)) {
             return bcadd((string) $valor, '0', $scale);
         }
@@ -48,10 +44,8 @@ final class BcMath
         $halfRaw = '0.' . str_repeat('0', $precision) . '5';
         $half = is_numeric($halfRaw) ? $halfRaw : '0.005';
         $rounded = bcadd($abs, $half, $precision);
-        $zeroRaw = '0.' . str_repeat('0', $precision);
-        $zero = is_numeric($zeroRaw) ? $zeroRaw : '0.00';
 
-        if ($neg && bccomp($rounded, $zero, $precision) > 0) {
+        if ($neg && bccomp($rounded, '0', $precision) > 0) {
             $negated = '-' . $rounded;
 
             return is_numeric($negated) ? $negated : $rounded;

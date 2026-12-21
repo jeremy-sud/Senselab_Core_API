@@ -52,8 +52,17 @@ class TotpServiceTest extends TestCase
 
     public function test_verify_tolera_un_intervalo_de_desfase_de_reloj(): void
     {
-        // Código del intervalo 1 (t=59) presentado cuando el servidor ya está en el intervalo 2.
+        // Código del intervalo 1 (t=59) presentado cuando el servidor está en el intervalo 2 (+1 paso) o intervalo 0 (-1 paso).
         $this->assertSame(1, $this->totp->verify(self::RFC_SECRET, '287082', null, 89));
+        $this->assertSame(1, $this->totp->verify(self::RFC_SECRET, '287082', null, 29));
+    }
+
+    public function test_base32_normaliza_minusculas_espacios_y_padding_igual(): void
+    {
+        $dirtySecret = 'gezd gnbv gy3t qojq gezd gnbv gy3t qojq====';
+
+        $this->assertSame('287082', $this->totp->codeAt($dirtySecret, 59));
+        $this->assertSame(1, $this->totp->verify($dirtySecret, '287082', null, 59));
     }
 
     public function test_verify_rechaza_codigos_fuera_de_la_ventana(): void

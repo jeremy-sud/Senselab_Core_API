@@ -16,6 +16,7 @@ class BcMathTest extends TestCase
         $this->assertSame('0.00', BcMath::decimal(null));
         $this->assertSame('0.0000', BcMath::decimal('', 4));
         $this->assertSame('42.00', BcMath::decimal(42));
+        $this->assertSame('9007199254740993.00', BcMath::decimal(9007199254740993, 2));
         $this->assertSame('-7.000', BcMath::decimal(-7, 3));
         $this->assertSame('1234567890123456.78', BcMath::decimal(' 1234567890123456.789 ', 2));
         $this->assertSame('0.0100', BcMath::decimal('1e-2', 4));
@@ -27,7 +28,7 @@ class BcMathTest extends TestCase
     #[Test]
     public function round_applies_half_away_from_zero_without_negative_zero(): void
     {
-        $this->assertSame('10.13', BcMath::round('10.125', 2));
+        $this->assertSame('10.13', BcMath::round('10.125'));
         $this->assertSame('10.12', BcMath::round('10.124', 2));
         $this->assertSame('-10.13', BcMath::round('-10.125', 2));
         $this->assertSame('-10.12', BcMath::round('-10.124', 2));
@@ -39,7 +40,7 @@ class BcMathTest extends TestCase
     #[Test]
     public function abs_returns_non_negative_decimal_at_requested_scale(): void
     {
-        $this->assertSame('12.34', BcMath::abs('-12.34', 2));
+        $this->assertSame('12.34', BcMath::abs('-12.34'));
         $this->assertSame('12.34', BcMath::abs('12.34', 2));
         $this->assertSame('0.00', BcMath::abs('-0.00', 2));
         $this->assertSame('99.1234', BcMath::abs('-99.1234', 4));

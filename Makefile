@@ -183,11 +183,11 @@ test-coverage: ## Ejecutar tests con cobertura
 
 mutation-test: ## Ejecutar mutation testing completo (requiere pcov)
 	@echo "$(GREEN)Ejecutando mutation testing...$(NC)"
-	docker compose exec -T php vendor/bin/infection --threads=4 --show-mutations --min-msi=60 --min-covered-msi=70
+	docker compose exec -T php vendor/bin/infection --threads=4 --show-mutations --min-msi=75 --min-covered-msi=85
 
 mutation-test-quick: ## Mutation testing solo en cambios git (diff)
 	@echo "$(GREEN)Ejecutando mutation testing incremental...$(NC)"
-	docker compose exec -T php vendor/bin/infection --threads=4 --git-diff-lines --git-diff-base=main --min-msi=60 --min-covered-msi=70 --show-mutations --ignore-msi-with-no-mutations
+	docker compose exec -T php vendor/bin/infection --threads=4 --git-diff-lines --git-diff-base=main --min-msi=75 --min-covered-msi=85 --show-mutations --ignore-msi-with-no-mutations
 
 mutation-test-filter: ## Mutation testing filtrado (usar: make mutation-test-filter FILTER="ClaveNumerica")
 	@echo "$(GREEN)Ejecutando mutation testing para $(FILTER)...$(NC)"

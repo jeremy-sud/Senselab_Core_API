@@ -105,18 +105,38 @@ class BasePolicyTest extends TestCase
         $modelTenant1 = $this->makeTenantModel(1);
 
         $userWithTenant = $this->mockUser(1, ['ver-productos']);
+        $userZeroTenant = $this->mockUser(0, ['ver-productos']);
         $userNullTenant = $this->mockUser(null, ['ver-productos']);
 
         $this->assertFalse($this->policy->view($userWithTenant, $modelNullTenant));
+        $this->assertFalse($this->policy->view($userZeroTenant, $modelNullTenant));
         $this->assertFalse($this->policy->view($userNullTenant, $modelTenant1));
         $this->assertFalse($this->policy->view($userNullTenant, $modelNullTenant));
+
+        // String vs int empresa_id coercion safety (SEC-21)
+        $modelStringTenant = new class extends Model {};
+        $modelStringTenant->setRawAttributes(['empresa_id' => '1']);
+        $this->assertTrue($this->policy->view($userWithTenant, $modelStringTenant));
+
+        $userStringTenant = \Mockery::mock(Usuario::class)->makePartial();
+        $userStringTenant->setRawAttributes(['empresa_id' => '1']);
+        $userStringTenant->shouldReceive('hasPermission')->andReturn(true);
+        $this->assertTrue($this->policy->view($userStringTenant, $modelTenant1));
+
+        $empresaStringId = new Empresa();
+        $empresaStringId->setRawAttributes(['id' => '1']);
+        $this->assertTrue($this->policy->view($userWithTenant, $empresaStringId));
+
+        $empresaIntId = new Empresa();
+        $empresaIntId->setRawAttributes(['id' => 1]);
+        $this->assertTrue($this->policy->view($userStringTenant, $empresaIntId));
     }
 
     #[Test]
     public function owns_resource_handles_empresa_model_and_global_catalogs(): void
     {
         $ownEmpresa = new Empresa();
-        $ownEmpresa->setRawAttributes(['id' => 5]);
+        $ownEmpresa->setRawAttributes(['id' => '5']);
 
         $otherEmpresa = new Empresa();
         $otherEmpresa->setRawAttributes(['id' => 9]);
