@@ -27,11 +27,13 @@ docs/
 
 | Archivo | Descripción |
 | --- | --- |
-| [README.md](../README.md) | Documentación principal del proyecto (`v6.0.0 GA`) |
-| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v6.0.0 GA` (**14/14 Fases `44–57` ✅**) |
-| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker (`v6.0.0 GA`) |
-| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v6.0.0 GA` actual) |
-| [SECURITY.md](../SECURITY.md) | Políticas de seguridad, hardening Fases 44–57 y remediaciones Dependabot (`0 CVEs`) |
+| [README.md](../README.md) | Punto de entrada conciso y guía de inicio rápido para nuevos desarrolladores (`v6.1.0`) |
+| [PROJECT\_OVERVIEW.md](PROJECT_OVERVIEW.md) | Visión general completa, características, métricas verificadas, stack, requisitos y versiones soportadas |
+| [architecture/OVERVIEW.md](architecture/OVERVIEW.md) | Arquitectura Service Layer, convenciones de BD, los 10 módulos del sistema y árbol del repositorio |
+| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v6.1.0+` |
+| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker (`v6.1.0`) |
+| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v6.1.0` actual) |
+| [SECURITY.md](../SECURITY.md) | Políticas de seguridad, hardening y remediaciones Dependabot (`0 CVEs`) |
 | [SUMMARY.md](../SUMMARY.md) | Tabla de contenidos completa para navegación / GitBook |
 
 ## 📘 Curso y Glosario
@@ -99,13 +101,16 @@ docs/
 
 ### Instalación
 
-* [Installation Guide](guides/INSTALLATION_GUIDE.md) - Instalación completa
+* [Setup & API Quickstart](guides/SETUP_AND_API_QUICKSTART.md) - Instalación Docker/manual, configuración, credenciales, cURL y referencia rápida API/Swagger
+* [Installation Guide](guides/INSTALLATION_GUIDE.md) - Instalación completa paso a paso
 * [Docker Guide](guides/DOCKER_GUIDE.md) - Configuración Docker
 * [Docker Quickstart](guides/DOCKER_QUICKSTART.md) - Inicio rápido con Docker
 * [Instalación Docker Resumen](guides/INSTALACION_DOCKER_RESUMEN.md) - Resumen rápido
 
 ### Desarrollo
 
+* [Mejores Prácticas, Contribución y Comunidad](guides/BEST_PRACTICES_AND_COMMUNITY.md) - Estándares PSR-12, Conventional Commits, PRs, licencia, soporte y equipo
+* [Troubleshooting y FAQ](guides/TROUBLESHOOTING_AND_FAQ.md) - Solución a problemas comunes, logs de diagnóstico y preguntas frecuentes
 * [Rutina Diaria del Ecosistema](guides/rutina-diaria-ecosistema.md) - Flujo diario de desarrollo y sincronización con Vercel
 * [Contributing](guides/CONTRIBUTING.md) - Guía de contribución
 * [Colaboradores README](guides/COLABORADORES_README.md) - Onboarding para colaboradores
@@ -129,7 +134,8 @@ docs/
 
 ### Inteligencia Artificial 🤖
 
-* [IA Funcionalidades](IA_FUNCIONALIDADES.md) - Documentación completa
+* [IA Quickstart](guides/AI_QUICKSTART.md) - Guía rápida de los 10 servicios de IA, endpoints, API keys y costos
+* [IA Funcionalidades](IA_FUNCIONALIDADES.md) - Documentación técnica completa
 * **12 Servicios Concretos** (+ `AIServiceInterface`): OCR, Chatbot, Predicciones, Anomalías, Contenido, `ContentContextService`, CABYS, Credit Scoring, Gemini, OpenAI, `AiPiiRedactor` y `AiQuotaGuardService`
 * **38 Endpoints** bajo `/api/ai/` (`routes/api/ai.php`, `7` controladores)
 
@@ -147,6 +153,7 @@ docs/
 
 ### Infraestructura
 
+* [Despliegue, Testing, CI/CD, Performance y Monitoreo](guides/DEPLOYMENT_AND_OPERATIONS.md) - Referencia operativa consolidada
 * [CI/CD Guide](guides/CI_CD_GUIDE.md) - Pipeline de integración continua
 * [Backup Strategy](guides/BACKUP_STRATEGY.md) - Estrategia de backups
 * [Multi Tenancy](guides/MULTI_TENANCY.md) - Arquitectura multi-tenant

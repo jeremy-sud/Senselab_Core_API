@@ -15,8 +15,20 @@ class EmpresaDemoSeeder extends Seeder
      */
     public function run(): void
     {
+        $existingEmpresa = DB::table('empresas')->where('nombre', 'Senselab')->first();
+        if ($existingEmpresa) {
+            $this->command->info('✓ Empresa Senselab ya existe (ID: ' . $existingEmpresa->id . '). Omitiendo creación.');
+            return;
+        }
+
+        $regimenId = DB::table('regimenes_tributarios')
+            ->where('codigo', 'TRADICIONAL')
+            ->orWhere('nombre', 'like', '%Tradicional%')
+            ->value('id')
+            ?? DB::table('regimenes_tributarios')->orderBy('id')->value('id');
+
         $empresa = [
-            'regimen_tributario_id' => 1, // Régimen Tradicional
+            'regimen_tributario_id' => $regimenId, // Régimen Tradicional
             'nombre' => 'Senselab',
             'nombre_comercial' => 'Senselab',
             'razon_social' => 'Senselab Sociedad Anónima',
