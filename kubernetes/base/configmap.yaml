@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/part-of: senselab-core
 data:
   APP_NAME: "Senselab Core API"
-  APP_VERSION: "6.0.0"
+  APP_VERSION: "6.1.0"
   APP_ENV: "production"
   APP_DEBUG: "false"
   APP_URL: "https://api.scisenselab.com"

@@ -4,13 +4,13 @@
 
 | Control del Roadmap | Estado Verificado |
 |---|---|
-| **Fecha de Emisión / Ampliación** | 11 de diciembre de 2026 (`v5.7.0 → v6.0.0`) · Ampliado **16 de diciembre de 2026 (`v6.1.0 → v6.3.0` — Deuda Técnica & Evolución)** |
-| **Versión Base Actual** | `v6.0.0 GA` (**14/14 FASES MAESTRAS `44–57` COMPLETADAS** · SSOT SemVer `VERSION` + `AppVersion` + `X-API-Version` · `1,976+` tests pasando / `0` fallos / `0` deprecaciones en SQLite `--fail-on-deprecation` · MySQL 8.0 real certificado · FrankenPHP `v1.14` + `laravel/octane v2.28` no-root · Kubernetes validado en Kustomize v5.4.3 · PHPStan Nivel 8 Honesto `0` comodines / `0` errores (`baseline = 3,034 / 3,034 max`) · `0/81` Resources con N+1 · `63/63` modelos `BelongsToTenant` · `0` operaciones OpenAPI fantasma (`455` paths / `680` ops) · `0` CVEs · `0` archivos `vendor/` en Git) |
+| **Fecha de Emisión / Ampliación** | 11 de diciembre de 2026 (`v5.7.0 → v6.0.0`) · Ampliado 16 de diciembre de 2026 (`v6.1.0 → v6.3.0`) · **Bloque 6 (`v6.1.0`) cerrado 20 de diciembre de 2026** |
+| **Versión Base Actual** | `v6.1.0` (**17/22 FASES COMPLETADAS: Parte I `44–57` ✅ + Bloque 6 `58–60` ✅** · SSOT SemVer `VERSION=6.1.0` + `AppVersion` + `X-API-Version` en `25` archivos · **`2,014` tests pasando / `0` fallos / `0` deprecaciones** en SQLite `--fail-on-deprecation` · **PHPStan Nivel 8 Puro (`0` errores, `0` comodines, `phpstan-baseline.neon` ERRADICADO `3,034 → 0`)** · **`100%` `declare(strict_types=1);` (`898/898` en `app/`)** · **Pint PSR-12 `0` issues (`1,486` archivos)** · **`110/110` modelos con factory** · **Mutation Testing Infection `86.73% MSI / Covered MSI` (`647/746`, `100%` cobertura en 8 módulos críticos)** · `0/81` Resources con N+1 · `63/63` modelos `BelongsToTenant` · `0` operaciones OpenAPI fantasma (`455` paths / `34` schemas) · `0` CVEs en Composer & pnpm) |
 | **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Forense Post-GA (§12) |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → 🏆 **`9.6 / 10` (`v6.0.0 GA` ✅)** → 🎯 **`9.9 / 10` (`v6.3.0` — Deuda Técnica Cero)** |
-| **Alcance del Roadmap** | **Parte I (`v5.7.0 → v6.0.0` ✅):** 14 Fases (`FASES 44–57`, ~302 h) · **Parte II (`v6.1.0 → v6.3.0` 📐 Diseñado):** 8 Fases (`FASES 58–65`, ~166 h) con **foco #1 en Deuda Técnica** |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0 GA`) → 🏆 **`9.75 / 10` (`v6.1.0` ✅)** → 🎯 **`9.9 / 10` (`v6.3.0` — Deuda Técnica Cero)** |
+| **Alcance del Roadmap** | **Parte I (`v5.7.0 → v6.0.0` ✅):** 14 Fases (`FASES 44–57`, ~302 h) · **Parte II (`v6.1.0 → v6.3.0`):** 8 Fases (`FASES 58–65`, ~166 h — **Bloque 6 `FASES 58–60` ✅ completado**, Bloques 7–8 `FASES 61–65` 📐 planificados) |
 
 ---
 
@@ -606,7 +606,7 @@ flowchart LR
 |---|---|---|---|:---:|---|---|
 | **FASE 58** | Bloque 6 (`v6.1.0`) | ✅ **COMPLETADA** | Reducción Masiva `phpstan-baseline.neon` Oleada 1: `Resources`, Capas Periféricas y `Models` (`3,034 → 596`, `-80.4%`) | 20 h | `v6.0.0 GA` | `TD-01 [Oleada 1]` |
 | **FASE 59** | Bloque 6 (`v6.1.0`) | ✅ **COMPLETADA** | `declare(strict_types=1)` al `100%`, Pint PSR-12 Global (`0` issues), Reparación CI y Saneamiento de Metadatos | 16 h | FASE 58 | `TD-02`, `TD-03`, `TD-04` |
-| **FASE 60** | Bloque 6 (`v6.1.0`) | 🟠 **P1 — Cierre Deuda Estática** | Erradicación Total `phpstan-baseline.neon` (`≤ 900 → 0`: `Services` + `Controllers`) y Mutation Testing `MSI ≥ 75%` | 22 h | FASE 59 | `TD-01 [Cierre 0]`, `TD-09 [MSI]` |
+| **FASE 60** | Bloque 6 (`v6.1.0`) | ✅ **COMPLETADA** | Erradicación Total `phpstan-baseline.neon` (`595 → 0`: `Services` + `Controllers`), Retiro Traits Muertos y Mutation Testing **`86.73% MSI`** | 22 h | FASE 59 | `TD-01 [Cierre 0]`, `TD-09 [MSI]` |
 | **FASE 61** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Deuda Estructural** | Descomposición Modular de "God Services" (`XmlComprobanteBuilder`, `Venta`, `OrdenCompra`, `TaxReporting`, `DataRetentionPolicy`) | 26 h | FASE 60 | `TD-05` |
 | **FASE 62** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Cohesión HTTP** | Consolidación `Api/V1` → `API`, Adopción Uniforme `ApiResponse` y Telemetría Pre-Sunset (`ADR-002`) | 18 h | FASE 60 | `TD-06`, `TD-07`, `TD-08` |
 | **FASE 63** | Bloque 7 (`v6.2.0`) | 🟡 **P2 — Higiene & QA Avanzado** | Retiro de Tabla Legada `hacienda_comprobantes`, Pact CI (`ext-ffi`), k6 Automatizado en Staging y Limpieza Tests Skipped | 14 h | FASES 61, 62 | `TD-09` |
@@ -670,26 +670,35 @@ flowchart LR
 
 ---
 
-### 📐 FASE 60 — Erradicación Total `phpstan-baseline.neon` (`≤ 900 → 0`) y Mutation Testing `MSI ≥ 75%` (`v6.1.0` — PLANIFICADA)
+### ✅ FASE 60 — Erradicación Total `phpstan-baseline.neon` (`595 → 0`) y Mutation Testing `MSI ≥ 75%` (`v6.1.0` — COMPLETADA 2026-12-20)
 
 - **Prioridad:** ALTA (P1) · **Esfuerzo:** `22 h` · **Depende de:** FASE 59
-- **IDs cerrados:** `TD-01 [Cierre definitivo: 0 baseline]`, `TD-09 [Mutation Testing]`
+- **IDs cerrados:** `TD-01 [Cierre definitivo: 3,034 → 0 baseline]`, `TD-09 [Mutation Testing 86.73% MSI]`
 
-#### Tareas Planificadas
-- [ ] **60.1 Cero Errores en `app/Services` (`519 → 0`):**
-  - Tipar `numeric-string`, DTOs/arrays de forma estricta (`array{...}`) y guards nulos en `XmlComprobanteBuilder.php` (`128`), `VentaService.php` (`64`), `OrdenCompraService.php` (`57`), `ComprobanteElectronicoService.php` (`26`), `PagoCuentaPagarService.php` (`26`), `PagoCuentaCobrarService.php` (`25`), `PagoService.php` (`25`), `Services/AI/*` (`20`) y el resto de servicios.
-- [ ] **60.2 Cero Errores en `app/Http/Controllers` (`255 → 0`) y Remanente `app/Models` (`→ 0`):**
-  - Cerrar las últimas anotaciones de tipos en controladores (`@var Usuario $user`, tipado de paginadores y colecciones) y cualquier remanente en modelos.
-- [ ] **60.3 Eliminación Definitiva de `phpstan-baseline.neon` (`MAX_ALLOWED_BASELINE_ERRORS = 0`):**
-  - Retirar `includes: [phpstan-baseline.neon]` de `phpstan.neon` (unificando `phpstan.neon` y `phpstan-no-baseline.neon`), verificar `vendor/bin/phpstan analyse --level=8 --memory-limit=2G` con **`[OK] No errors` y `0` supresiones**, y fijar el techo en `0` en `scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest`.
-- [ ] **60.4 Endurecimiento de Mutation Testing (`Infection PHP`) en Núcleo Crítico:**
-  - Ejecutar `infection` sobre `app/Services/Hacienda/`, `app/Services/Payroll/`, `app/Services/Auth/`, `app/Services/Http/` y `app/Policies/`, cerrando mutantes escapados con tests unitarios deterministas hasta superar **`MSI ≥ 75%` (`Covered MSI ≥ 85%`)**.
-- [ ] **60.5 Cierre SemVer `v6.1.0`:** Ejecutar `make version-bump VERSION=6.1.0`, regenerar OpenAPI/TS, correr `make version-check`, PHPStan L8 (`0` baseline), Pint global, SQLite completo y MySQL 8.0 real.
+#### Tareas Completadas
+- [x] **60.1 Cero Errores en `app/Services` (`343 → 0`):**
+  - Creado helper estricto de precisión arbitraria `App\Support\Money\BcMath` (`decimal()`, `round()`, `abs()` retornando `numeric-string`), delegando aritmética financiera/fiscal en los 13 servicios monetarios/inventario/Hacienda (`AsientoContableService`, `ConciliacionBancariaService`, `EntradaInventarioService`, `SalidaInventarioService`, `MovimientoBancarioService`, `OrdenCompraService`, `VentaService`, `PagoCuentaCobrarService`, `PagoCuentaPagarService`, `PagoService`, `TaxReportingService`, `XmlComprobanteBuilder`, `TipoCambioHistorialService`).
+  - Corregidos los remanentes de tipado estricto en `BaseService`, servicios de IA (`CabysClassifierService`, `ContentGeneratorService`, `CreditScoringService`, `GeminiService`, `OCRService`, `PredictionService`), seguridad/auth (`MfaService`, `TotpService`, `SafeWebhookHttpClient`), Hacienda (`ComprobanteRecibidoElectronicoService`, `XadesEpesSigner`) y el resto de servicios ERP.
+- [x] **60.2 Cero Errores en `app/Http/Controllers` (`250 → 0`) y Retiro de Traits Muertos (`2 → 0`):**
+  - Añadido helper `Controller::authenticatedUser(?Request $request = null): Usuario` (lanza `AuthenticationException`), ampliado `ApiResponse::paginatedResponse()` a `Illuminate\Contracts\Pagination\LengthAwarePaginator` y añadido `@template TModel of Model` en `HasEmpresaContext::scopeEmpresa()`.
+  - Migrados 18 controladores tenant-scoped a `resolveEmpresaOrFail()`, 17 controladores a `authenticatedUser()` y tipados los 9 controladores de casos borde (`Prediction`, `DetalleEntrada/SalidaInventario`, `DetallePresupuesto`, `TenantPortal`, `TransportSelfServiceTicket`, `TransportTripSeat`, `ComprobanteElectronico`, `Gdpr`).
+  - Retirados los 2 traits muertos sin uso (`HasSafeErrorHandling` sustituido por `ApiResponse` y `HasAuditableEvents` sustituido por `HasAuditFields`), actualizados `InstallSecurityFeatures` y tests (`AuditGranularTest`, `StructuredLoggingTest`, `AntigravityRulesComplianceTest`).
+- [x] **60.3 Eliminación Definitiva de `phpstan-baseline.neon` (`MAX_ALLOWED_BASELINE_ERRORS = 0`):**
+  - Eliminado `phpstan-baseline.neon` del repositorio y retirado su `include` de `phpstan.neon`.
+  - Actualizados `scripts/check-phpstan-baseline.php`, `tests/Architecture/AntigravityRulesComplianceTest.php` y `.github/workflows/phpstan.yml` para prohibir `phpstan-baseline.neon`, `ignoreErrors:` y cualquier comodín (`MAX_ALLOWED_BASELINE_ERRORS = 0`).
+  - Verificado `vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=2G` con **`[OK] No errors`** en PHPStan Nivel 8 puro sobre `898` archivos.
+- [x] **60.4 Endurecimiento de Mutation Testing (`Infection PHP`) en Núcleo Crítico (`86.73% MSI`):**
+  - Corregido esquema `@conditional_negotiation` en `infection.json5`, añadido `app/Support/Money` y elevados umbrales en `infection.json5`, `.github/workflows/mutation-testing.yml` y `Makefile` a **`--min-msi=75 --min-covered-msi=85`**.
+  - Creadas/endurecidas 9 suites unitarias deterministas (`BcMathTest`, `BasePolicyTest`, `TotpServiceTest`, `ClaveNumericaGeneratorTest`, `RateLimiterTest`, `SafeWebhookHttpClientTest` con verificación real de `CURLOPT_RESOLVE`/`CURLOPT_PROTOCOLS`/`CURLOPT_REDIR_PROTOCOLS`, `ExternalApiCircuitBreakerTest`, `CrIdentificacionTest`, `CrTelefonoTest`).
+  - Ejecución real verificada con `Infection 0.32.7 + PCOV`: **`647 / 746` mutantes eliminados, `100%` cobertura, `86.73% MSI` / `86.73% Covered MSI`** (`BcMath` `100%`, `BasePolicy` `94.3%`, `CrTelefono` `91.7%`, `TotpService` `88.0%`, `RateLimiter` `88.0%`, `CrIdentificacion` `87.5%`, `ClaveNumericaGenerator` `87.1%`, `SafeWebhookHttpClient` `81.0%`).
+- [x] **60.5 Cierre SemVer `v6.1.0` y Parcheo Supply Chain (`0` CVEs):**
+  - Remediados 28 advisories de Composer (`guzzlehttp/guzzle 7.19.1`, `symfony/* 7.4.27`, `symfony/psr-http-message-bridge 8.2.2`) y 1 CVE crítico de pnpm (`vite 7.3.8`) → **`composer audit --locked` = `0` / `pnpm audit` = `0`**.
+  - Ejecutado `make version-bump VERSION=6.1.0` sincronizando `25` archivos SSOT/runtime/infra + regeneración de OpenAPI `v6.1.0` y contratos TypeScript (`34 schemas, 455 endpoints`), validado con Quality Gate completo en Docker.
 
 #### Criterios de Aceptación (Definition of Done)
-- **`phpstan-baseline.neon` = `0` errores** (`vendor/bin/phpstan analyse --level=8` = `[OK] No errors` sin baseline y `0` comodines).
-- Mutation Testing Infection alcanza `MSI ≥ 75%` en Hacienda, Planilla CR, Auth/OAuth, Anti-SSRF y Policies.
-- `php scripts/check-version-consistency.php` valida `6.1.0` en 25 archivos y `composer audit` / `pnpm audit` = `0` CVEs.
+- ✅ **`phpstan-baseline.neon` eliminado (`0` errores)** — `vendor/bin/phpstan analyse --configuration=phpstan.neon` = `[OK] No errors` en Nivel 8 puro (`0` baseline, `0` comodines).
+- ✅ Mutation Testing Infection alcanza **`86.73% MSI` / `86.73% Covered MSI`** (`100%` cobertura) en el núcleo crítico, superando `≥ 75%` / `≥ 85%`.
+- ✅ `php scripts/check-version-consistency.php` valida **`6.1.0`** en `25` archivos, `composer audit --locked` y `pnpm audit` = **`0` CVEs**, Pint PSR-12 **`PASS (1,486 archivos)`**, `route:cache` OK y suite PHPUnit completa (`--fail-on-deprecation`) 100% en verde.
 
 ---
 
@@ -814,20 +823,20 @@ flowchart LR
 
 ## 17. Tablero de KPIs de Deuda Técnica (`v6.0.0 GA → v6.3.0`)
 
-| Indicador de Deuda Técnica | Baseline `v6.0.0 GA` (Hoy) | Meta `v6.1.0` (Bloque 6) | Meta `v6.2.0` (Bloque 7) | Meta `v6.3.0` (Bloque 8) |
+| Indicador de Deuda Técnica | Baseline `v6.0.0 GA` | Logrado `v6.1.0` (Bloque 6 ✅) | Meta `v6.2.0` (Bloque 7) | Meta `v6.3.0` (Bloque 8) |
 |---|---:|---:|---:|---:|
-| **Errores en `phpstan-baseline.neon` (L8, 0 comodines)** | `3,034` | **`0` (eliminado)** | `0` | `0` |
-| **Archivos en `app/` con `declare(strict_types=1);`** | `180 / 899` (`20.0%`) | **`100%`** | `100%` | `100%` |
-| **Issues de estilo PSR-12 (`Pint` en `app/` + `tests/`)** | `389` (`317` + `72`) | **`0` (gate CI global)** | `0` | `0` |
-| **Modelos con Factory verificada** | `109 / 110` | **`110 / 110`** | `110 / 110` | `110 / 110` |
-| **Mutation Score Indicator (`Infection`, núcleo crítico)** | `≥ 60%` | **`≥ 75%`** | `≥ 75%` | `≥ 80%` |
+| **Errores en `phpstan-baseline.neon` (L8, 0 comodines)** | `3,034` | ✅ **`0` (eliminado)** | `0` | `0` |
+| **Archivos en `app/` con `declare(strict_types=1);`** | `180 / 899` (`20.0%`) | ✅ **`100%` (`898/898`)** | `100%` | `100%` |
+| **Issues de estilo PSR-12 (`Pint` en `app/` + `tests/` + resto)** | `389` (`317` + `72`) | ✅ **`0` (`1,486` archivos, gate CI)** | `0` | `0` |
+| **Modelos con Factory verificada** | `109 / 110` | ✅ **`110 / 110`** | `110 / 110` | `110 / 110` |
+| **Mutation Score Indicator (`Infection`, núcleo crítico)** | `≥ 60%` | ✅ **`86.73%` (`100%` cov.)** | `≥ 75%` | `≥ 80%` |
 | **Servicios monolíticos `> 750 LOC`** | `8` (`max 1,723`) | `8` | **`0` (`max ≤ 600`)** | `0` |
 | **Dualidad de carpetas `Controllers/Api/` vs `API/`** | `5` en `Api/V1/` | `5` | **`0` (árbol único `API/`)** | `0` |
 | **Telemetría en vivo de los 14 alias Sunset (`ADR-002`)** | `0%` | `0%` | **`100%` (Prometheus + API)** | **`100%` → Sunset `v7.0`** |
 | **Tabla legada `hacienda_comprobantes` activa** | Sí (deprecada) | Sí | **`No` (retirada)** | No |
 | **OpenTelemetry OTLP/HTTP Real (`ADR-003`)** | Diferido (`W3C` ligero) | Diferido | Diferido | **`Activo (OTLP/HTTP)`** |
 | **Tags SemVer en `origin` & Cutover Octane prod** | `0` tags / PHP-FPM | Opcional tag `v6.0/6.1` | Opcional | **`100%` en prod + tags** |
-| **Calificación Técnica Global** | `9.6 / 10` | **`9.75 / 10`** | **`9.85 / 10`** | **`9.9+ / 10`** |
+| **Calificación Técnica Global** | `9.6 / 10` | ✅ **`9.75 / 10`** | **`9.85 / 10`** | **`9.9+ / 10`** |
 
 ---
 

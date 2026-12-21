@@ -12,7 +12,7 @@
             "name": "Apache License 2.0",
             "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "version": "6.0.0"
+        "version": "6.1.0"
     },
     "servers": [
         {
@@ -22112,7 +22112,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.0.0"
+                                            "example": "6.1.0"
                                         },
                                         "api_versioning": {
                                             "properties": {
@@ -31220,7 +31220,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.0.0"
+                                            "example": "6.1.0"
                                         },
                                         "environment": {
                                             "type": "string",

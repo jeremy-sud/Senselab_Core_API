@@ -37,7 +37,7 @@ spec:
           containers:
             - name: mysql-backup
               # Imagen interna endurecida con mysql-client, openssl y aws-cli preinstalados (USER 1000)
-              image: ghcr.io/sistemassenselab/senselab-mysql-backup:v6.0.0
+              image: ghcr.io/sistemassenselab/senselab-mysql-backup:v6.1.0
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh

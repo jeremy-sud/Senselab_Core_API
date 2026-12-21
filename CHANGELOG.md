@@ -7,9 +7,38 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-### Cambiado
-- Se licencia el código fuente del repositorio bajo Apache License 2.0 (`Apache-2.0`), permitiendo su uso y distribución en productos comerciales, incluidos productos cerrados, conforme a sus términos. Marcas, logos y assets de Senselab quedan excluidos.
-- Se alinean los metadatos de Composer, npm, las imágenes Docker y OpenAPI con Apache-2.0.
+---
+
+## [v6.1.0] — 2026-12-20 — Bloque 6: Erradicación Total `phpstan-baseline.neon` (`3,034 → 0`), `strict_types` 100%, Pint Global PSR-12 y Mutation Testing `86.73%` (`FASES 58–60`)
+
+### Licenciamiento & Metadatos
+- **Apache License 2.0 (`Apache-2.0`):** Licenciado el código fuente del repositorio bajo `Apache-2.0`, alineando metadatos de Composer, pnpm, Dockerfiles, OpenAPI y URLs canónicas (`https://scisenselab.com`, `https://github.com/jeremy-sud/Senselab_Core_API`). Marcas, logos y assets de Senselab permanecen excluidos.
+
+### FASE 58 — Erradicación PHPStan Nivel 8 Oleada 1 (`3,034 → 596`, `-80.4%`)
+- **API Resources (`1,329 → 0`):** Añadido `@mixin \App\Models\*` en 70+ Resources, guardas de nulabilidad en `whenLoaded()` y preservación íntegra de contratos JSON (`0/81` N+1).
+- **Capas Periféricas (`96 → 0` errores de tipado):** Llevadas a `0` absoluto `Requests` (`38`), `Policies` (`32`), `Console` (`9`), `Scopes` (`6`, corrigiendo bug real en `CustomSoftDeletingScope::addWithTrashed(false)`), `Rules` (`4`), `Jobs` (`2`), `Middleware`, `Observers` y `Providers`.
+- **Modelos Eloquent (`835 → 0`):** Tipadas 552 relaciones y scopes con genéricos estándar Larastan (`BelongsTo`, `HasMany`, `HasOne`, `BelongsToMany`, `MorphTo`, `Builder<static>`).
+
+### FASE 59 — `declare(strict_types=1)` al `100%`, Pint PSR-12 Global y Saneamiento CI (`TD-02`, `TD-03`, `TD-04`)
+- **Modo estricto `100%` en `app/`:** Activado `declare(strict_types=1);` en el 100% del código de aplicación (`898/898` archivos), corrigiendo 6 coerciones implícitas `Stringable → string` en DTOs y 2 coerciones reales en runtime (`RutaService::calcularTarifa()` y `EncryptionService::decrypt()`), blindado por `AntigravityRulesComplianceTest`.
+- **Laravel Pint PSR-12 Global:** Corregidos `544+` issues de estilo logrando `PASS (0 style issues)` en `1,486` archivos (`app/`, `tests/`, `database/`, `config/`, `routes/`, `scripts/`) y exigido globalmente en `.github/workflows/{ci-cd,code-analysis}.yml`.
+- **Factories `110/110` y CI Reparado:** Creado `ParametroPlanillaFactory` (`110/110` modelos con factory verificada por `AntigravityRulesComplianceTest`) y alineado `.github/workflows/phpstan.yml` al gate real.
+
+### FASE 60 — PHPStan Nivel 8 Puro (`0` Baseline), Mutation Testing `86.73% MSI` y Supply Chain `0 CVEs` (`TD-01`, `TD-09`)
+- **Services (`343 → 0`) y `App\Support\Money\BcMath`:** Creado helper de precisión arbitraria `BcMath` (`decimal()`, `round()`, `abs()` con retorno `numeric-string`) adoptado en 13 servicios financieros/inventario/Hacienda; tipados estrictamente `BaseService`, servicios IA, Auth/MFA, HTTP/SSRF y ERP Core.
+- **Controllers (`250 → 0`) y Retiro de Traits Muertos:** Añadidos `Controller::authenticatedUser()`, soporte `LengthAwarePaginator` en `ApiResponse::paginatedResponse()` y `@template TModel` en `HasEmpresaContext::scopeEmpresa()`; retirados los 2 traits obsoletos sin uso (`HasSafeErrorHandling` y `HasAuditableEvents`).
+- **Erradicación Definitiva de `phpstan-baseline.neon`:** Eliminado `phpstan-baseline.neon` del repositorio y prohibido permanentemente junto a `ignoreErrors:` en `scripts/check-phpstan-baseline.php`, `AntigravityRulesComplianceTest` y `.github/workflows/phpstan.yml` (`MAX_ALLOWED_BASELINE_ERRORS = 0`).
+- **Mutation Testing (`Infection PHP 0.32.7 + PCOV`):** Corregido perfil `@conditional_negotiation` en `infection.json5`, elevados umbrales CI/Makefile a `--min-msi=75 --min-covered-msi=85`, creadas/endurecidas 9 suites unitarias (`BcMath`, `BasePolicy`, `TotpService`, `ClaveNumericaGenerator`, `RateLimiter`, `SafeWebhookHttpClient` con verificación real de `CURLOPT_RESOLVE`/`CURLOPT_PROTOCOLS`/`CURLOPT_REDIR_PROTOCOLS`, `ExternalApiCircuitBreaker`, `CrIdentificacion`, `CrTelefono`) alcanzando **`86.73% MSI / Covered MSI` (`647/746` mutantes eliminados, `100%` cobertura)**.
+- **Remediación Supply Chain (`0 CVEs`) y SemVer `v6.1.0`:** Actualizados `guzzlehttp/guzzle` (`7.19.0 → 7.19.1`), `symfony/{error-handler,http-foundation,http-kernel,mailer,mime,routing}` (`7.4.26 → 7.4.27`), `symfony/psr-http-message-bridge` (`8.2.1 → 8.2.2`) y `vite` (`7.3.7 → 7.3.8`) cerrando 29 advisories recién publicados; sincronizada versión `6.1.0` en 25 archivos SSOT/runtime/infra + OpenAPI y contratos TypeScript (`34 schemas, 455 endpoints`).
+
+### Verificación Bloque 6 (`v6.1.0` Gate Final)
+- **PHPStan Nivel 8 Puro (`vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=2G`):** **`[OK] No errors`** (`898` archivos, `0` baseline, `0` comodines, `100%` `strict_types=1`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,486` archivos (`0` style issues)**.
+- **Mutation Testing (`Infection PHP + PCOV`):** **`647 / 746` killed (`100%` cobertura, `86.73% MSI` / `86.73% Covered MSI`)** superando `--min-msi=75 --min-covered-msi=85`.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,014` passed (`8,427` assertions), `35` skipped (Pact `ext-ffi` / sandbox Hacienda), `0` failed, `0` deprecations**.
+- **Versionado, Rutas, OpenAPI & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.1.0 en 25 archivos)`** · `route:cache` OK · Swagger `v6.1.0` + TS (`34 schemas, 455 endpoints`) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
 
 ## [v6.0.0] — 2026-12-15 — Bloque 5: Runtime FrankenPHP/Octane, Kubernetes Hardened, 0 N+1, Higiene Git y Certificación Enterprise GA (`FASE 57`)
 

@@ -12,7 +12,6 @@ use App\Http\Resources\DeclaracionTributariaResource;
 use App\Services\DeclaracionTributariaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;

@@ -23,5 +23,5 @@ labels:
   - includeSelectors: false
     pairs:
       app.kubernetes.io/name: senselab-core-api
-      app.kubernetes.io/version: "6.0.0"
+      app.kubernetes.io/version: "6.1.0"
       app.kubernetes.io/managed-by: kustomize

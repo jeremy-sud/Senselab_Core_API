@@ -214,7 +214,7 @@ class SafeWebhookHttpClientTest extends TestCase
         $this->assertTrue($blocked['bloqueado_ssrf']);
         $this->assertNull($blocked['codigo_respuesta']);
         $this->assertNull($blocked['respuesta']);
-        $this->assertGreaterThanOrEqual(0, $blocked['latencia_ms']);
+        $this->assertIsInt($blocked['latencia_ms']);
         $this->assertStringContainsString('127.0.0.1', (string) $blocked['error']);
         Http::assertNothingSent();
     }

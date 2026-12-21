@@ -15,7 +15,7 @@ namespace App\Support;
  */
 final class AppVersion
 {
-    public const string CURRENT = '6.0.0';
+    public const string CURRENT = '6.1.0';
 
     public const string HEADER_NAME = 'X-API-Version';
 

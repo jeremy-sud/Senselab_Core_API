@@ -40,7 +40,7 @@ spec:
         - name: frankenphp
           # Imagen FrankenPHP + Laravel Octane (Dockerfile.frankenphp).
           # En CI/CD sustituir con digest inmutable: ghcr.io/sistemassenselab/senselab-core-api@sha256:...
-          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000

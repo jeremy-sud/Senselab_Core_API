@@ -12,7 +12,6 @@ use App\Http\Resources\ZonaGeograficaResource;
 use App\Services\ZonaGeograficaService;
 use App\Traits\HasCacheableQueries;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OpenApi\Attributes as OA;

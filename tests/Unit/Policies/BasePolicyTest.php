@@ -114,7 +114,7 @@ class BasePolicyTest extends TestCase
         $this->assertFalse($this->policy->view($userNullTenant, $modelNullTenant));
 
         // String vs int empresa_id coercion safety (SEC-21)
-        $modelStringTenant = new class extends Model {};
+        $modelStringTenant = new class () extends Model {};
         $modelStringTenant->setRawAttributes(['empresa_id' => '1']);
         $this->assertTrue($this->policy->view($userWithTenant, $modelStringTenant));
 

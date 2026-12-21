@@ -23,10 +23,12 @@ class VersioningContractTest extends TestCase
 
         config(['app.version' => AppVersion::CURRENT]);
 
+        $parts = explode('.', AppVersion::CURRENT);
+
         $this->assertSame(AppVersion::CURRENT, AppVersion::current());
         $this->assertSame('v' . AppVersion::CURRENT, AppVersion::tag());
-        $this->assertSame('6', AppVersion::major());
-        $this->assertSame('6.0', AppVersion::minorLine());
+        $this->assertSame($parts[0], AppVersion::major());
+        $this->assertSame($parts[0] . '.' . $parts[1], AppVersion::minorLine());
         $this->assertSame('senselab-core-api@' . AppVersion::CURRENT, AppVersion::sentryRelease());
         $this->assertSame('Senselab_Core_API/' . AppVersion::CURRENT, AppVersion::userAgent());
         $this->assertSame(

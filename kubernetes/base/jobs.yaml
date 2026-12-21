@@ -35,7 +35,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: scheduler
-              image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+              image: ghcr.io/sistemassenselab/senselab-core-api:v6.1.0
               imagePullPolicy: IfNotPresent
               command:
                 - php
@@ -113,7 +113,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: queue-fast
-          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.1.0
           imagePullPolicy: IfNotPresent
           command:
             - php
@@ -214,7 +214,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: queue-heavy
-          image: ghcr.io/sistemassenselab/senselab-core-api:v6.0.0
+          image: ghcr.io/sistemassenselab/senselab-core-api:v6.1.0
           imagePullPolicy: IfNotPresent
           command:
             - php

@@ -17,11 +17,13 @@
 
 ---
 
-**Última actualización:** 16 de diciembre de 2026  
-**Versión del proyecto:** `v6.0.0 GA` (`sonar.projectVersion=6.0.0`, deuda técnica FASES 58–59 aplicada)  
-**Tests pasando:** ✅ **`1,979` passed (`7,976` assertions, `35` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + verificación real en **MySQL 8.0** y **FrankenPHP/Octane**  
-**PHPStan:** ✅ **Level 8 Honesto** (`0` comodines, `reportUnmatchedIgnoredErrors: true`) — `0` errores nuevos en **`899` archivos (`100%` `declare(strict_types=1)`)** (`baseline = 595 / 595 max`, reducido desde `3,034`)  
-**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en todo el árbol PHP)  
+**Última actualización:** 20 de diciembre de 2026  
+**Versión del proyecto:** `v6.1.0` (`sonar.projectVersion=6.1.0`, Bloque 6 de Deuda Técnica `FASES 58–60` completado)  
+**Tests pasando:** ✅ **`2,014` passed (`8,427` assertions, `35` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`)  
+**PHPStan:** ✅ **Level 8 Puro** (`0` baseline — `phpstan-baseline.neon` eliminado, `0` comodines, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en **`898/898` archivos (`100%` `declare(strict_types=1)`)**  
+**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en **`1,486` archivos**)  
+**Mutation Testing:** ✅ **Infection PHP `0.32.7` + PCOV** — **`86.73% MSI` / `86.73% Covered MSI`** (`647/746`, `100%` cobertura en 8 módulos críticos)  
+**Supply Chain:** ✅ **`0` CVEs** (`composer audit --locked` + `pnpm audit`)  
 **Impacto en funcionalidad:** ❌ Ninguno
 
 ---
@@ -98,11 +100,11 @@ La regla de supresión S138 permanece en `sonar-project.properties` como precauc
 **Estado anterior:** ~367 warnings por anotaciones `@test` en doc-comments en 41 clases de test.  
 **Estado actual:** ✅ **Resuelto y verificado (`v6.0.0 GA`)** — `php artisan test --fail-on-deprecation` exige `0` deprecations en toda la suite (`1,976+` tests en verde); todas las pruebas utilizan atributos PHP 8 (`#[Test]`) o prefijo `test_*`.
 
-### 4. PHPStan Level 8 Honesto — Baseline Controlado (FASES 55 + 58 ✅)
+### 4. PHPStan Level 8 Puro — `phpstan-baseline.neon` Erradicado (YA NO APLICA ✅ — FASE 60)
 
-**Tipo:** Deuda de tipado estricto registrada explícitamente en `phpstan-baseline.neon`  
-**Estado anterior:** Supresiones comodín en `phpstan.neon` ocultaban errores sin conteo real (`3,190` en FASE 55 → `3,034` en `v6.0.0 GA`).  
-**Estado actual (`FASE 58/59`):** ✅ **Todas las supresiones comodín eliminadas (`0` wildcards)**, `reportUnmatchedIgnoredErrors: true` activado, `declare(strict_types=1);` al **`100%` (`899/899` archivos en `app/`)** y tope monotónico vigilado por `php scripts/check-phpstan-baseline.php` (**`595` entradas / `595` máximo**, `-80.4%` frente a `3,034`; `0` errores en `Resources`, `Models`, `Requests`, `Policies`, `Console`, `Scopes`, `Rules`, `Jobs`, `Middleware`, `Observers` y `Providers`). La erradicación del remanente (`Services` + `Controllers`) está programada en FASE 60.
+**Tipo:** Deuda de tipado estricto registrada históricamente en `phpstan-baseline.neon`  
+**Estado anterior:** `3,190` entradas en FASE 55 → `3,034` en `v6.0.0 GA` → `595` en FASES 58–59.  
+**Estado actual (`v6.1.0` — FASE 60):** ✅ **Erradicado por completo (`0` errores, `phpstan-baseline.neon` eliminado del repositorio)** — `0` supresiones comodín, `0` `ignoreErrors:`, `reportUnmatchedIgnoredErrors: true`, `declare(strict_types=1);` al **`100%` (`898/898` archivos en `app/`)** y gate permanente `MAX_ALLOWED_BASELINE_ERRORS = 0` en `scripts/check-phpstan-baseline.php` y `AntigravityRulesComplianceTest`.
 
 ---
 
@@ -144,12 +146,13 @@ sonar.issue.ignore.multicriteria.e6.resourceKey=**/routes/**
 
 | Categoría | Cantidad | Severidad | Estado |
 |-----------|----------|-----------|--------|
-| S1192 en Controllers (OpenAPI) | ~400 | ⚪ Info | Suprimido en SonarQube (`6.0.0`) |
-| S1192 en routes (REST paths) | ~80 | ⚪ Info | Suprimido en SonarQube (`6.0.0`) |
+| S1192 en Controllers (OpenAPI) | ~400 | ⚪ Info | Suprimido en SonarQube (`6.1.0`) |
+| S1192 en routes (REST paths) | ~80 | ⚪ Info | Suprimido en SonarQube (`6.1.0`) |
 | S138 en `routes/api.php` | 0 | ✅ | **Resuelto** (`19` archivos modulares, `113` líneas en `routes/api.php`) |
-| PHPUnit Metadata / Deprecations | 0 | ✅ | **Resuelto** (`--fail-on-deprecation` = `0` en `1,979` tests) |
-| PHPStan Level 8 Honesto | 0 errores nuevos | ✅ | `0` comodines · `899/899` archivos (`100%` `strict_types=1`) · `baseline = 595` con gate monotónico |
-| Laravel Pint PSR-12 | 0 issues | ✅ | `pint --test app/ tests/ database/ config/ routes/ scripts/` en verde y exigido en CI |
+| PHPUnit Metadata / Deprecations | 0 | ✅ | **Resuelto** (`--fail-on-deprecation` = `0` en `2,014` tests) |
+| PHPStan Level 8 Puro | 0 errores | ✅ | **Erradicado** · `0` baseline (`phpstan-baseline.neon` eliminado) · `0` comodines · `898/898` (`100%` `strict_types=1`) |
+| Laravel Pint PSR-12 | 0 issues | ✅ | `pint --test` PASS en `1,486` archivos y exigido en CI |
+| Mutation Testing (`Infection`) | 86.73% MSI | ✅ | `647/746` killed (`100%` cobertura en núcleo crítico, gate `--min-msi=75 --min-covered-msi=85`) |
 
 ---
 
@@ -158,16 +161,16 @@ sonar.issue.ignore.multicriteria.e6.resourceKey=**/routes/**
 ```bash
 # Tests automatizados (SQLite en memoria, sin deprecations)
 docker compose exec -T php php artisan test --fail-on-deprecation
-# Resultado: 1,979 passed, 35 skipped, 0 failed (7,976 assertions, 0 deprecations) ✅
+# Resultado: 2,014 passed, 35 skipped, 0 failed (8,427 assertions, 0 deprecations) ✅
 
-# PHPStan Level 8 Honesto + gate monotónico de baseline
+# PHPStan Level 8 Puro + gate cero baseline/comodines
 docker compose exec -T php vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=2G
 docker compose exec -T php php scripts/check-phpstan-baseline.php
-# Resultado: [OK] No errors (899 archivos, baseline 595 / 595 max) ✅
+# Resultado: [OK] No errors (898 archivos, deuda = 0 / 0 max, sin phpstan-baseline.neon) ✅
 
 # Formato de código global (Laravel Pint PSR-12)
 docker compose exec -T php vendor/bin/pint --test app/ tests/ database/ config/ routes/ scripts/
-# Resultado: PASS (0 style issues) ✅
+# Resultado: PASS (1,486 archivos, 0 style issues) ✅
 ```
 
 ---
@@ -176,6 +179,7 @@ docker compose exec -T php vendor/bin/pint --test app/ tests/ database/ config/ 
 
 | Fecha | Revisado Por | Notas |
 |-------|--------------|-------|
+| 2026-12-20 | Senselab Core API | Cierre **`v6.1.0`** (FASE 60 / Bloque 6): erradicación total de `phpstan-baseline.neon` (`595 → 0`, Level 8 puro en `898/898` archivos), retiro de 2 traits muertos, `BcMath` helper, Mutation Testing `86.73% MSI / Covered MSI` (`647/746`), `0` CVEs (`symfony/* 7.4.27`, `guzzle 7.19.1`, `vite 7.3.8`) y Pint PASS en `1,486` archivos |
 | 2026-12-16 | Senselab Core API | Actualización `v6.0.0 GA` (FASES 58–59): PHPStan baseline `3,034 → 595` (`-80.4%`), `declare(strict_types=1)` al `100%` (`899/899` en `app/`), Pint PSR-12 global `0` issues (`1,481` archivos), `110/110` modelos con factory y workflows CI reparados |
 | 2026-12-15 | Senselab Core API | Actualización `v5.10.0` — FASES 44–56: PHPStan L8 Honesto (`0` comodines, `897` archivos, `baseline = 3,190`), `1,970` tests (`--fail-on-deprecation`) + `123/123` MySQL 8.0, `19` archivos `routes/api/`, Pint PSR-12 |
 | 2026-12-05 | Senselab Core API | Actualización v5.4.2 — FASE 28: PHPUnit 12 metadata 0 warnings, PHPStan Level 8 0/854 archivos |
