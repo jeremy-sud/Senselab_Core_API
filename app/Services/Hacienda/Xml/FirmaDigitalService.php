@@ -30,10 +30,15 @@ use RobRichards\XMLSecLibs\XMLSecurityKey;
 class FirmaDigitalService
 {
     /**
-     * Algoritmos de firma y hash
+     * Algoritmos de firma y hash por defecto (MH-DGT-RES-0027-2024, retrocompatibles)
      */
-    public const SIGNATURE_ALGORITHM = XMLSecurityKey::RSA_SHA256;
-    public const DIGEST_ALGORITHM = XMLSecurityDSig::SHA256;
+    public const SIGNATURE_ALGORITHM = XadesSignatureProfile::SIGNATURE_RSA_SHA256;
+    public const DIGEST_ALGORITHM = XadesSignatureProfile::DIGEST_SHA256;
+
+    /**
+     * Perfil criptográfico explícito opcional (null = resuelve dinámicamente desde config/hacienda.php)
+     */
+    protected ?XadesSignatureProfile $signatureProfile = null;
 
     /**
      * Certificado digital a utilizar
@@ -57,6 +62,19 @@ class FirmaDigitalService
      */
     protected ?XadesEpesSigner $xadesSigner = null;
 
+    public function __construct(?XadesSignatureProfile $signatureProfile = null)
+    {
+        $this->signatureProfile = $signatureProfile;
+    }
+
+    /**
+     * Obtener el perfil criptográfico activo para firma XAdES-EPES.
+     */
+    public function getSignatureProfile(): XadesSignatureProfile
+    {
+        return $this->signatureProfile ?? XadesSignatureProfile::fromConfig();
+    }
+
     /**
      * Firmar XML de comprobante electrónico usando XAdES-EPES
      *
@@ -71,8 +89,9 @@ class FirmaDigitalService
         try {
             $this->cargarCertificado($certificadoId, $empresaId);
 
+            $profile = $this->getSignatureProfile();
             $policyUrl = (string) config('hacienda.xades.policy_url', XadesEpesSigner::DEFAULT_POLICY_URL);
-            $this->xadesSigner = new XadesEpesSigner();
+            $this->xadesSigner = new XadesEpesSigner($profile);
 
             if (!$this->certData || !isset($this->certData['cert']) || $this->privateKey === null) {
                 throw HaciendaException::pkcs12Error();
@@ -84,6 +103,8 @@ class FirmaDigitalService
                 'certificado_id' => $certificadoId,
                 'empresa_id' => $this->certificado?->empresa_id,
                 'certificado_sujeto' => $this->certificado?->sujeto,
+                'crypto_profile' => $profile->name,
+                'signature_method' => $profile->signatureMethodUri,
                 'policy_url' => $policyUrl,
                 'xml_length' => strlen($xmlFirmado),
             ]);
@@ -117,16 +138,17 @@ class FirmaDigitalService
                 throw HaciendaException::xmlParseError();
             }
 
+            $profile = $this->getSignatureProfile();
             $objDSig = new XMLSecurityDSig();
-            $objDSig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
+            $objDSig->setCanonicalMethod($profile->canonicalizationMethodUri);
             $objDSig->addReference(
                 $doc,
-                self::DIGEST_ALGORITHM,
-                ['http://www.w3.org/2000/09/xmldsig#enveloped-signature'],
+                $profile->digestMethodUri,
+                [$profile->envelopedTransformUri],
                 ['force_uri' => true]
             );
 
-            $objKey = new XMLSecurityKey(self::SIGNATURE_ALGORITHM, ['type' => 'private']);
+            $objKey = new XMLSecurityKey($profile->signatureMethodUri, ['type' => 'private']);
             if ($this->privateKey === null || !$this->certData || !isset($this->certData['cert'])) {
                 throw HaciendaException::pkcs12Error();
             }
@@ -498,7 +520,7 @@ class FirmaDigitalService
         }
 
         $xpath = new DOMXPath($doc);
-        $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
+        $xpath->registerNamespace('ds', XadesEpesSigner::NS_DS);
 
         $signatureNodes = $xpath->query('//ds:Signature');
         if ($signatureNodes === false || $signatureNodes->length === 0) {
@@ -508,6 +530,10 @@ class FirmaDigitalService
         $signatureNode = $signatureNodes->item(0);
         if (!$signatureNode instanceof DOMElement) {
             throw HaciendaException::xmlFirmaInvalida();
+        }
+
+        if (!$this->validarAlgoritmosPermitidos($xpath, $signatureNode)) {
+            return false;
         }
 
         $objDSig = new XMLSecurityDSig();
@@ -560,6 +586,66 @@ class FirmaDigitalService
     }
 
     /**
+     * Valida que los algoritmos declarados en `<ds:SignedInfo>` (`SignatureMethod` y
+     * todos los `DigestMethod` de referencias) pertenezcan a las listas blancas permitidas.
+     */
+    protected function validarAlgoritmosPermitidos(DOMXPath $xpath, DOMElement $signatureNode): bool
+    {
+        $allowedSignatures = XadesSignatureProfile::allowedSignatureMethodsFromConfig();
+        $allowedDigests = XadesSignatureProfile::allowedDigestMethodsFromConfig();
+
+        if ($this->signatureProfile !== null) {
+            $allowedSignatures = array_values(array_unique([
+                ...$allowedSignatures,
+                $this->signatureProfile->signatureMethodUri,
+            ]));
+            $allowedDigests = array_values(array_unique([
+                ...$allowedDigests,
+                $this->signatureProfile->digestMethodUri,
+            ]));
+        }
+
+        $sigMethodNodes = $xpath->query('./ds:SignedInfo/ds:SignatureMethod', $signatureNode);
+        if ($sigMethodNodes === false || $sigMethodNodes->length !== 1) {
+            Log::warning('Verificación XMLDSig rechazada: ds:SignatureMethod ausente o ambiguo');
+
+            return false;
+        }
+
+        $sigMethodNode = $sigMethodNodes->item(0);
+        $sigAlgorithm = $sigMethodNode instanceof DOMElement ? trim($sigMethodNode->getAttribute('Algorithm')) : '';
+        if ($sigAlgorithm === '' || !in_array($sigAlgorithm, $allowedSignatures, true)) {
+            Log::warning('Verificación XMLDSig rechazada: SignatureMethod no autorizado', [
+                'algorithm' => $sigAlgorithm,
+                'allowed' => $allowedSignatures,
+            ]);
+
+            return false;
+        }
+
+        $digestMethodNodes = $xpath->query('./ds:SignedInfo/ds:Reference/ds:DigestMethod', $signatureNode);
+        if ($digestMethodNodes === false || $digestMethodNodes->length === 0) {
+            Log::warning('Verificación XMLDSig rechazada: sin nodos ds:DigestMethod en referencias');
+
+            return false;
+        }
+
+        foreach ($digestMethodNodes as $digestNode) {
+            $digestAlgorithm = $digestNode instanceof DOMElement ? trim($digestNode->getAttribute('Algorithm')) : '';
+            if ($digestAlgorithm === '' || !in_array($digestAlgorithm, $allowedDigests, true)) {
+                Log::warning('Verificación XMLDSig rechazada: DigestMethod no autorizado', [
+                    'algorithm' => $digestAlgorithm,
+                    'allowed' => $allowedDigests,
+                ]);
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Extraer PEM del nodo `<ds:X509Certificate>` de un documento ya parseado
      */
     protected function extraerCertificadoPemDesdeDom(DOMXPath $xpath): ?string
@@ -600,7 +686,7 @@ class FirmaDigitalService
         }
 
         $xpath = new DOMXPath($doc);
-        $xpath->registerNamespace('ds', 'http://www.w3.org/2000/09/xmldsig#');
+        $xpath->registerNamespace('ds', XadesEpesSigner::NS_DS);
 
         $certPem = $this->extraerCertificadoPemDesdeDom($xpath);
         if ($certPem === null) {

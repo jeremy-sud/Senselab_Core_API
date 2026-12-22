@@ -221,7 +221,7 @@ class XmlComprobanteBuilder
         // para garantizar 0 errores reales en toda la estructura del comprobante sin heurísticas de texto.
         $targetDoc = $doc;
         if (!$requireSignature && $doc->documentElement !== null) {
-            $hasSignature = $doc->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature')->length > 0;
+            $hasSignature = $doc->getElementsByTagNameNS(XadesEpesSigner::NS_DS, 'Signature')->length > 0;
             if (!$hasSignature) {
                 $targetDoc = clone $doc;
                 $stubSig = $this->crearStubSignatureParaValidacionXsd($targetDoc);
@@ -256,23 +256,24 @@ class XmlComprobanteBuilder
      */
     protected function crearStubSignatureParaValidacionXsd(DOMDocument $targetDoc): DOMElement
     {
-        $nsDs = 'http://www.w3.org/2000/09/xmldsig#';
+        $profile = XadesSignatureProfile::fromConfig();
+        $nsDs = XadesEpesSigner::NS_DS;
         $sig = $targetDoc->createElementNS($nsDs, 'ds:Signature');
 
         $signedInfo = $targetDoc->createElementNS($nsDs, 'ds:SignedInfo');
 
         $c14n = $targetDoc->createElementNS($nsDs, 'ds:CanonicalizationMethod');
-        $c14n->setAttribute('Algorithm', 'http://www.w3.org/2001/10/xml-exc-c14n#');
+        $c14n->setAttribute('Algorithm', $profile->canonicalizationMethodUri);
         $signedInfo->appendChild($c14n);
 
         $sigMethod = $targetDoc->createElementNS($nsDs, 'ds:SignatureMethod');
-        $sigMethod->setAttribute('Algorithm', 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256');
+        $sigMethod->setAttribute('Algorithm', $profile->signatureMethodUri);
         $signedInfo->appendChild($sigMethod);
 
         $ref = $targetDoc->createElementNS($nsDs, 'ds:Reference');
         $ref->setAttribute('URI', '');
         $digestMethod = $targetDoc->createElementNS($nsDs, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', 'http://www.w3.org/2001/04/xmlenc#sha256');
+        $digestMethod->setAttribute('Algorithm', $profile->digestMethodUri);
         $ref->appendChild($digestMethod);
         $digestValue = $targetDoc->createElementNS($nsDs, 'ds:DigestValue');
         $digestValue->appendChild($targetDoc->createTextNode(base64_encode(str_repeat("\0", 32))));
@@ -341,9 +342,9 @@ class XmlComprobanteBuilder
         $nombreRaiz = $this->obtenerNombreRaiz();
 
         $root = $this->doc->createElementNS($namespace, $nombreRaiz);
-        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:ds', 'http://www.w3.org/2000/09/xmldsig#');
+        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:ds', XadesEpesSigner::NS_DS);
         $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xsd', 'http://www.w3.org/2001/XMLSchema');
-        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xades', 'http://uri.etsi.org/01903/v1.3.2#');
+        $root->setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xades', XadesEpesSigner::NS_XADES);
 
         return $root;
     }

@@ -10,6 +10,7 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Support\Facades\Log;
+use OpenSSLAsymmetricKey;
 
 /**
  * Firmador XAdES-EPES para Comprobantes Electrónicos Hacienda CR v4.4
@@ -34,29 +35,29 @@ class XadesEpesSigner
     // ========================================================================
 
     /** @var string Namespace XMLDSig */
-    public const NS_DS = 'http://www.w3.org/2000/09/xmldsig#';
+    public const NS_DS = XadesSignatureProfile::NS_DS;
 
     /** @var string Namespace XAdES v1.3.2 */
-    public const NS_XADES = 'http://uri.etsi.org/01903/v1.3.2#';
+    public const NS_XADES = XadesSignatureProfile::NS_XADES;
 
     // ========================================================================
-    // ALGORITMOS
+    // ALGORITMOS (constantes retrocompatibles respaldadas por XadesSignatureProfile)
     // ========================================================================
 
     /** @var string Algoritmo de firma RSA-SHA256 */
-    public const ALGO_RSA_SHA256 = 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256';
+    public const ALGO_RSA_SHA256 = XadesSignatureProfile::SIGNATURE_RSA_SHA256;
 
     /** @var string Algoritmo de digest SHA256 */
-    public const ALGO_SHA256 = 'http://www.w3.org/2001/04/xmlenc#sha256';
+    public const ALGO_SHA256 = XadesSignatureProfile::DIGEST_SHA256;
 
     /** @var string Algoritmo de canonicalización Exclusive C14N */
-    public const ALGO_C14N = 'http://www.w3.org/2001/10/xml-exc-c14n#';
+    public const ALGO_C14N = XadesSignatureProfile::C14N_EXC;
 
     /** @var string Transform enveloped signature */
-    public const ALGO_ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature';
+    public const ALGO_ENVELOPED = XadesSignatureProfile::TRANSFORM_ENVELOPED;
 
     /** @var string Transform XPath */
-    public const ALGO_XPATH = 'http://www.w3.org/TR/1999/REC-xpath-19991116';
+    public const ALGO_XPATH = XadesSignatureProfile::TRANSFORM_XPATH;
 
     // ========================================================================
     // POLÍTICA DE FIRMA v4.4 (MH-DGT-RES-0027-2024 Anexo 2)
@@ -99,13 +100,17 @@ class XadesEpesSigner
     /** @var string Hash de la política de firma */
     protected string $policyHash;
 
+    /** @var XadesSignatureProfile Perfil criptográfico activo */
+    protected XadesSignatureProfile $profile;
+
     /**
      * Constructor
      */
-    public function __construct()
+    public function __construct(?XadesSignatureProfile $profile = null)
     {
         $this->policyUrl = (string) config('hacienda.xades.policy_url', self::DEFAULT_POLICY_URL);
         $this->policyHash = (string) config('hacienda.xades.policy_hash', self::DEFAULT_POLICY_HASH);
+        $this->profile = $profile ?? XadesSignatureProfile::fromConfig();
     }
 
     /**
@@ -188,21 +193,14 @@ class XadesEpesSigner
 
             // 4. Calcular digests C14N IN-TREE sobre los nodos ya adjuntos al DOM definitivo
             $keyInfoC14n = $keyInfo->C14N(true, false);
-            $keyInfoDigestNode->nodeValue = base64_encode(hash('sha256', $keyInfoC14n, true));
+            $keyInfoDigestNode->nodeValue = $this->computeDigest($keyInfoC14n);
 
             $signedPropsC14n = $signedProperties->C14N(true, false);
-            $signedPropsDigestNode->nodeValue = base64_encode(hash('sha256', $signedPropsC14n, true));
+            $signedPropsDigestNode->nodeValue = $this->computeDigest($signedPropsC14n);
 
-            // 5. Canonicalizar ds:SignedInfo IN-TREE y firmar con RSA-SHA256
+            // 5. Canonicalizar ds:SignedInfo IN-TREE y firmar con el perfil criptográfico activo
             $signedInfoC14n = $signedInfo->C14N(true, false);
-            $rawSignature = '';
-            $signed = openssl_sign($signedInfoC14n, $rawSignature, $pkeyResource, OPENSSL_ALGO_SHA256);
-
-            if (!$signed) {
-                throw HaciendaException::firmaError(openssl_error_string() ?: 'Error desconocido al firmar SignedInfo');
-            }
-
-            $signatureValue->nodeValue = base64_encode($rawSignature);
+            $signatureValue->nodeValue = $this->computeSignature($signedInfoC14n, $pkeyResource);
 
             $xmlFirmado = $this->doc->saveXML();
             if ($xmlFirmado === false) {
@@ -211,6 +209,9 @@ class XadesEpesSigner
 
             Log::debug('XAdES-EPES: XML firmado exitosamente', [
                 'signature_id' => $this->signatureId,
+                'crypto_profile' => $this->profile->name,
+                'signature_method' => $this->profile->signatureMethodUri,
+                'digest_method' => $this->profile->digestMethodUri,
                 'cert_subject' => $this->certInfo['subject']['CN'] ?? 'N/A',
                 'xml_length' => strlen($xmlFirmado),
             ]);
@@ -236,12 +237,12 @@ class XadesEpesSigner
 
         // CanonicalizationMethod
         $c14nMethod = $this->doc->createElementNS(self::NS_DS, 'ds:CanonicalizationMethod');
-        $c14nMethod->setAttribute('Algorithm', self::ALGO_C14N);
+        $c14nMethod->setAttribute('Algorithm', $this->profile->canonicalizationMethodUri);
         $signedInfo->appendChild($c14nMethod);
 
         // SignatureMethod
         $sigMethod = $this->doc->createElementNS(self::NS_DS, 'ds:SignatureMethod');
-        $sigMethod->setAttribute('Algorithm', self::ALGO_RSA_SHA256);
+        $sigMethod->setAttribute('Algorithm', $this->profile->signatureMethodUri);
         $signedInfo->appendChild($sigMethod);
 
         // Reference 1: Documento principal (enveloped-signature + exc-c14n)
@@ -271,17 +272,17 @@ class XadesEpesSigner
         $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
 
         $transformEnveloped = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
-        $transformEnveloped->setAttribute('Algorithm', self::ALGO_ENVELOPED);
+        $transformEnveloped->setAttribute('Algorithm', $this->profile->envelopedTransformUri);
         $transforms->appendChild($transformEnveloped);
 
         $transformC14n = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
-        $transformC14n->setAttribute('Algorithm', self::ALGO_C14N);
+        $transformC14n->setAttribute('Algorithm', $this->profile->canonicalizationMethodUri);
         $transforms->appendChild($transformC14n);
 
         $reference->appendChild($transforms);
 
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $digestMethod->setAttribute('Algorithm', $this->profile->digestMethodUri);
         $reference->appendChild($digestMethod);
 
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', $docDigest);
@@ -302,12 +303,12 @@ class XadesEpesSigner
 
         $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
         $transform = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
-        $transform->setAttribute('Algorithm', self::ALGO_C14N);
+        $transform->setAttribute('Algorithm', $this->profile->canonicalizationMethodUri);
         $transforms->appendChild($transform);
         $reference->appendChild($transforms);
 
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $digestMethod->setAttribute('Algorithm', $this->profile->digestMethodUri);
         $reference->appendChild($digestMethod);
 
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', '');
@@ -324,17 +325,17 @@ class XadesEpesSigner
     protected function createSignedPropertiesReference(): array
     {
         $reference = $this->doc->createElementNS(self::NS_DS, 'ds:Reference');
-        $reference->setAttribute('Type', 'http://uri.etsi.org/01903#SignedProperties');
+        $reference->setAttribute('Type', $this->profile->signedPropertiesTypeUri);
         $reference->setAttribute('URI', '#xades-' . $this->signatureId);
 
         $transforms = $this->doc->createElementNS(self::NS_DS, 'ds:Transforms');
         $transform = $this->doc->createElementNS(self::NS_DS, 'ds:Transform');
-        $transform->setAttribute('Algorithm', self::ALGO_C14N);
+        $transform->setAttribute('Algorithm', $this->profile->canonicalizationMethodUri);
         $transforms->appendChild($transform);
         $reference->appendChild($transforms);
 
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $digestMethod->setAttribute('Algorithm', $this->profile->digestMethodUri);
         $reference->appendChild($digestMethod);
 
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue', '');
@@ -431,11 +432,11 @@ class XadesEpesSigner
         $certDigest = $this->doc->createElementNS(self::NS_XADES, 'xades:CertDigest');
 
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $digestMethod->setAttribute('Algorithm', $this->profile->digestMethodUri);
         $certDigest->appendChild($digestMethod);
 
         $certDer = $this->getCertificateDer();
-        $digest = base64_encode(hash('sha256', $certDer, true));
+        $digest = $this->computeDigest($certDer);
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue');
         $digestValue->appendChild($this->doc->createTextNode($digest));
         $certDigest->appendChild($digestValue);
@@ -535,7 +536,7 @@ class XadesEpesSigner
         $sigPolicyHash = $this->doc->createElementNS(self::NS_XADES, 'xades:SigPolicyHash');
 
         $digestMethod = $this->doc->createElementNS(self::NS_DS, 'ds:DigestMethod');
-        $digestMethod->setAttribute('Algorithm', self::ALGO_SHA256);
+        $digestMethod->setAttribute('Algorithm', $this->profile->policyDigestMethodUri);
         $sigPolicyHash->appendChild($digestMethod);
 
         $digestValue = $this->doc->createElementNS(self::NS_DS, 'ds:DigestValue');
@@ -591,7 +592,40 @@ class XadesEpesSigner
 
         $c14n = $docClone->C14N(true, false);
 
-        return base64_encode(hash('sha256', $c14n, true));
+        return $this->computeDigest($c14n);
+    }
+
+    /**
+     * Calcular digest binario en Base64 según el algoritmo del perfil criptográfico activo.
+     */
+    protected function computeDigest(string $data): string
+    {
+        return base64_encode(hash($this->profile->phpHashAlgorithm, $data, true));
+    }
+
+    /**
+     * Firmar el bloque ds:SignedInfo canonicalizado usando el perfil criptográfico activo.
+     *
+     * Punto de extensión único para incorporar algoritmos futuros (ej. ML-DSA) sin alterar
+     * la construcción del árbol XML.
+     *
+     * @throws HaciendaException
+     */
+    protected function computeSignature(string $signedInfoC14n, OpenSSLAsymmetricKey $privateKey): string
+    {
+        $rawSignature = '';
+        $signed = openssl_sign(
+            $signedInfoC14n,
+            $rawSignature,
+            $privateKey,
+            $this->profile->opensslSignatureAlgorithm
+        );
+
+        if (!$signed) {
+            throw HaciendaException::firmaError(openssl_error_string() ?: 'Error desconocido al firmar SignedInfo');
+        }
+
+        return base64_encode($rawSignature);
     }
 
     /**
@@ -705,6 +739,24 @@ class XadesEpesSigner
     public function setPolicyHash(string $hash): self
     {
         $this->policyHash = $hash;
+
+        return $this;
+    }
+
+    /**
+     * Obtener el perfil criptográfico activo
+     */
+    public function getProfile(): XadesSignatureProfile
+    {
+        return $this->profile;
+    }
+
+    /**
+     * Establecer explícitamente un perfil criptográfico XAdES-EPES
+     */
+    public function withProfile(XadesSignatureProfile $profile): self
+    {
+        $this->profile = $profile;
 
         return $this;
     }

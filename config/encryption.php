@@ -32,7 +32,7 @@ return [
     | Cifrados de 128 bits ('AES-128-CBC', 'AES-128-GCM') están bloqueados.
     |
     */
-    'cipher' => env('APP_CIPHER', 'AES-256-CBC'),
+    'cipher' => env('APP_CIPHER', 'AES-256-CBC') ?: 'AES-256-CBC',
 
     /*
     |--------------------------------------------------------------------------
@@ -40,8 +40,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Lista blanca de cifrados simétricos aceptados en tiempo de ejecución.
-    | EncryptionService y EncryptsAttributes rechazarán cualquier algoritmo
-    | fuera de este piso mínimo de 256 bits.
+    | EncryptionService y los casts nativos 'encrypted' de Laravel rechazarán
+    | cualquier algoritmo fuera de este piso mínimo de 256 bits.
     |
     */
     'allowed_ciphers' => [
@@ -191,7 +191,8 @@ return [
         // Algoritmo para el hash de búsqueda (no es seguridad, es búsqueda)
         'hash_algorithm' => 'sha256',
 
-        // Reencriptar datos con nueva clave si APP_KEY cambia
+        // Habilitar lectura retrocompatible con APP_PREVIOUS_KEYS y modo AES-256 alterno (CBC↔GCM);
+        // toda nueva escritura fuerza estrictamente el cifrado AES-256 activo con la clave primaria.
         'support_key_rotation' => true,
 
         // Clave adicional para encriptación externa (nil = usar APP_KEY)

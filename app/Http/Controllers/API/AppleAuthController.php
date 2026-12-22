@@ -66,7 +66,7 @@ class AppleAuthController extends Controller
         path: '/api/apple/callback',
         operationId: 'handleAppleOAuthCallback',
         summary: 'Callback form_post de Sign in with Apple',
-        description: 'Verifica criptográficamente el id_token RS256 contra JWKS de Apple y redirige al frontend autorizado con un código opaco de un solo uso (?oauth_code=...).',
+        description: 'Verifica criptográficamente el id_token contra el JWKS de Apple usando la lista blanca configurable de algoritmos asimétricos (services.apple.allowed_algorithms) y redirige al frontend autorizado con un código opaco de un solo uso (?oauth_code=...).',
         tags: ['Autenticación'],
         responses: [
             new OA\Response(response: 302, description: 'Redirección al frontend autorizado con código opaco ?oauth_code=...'),

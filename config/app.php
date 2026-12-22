@@ -99,7 +99,7 @@ return [
     |
     */
 
-    'cipher' => 'AES-256-CBC',
+    'cipher' => env('APP_CIPHER', 'AES-256-CBC') ?: 'AES-256-CBC',
 
     'key' => env('APP_KEY'),
 

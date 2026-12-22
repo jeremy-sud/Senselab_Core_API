@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
@@ -31,9 +32,11 @@ class EncryptionService
     ];
 
     /**
-     * Encrypter instance
+     * Caché de instancias Encrypter indexado por huella criptográfica (cipher + key + previous_keys)
+     *
+     * @var array<string, Encrypter>
      */
-    protected static ?Encrypter $encrypter = null;
+    protected static array $encrypters = [];
 
     /**
      * Obtener los cifrados permitidos respetando siempre el piso mínimo de 256 bits.
@@ -95,48 +98,150 @@ class EncryptionService
     }
 
     /**
-     * Reiniciar la instancia cacheada del encrypter (útil tras rotación de clave o en tests).
+     * Resolver y validar el algoritmo AES-256 efectivo para escritura/lectura.
+     *
+     * @throws \RuntimeException
      */
-    public static function resetEncrypter(): void
-    {
-        static::$encrypter = null;
-    }
-
-    /**
-     * Obtener la instancia de encriptador
-     */
-    protected static function getEncrypter(): Encrypter
+    public static function getActiveCipher(?string $cipher = null): string
     {
         static::assertSecureCipher();
 
-        if (! static::$encrypter) {
-            // Obtener la instancia global de encrypter suministrada por Laravel.
-            // Esto utiliza la clave definida en `config/app.php`/`.env` y el
-            // cifrado configurado (mínimo AES-256-CBC / AES-256-GCM). Reuse la misma
-            // instancia para evitar recrear objetos en llamadas repetidas.
-            static::$encrypter = app('encrypter');
-        }
+        $resolved = $cipher !== null && trim($cipher) !== ''
+            ? strtoupper(trim($cipher))
+            : strtoupper(trim((string) config('encryption.cipher', 'AES-256-CBC')));
 
-        return static::$encrypter;
+        static::assertSecureCipher($resolved);
+
+        return $resolved;
     }
 
     /**
-     * Encriptar un valor
+     * Reiniciar las instancias cacheadas del encrypter (útil tras rotación de clave o en tests).
+     */
+    public static function resetEncrypter(): void
+    {
+        static::$encrypters = [];
+    }
+
+    /**
+     * Obtener o construir una instancia Encrypter estrictamente AES-256 con soporte de lectura
+     * retrocompatible para APP_PREVIOUS_KEYS (sin degradar jamás a AES-128-*).
+     */
+    protected static function getEncrypter(?string $cipher = null): Encrypter
+    {
+        $targetCipher = static::getActiveCipher($cipher);
+
+        $externalKey = config('encryption.options.external_key');
+        $usingExternalKey = is_string($externalKey) && trim($externalKey) !== '';
+        $rawAppKey = (string) config('app.key', '');
+        $rawPrimaryKey = $usingExternalKey ? $externalKey : $rawAppKey;
+        $primaryKey = self::parseRawKey($rawPrimaryKey);
+
+        $previousKeys = self::resolvePreviousKeys($targetCipher, $usingExternalKey ? $rawAppKey : null);
+
+        if ($primaryKey !== null && Encrypter::supported($primaryKey, $targetCipher)) {
+            $cacheKey = hash('sha256', $targetCipher . '|' . $primaryKey . '|' . implode('|', $previousKeys));
+
+            if (! isset(static::$encrypters[$cacheKey])) {
+                $encrypter = new Encrypter($primaryKey, $targetCipher);
+                if ($previousKeys !== []) {
+                    $encrypter->previousKeys($previousKeys);
+                }
+                static::$encrypters[$cacheKey] = $encrypter;
+            }
+
+            return static::$encrypters[$cacheKey];
+        }
+
+        $appCipher = strtoupper(trim((string) config('app.cipher', 'AES-256-CBC')));
+        if ($targetCipher !== $appCipher) {
+            throw new \RuntimeException(
+                sprintf("Clave incompatible para el cifrado %s (se requieren exactamente 32 bytes).", $targetCipher)
+            );
+        }
+
+        /** @var Encrypter $containerEncrypter */
+        $containerEncrypter = app('encrypter');
+
+        return $containerEncrypter;
+    }
+
+    /**
+     * Decodificar una clave de cifrado (soporta prefijo `base64:`).
+     */
+    private static function parseRawKey(string $rawKey): ?string
+    {
+        $trimmed = trim($rawKey);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, 'base64:')) {
+            $decoded = base64_decode(substr($trimmed, 7), true);
+
+            return $decoded !== false ? $decoded : null;
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Resolver claves previas compatibles con el cifrado AES-256 solicitado (solo lectura).
+     *
+     * @return list<string>
+     */
+    private static function resolvePreviousKeys(string $cipher, ?string $fallbackRawAppKey = null): array
+    {
+        if (! (bool) config('encryption.options.support_key_rotation', true)) {
+            return [];
+        }
+
+        $configured = config('app.previous_keys', []);
+        $rawKeys = [];
+
+        if (is_string($configured)) {
+            $rawKeys = explode(',', $configured);
+        } elseif (is_array($configured)) {
+            foreach ($configured as $item) {
+                if (is_string($item)) {
+                    $rawKeys[] = $item;
+                }
+            }
+        }
+
+        if ($fallbackRawAppKey !== null && trim($fallbackRawAppKey) !== '') {
+            $rawKeys[] = $fallbackRawAppKey;
+        }
+
+        $parsed = [];
+        foreach ($rawKeys as $raw) {
+            $key = self::parseRawKey($raw);
+            if ($key !== null && Encrypter::supported($key, $cipher) && ! in_array($key, $parsed, true)) {
+                $parsed[] = $key;
+            }
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * Encriptar un valor forzando estrictamente AES-256 (CBC o GCM) con la clave primaria.
      *
      * @param mixed $value Valor a encriptar
+     * @param string|null $cipher Override explícito opcional de cifrado (validado contra ALLOWED_CIPHERS)
      * @return string|null Valor encriptado en base64 o null si no hay valor
      */
-    public static function encrypt($value): ?string
+    public static function encrypt($value, ?string $cipher = null): ?string
     {
         if ($value === null || $value === '') {
             return null;
         }
 
         // Fallar rápido antes del try/catch para no silenciar una degradación a AES-128
-        static::assertSecureCipher();
+        $activeCipher = static::getActiveCipher($cipher);
 
         try {
-            $encrypter = static::getEncrypter();
+            $encrypter = static::getEncrypter($activeCipher);
             $encrypted = $encrypter->encrypt($value);
 
             // Log si está habilitado
@@ -159,19 +264,21 @@ class EncryptionService
     }
 
     /**
-     * Desencriptar un valor
+     * Desencriptar un valor validando política AES-256 y manteniendo retrocompatibilidad de
+     * lectura con APP_PREVIOUS_KEYS o el modo AES-256 alterno durante rotación.
      *
      * @param string|null $encryptedValue Valor encriptado
+     * @param string|null $cipher Override explícito opcional de cifrado (validado contra ALLOWED_CIPHERS)
      * @return string|null Valor desencriptado o null si falla
      */
-    public static function decrypt(?string $encryptedValue): ?string
+    public static function decrypt(?string $encryptedValue, ?string $cipher = null): ?string
     {
         if ($encryptedValue === null || $encryptedValue === '') {
             return null;
         }
 
         // Validar política de cifrado antes del try/catch
-        static::assertSecureCipher();
+        $activeCipher = static::getActiveCipher($cipher);
 
         try {
             // Verificar permisos de desencriptación
@@ -188,8 +295,7 @@ class EncryptionService
                 return '[ENCRYPTED]';
             }
 
-            $encrypter = static::getEncrypter();
-            $decrypted = $encrypter->decrypt($encryptedValue);
+            $decrypted = self::decryptWithRotationFallback($encryptedValue, $activeCipher);
 
             // Log si está habilitado
             if (config('encryption.options.log_decryption_access')) {
@@ -204,6 +310,37 @@ class EncryptionService
             ]);
 
             return null;
+        }
+    }
+
+    /**
+     * Intenta descifrar con el cifrado AES-256 activo (incluyendo APP_PREVIOUS_KEYS) y,
+     * solo en lectura durante rotación habilitada, con el otro modo AES-256 permitido (CBC↔GCM).
+     *
+     * @throws DecryptException
+     */
+    private static function decryptWithRotationFallback(string $encryptedValue, string $activeCipher): mixed
+    {
+        try {
+            return static::getEncrypter($activeCipher)->decrypt($encryptedValue);
+        } catch (DecryptException $primaryException) {
+            if (! (bool) config('encryption.options.support_key_rotation', true)) {
+                throw $primaryException;
+            }
+
+            foreach (static::getAllowedCiphers() as $alternateCipher) {
+                if ($alternateCipher === $activeCipher) {
+                    continue;
+                }
+
+                try {
+                    return static::getEncrypter($alternateCipher)->decrypt($encryptedValue);
+                } catch (DecryptException) {
+                    continue;
+                }
+            }
+
+            throw $primaryException;
         }
     }
 
@@ -277,7 +414,11 @@ class EncryptionService
                     );
                 }
 
-                $data[$fieldName] = static::encrypt($data[$fieldName]);
+                $fieldCipher = isset($config['algorithm']) && is_string($config['algorithm'])
+                    ? $config['algorithm']
+                    : null;
+
+                $data[$fieldName] = static::encrypt($data[$fieldName], $fieldCipher);
             }
         }
 
@@ -297,7 +438,11 @@ class EncryptionService
 
         foreach ($fields as $fieldName => $config) {
             if (($config['enabled'] ?? false) && isset($data[$fieldName])) {
-                $data[$fieldName] = static::decrypt($data[$fieldName]);
+                $fieldCipher = isset($config['algorithm']) && is_string($config['algorithm'])
+                    ? $config['algorithm']
+                    : null;
+
+                $data[$fieldName] = static::decrypt($data[$fieldName], $fieldCipher);
             }
         }
 
@@ -489,6 +634,8 @@ class EncryptionService
         if (! config('encryption.options.support_key_rotation')) {
             throw new \RuntimeException('Key rotation is not enabled in encryption config');
         }
+
+        static::assertSecureCipher();
 
         /** @var \Illuminate\Database\Eloquent\Model $model */
         $model = new $modelClass();
