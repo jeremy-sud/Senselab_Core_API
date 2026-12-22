@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fc9cb1eacff24a041a021eba59a77acc",
+    "content-hash": "9e8e43b184f21a2577b6eb528e23822f",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -4078,16 +4078,16 @@
         },
         {
             "name": "phpseclib/phpseclib",
-            "version": "3.0.59",
+            "version": "3.0.60",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib.git",
-                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9"
+                "reference": "569e9eb99acf2dc7240bfbabdae237ea8e60d5b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/527959f6f26591d532c07cf1c426585ef7279fa9",
-                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/569e9eb99acf2dc7240bfbabdae237ea8e60d5b5",
+                "reference": "569e9eb99acf2dc7240bfbabdae237ea8e60d5b5",
                 "shasum": ""
             },
             "require": {
@@ -4096,6 +4096,7 @@
                 "php": ">=5.6.1"
             },
             "require-dev": {
+                "brianium/paratest": "*",
                 "phpunit/phpunit": "*"
             },
             "suggest": {
@@ -4168,7 +4169,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpseclib/phpseclib/issues",
-                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.59"
+                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.60"
             },
             "funding": [
                 {
@@ -4184,7 +4185,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T07:39:42+00:00"
+            "time": "2026-12-21T05:12:34+00:00"
         },
         {
             "name": "phpstan/phpdoc-parser",
