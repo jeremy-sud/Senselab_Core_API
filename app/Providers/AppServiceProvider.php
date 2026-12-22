@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\EncryptionService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -30,7 +31,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Fail-fast: impedir que app('encrypter'), Crypt o casts 'encrypted' operen con AES-128-*
+        $this->app->extend('encrypter', static function (mixed $encrypter): mixed {
+            EncryptionService::assertSecureCipher((string) config('app.cipher', 'AES-256-CBC'));
+
+            return $encrypter;
+        });
     }
 
     /**

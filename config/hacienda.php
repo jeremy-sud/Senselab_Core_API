@@ -65,6 +65,58 @@ return [
             'HACIENDA_XADES_POLICY_HASH',
             'DWxin1xWOeI8OuWQXazh4VjLWAaCLAA954em7DMh0h8='
         ),
+
+        // Perfil criptográfico activo para firma XAdES-EPES.
+        // Cumplimiento obligatorio v4.4 (MH-DGT-RES-0027-2024): 'hacienda_v44_rsa_sha256'.
+        'crypto_profile' => env('HACIENDA_XADES_CRYPTO_PROFILE', 'hacienda_v44_rsa_sha256') ?: 'hacienda_v44_rsa_sha256',
+
+        // Catálogo extensible de perfiles criptográficos XAdES-EPES.
+        // Permite incorporar futuros perfiles (ej. NIST ML-DSA cuando Hacienda publique URIs XMLDSig)
+        // sin modificar la construcción del árbol DOM en XadesEpesSigner.
+        'profiles' => [
+            'hacienda_v44_rsa_sha256' => [
+                'signature_method' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
+                'digest_method' => 'http://www.w3.org/2001/04/xmlenc#sha256',
+                'policy_digest_method' => 'http://www.w3.org/2001/04/xmlenc#sha256',
+                'canonicalization_method' => 'http://www.w3.org/2001/10/xml-exc-c14n#',
+                'enveloped_transform' => 'http://www.w3.org/2000/09/xmldsig#enveloped-signature',
+                'signed_properties_type' => 'http://uri.etsi.org/01903#SignedProperties',
+                'hash_algorithm' => 'sha256',
+                'openssl_algorithm' => 'sha256',
+            ],
+            'rsa_sha384' => [
+                'signature_method' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha384',
+                'digest_method' => 'http://www.w3.org/2001/04/xmldsig-more#sha384',
+                'policy_digest_method' => 'http://www.w3.org/2001/04/xmlenc#sha256',
+                'canonicalization_method' => 'http://www.w3.org/2001/10/xml-exc-c14n#',
+                'enveloped_transform' => 'http://www.w3.org/2000/09/xmldsig#enveloped-signature',
+                'signed_properties_type' => 'http://uri.etsi.org/01903#SignedProperties',
+                'hash_algorithm' => 'sha384',
+                'openssl_algorithm' => 'sha384',
+            ],
+            'rsa_sha512' => [
+                'signature_method' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha512',
+                'digest_method' => 'http://www.w3.org/2001/04/xmlenc#sha512',
+                'policy_digest_method' => 'http://www.w3.org/2001/04/xmlenc#sha256',
+                'canonicalization_method' => 'http://www.w3.org/2001/10/xml-exc-c14n#',
+                'enveloped_transform' => 'http://www.w3.org/2000/09/xmldsig#enveloped-signature',
+                'signed_properties_type' => 'http://uri.etsi.org/01903#SignedProperties',
+                'hash_algorithm' => 'sha512',
+                'openssl_algorithm' => 'sha512',
+            ],
+        ],
+
+        // Listas blancas aceptadas durante verificación criptográfica (bloquean degradaciones SHA-1)
+        'allowed_signature_methods' => [
+            'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
+            'http://www.w3.org/2001/04/xmldsig-more#rsa-sha384',
+            'http://www.w3.org/2001/04/xmldsig-more#rsa-sha512',
+        ],
+        'allowed_digest_methods' => [
+            'http://www.w3.org/2001/04/xmlenc#sha256',
+            'http://www.w3.org/2001/04/xmldsig-more#sha384',
+            'http://www.w3.org/2001/04/xmlenc#sha512',
+        ],
     ],
 
     /*

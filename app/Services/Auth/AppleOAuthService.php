@@ -17,7 +17,7 @@ use Throwable;
  *
  * Descarga y cachea el JWKS oficial de Apple (https://appleid.apple.com/auth/keys),
  * valida la firma contra la lista blanca configurable de algoritmos asimétricos
- * (config('services.apple.allowed_algs')) respetando el `alg` de cada JWK,
+ * (config('services.apple.allowed_algorithms')) respetando el `alg` de cada JWK,
  * y exige claims estándar (iss, aud, exp, email, email_verified).
  */
 class AppleOAuthService
@@ -32,7 +32,14 @@ class AppleOAuthService
      *
      * @var list<string>
      */
-    public const DEFAULT_ALLOWED_ALGS = ['RS256', 'ES256'];
+    public const DEFAULT_ALLOWED_ALGORITHMS = ['RS256', 'ES256'];
+
+    /**
+     * Alias retrocompatible de DEFAULT_ALLOWED_ALGORITHMS.
+     *
+     * @var list<string>
+     */
+    public const DEFAULT_ALLOWED_ALGS = self::DEFAULT_ALLOWED_ALGORITHMS;
 
     /**
      * Valida criptográficamente el id_token de Apple y retorna los claims verificados.
@@ -164,17 +171,23 @@ class AppleOAuthService
     /**
      * Obtiene la lista blanca efectiva de algoritmos asimétricos permitidos para tokens de Apple.
      *
-     * Rechaza explícitamente 'none' y algoritmos simétricos HMAC (HS256/HS384/HS512)
-     * para prevenir ataques de confusión de algoritmo incluso ante mala configuración.
+     * Lee la clave canónica `services.apple.allowed_algorithms` (con fallback retrocompatible
+     * a `services.apple.allowed_algs` si la primera es null) y rechaza explícitamente 'none',
+     * algoritmos simétricos HMAC (HS256/HS384/HS512) y envolturas simétricas para prevenir
+     * ataques de confusión de algoritmo incluso ante mala configuración.
      *
      * @return list<string>
      */
     public function getAllowedAlgorithms(): array
     {
-        $configured = config('services.apple.allowed_algs');
+        $configured = config('services.apple.allowed_algorithms');
 
         if ($configured === null) {
-            $raw = self::DEFAULT_ALLOWED_ALGS;
+            $configured = config('services.apple.allowed_algs');
+        }
+
+        if ($configured === null) {
+            $raw = self::DEFAULT_ALLOWED_ALGORITHMS;
         } elseif (is_string($configured)) {
             $raw = explode(',', $configured);
         } elseif (is_array($configured)) {
@@ -190,7 +203,7 @@ class AppleOAuthService
             }
 
             $normalized = trim($alg);
-            if ($normalized === '' || preg_match('/^(none|hs\d+)$/i', $normalized) === 1) {
+            if ($normalized === '' || $this->isForbiddenAlgorithm($normalized)) {
                 continue;
             }
 
@@ -198,6 +211,15 @@ class AppleOAuthService
         }
 
         return array_values(array_unique($allowed));
+    }
+
+    /**
+     * Determina si un identificador JWA corresponde a un algoritmo prohibido
+     * ('none', simétricos HMAC o key-wrap simétricos).
+     */
+    private function isForbiddenAlgorithm(string $alg): bool
+    {
+        return preg_match('/^(none|hs\d+|hmac.*|dir|a\d+(gcm)?kw)$/i', $alg) === 1;
     }
 
     /**
@@ -259,7 +281,7 @@ class AppleOAuthService
 
         if ($keys === []) {
             Log::error('Error parseando JWKS de Apple: ninguna clave pública compatible con los algoritmos permitidos', [
-                'allowed_algs' => $allowedAlgs,
+                'allowed_algorithms' => $allowedAlgs,
             ]);
 
             throw new BusinessException('No se pudieron procesar las claves públicas de Apple.', 503);

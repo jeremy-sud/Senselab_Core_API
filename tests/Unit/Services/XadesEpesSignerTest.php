@@ -2,9 +2,13 @@
 
 namespace Tests\Unit\Services;
 
+use App\Services\Hacienda\Xml\FirmaDigitalService;
 use App\Services\Hacienda\Xml\XadesEpesSigner;
-use Tests\TestCase;
+use App\Services\Hacienda\Xml\XadesSignatureProfile;
+use Illuminate\Support\Facades\Config;
 use PHPUnit\Framework\Attributes\Test;
+use RobRichards\XMLSecLibs\XMLSecurityDSig;
+use Tests\TestCase;
 
 /**
  * Tests para XadesEpesSigner
@@ -254,6 +258,45 @@ class XadesEpesSignerTest extends TestCase
         $this->expectException(\Exception::class);
 
         $this->signer->sign('not valid xml <>', $this->testPrivateKey, $this->testCertificate);
+    }
+
+    #[Test]
+    public function firma_xades_epes_valida_todas_las_referencias_con_validate_reference_true(): void
+    {
+        $xmlFirmado = $this->signer->sign($this->getSampleXml(), $this->testPrivateKey, $this->testCertificate);
+
+        $dom = new \DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $this->assertTrue($dom->loadXML($xmlFirmado, LIBXML_NONET));
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('ds', XadesEpesSigner::NS_DS);
+        $signatureNode = $xpath->query('//ds:Signature')->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $signatureNode);
+
+        $dsig = new XMLSecurityDSig();
+        $dsig->idKeys = ['Id', 'ID'];
+        $dsig->idNS = [];
+        $dsig->sigNode = $signatureNode;
+        $dsig->canonicalizeSignedInfo();
+
+        $this->assertTrue($dsig->validateReference());
+        $this->assertTrue((new FirmaDigitalService())->verificarFirma($xmlFirmado));
+    }
+
+    #[Test]
+    public function soporta_perfil_criptografico_parametrizado_rsa_sha384_validando_referencias(): void
+    {
+        Config::set('hacienda.xades.crypto_profile', 'rsa_sha384');
+
+        $signer = new XadesEpesSigner();
+        $this->assertSame(XadesSignatureProfile::SIGNATURE_RSA_SHA384, $signer->getProfile()->signatureMethodUri);
+
+        $xmlFirmado = $signer->sign($this->getSampleXml(), $this->testPrivateKey, $this->testCertificate);
+
+        $this->assertStringContainsString(XadesSignatureProfile::SIGNATURE_RSA_SHA384, $xmlFirmado);
+        $this->assertStringContainsString(XadesSignatureProfile::DIGEST_SHA384, $xmlFirmado);
+        $this->assertTrue((new FirmaDigitalService())->verificarFirma($xmlFirmado));
     }
 
     /**
