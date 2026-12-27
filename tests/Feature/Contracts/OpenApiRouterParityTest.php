@@ -30,10 +30,15 @@ class OpenApiRouterParityTest extends TestCase
     #[Test]
     public function openapi_spec_has_zero_ghost_ops_zero_collisions_and_zero_undocumented_canonical_routes(): void
     {
-        // 1. Verificar que el spec estático obsoleto v1.0.0 en public/docs fue eliminado
+        // 1. Verificar que no exista el directorio estático public/docs ni api-docs.json obsoleto
+        //    (public/docs/ provoca 301 /docs/ -> 403 Forbidden en Nginx sombreando L5-Swagger)
         $this->assertFileDoesNotExist(
             public_path('docs/api-docs.json'),
             'public/docs/api-docs.json (v1.0.0) no debe existir porque sombrea /docs de L5-Swagger.'
+        );
+        $this->assertDirectoryDoesNotExist(
+            public_path('docs'),
+            'public/docs no debe existir en disco porque Nginx intercepta /docs con 301 /docs/ -> 403 Forbidden.'
         );
 
         $specPath = storage_path('api-docs/api-docs.json');
@@ -125,6 +130,25 @@ class OpenApiRouterParityTest extends TestCase
         $verifyMeta = $spec['paths']['/api/v5/api-keys/verify']['get'] ?? null;
         $this->assertIsArray($verifyMeta);
         $this->assertSame([['apiKey' => []]], $verifyMeta['security'] ?? null);
+    }
+
+    #[Test]
+    public function swagger_ui_docs_json_and_assets_respond_200_ok(): void
+    {
+        $this->get('/api/documentation')
+            ->assertOk()
+            ->assertSee('SwaggerUIBundle', false)
+            ->assertSee('api-docs.json', false);
+
+        $this->get('/docs?api-docs.json')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJsonPath('openapi', '3.0.0')
+            ->assertJsonPath('info.version', AppVersion::CURRENT);
+
+        $this->get('/docs/asset/swagger-ui.css')->assertOk();
+        $this->get('/docs/asset/swagger-ui-bundle.js')->assertOk();
+        $this->get('/docs/asset/swagger-ui-standalone-preset.js')->assertOk();
     }
 
     private function normalizePath(string $path): string
