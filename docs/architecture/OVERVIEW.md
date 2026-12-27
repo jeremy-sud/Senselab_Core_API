@@ -99,7 +99,7 @@ El proyecto sigue una arquitectura en capas regida por las 4 reglas obligatorias
 * **Servicios**: [`CostaRicaPublicApiService`](../../app/Services/CostaRicaPublicApiService.php), [`AresepTransportService`](../../app/Services/AresepTransportService.php), [`BccrIndicadoresService`](../../app/Services/BccrIndicadoresService.php)
 * **Funcionalidades**: Consulta pública Hacienda (`/fe/ae`, `/fe/ex`, `/indicadores/tc`, `/fe/cabys`, MAG/INCOPESCA), precios de combustibles RECOPE, pliego/paradas ARESEP e indicadores históricos BCCR (`cr:sync-exchange-rate`), todos protegidos con `ExternalApiCircuitBreaker`.
 
-### 10. Inteligencia Artificial (Eón AI), Webhooks y Compliance
+### 10. Inteligencia Artificial (Google Gemini), Webhooks y Compliance
 
 * **Servicios**: 12 servicios concretos IA (+ `AIServiceInterface`) en `app/Services/AI/` (OCR, Chatbot, Predicciones, Anomalías, Contenido, CAByS, Credit Scoring, `AiPiiRedactor`, `AiQuotaGuardService`) + Webhooks HMAC-SHA256 + GDPR / CNPT (5 años) / Auditoría + Observabilidad de colas (`/api/observabilidad/colas*`).
 

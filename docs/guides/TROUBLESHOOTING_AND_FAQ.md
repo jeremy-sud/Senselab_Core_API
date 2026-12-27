@@ -219,7 +219,9 @@ Las **129 migraciones** son compatibles y reversibles multi-DB (**MySQL 8.0+**, 
 
 ### ¿Qué tan madura es la IA?
 
-El módulo **Eón AI** cuenta con:
+El módulo de **Inteligencia Artificial (Google Gemini)** cuenta con:
+
+* *(Nota: La IA utilizada es Google Gemini; **Eón** es únicamente un proyecto IoT independiente de Senselab sin función actual en la API ni en el ERP.)*
 
 * ✅ 12 servicios concretos (+ `AIServiceInterface`), 7 controladores (`API/AI` + `Api/V1/AI`) y 38 endpoints
 * ✅ Integración con Google Gemini y fallback OpenAI

@@ -742,7 +742,7 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 
 ## FASE 37 — Fixes SQL Multi-DB en 3 Servicios IA y 26 API Resources con Timestamps Reales (v5.4.11 - Diciembre 2026) ✅ COMPLETADA
 
-**Objetivo:** Eliminar todos los crashes SQL contra columnas/tablas inexistentes en los servicios restantes de Eón AI (`CreditScoringService`, `CabysClassifierService`, `PredictionService`) y corregir los 26 `API Resources` que devolvían `created_at: null` / `updated_at: null` al consultar modelos con `creado_en`/`actualizado_en`.
+**Objetivo:** Eliminar todos los crashes SQL contra columnas/tablas inexistentes en los servicios restantes de IA (`CreditScoringService`, `CabysClassifierService`, `PredictionService` — impulsados por Google Gemini) y corregir los 26 `API Resources` que devolvían `created_at: null` / `updated_at: null` al consultar modelos con `creado_en`/`actualizado_en`.
 
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
@@ -760,7 +760,7 @@ Items identificados en la auditoría técnica que no encajan directamente en una
 | # | Tarea | Detalle | Estado |
 |---|---|---|---|
 | 38.1 | Auditoría global SQL multi-DB en `app/Services/` y `app/Http/Controllers/` | Confirmados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`/`MONTH`/`DAY`/`HOUR`/`DATE_FORMAT`/`DATEDIFF`/`TIMESTAMPDIFF`/`CONCAT_WS`/`IFNULL`) en los 99 Services y 110 Controllers. Auditadas todas las expresiones `selectRaw`/`whereRaw`/`DB::raw` del sistema. | ✅ |
-| 38.2 | Corrección de 5 crashes SQL en `ChatbotService` (Eón AI) | Reescritos `getInventoryStatus()` (`inventario_productos` + `almacenes` con `stock_actual`/`costo_promedio` en lugar de `productos.stock`/`precio_costo`), `getPendingInvoices()` (`monto_pendiente` en lugar de `saldo_pendiente`), `getTopProducts()` (`ventas.estado_venta` y `detalle_ventas.subtotal_linea`), `getTopCustomers()` (`ventas.estado_venta`) y `getLowStockProducts()` (`inventario_productos.stock_actual` agrupado por producto). | ✅ |
+| 38.2 | Corrección de 5 crashes SQL en `ChatbotService` (Senselab AI / Google Gemini) | Reescritos `getInventoryStatus()` (`inventario_productos` + `almacenes` con `stock_actual`/`costo_promedio` en lugar de `productos.stock`/`precio_costo`), `getPendingInvoices()` (`monto_pendiente` en lugar de `saldo_pendiente`), `getTopProducts()` (`ventas.estado_venta` y `detalle_ventas.subtotal_linea`), `getTopCustomers()` (`ventas.estado_venta`) y `getLowStockProducts()` (`inventario_productos.stock_actual` agrupado por producto). | ✅ |
 | 38.3 | Blindaje de regresión en `ProductionHardeningRegressionTest` | Añadido test `chatbot_service_ejecuta_todos_los_reportes_contra_esquema_real` verificando los 5 reportes del chatbot contra el esquema real (8/8 tests en la suite de hardening). | ✅ |
 | 38.4 | Certificación global completa en Docker (`senselab_php`) | **Suite completa del repositorio: 1,778/1,778 tests pasando (5,387 aserciones, 0 fallos; 35 skipped solo Pact `ext-ffi` y Hacienda Sandbox sin credenciales)**, PHPStan Level 8 **0 errores en 894/894 archivos**, **696/696 rutas activas (0 rotas)** y `route:cache` OK. | ✅ |
 

@@ -151,4 +151,4 @@ Respaldo de Base de Datos: Ejecutar dump desde el contenedor MySQL (docker compo
 
 Limpieza Docker & Logs: Revisar espacio de imágenes huérfanas (docker image prune -f) y tamaño de storage/logs/laravel.log.
 
-Revisión PM2 (eon-ai): Verificar pm2 status y revisar pm2 logs eon-ai --lines 30 si sigue reiniciándose.
+Revisión PM2 (servicios auxiliares externos): Verificar `pm2 status` si existen servicios externos en el host. *(Nota: **Eón** es únicamente un proyecto IoT independiente de Senselab y no cumple ninguna función en Senselab Core API ni en el ERP; la IA del ERP corre directamente en la API con Google Gemini.)*

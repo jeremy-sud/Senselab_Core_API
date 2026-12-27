@@ -57,7 +57,7 @@
 - **Jobs/Queues:** 12 (100% `NotTenantAware`, Redis Dual `senselab_redis_queue` `noeviction` + AOF, supervisados vía `/api/observabilidad/colas*` y `php artisan queue:health`)
 - **Traits Reutilizables:** 8 (`UseReadReplica`, `EncryptsAttributes`, `HasEncryptedAttributes`, `HasSafeErrorHandling` y `HasAuditableEvents` retirados)
 - **Observers:** 4
-- **Services:** 136 (ERP Core + Eón AI + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR + `App\Support\Money\BcMath`)
+- **Services:** 136 (ERP Core + Inteligencia Artificial Google Gemini + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR + `App\Support\Money\BcMath`)
 - **Comandos Artisan:** 11 (incl. `queue:health`, `cr:sync-exchange-rate`, `transport:release-expired-holds`, `tenant:migrate-all`)
 - **Tests (archivos y ejecución):** 214 archivos PHPUnit (`79` Unit + `134` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 → **`2,014` passed (`8,427` assertions), `35` skipped, `0` failed, `0` deprecations** (SQLite `--fail-on-deprecation`) + Mutation Testing Infection **`86.73% MSI / Covered MSI`**
 - **Providers:** 3 (`AppServiceProvider`, `AuthServiceProvider`, `ObserverServiceProvider`)
@@ -92,7 +92,8 @@
 - **Pagos & Observabilidad:** `stripe/stripe-php 20.3.1` + `sentry/sentry-laravel 4.27.0`
 - **Node / pnpm:** `>=20.0.0` / `pnpm@9.15.0` (Vite `^7.3.8`, Tailwind `^4.3.1`, Axios `^1.21.0`)
 
-### Módulo de IA (Eón AI — verificado en código)
+### Módulo de IA (Senselab AI — Google Gemini, verificado en código)
+> *Aclaración:* La IA del ERP y la API utiliza **Google Gemini** (`GeminiService`, con fallback opcional `OpenAIService`). **Eón** es únicamente un proyecto IoT de Senselab sin función actual en la API ni en el ERP.
 - **Servicios IA (12):** `GeminiService`, `OpenAIService`, `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AiPiiRedactor`, `AiQuotaGuardService`, `AIServiceInterface`
 - **Controllers IA (7):** `ChatbotController`, `OCRController`, `PredictionController` (`API/AI/`) + `AnomalyController`, `CabysController`, `ContentController`, `CreditController` (`Api/V1/AI/`) + 15 `FormRequest` dedicados
 

@@ -83,7 +83,8 @@ class SystemInfoController extends Controller
                 'erp' => 'https://app.scisenselab.com',
                 'portal' => 'https://portal.scisenselab.com',
                 'blog' => 'https://blog.scisenselab.com',
-                'eon_ai' => 'https://eon.scisenselab.com',
+                // Eón es únicamente un proyecto IoT independiente de Senselab (sin función actual en Core API ni ERP; la IA utiliza Google Gemini)
+                'eon_iot' => 'https://eon.scisenselab.com',
                 'core_api' => 'https://api.scisenselab.com',
             ],
             'support' => 'contacto@scisenselab.com',

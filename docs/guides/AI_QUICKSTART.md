@@ -1,4 +1,6 @@
-# 🤖 Guía Rápida de Inteligencia Artificial (Eón AI)
+# 🤖 Guía Rápida de Inteligencia Artificial (Google Gemini)
+
+> **Aclaración:** Los servicios de Inteligencia Artificial de Senselab Core API y del ERP funcionan con **Google Gemini** (`GeminiService`, con fallback opcional `OpenAIService`). **Eón** es únicamente un proyecto IoT independiente de Senselab que actualmente no cumple ninguna función en la API ni en el ERP.
 
 > Documento complementario al [README principal](../../README.md). Resume los servicios de IA integrados con ejemplos de endpoints, configuración de claves (Gemini / OpenAI), uso en PHP y estimación de costos.  
 > Para la referencia técnica completa (arquitectura, `AiPiiRedactor`, `AiQuotaGuardService` y los 38 endpoints), consulta [docs/IA\_FUNCIONALIDADES.md](../IA_FUNCIONALIDADES.md).

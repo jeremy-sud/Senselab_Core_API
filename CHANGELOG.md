@@ -310,7 +310,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [v5.4.12] — 2026-12-09 — FASE 38: Auditoría Total SQL en `app/Services/`, 5 Fixes en `ChatbotService` y Certificación Global 1,778/1,778 Verde
 
-### Auditoría SQL Multi-DB y Correcciones en Eón AI (`ChatbotService`)
+### Auditoría SQL Multi-DB y Correcciones en Senselab AI (`ChatbotService` — Google Gemini)
 - **Auditoría completa de `app/Services/` y `app/Http/Controllers/`:** Verificados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`, `MONTH`, `DATE_FORMAT`, `DATEDIFF`, `IFNULL`, etc.).
 - **5 crashes SQL corregidos en `app/Services/AI/ChatbotService.php`:**
   - `getInventoryStatus()` y `getLowStockProducts()`: migrados de columnas inexistentes `productos.stock`/`precio_costo` a `inventario_productos` + `almacenes` (`stock_actual`, `costo_promedio`).

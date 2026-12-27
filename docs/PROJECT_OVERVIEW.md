@@ -70,7 +70,7 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 * **✅ 773 Rutas API `/api/*`** (`779` rutas totales, `route:cache` OK, sin closures) particionadas en **19 archivos** (`routes/api/`)
 * **✅ 110 Modelos Eloquent** (**`63` con `BelongsToTenant`** certificados `63/63` en SQLite y MySQL 8.0, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
 * **✅ 129 Migraciones** reversibles multi-DB (`MySQL 8.0`, `PostgreSQL 16`, `SQLite`) con `DECIMAL(18,2)` / `DECIMAL(18,4)` y FKs `ON DELETE RESTRICT`
-* **✅ 136 Servicios** (ERP Core + Eón AI seguro + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR con Circuit Breaker + `App\Support\Money\BcMath`) y **246 FormRequests**
+* **✅ 136 Servicios** (ERP Core + Inteligencia Artificial Google Gemini segura + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR con Circuit Breaker + `App\Support\Money\BcMath`) y **246 FormRequests**
 * **✅ 81 API Resources (`0` N+1)**, **17 DTOs activos**, **34 Schemas OpenAPI**, **110 Factories (`110/110`)**, **75 Seeders**, **11 Comandos Artisan** (incl. `queue:health`) y **8 Traits**
 * **✅ 214 Archivos PHPUnit** (`79` Unit + `134` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 — **`2,014` tests pasando (`8,427` aserciones, `35` skipped, `0` fallos, `0` deprecaciones)** en SQLite + Mutation Testing **`86.73% MSI`**
 * **✅ PHPStan Nivel 8 Puro** (`0` supresiones comodín, `0` baseline, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en `898/898` archivos (`100%` `strict_types=1`) + formateador único **Laravel Pint** (PSR-12 `0` issues)
@@ -80,7 +80,9 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 * **✅ Integraciones Públicas CR Resilientes (`v5.10.0`):** Ministerio de Hacienda, RECOPE, ARESEP (`parseFloat` decimal CR + auditoría exacta) y BCCR (`POST` sin credenciales en URL + `upsert()`), todas protegidas con `ExternalApiCircuitBreaker`
 * **✅ Entorno Docker con Redis Dual** (`senselab_php` PHP `8.4.28`, `senselab_nginx`, `senselab_mysql` 8.0, `senselab_redis` cache + `senselab_redis_queue` colas AOF) + Caddy On-Demand TLS
 
-### 🤖 Funcionalidades IA Implementadas (Eón AI)
+### 🤖 Funcionalidades IA Implementadas (Google Gemini)
+
+> *Aclaración:* Los endpoints `/api/ai/*` utilizan **Google Gemini** (`GeminiService`, con fallback opcional OpenAI). **Eón** es únicamente un proyecto IoT de Senselab y no cumple ninguna función en la API ni en el ERP.
 
 * ✅ **OCR de Facturas** - Escaneo automático con Gemini Vision (92% precisión)
 * ✅ **Chatbot ERP** - Asistente virtual con consultas en lenguaje natural
@@ -222,7 +224,7 @@ Este ERP proporciona gestión integral de:
 * **Contabilidad y Fiscal** (plan de cuentas, asientos, conciliación bancaria SINPE/ACH, reportes D-104/D-151)
 * **Recursos Humanos y Nómina** (gestión completa de empleados, períodos, planillas CCSS/LISR y exportación SICERE)
 * **Gestión de Transporte y Reservas** (flota, rutas, horarios, tiquetes y auditoría ARESEP)
-* **Inteligencia Artificial (Eón AI)** (servicios especializados con Gemini y fallback OpenAI)
+* **Inteligencia Artificial (Google Gemini)** (servicios especializados con Google Gemini y fallback opcional OpenAI)
 * **Multi-Tenancy SaaS** (aislamiento por empresa, portal de tenants, dominios personalizados y facturación Stripe)
 
 El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares PSR-12 y reglas de ingeniería documentadas en [AGENTS.md](../AGENTS.md).
@@ -273,7 +275,7 @@ El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares
 * [**Barryvdh Laravel DomPDF 3.1**](https://github.com/barryvdh/laravel-dompdf) — Generación de reportes y comprobantes PDF
 * [**PhpSpreadsheet 5.10**](https://github.com/PHPOffice/PhpSpreadsheet) — Exportación/importación Excel y CSV
 * [**Stripe PHP 20.x**](https://github.com/stripe/stripe-php) — Facturación SaaS y webhooks firmados
-* [**Google Gemini API / OpenAI**](https://ai.google.dev) — Inteligencia Artificial (Eón AI)
+* [**Google Gemini API / OpenAI**](https://ai.google.dev) — Inteligencia Artificial del ERP (Senselab AI)
 * [**Sentry Laravel 4.27**](https://sentry.io) — Monitoreo de errores y trazabilidad
 
 ---

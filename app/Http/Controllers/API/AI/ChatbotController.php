@@ -19,7 +19,7 @@ use OpenApi\Attributes as OA;
  *
  * @package App\Http\Controllers\API\AI
  */
-#[OA\Tag(name: 'AI - Chatbot', description: 'Asistente virtual Eón AI con redacción PII para consultas en lenguaje natural del ERP')]
+#[OA\Tag(name: 'AI - Chatbot', description: 'Asistente virtual ERP (Google Gemini) con redacción PII para consultas en lenguaje natural del ERP')]
 class ChatbotController extends Controller
 {
     protected ChatbotService $chatbotService;
