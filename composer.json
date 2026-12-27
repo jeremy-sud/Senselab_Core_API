@@ -53,7 +53,7 @@
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^2.10.1",
         "phpoffice/phpspreadsheet": "^5.5",
-        "robrichards/xmlseclibs": "^4.0",
+        "robrichards/xmlseclibs": "^5.0.3",
         "sentry/sentry-laravel": "^4.20",
         "spatie/laravel-multitenancy": "^4.0",
         "stripe/stripe-php": "^20.2",

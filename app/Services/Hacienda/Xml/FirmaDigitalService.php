@@ -591,20 +591,40 @@ class FirmaDigitalService
      */
     protected function validarAlgoritmosPermitidos(DOMXPath $xpath, DOMElement $signatureNode): bool
     {
-        $allowedSignatures = XadesSignatureProfile::allowedSignatureMethodsFromConfig();
-        $allowedDigests = XadesSignatureProfile::allowedDigestMethodsFromConfig();
+        return $this->validarSignatureMethodPermitido($xpath, $signatureNode)
+            && $this->validarDigestMethodsPermitidos($xpath, $signatureNode);
+    }
 
-        if ($this->signatureProfile !== null) {
-            $allowedSignatures = array_values(array_unique([
-                ...$allowedSignatures,
-                $this->signatureProfile->signatureMethodUri,
-            ]));
-            $allowedDigests = array_values(array_unique([
-                ...$allowedDigests,
-                $this->signatureProfile->digestMethodUri,
-            ]));
+    /**
+     * @return list<string>
+     */
+    private function resolveAllowedSignatureMethods(): array
+    {
+        $allowed = XadesSignatureProfile::allowedSignatureMethodsFromConfig();
+
+        if ($this->signatureProfile === null) {
+            return $allowed;
         }
 
+        return array_values(array_unique([...$allowed, $this->signatureProfile->signatureMethodUri]));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveAllowedDigestMethods(): array
+    {
+        $allowed = XadesSignatureProfile::allowedDigestMethodsFromConfig();
+
+        if ($this->signatureProfile === null) {
+            return $allowed;
+        }
+
+        return array_values(array_unique([...$allowed, $this->signatureProfile->digestMethodUri]));
+    }
+
+    private function validarSignatureMethodPermitido(DOMXPath $xpath, DOMElement $signatureNode): bool
+    {
         $sigMethodNodes = $xpath->query('./ds:SignedInfo/ds:SignatureMethod', $signatureNode);
         if ($sigMethodNodes === false || $sigMethodNodes->length !== 1) {
             Log::warning('Verificación XMLDSig rechazada: ds:SignatureMethod ausente o ambiguo');
@@ -612,23 +632,32 @@ class FirmaDigitalService
             return false;
         }
 
+        $allowedSignatures = $this->resolveAllowedSignatureMethods();
         $sigMethodNode = $sigMethodNodes->item(0);
         $sigAlgorithm = $sigMethodNode instanceof DOMElement ? trim($sigMethodNode->getAttribute('Algorithm')) : '';
-        if ($sigAlgorithm === '' || !in_array($sigAlgorithm, $allowedSignatures, true)) {
-            Log::warning('Verificación XMLDSig rechazada: SignatureMethod no autorizado', [
-                'algorithm' => $sigAlgorithm,
-                'allowed' => $allowedSignatures,
-            ]);
 
-            return false;
+        if ($sigAlgorithm !== '' && in_array($sigAlgorithm, $allowedSignatures, true)) {
+            return true;
         }
 
+        Log::warning('Verificación XMLDSig rechazada: SignatureMethod no autorizado', [
+            'algorithm' => $sigAlgorithm,
+            'allowed' => $allowedSignatures,
+        ]);
+
+        return false;
+    }
+
+    private function validarDigestMethodsPermitidos(DOMXPath $xpath, DOMElement $signatureNode): bool
+    {
         $digestMethodNodes = $xpath->query('./ds:SignedInfo/ds:Reference/ds:DigestMethod', $signatureNode);
         if ($digestMethodNodes === false || $digestMethodNodes->length === 0) {
             Log::warning('Verificación XMLDSig rechazada: sin nodos ds:DigestMethod en referencias');
 
             return false;
         }
+
+        $allowedDigests = $this->resolveAllowedDigestMethods();
 
         foreach ($digestMethodNodes as $digestNode) {
             $digestAlgorithm = $digestNode instanceof DOMElement ? trim($digestNode->getAttribute('Algorithm')) : '';

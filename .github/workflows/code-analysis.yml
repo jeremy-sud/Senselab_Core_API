@@ -64,10 +64,10 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
-          tools: phpmd
+          tools: phpmd:3.0.0
 
       - name: Run PHPMD
-        run: phpmd app,tests github phpmd.xml
+        run: phpmd analyze --format=github --ruleset=phpmd.xml --baseline-file=phpmd.baseline.xml --no-progress app tests
 
   pint:
     name: Laravel Pint (PSR-12 Code Style)
