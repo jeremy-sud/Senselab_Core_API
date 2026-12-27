@@ -6,6 +6,8 @@ namespace Tests\Feature\Contracts;
 
 use App\Http\Middleware\SunsetMonitorMiddleware;
 use App\Support\AppVersion;
+use Dotenv\Repository\Adapter\PutenvAdapter;
+use Dotenv\Repository\RepositoryBuilder;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
 use ReflectionClass;
@@ -138,17 +140,81 @@ class OpenApiRouterParityTest extends TestCase
         $this->get('/api/documentation')
             ->assertOk()
             ->assertSee('SwaggerUIBundle', false)
-            ->assertSee('api-docs.json', false);
+            ->assertSee('api-docs.json', false)
+            ->assertDontSee('supportedSubmitMethods: []', false);
 
         $this->get('/docs?api-docs.json')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/json')
             ->assertJsonPath('openapi', '3.0.0')
-            ->assertJsonPath('info.version', AppVersion::CURRENT);
+            ->assertJsonPath('info.version', AppVersion::CURRENT)
+            ->assertJsonPath('servers.0.url', 'https://api.scisenselab.com');
 
         $this->get('/docs/asset/swagger-ui.css')->assertOk();
         $this->get('/docs/asset/swagger-ui-bundle.js')->assertOk();
         $this->get('/docs/asset/swagger-ui-standalone-preset.js')->assertOk();
+    }
+
+    #[Test]
+    public function swagger_ui_enforces_read_only_mode_in_production_and_respects_l5_swagger_public_flag(): void
+    {
+        // 1. En producción, Swagger UI debe deshabilitar "Try it out" vía supportedSubmitMethods: []
+        $originalEnv = $this->app['env'];
+        $this->app['env'] = 'production';
+        try {
+            $this->get('/api/documentation')
+                ->assertOk()
+                ->assertSee('supportedSubmitMethods: []', false);
+        } finally {
+            $this->app['env'] = $originalEnv;
+        }
+
+        // 2. El flag explícito L5_SWAGGER_PUBLIC controla el middleware independientemente de APP_ENV
+        $repository = RepositoryBuilder::createWithDefaultAdapters()
+            ->addAdapter(PutenvAdapter::class)
+            ->make();
+        $originalAppEnv = $repository->get('APP_ENV');
+        $originalSwaggerPublic = $repository->get('L5_SWAGGER_PUBLIC');
+
+        try {
+            // Producción + L5_SWAGGER_PUBLIC=true => público sin auth:sanctum
+            $repository->set('APP_ENV', 'production');
+            $repository->set('L5_SWAGGER_PUBLIC', 'true');
+            /** @var array<string, mixed> $cfgProdPublic */
+            $cfgProdPublic = require base_path('config/l5-swagger.php');
+            $this->assertTrue($cfgProdPublic['defaults']['routes']['public']);
+            $this->assertSame([], $cfgProdPublic['defaults']['routes']['middleware']['api']);
+            $this->assertSame([], $cfgProdPublic['defaults']['routes']['middleware']['docs']);
+
+            // Local + L5_SWAGGER_PUBLIC=false => protegido con auth:sanctum
+            $repository->set('APP_ENV', 'local');
+            $repository->set('L5_SWAGGER_PUBLIC', 'false');
+            /** @var array<string, mixed> $cfgLocalPrivate */
+            $cfgLocalPrivate = require base_path('config/l5-swagger.php');
+            $this->assertFalse($cfgLocalPrivate['defaults']['routes']['public']);
+            $this->assertSame(['auth:sanctum'], $cfgLocalPrivate['defaults']['routes']['middleware']['api']);
+            $this->assertSame(['auth:sanctum'], $cfgLocalPrivate['defaults']['routes']['middleware']['docs']);
+
+            // Producción sin L5_SWAGGER_PUBLIC => fail-closed (auth:sanctum)
+            $repository->set('APP_ENV', 'production');
+            $repository->clear('L5_SWAGGER_PUBLIC');
+            /** @var array<string, mixed> $cfgProdDefault */
+            $cfgProdDefault = require base_path('config/l5-swagger.php');
+            $this->assertFalse($cfgProdDefault['defaults']['routes']['public']);
+            $this->assertSame(['auth:sanctum'], $cfgProdDefault['defaults']['routes']['middleware']['api']);
+        } finally {
+            if (is_string($originalAppEnv)) {
+                $repository->set('APP_ENV', $originalAppEnv);
+            } else {
+                $repository->clear('APP_ENV');
+            }
+
+            if (is_string($originalSwaggerPublic)) {
+                $repository->set('L5_SWAGGER_PUBLIC', $originalSwaggerPublic);
+            } else {
+                $repository->clear('L5_SWAGGER_PUBLIC');
+            }
+        }
     }
 
     private function normalizePath(string $path): string

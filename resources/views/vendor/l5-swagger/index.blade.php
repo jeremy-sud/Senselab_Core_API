@@ -192,6 +192,10 @@
             configUrl: {!! isset($configUrl) ? '"' . $configUrl . '"' : 'null' !!},
             validatorUrl: {!! isset($validatorUrl) ? '"' . $validatorUrl . '"' : 'null' !!},
             oauth2RedirectUrl: "{{ route('l5-swagger.'.$documentation.'.oauth2_callback', [], $useAbsolutePath) }}",
+            @if(app()->isProduction())
+            // Modo solo lectura en producción: deshabilita "Try it out" para evitar mutaciones accidentales
+            supportedSubmitMethods: [],
+            @endif
 
             requestInterceptor: function(request) {
                 request.headers['X-CSRF-TOKEN'] = '{{ csrf_token() }}';
