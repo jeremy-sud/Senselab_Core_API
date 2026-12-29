@@ -1,0 +1,67 @@
+# GitHub Actions — Smoke Test de Rendimiento k6 en Staging (FASE 63.2 — TD-09)
+# Ejecuta tests/Load/smoke-test.js de forma programada nocturna y bajo demanda contra staging.scisenselab.com
+
+name: Load Smoke Test (Staging k6)
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 4 * * 1,4' # Lunes y Jueves 04:00 UTC (22:00 CR)
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'URL base del API de staging'
+        required: false
+        default: 'https://staging.scisenselab.com/api'
+
+jobs:
+  k6-smoke-staging:
+    name: k6 Smoke Test (p95 & Error Rate)
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check staging k6 credentials
+        id: check-creds
+        env:
+          K6_TEST_EMAIL: ${{ secrets.K6_STAGING_EMAIL }}
+          K6_TEST_PASSWORD: ${{ secrets.K6_STAGING_PASSWORD }}
+        run: |
+          if [ -z "$K6_TEST_EMAIL" ] || [ -z "$K6_TEST_PASSWORD" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secrets K6_STAGING_EMAIL / K6_STAGING_PASSWORD no configurados en environment 'staging'; omitiendo smoke test remoto."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run k6 Smoke Test against Staging
+        if: steps.check-creds.outputs.ready == 'true'
+        env:
+          K6_BASE_URL: ${{ github.event.inputs.base_url || 'https://staging.scisenselab.com/api' }}
+          K6_TEST_EMAIL: ${{ secrets.K6_STAGING_EMAIL }}
+          K6_TEST_PASSWORD: ${{ secrets.K6_STAGING_PASSWORD }}
+        run: |
+          mkdir -p k6-results
+          docker run --rm \
+            -e K6_BASE_URL \
+            -e K6_TEST_EMAIL \
+            -e K6_TEST_PASSWORD \
+            -v "${{ github.workspace }}/tests/Load:/scripts:ro" \
+            -v "${{ github.workspace }}/k6-results:/results" \
+            grafana/k6:0.55.0 run \
+            --summary-export=/results/smoke-summary.json \
+            /scripts/smoke-test.js
+
+      - name: Upload k6 Smoke Summary
+        if: always() && steps.check-creds.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k6-staging-smoke-summary
+          path: k6-results/smoke-summary.json
+          retention-days: 30

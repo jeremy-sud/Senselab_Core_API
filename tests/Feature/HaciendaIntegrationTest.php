@@ -1,29 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
+use App\Http\Controllers\API\HaciendaController;
+use App\Models\ComprobanteElectronicoFe;
+use App\Services\Hacienda\ClaveNumericaGenerator;
 use App\Services\Hacienda\HaciendaApiClient;
 use App\Services\Hacienda\OAuthTokenManager;
 use App\Services\Hacienda\RateLimiter;
-use App\Services\Hacienda\ClaveNumericaGenerator;
 use App\Services\Hacienda\Xml\FirmaDigitalService;
-use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use App\Services\Hacienda\Xml\XadesEpesSigner;
-use App\Models\HaciendaComprobante;
+use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Config;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
- * Pruebas de integración: Servicios Hacienda Costa Rica
+ * Pruebas de integración: Servicios Hacienda Costa Rica (FASE 62.1 / FASE 63.1).
  *
- * Valida que todos los servicios dedicados existen, tienen las interfaces
- * correctas y están correctamente conectados.
+ * Valida que todos los servicios dedicados, el modelo canónico ComprobanteElectronicoFe
+ * y el controlador consolidado `App\Http\Controllers\API\HaciendaController` existen
+ * y mantienen las interfaces esperadas.
  */
-#[CoversClass(\App\Services\Hacienda\HaciendaApiClient::class)]
-#[CoversClass(\App\Services\Hacienda\Xml\FirmaDigitalService::class)]
-#[CoversClass(\App\Services\Hacienda\Xml\XmlComprobanteBuilder::class)]
-#[CoversClass(\App\Http\Controllers\Api\V1\HaciendaController::class)]
+#[CoversClass(HaciendaApiClient::class)]
+#[CoversClass(FirmaDigitalService::class)]
+#[CoversClass(XmlComprobanteBuilder::class)]
+#[CoversClass(HaciendaController::class)]
 class HaciendaIntegrationTest extends TestCase
 {
     protected function setUp(): void
@@ -51,8 +55,6 @@ class HaciendaIntegrationTest extends TestCase
         Config::set('hacienda.rate_limit.max_requests_per_second', 8);
         Config::set('hacienda.rate_limit.max_requests_per_minute', 480);
     }
-
-    // ========== SERVICE STRUCTURE TESTS ==========
 
     public function test_hacienda_services_exist(): void
     {
@@ -109,8 +111,6 @@ class HaciendaIntegrationTest extends TestCase
         $this->assertNotNull(config('hacienda.api_urls.sandbox'));
     }
 
-    // ========== RATE LIMITER TESTS ==========
-
     public function test_rate_limiter_allows_requests(): void
     {
         $rateLimiter = new RateLimiter();
@@ -129,42 +129,29 @@ class HaciendaIntegrationTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $stats['current_second']['requests']);
     }
 
-    // ========== MODEL TESTS ==========
-
-    public function test_hacienda_model_structure(): void
+    public function test_canonical_comprobante_fe_model_replaces_legacy_hacienda_comprobante(): void
     {
-        $this->assertTrue(class_exists(HaciendaComprobante::class));
+        $this->assertFalse(class_exists('App\Models\HaciendaComprobante'));
+        $this->assertTrue(class_exists(ComprobanteElectronicoFe::class));
 
-        $hacienda = new HaciendaComprobante();
-        $fillable = $hacienda->getFillable();
+        $comprobante = new ComprobanteElectronicoFe();
+        $fillable = $comprobante->getFillable();
 
-        $this->assertContains('comprobante_id', $fillable);
         $this->assertNotContains('empresa_id', $fillable);
         $this->assertContains('clave', $fillable);
-        $this->assertContains('tipo_comprobante', $fillable);
+        $this->assertContains('tipo_documento', $fillable);
         $this->assertContains('estado', $fillable);
     }
 
-    public function test_hacienda_model_has_state_methods(): void
+    public function test_hacienda_controller_exists_in_canonical_api_namespace(): void
     {
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'markAsSigned'));
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'markAsSent'));
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'markAsAccepted'));
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'markAsRejected'));
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'markAsError'));
-        $this->assertTrue(method_exists(HaciendaComprobante::class, 'isReadyForSending'));
-    }
-
-    // ========== CONTROLLER TESTS ==========
-
-    public function test_hacienda_controller_exists(): void
-    {
-        $this->assertTrue(class_exists('App\Http\Controllers\Api\V1\HaciendaController'));
+        $this->assertTrue(class_exists(HaciendaController::class));
+        $this->assertFalse(class_exists('App\Http\Controllers\Api\V1\HaciendaController'));
     }
 
     public function test_hacienda_controller_uses_di(): void
     {
-        $reflection = new \ReflectionClass('App\Http\Controllers\Api\V1\HaciendaController');
+        $reflection = new \ReflectionClass(HaciendaController::class);
         $constructor = $reflection->getConstructor();
 
         $this->assertNotNull($constructor, 'HaciendaController debe tener constructor con DI');

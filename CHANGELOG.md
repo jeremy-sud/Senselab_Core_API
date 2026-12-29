@@ -9,6 +9,33 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.2.0] — 2026-12-29 — Bloque 7: Descomposición Modular de God Services (`0` > 750 LOC), Unificación `API/`, Telemetría Pre-Sunset `ADR-002` y Retiro de Legado (`FASES 61–63`)
+
+### FASE 61 — Descomposición Modular de "God Services" y Modelos Gordos (`TD-05`)
+- **`XmlComprobanteBuilder` (`1,714 → 183 LOC`):** Extraídos 8 builders cohesivos en `app/Services/Hacienda/Xml/Sections/` (`XmlNodeFactory`, `XsdSchemaValidator`, `EmisorReceptorSectionBuilder`, `ImpuestoLineaSectionBuilder`, `RepReciboPagoSectionBuilder`, `DetalleLineaSectionBuilder`, `ResumenFacturaSectionBuilder`, `InformacionReferenciaSectionBuilder`) manteniendo 100% cumplimiento XSD v4.4.
+- **`DataRetentionPolicy` (`619 → 198 LOC`):** Extraído motor de retención/anonimización/archivado hacia `App\Services\Compliance\DataRetentionExecutionService` e inyectado en `ComplianceDashboardService` conservando wrappers delgados retrocompatibles en el modelo.
+- **Orquestadores ERP e IA:** Descompuestos `VentaService` (`1,243 → 395 LOC` → 5 colaboradores en `app/Services/Ventas/`), `OrdenCompraService` (`1,024 → 314 LOC` → `OrdenCompraReceptionService` + `KardexReplayService`), `TaxReportingService` (`993 → 105 LOC` → 4 colaboradores en `app/Services/Tax/`) y `PredictionService` (`915 → 95 LOC` → `DemandForecastCalculator` + `InventoryAlertAnalyzer`).
+- **Servicios Tier 2 `> 750 LOC` (`0` servicios `> 750 LOC` en todo `app/Services/`):** Descompuestos `CostaRicaPublicApiService` (`825 → 356`), `TransportSelfServiceTicketService` (`815 → 427`), `FirmaDigitalService` (`785 → 423`), `XadesEpesSigner` (`763 → 355`) y `ConciliacionBancariaService` (`759 → 548`).
+
+### FASE 62 — Consolidación `Api/V1` → `API`, `ApiResponse` y Telemetría Pre-Sunset `ADR-002` (`TD-06`, `TD-07`, `TD-08`)
+- **Unificación `Api/V1/` → `API/`:** Migrados `HaciendaController` y los 4 controladores IA (`Anomaly`, `Cabys`, `Content`, `Credit`) al árbol único `app/Http/Controllers/API/` preservando URIs canónicas (`/api/v1/hacienda/*`, `/api/ai/*`) y eliminando la carpeta case-sensitive `app/Http/Controllers/Api/`.
+- **Estandarización Progresiva `ApiResponse`:** Extendido `ApiResponse::successResponse()` con soporte opcional `array $meta = []` y adoptado en los controladores IA migrados, `QueueObservabilityController` y `DeprecationObservabilityController` sin rupturas JSON.
+- **Telemetría Pre-Sunset (`ADR-002`):** Creado `DeprecationTelemetryService` con cardinalidad estrictamente acotada a los 14 patrones de `SunsetMonitorMiddleware::DEPRECATED_ALIASES` (Redis DB 1 `HINCRBY`/`SADD`/`HSET` con TTL 30 días + fallback `Cache`); publicadas métricas Prometheus `senselab_api_deprecated_requests_total` y `senselab_api_deprecated_days_until_sunset` en `GET /api/metrics`; expuesto `GET /api/observabilidad/deprecations` (`DeprecationObservabilityController` con RBAC `permission:ver-configuracion` y `#[OA\Get]`), cubierto por `DeprecationTelemetryTest` y `DeprecationTelemetryServiceTest`.
+
+### FASE 63 — Retiro de Tabla Legada `hacienda_comprobantes`, Pact/k6 CI y Limpieza Skipped (`TD-09`)
+- **Retiro Seguro y Reversible de `hacienda_comprobantes`:** Creada migración reversible multi-DB `2026_12_29_000001_drop_legacy_hacienda_comprobantes_table.php` con backfill defensivo a `comprobantes_electronicos_fe`; eliminados `HaciendaComprobante`, `HaciendaComprobanteFactory`, `app/Http/Resources/Api/` y `app/Http/Requests/Api/`; actualizado `config/audit.php`, `InstallSecurityFeatures` y sellado con guardián estructural `v62_structural_hygiene_namespace_consolidation_and_legacy_removal_hold()` en `AntigravityRulesComplianceTest`.
+- **QA CI Avanzado (Pact Provider + k6 Staging):** Habilitado job `provider-verification` con `ext-ffi` exclusivo en `.github/workflows/contract-tests.yml` (`--fail-on-skipped`) y creado `.github/workflows/load-smoke-staging.yml` (`grafana/k6:0.55.0` sobre `tests/Load/smoke-test.js`).
+- **Limpieza Tests Skipped y Remediación Supply Chain (`0` CVEs):** Convertidos 2 tests de `FacturacionElectronicaE2ETest` a pruebas deterministas con `Http::fake()` (`35 → 33` skipped totales) y limpiados comentarios obsoletos en `FacturacionElectronicaE2ECasosEdgeTest`; parcheadas 7 vulnerabilidades publicadas el 28 dic 2026 (`egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `masterminds/html5 2.15.1`, `axios ^1.22.0` → **`0 CVEs`**).
+
+### Verificación Bloque 7 (`v6.2.0` Gate Final)
+- **PHPStan Nivel 8 Puro:** **`[OK] No errors`** (`926/926` archivos en `app/`, `0` baseline, `0` comodines, `100%` `strict_types=1`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,521` archivos (`0` style issues)**.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,050` passed (`8,703` assertions), `33` skipped (Pact `ext-ffi` local / sandbox Hacienda), `0` failed, `0` deprecations**.
+- **Verificación Real en MySQL 8.0 (BD temporal aislada `senselab_v620_verify`):** `migrate --force` completo (**`130` migraciones**), `migrate:rollback --step=1 --force` + re-migración `migrate --force` de `2026_12_29_000001_drop_legacy_hacienda_comprobantes_table` al 100%, y las **20 suites críticas de Bloques 3–7** (**`178/178` passed, `1,571` assertions, `0` errors, `0` failures, `0` deprecations**), certificando **`62/62` modelos `BelongsToTenant`** y **`0/79` API Resources con N+1**.
+- **Versionado, Rutas, OpenAPI & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.2.0 en 25 archivos)`** · `route:cache` OK (`774` rutas `/api/*`) · Swagger `v6.2.0` + TS (`34 schemas, 456 endpoints, 681 ops`, `0` fantasma) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
+
 ## [v6.1.0] — 2026-12-20 — Bloque 6: Erradicación Total `phpstan-baseline.neon` (`3,034 → 0`), `strict_types` 100%, Pint Global PSR-12 y Mutation Testing `86.73%` (`FASES 58–60`)
 
 ### Licenciamiento & Metadatos

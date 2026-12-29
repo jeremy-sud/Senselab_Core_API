@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\RequestMetricsMiddleware;
+use App\Services\Observability\DeprecationTelemetryService;
 use App\Services\QueueObservabilityService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class MetricsController extends Controller
 {
     public function __construct(
         private readonly QueueObservabilityService $queueObservability,
+        private readonly DeprecationTelemetryService $deprecationTelemetry = new DeprecationTelemetryService(),
     ) {
     }
 
@@ -223,6 +225,39 @@ class MetricsController extends Controller
             'type' => 'gauge',
             'samples' => [['labels' => $instanceLabels, 'value' => (float) ($summary['error_rate_percent'] ?? 0.0)]],
         ];
+
+        // Telemetría Pre-Sunset ADR-002 (cardinalidad acotada <= 14 alias — FASE 62.3)
+        try {
+            $deprecations = $this->deprecationTelemetry->getSummary();
+            $deprecationSamples = [];
+            foreach ($deprecations['aliases'] as $alias) {
+                $deprecationSamples[] = [
+                    'labels' => array_merge($instanceLabels, [
+                        'alias' => $alias['pattern'],
+                        'successor' => $alias['successor'],
+                    ]),
+                    'value' => $alias['hits'],
+                ];
+            }
+
+            $metrics[] = [
+                'name' => 'senselab_api_deprecated_requests_total',
+                'help' => 'Total de solicitudes recibidas en alias deprecados RFC 8594 / ADR-002',
+                'type' => 'counter',
+                'samples' => $deprecationSamples,
+            ];
+            $metrics[] = [
+                'name' => 'senselab_api_deprecated_days_until_sunset',
+                'help' => 'Días restantes hasta el apagado oficial Sunset (ADR-002)',
+                'type' => 'gauge',
+                'samples' => [[
+                    'labels' => array_merge($instanceLabels, ['sunset_date' => $deprecations['sunset_date']]),
+                    'value' => $deprecations['days_until_sunset'],
+                ]],
+            ];
+        } catch (\Throwable $e) {
+            Log::debug('No se pudieron recolectar métricas de deprecaciones', ['error' => $e->getMessage()]);
+        }
 
         return $metrics;
     }

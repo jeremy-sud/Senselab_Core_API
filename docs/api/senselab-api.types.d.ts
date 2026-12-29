@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.1.0)
- * Schemas: 34 | Paths: 455
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.2.0)
+ * Schemas: 34 | Paths: 456
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.1.0";
+export type SenselabApiVersion = "6.2.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
@@ -919,6 +919,7 @@ export interface SenselabApiPaths {
   "/api/observabilidad/colas": { GET: { operationId: "obtenerEstadoColas" } };
   "/api/observabilidad/colas/fallidos/{uuid}": { DELETE: { operationId: "eliminarJobFallido" } };
   "/api/observabilidad/colas/reintentar": { POST: { operationId: "reintentarJobsFallidos" } };
+  "/api/observabilidad/deprecations": { GET: { operationId: "obtenerTelemetriaDeprecaciones" } };
   "/api/ordenes-compra": { GET: { operationId: "f9c1b07b21073dba6d6804a09b0c511e" }; POST: { operationId: "8529c6f7ffb013f5c17326754ddb3441" } };
   "/api/ordenes-compra/pendientes/list": { GET: { operationId: "ordenesCompraPendientes" } };
   "/api/ordenes-compra/proveedor/{proveedorId}": { GET: { operationId: "ordenesCompraPorProveedor" } };

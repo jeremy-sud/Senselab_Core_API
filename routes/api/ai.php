@@ -10,10 +10,10 @@
 use App\Http\Controllers\API\AI\OCRController;
 use App\Http\Controllers\API\AI\ChatbotController;
 use App\Http\Controllers\API\AI\PredictionController;
-use App\Http\Controllers\Api\V1\AI\AnomalyController;
-use App\Http\Controllers\Api\V1\AI\ContentController;
-use App\Http\Controllers\Api\V1\AI\CabysController;
-use App\Http\Controllers\Api\V1\AI\CreditController;
+use App\Http\Controllers\API\AI\AnomalyController;
+use App\Http\Controllers\API\AI\ContentController;
+use App\Http\Controllers\API\AI\CabysController;
+use App\Http\Controllers\API\AI\CreditController;
 use Illuminate\Support\Facades\Route;
 
 /*

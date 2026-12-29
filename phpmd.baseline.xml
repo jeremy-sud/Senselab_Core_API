@@ -113,12 +113,12 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/VentaController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/WebhookController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ZonaGeograficaController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/Api/V1/AI/AnomalyController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/Api/V1/AI/CabysController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/Api/V1/AI/ContentController.php"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/Api/V1/AI/CreditController.php"/>
-  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/Api/V1/AI/CreditController.php" method="batchCalculate"/>
-  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/Api/V1/HaciendaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/AnomalyController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/CabysController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/ContentController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/CreditController.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/API/AI/CreditController.php" method="batchCalculate"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/HaciendaController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/ComplianceDashboardController.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/ComplianceDashboardController.php"/>
   <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Http/Controllers/ComprobanteElectronicoController.php"/>
@@ -148,7 +148,6 @@
   <violation rule="PHPMD\Rule\Naming\LongClassName" file="app/Http/Requests/UpdateComprobanteRecibidoElectronicoRequest.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Requests/UpdateCuentaBancariaRequest.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AlmacenResource.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/Api/V1/Hacienda/HaciendaComprobanteCollection.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ArchivoResource.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AsientoContableResource.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AuditoriaActividadResource.php"/>

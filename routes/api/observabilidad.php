@@ -7,6 +7,7 @@
  * @package routes/api
  */
 
+use App\Http\Controllers\API\DeprecationObservabilityController;
 use App\Http\Controllers\API\QueueObservabilityController;
 use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\MetricsController;
@@ -63,4 +64,11 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('observabilidad/col
     Route::delete('/fallidos/{uuid}', [QueueObservabilityController::class, 'forget'])
         ->middleware('permission:editar-configuracion')
         ->name('observabilidad.colas.forget');
+});
+
+// Telemetría Pre-Sunset de Alias Deprecados (ADR-002 / FASE 62.3)
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('observabilidad/deprecations')->group(function () {
+    Route::get('/', [DeprecationObservabilityController::class, 'index'])
+        ->middleware('permission:ver-configuracion')
+        ->name('observabilidad.deprecations.index');
 });

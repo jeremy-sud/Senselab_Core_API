@@ -13,7 +13,7 @@ use App\Http\Controllers\ConsecutivoFeController;
 use App\Http\Controllers\ComprobanteElectronicoController;
 use App\Http\Controllers\API\MensajeHaciendaController;
 use App\Http\Controllers\API\TipoComprobanteFeController;
-use App\Http\Controllers\Api\V1\HaciendaController;
+use App\Http\Controllers\API\HaciendaController;
 use Illuminate\Support\Facades\Route;
 
 /*

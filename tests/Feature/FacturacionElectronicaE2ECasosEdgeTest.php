@@ -135,8 +135,6 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
     #[Test]
     public function validacion_totales_incorrectos_rechaza_comprobante()
     {
-        // $this->markTestSkipped('Validación de totales aún no implementada en FormRequest');
-
         $facturaData = [
             'tipo_documento' => '01',
             'consecutivo' => '00100001010000000001',
@@ -232,8 +230,6 @@ class FacturacionElectronicaE2ECasosEdgeTest extends TestCase
     #[Test]
     public function factura_exenta_no_aplica_impuestos()
     {
-        // $this->markTestSkipped('Test presenta error 500 - requiere investigación adicional del cálculo de totales con líneas exentas');
-
         Queue::fake();
 
         // Mock de servicios externos

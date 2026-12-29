@@ -8,6 +8,9 @@ use App\Models\ComprobanteElectronicoFe;
 use App\Models\FeLineaDetalle;
 use App\Models\FeCertificadoDigital;
 use App\Services\Hacienda\HaciendaApiClient;
+use App\Services\Hacienda\OAuthTokenManager;
+use App\Services\Hacienda\RateLimiter;
+use Illuminate\Support\Facades\Http;
 use App\Services\Hacienda\Xml\XmlComprobanteBuilder;
 use App\Services\Hacienda\Xml\FirmaDigitalService;
 use App\Services\Hacienda\ClaveNumericaGenerator;
@@ -266,62 +269,80 @@ class FacturacionElectronicaE2ETest extends TestCase
     #[Test]
     public function envio_a_hacienda_retorna_respuesta_exitosa()
     {
-        $this->markTestSkipped('Requiere certificado real y credenciales de Hacienda');
-
         $comprobante = ComprobanteElectronicoFe::factory()->create([
             'empresa_id' => $this->empresa->id,
-            'xml_firmado' => '<xml>test</xml>', // En test real, usar XML firmado válido
+            'xml_firmado' => '<FacturaElectronica><Clave>test</Clave></FacturaElectronica>',
         ]);
 
-        try {
-            $response = $this->haciendaClient->enviarComprobante(
-                $comprobante->clave,
-                base64_encode($comprobante->xml_firmado),
-                $comprobante->fecha_emision->toIso8601String(),
-                [
-                    'tipoIdentificacion' => '02',
-                    'numeroIdentificacion' => $this->empresa->num_identificacion_dgt,
-                ],
-                [
-                    'tipoIdentificacion' => $comprobante->receptor_tipo_identificacion,
-                    'numeroIdentificacion' => $comprobante->receptor_numero_identificacion,
-                ]
-            );
+        Http::fake([
+            '*/recepcion' => Http::response('', 202, [
+                'Location' => 'https://api-sandbox.comprobanteselectronicos.go.cr/recepcion/v1/recepcion/' . $comprobante->clave,
+            ]),
+        ]);
 
-            // Validar respuesta
-            $this->assertIsArray($response);
-            $this->assertArrayHasKey('status', $response);
+        $tokenManager = \Mockery::mock(OAuthTokenManager::class);
+        $tokenManager->shouldReceive('getValidToken')->once()->andReturn('fake-sandbox-jwt-token');
 
-            // Estado esperado: 201 (recibido) o 202 (aceptado)
-            $this->assertContains($response['status'], [201, 202]);
+        $rateLimiter = \Mockery::mock(RateLimiter::class);
+        $rateLimiter->shouldReceive('waitIfNeeded')->once();
+        $rateLimiter->shouldReceive('recordRequest')->once();
 
-        } catch (\Exception $e) {
-            $this->fail('Error al enviar comprobante: ' . $e->getMessage());
-        }
+        $client = new HaciendaApiClient($this->empresa->id, 'sandbox', $tokenManager, $rateLimiter);
+
+        $response = $client->enviarComprobante(
+            $comprobante->clave,
+            base64_encode((string) $comprobante->xml_firmado),
+            $comprobante->fecha_emision->toIso8601String(),
+            [
+                'tipoIdentificacion' => '02',
+                'numeroIdentificacion' => $this->empresa->num_identificacion_dgt,
+            ],
+            [
+                'tipoIdentificacion' => $comprobante->receptor_tipo_identificacion,
+                'numeroIdentificacion' => $comprobante->receptor_numero_identificacion,
+            ]
+        );
+
+        $this->assertIsArray($response);
+        $this->assertTrue($response['success'] ?? false);
+        $this->assertSame(202, $response['status_code'] ?? null);
     }
 
     #[Test]
     public function consulta_estado_comprobante_enviado()
     {
-        $this->markTestSkipped('Requiere certificado real y credenciales de Hacienda');
-
         $comprobante = ComprobanteElectronicoFe::factory()->create([
             'empresa_id' => $this->empresa->id,
             'estado' => 'enviando',
         ]);
 
-        try {
-            $response = $this->haciendaClient->consultarEstado($comprobante->clave);
+        $mensajeXml = base64_encode('<MensajeHacienda><Clave>' . $comprobante->clave . '</Clave><Mensaje>1</Mensaje></MensajeHacienda>');
 
-            $this->assertIsArray($response);
-            $this->assertArrayHasKey('ind-estado', $response);
+        Http::fake([
+            '*/recepcion/' . $comprobante->clave => Http::response([
+                'clave' => $comprobante->clave,
+                'fecha' => now()->toIso8601String(),
+                'ind-estado' => 'aceptado',
+                'respuesta-xml' => $mensajeXml,
+            ], 200),
+        ]);
 
-            // Estados posibles: aceptado, rechazado, procesando
-            $this->assertContains($response['ind-estado'], ['aceptado', 'rechazado', 'procesando']);
+        $tokenManager = \Mockery::mock(OAuthTokenManager::class);
+        $tokenManager->shouldReceive('getValidToken')->once()->andReturn('fake-sandbox-jwt-token');
 
-        } catch (\Exception $e) {
-            $this->fail('Error al consultar estado: ' . $e->getMessage());
-        }
+        $rateLimiter = \Mockery::mock(RateLimiter::class);
+        $rateLimiter->shouldReceive('waitIfNeeded')->once();
+        $rateLimiter->shouldReceive('recordRequest')->once();
+
+        $client = new HaciendaApiClient($this->empresa->id, 'sandbox', $tokenManager, $rateLimiter);
+
+        $response = $client->consultarEstado($comprobante->clave);
+
+        $this->assertIsArray($response);
+        $this->assertTrue($response['success'] ?? false);
+        $this->assertSame(200, $response['status_code'] ?? null);
+        $this->assertSame('aceptado', $response['data']['ind-estado'] ?? null);
+        $this->assertSame($mensajeXml, $response['data']['respuesta-xml'] ?? null);
     }
 
     #[Test]

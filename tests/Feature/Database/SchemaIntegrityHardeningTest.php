@@ -23,7 +23,6 @@ use App\Models\DetalleAsiento;
 use App\Models\DetalleVenta;
 use App\Models\FeLineaDetalle;
 use App\Models\FeLineaImpuesto;
-use App\Models\HaciendaComprobante;
 use App\Models\HorarioRuta;
 use App\Models\ModeloBus;
 use App\Models\MovimientoPresupuesto;
@@ -480,7 +479,6 @@ class SchemaIntegrityHardeningTest extends TestCase
             'cuenta_bancaria_id' => $cuentaBancaria->id,
         ])->id);
 
-        $this->assertNotNull(HaciendaComprobante::factory()->create(['empresa_id' => $empresa->id])->id);
         $this->assertNotNull(MovimientoPresupuesto::factory()->create(['empresa_id' => $empresa->id])->id);
     }
 }

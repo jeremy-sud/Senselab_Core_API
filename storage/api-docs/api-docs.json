@@ -12,7 +12,7 @@
             "name": "Apache License 2.0",
             "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "version": "6.1.0"
+        "version": "6.2.0"
     },
     "servers": [
         {
@@ -25,6 +25,498 @@
         }
     ],
     "paths": {
+        "/api/ai/anomalies/sales": {
+            "post": {
+                "tags": [
+                    "AI - Detección de Anomalías"
+                ],
+                "summary": "Detectar anomalías en ventas",
+                "description": "Analiza transacciones de ventas para detectar patrones anómalos usando IA",
+                "operationId": "detectSalesAnomalies",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-03-31"
+                                    },
+                                    "sensitivity": {
+                                        "type": "string",
+                                        "example": "medium",
+                                        "enum": [
+                                            "low",
+                                            "medium",
+                                            "high"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Anomalías detectadas exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/anomalies/cash-flow": {
+            "post": {
+                "tags": [
+                    "AI - Detección de Anomalías"
+                ],
+                "summary": "Detectar anomalías en flujo de caja",
+                "description": "Analiza el flujo de caja para identificar movimientos inusuales",
+                "operationId": "detectCashFlowAnomalies",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-03-31"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Anomalías de flujo de caja detectadas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/anomalies/accounting": {
+            "post": {
+                "tags": [
+                    "AI - Detección de Anomalías"
+                ],
+                "summary": "Detectar anomalías contables",
+                "description": "Detecta descuentos excesivos y patrones contables irregulares",
+                "operationId": "detectAccountingAnomalies",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-03-31"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Anomalías contables detectadas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/anomalies/audit": {
+            "post": {
+                "tags": [
+                    "AI - Detección de Anomalías"
+                ],
+                "summary": "Ejecutar auditoría completa",
+                "description": "Ejecuta un análisis integral de anomalías: ventas, flujo de caja, contabilidad y descuentos",
+                "operationId": "runFullAudit",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-03-31"
+                                    },
+                                    "include_ai_analysis": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Auditoría completa ejecutada"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/cabys/classify": {
+            "post": {
+                "tags": [
+                    "AI - Clasificación CABYS"
+                ],
+                "summary": "Clasificar producto en CABYS",
+                "description": "Clasifica un producto según la descripción y sugiere códigos CABYS usando IA",
+                "operationId": "classifyProduct",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "description"
+                                ],
+                                "properties": {
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Arroz blanco grano largo",
+                                        "maxLength": 500,
+                                        "minLength": 3
+                                    },
+                                    "category_hint": {
+                                        "type": "string",
+                                        "example": "Alimentos",
+                                        "maxLength": 100
+                                    },
+                                    "max_suggestions": {
+                                        "type": "integer",
+                                        "example": 5,
+                                        "maximum": 10,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Producto clasificado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/cabys/batch": {
+            "post": {
+                "tags": [
+                    "AI - Clasificación CABYS"
+                ],
+                "summary": "Clasificar múltiples productos en CABYS",
+                "description": "Clasifica un lote de hasta 50 productos en códigos CABYS",
+                "operationId": "batchClassifyCabys",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "products"
+                                ],
+                                "properties": {
+                                    "products": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "description": {
+                                                    "type": "string",
+                                                    "maxLength": 500,
+                                                    "minLength": 3
+                                                },
+                                                "id": {
+                                                    "type": "string",
+                                                    "maxLength": 50
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "maxItems": 50,
+                                        "minItems": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Productos clasificados exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/cabys/search": {
+            "get": {
+                "tags": [
+                    "AI - Clasificación CABYS"
+                ],
+                "summary": "Buscar códigos CABYS",
+                "description": "Busca códigos CABYS por descripción textual",
+                "operationId": "searchCabys",
+                "parameters": [
+                    {
+                        "name": "query",
+                        "in": "query",
+                        "description": "Término de búsqueda",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "minLength": 2
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Número máximo de resultados",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 50,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resultados de búsqueda CABYS"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/cabys/validate/{code}": {
+            "get": {
+                "tags": [
+                    "AI - Clasificación CABYS"
+                ],
+                "summary": "Validar código CABYS",
+                "description": "Verifica si un código CABYS es válido y retorna su información",
+                "operationId": "validateCabysCode",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "description": "Código CABYS a validar (8-13 dígitos)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "1010101000100"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Código validado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Formato de código CABYS inválido"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/cabys/suggest/{productoId}": {
+            "get": {
+                "tags": [
+                    "AI - Clasificación CABYS"
+                ],
+                "summary": "Sugerencias CABYS para producto existente",
+                "description": "Obtiene sugerencias de códigos CABYS para un producto registrado en el sistema",
+                "operationId": "suggestCabysForProduct",
+                "parameters": [
+                    {
+                        "name": "productoId",
+                        "in": "path",
+                        "description": "ID del producto",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sugerencias generadas exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Producto no encontrado"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/ai/chat": {
             "post": {
                 "tags": [
@@ -274,6 +766,615 @@
                     },
                     "401": {
                         "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/content/payment-reminder": {
+            "post": {
+                "tags": [
+                    "AI - Generación de Contenido"
+                ],
+                "summary": "Generar recordatorio de pago",
+                "description": "Genera un recordatorio de pago personalizado para un cliente con facturas pendientes",
+                "operationId": "generatePaymentReminder",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cliente_id"
+                                ],
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "factura_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "tone": {
+                                        "type": "string",
+                                        "example": "friendly",
+                                        "enum": [
+                                            "friendly",
+                                            "formal",
+                                            "urgent"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Recordatorio generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "No se encontraron facturas pendientes"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/content/thank-you": {
+            "post": {
+                "tags": [
+                    "AI - Generación de Contenido"
+                ],
+                "summary": "Generar mensaje de agradecimiento",
+                "description": "Genera un mensaje de agradecimiento personalizado (WhatsApp/email) para un cliente",
+                "operationId": "generateThankYouEmail",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cliente_id"
+                                ],
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "context": {
+                                        "type": "string",
+                                        "example": "purchase",
+                                        "enum": [
+                                            "payment",
+                                            "purchase",
+                                            "loyalty",
+                                            "referral"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Mensaje generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/content/invoice-email": {
+            "post": {
+                "tags": [
+                    "AI - Generación de Contenido"
+                ],
+                "summary": "Generar email de factura",
+                "description": "Genera un email formal con carta de cobro para acompañar el envío de una factura",
+                "operationId": "generateInvoiceEmail",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "factura_id"
+                                ],
+                                "properties": {
+                                    "factura_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "include_details": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Email generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Factura no encontrada"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/content/report": {
+            "post": {
+                "tags": [
+                    "AI - Generación de Contenido"
+                ],
+                "summary": "Generar reporte narrativo con IA",
+                "description": "Genera un reporte narrativo sobre un período específico usando IA",
+                "operationId": "generateAIReport",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-01-01"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-03-31"
+                                    },
+                                    "report_type": {
+                                        "type": "string",
+                                        "example": "general",
+                                        "enum": [
+                                            "sales",
+                                            "financial",
+                                            "inventory",
+                                            "general"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Reporte generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/content/custom": {
+            "post": {
+                "tags": [
+                    "AI - Generación de Contenido"
+                ],
+                "summary": "Generar contenido personalizado",
+                "description": "Genera contenido personalizado a partir de un prompt libre, opcionalmente vinculado a un producto",
+                "operationId": "generateCustomContent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "prompt"
+                                ],
+                                "properties": {
+                                    "prompt": {
+                                        "type": "string",
+                                        "example": "Genera descripción de producto",
+                                        "maxLength": 1000
+                                    },
+                                    "producto_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "product",
+                                        "enum": [
+                                            "email",
+                                            "sms",
+                                            "social",
+                                            "notification",
+                                            "product"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Contenido generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/score/{clienteId}": {
+            "get": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Calcular score de crédito",
+                "description": "Calcula el score de crédito (0-100) de un cliente usando análisis de IA",
+                "operationId": "calculateCreditScore",
+                "parameters": [
+                    {
+                        "name": "clienteId",
+                        "in": "path",
+                        "description": "ID del cliente",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Score calculado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Cliente no encontrado"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/analysis/{clienteId}": {
+            "get": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Análisis detallado de crédito",
+                "description": "Obtiene análisis de crédito detallado con factores de riesgo desglosados",
+                "operationId": "getDetailedCreditAnalysis",
+                "parameters": [
+                    {
+                        "name": "clienteId",
+                        "in": "path",
+                        "description": "ID del cliente",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Análisis detallado generado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Cliente no encontrado"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/limit/{clienteId}": {
+            "get": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Recomendar límite de crédito",
+                "description": "Simula y recomienda un límite de crédito apropiado para el cliente",
+                "operationId": "recommendCreditLimit",
+                "parameters": [
+                    {
+                        "name": "clienteId",
+                        "in": "path",
+                        "description": "ID del cliente",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Límite de crédito recomendado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Cliente no encontrado"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/batch": {
+            "post": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Calcular scores masivo",
+                "description": "Calcula scores de crédito para múltiples clientes en lote (máx 100)",
+                "operationId": "batchCalculateCreditScore",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cliente_ids"
+                                ],
+                                "properties": {
+                                    "cliente_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 100,
+                                        "minItems": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Scores calculados"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/ranking": {
+            "get": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Ranking de clientes por score",
+                "description": "Obtiene ranking de clientes ordenado por score de crédito, con filtro opcional por nivel de riesgo",
+                "operationId": "getCreditRanking",
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "desc",
+                            "enum": [
+                                "asc",
+                                "desc"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "risk_level",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "low",
+                                "medium",
+                                "high"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ranking obtenido"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/credit/evaluate": {
+            "post": {
+                "tags": [
+                    "AI - Credit Scoring"
+                ],
+                "summary": "Evaluar riesgo de transacción",
+                "description": "Evalúa el riesgo de una transacción específica simulando el crédito del cliente",
+                "operationId": "evaluateCreditTransaction",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cliente_id",
+                                    "amount"
+                                ],
+                                "properties": {
+                                    "cliente_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "amount": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 150000,
+                                        "minimum": 0
+                                    },
+                                    "payment_terms": {
+                                        "type": "integer",
+                                        "example": 30,
+                                        "maximum": 365,
+                                        "minimum": 0
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Riesgo evaluado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    },
+                    "500": {
+                        "description": "Error interno del servidor"
                     }
                 },
                 "security": [
@@ -8345,6 +9446,110 @@
                 ]
             }
         },
+        "/api/observabilidad/deprecations": {
+            "get": {
+                "tags": [
+                    "Observabilidad"
+                ],
+                "summary": "Consultar telemetría pre-Sunset de alias deprecados (ADR-002)",
+                "description": "Reporta los hits acumulados, inquilinos activos y días restantes hasta el apagado oficial (2027-03-14) de los 14 patrones de alias deprecados RFC 8594/9745.",
+                "operationId": "obtenerTelemetriaDeprecaciones",
+                "responses": {
+                    "200": {
+                        "description": "Diagnóstico de alias deprecados obtenido exitosamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "sunset_date": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2027-03-14T23:59:59Z"
+                                                },
+                                                "days_until_sunset": {
+                                                    "type": "integer",
+                                                    "example": 75
+                                                },
+                                                "total_tracked_aliases": {
+                                                    "type": "integer",
+                                                    "example": 14
+                                                },
+                                                "active_aliases_count": {
+                                                    "type": "integer",
+                                                    "example": 0
+                                                },
+                                                "total_hits": {
+                                                    "type": "integer",
+                                                    "example": 0
+                                                },
+                                                "ready_for_sunset": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "aliases": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "pattern": {
+                                                                "type": "string",
+                                                                "example": "api/user"
+                                                            },
+                                                            "successor": {
+                                                                "type": "string",
+                                                                "example": "/api/me"
+                                                            },
+                                                            "hits": {
+                                                                "type": "integer",
+                                                                "example": 0
+                                                            },
+                                                            "active_tenants_count": {
+                                                                "type": "integer",
+                                                                "example": 0
+                                                            },
+                                                            "active_tenant_ids": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "integer"
+                                                                }
+                                                            },
+                                                            "last_hit_at": {
+                                                                "type": "string",
+                                                                "format": "date-time",
+                                                                "nullable": true
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/detalle-asientos": {
             "get": {
                 "tags": [
@@ -12457,6 +13662,406 @@
                         "description": "Redirección al frontend autorizado con código opaco ?oauth_code=..."
                     }
                 }
+            }
+        },
+        "/api/v1/hacienda/generar": {
+            "post": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Preparar comprobante electrónico para Hacienda v4.4",
+                "description": "Prepara un comprobante electrónico existente (genera clave numérica oficial 506 si aún no posee)",
+                "operationId": "generarComprobanteHacienda",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "comprobante_id"
+                                ],
+                                "properties": {
+                                    "comprobante_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "tipo": {
+                                        "type": "string",
+                                        "example": "01",
+                                        "enum": [
+                                            "01",
+                                            "02",
+                                            "03",
+                                            "04",
+                                            "08",
+                                            "09",
+                                            "10"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Comprobante preparado exitosamente"
+                    },
+                    "200": {
+                        "description": "Comprobante ya existía preparado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "422": {
+                        "description": "Datos de validación inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/{id}/generar-xml": {
+            "post": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Generar y validar XML v4.4 del comprobante",
+                "description": "Genera el XML conforme al XSD oficial DGT v4.4 y lo valida localmente antes de almacenarlo",
+                "operationId": "generarXmlHacienda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID del comprobante electrónico",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "XML v4.4 generado y validado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "Comprobante no encontrado"
+                    },
+                    "422": {
+                        "description": "El XML no cumple el esquema XSD v4.4"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/{id}/firmar": {
+            "post": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Firmar comprobante con certificado digital XAdES-EPES",
+                "description": "Firma el XML v4.4 del comprobante con certificado .p12 según MH-DGT-RES-0027-2024",
+                "operationId": "firmarComprobanteHacienda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID del comprobante electrónico",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "certificado_id"
+                                ],
+                                "properties": {
+                                    "certificado_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Comprobante firmado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "Comprobante no encontrado"
+                    },
+                    "422": {
+                        "description": "XML no generado o certificado inválido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/{id}/enviar": {
+            "post": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Enviar comprobante firmado a Hacienda",
+                "description": "Envía el comprobante firmado XAdES-EPES al API de recepción del Ministerio de Hacienda CR",
+                "operationId": "enviarComprobanteHacienda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID del comprobante electrónico",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Comprobante enviado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "Comprobante no encontrado"
+                    },
+                    "422": {
+                        "description": "Comprobante no está firmado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/{id}/estado": {
+            "get": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Consultar estado en Hacienda",
+                "description": "Consulta el estado actual (`ind-estado` y `respuesta-xml`) en la API de Hacienda y sincroniza el comprobante",
+                "operationId": "getEstadoHacienda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID del comprobante electrónico",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado obtenido exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "Comprobante no encontrado"
+                    },
+                    "422": {
+                        "description": "No se pudo obtener el estado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/estadisticas/resumen": {
+            "get": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Estadísticas de comprobantes Hacienda",
+                "description": "Obtiene estadísticas de comprobantes electrónicos del tenant agrupados por estado",
+                "operationId": "estadisticasHacienda",
+                "responses": {
+                    "200": {
+                        "description": "Estadísticas obtenidas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda": {
+            "get": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Listar comprobantes Hacienda",
+                "description": "Lista comprobantes electrónicos del tenant actual con filtros por estado, tipo v4.4 y clave",
+                "operationId": "indexHacienda",
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pendiente",
+                                "enviando",
+                                "recibido",
+                                "procesando",
+                                "aceptado",
+                                "rechazado",
+                                "error"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "tipo",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "01",
+                                "02",
+                                "03",
+                                "04",
+                                "08",
+                                "09",
+                                "10"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "clave",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado paginado de comprobantes"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/hacienda/{id}": {
+            "get": {
+                "tags": [
+                    "Hacienda - Facturación Electrónica"
+                ],
+                "summary": "Detalle de comprobante Hacienda",
+                "description": "Obtiene el detalle del comprobante electrónico y la respuesta de Hacienda",
+                "operationId": "showHacienda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID del comprobante electrónico",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detalle del comprobante"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "Comprobante no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/horarios-ruta": {
@@ -22112,7 +23717,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.1.0"
+                                            "example": "6.2.0"
                                         },
                                         "api_versioning": {
                                             "properties": {
@@ -27447,1507 +29052,6 @@
                 ]
             }
         },
-        "/api/ai/anomalies/sales": {
-            "post": {
-                "tags": [
-                    "AI - Detección de Anomalías"
-                ],
-                "summary": "Detectar anomalías en ventas",
-                "description": "Analiza transacciones de ventas para detectar patrones anómalos usando IA",
-                "operationId": "detectSalesAnomalies",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_date",
-                                    "end_date"
-                                ],
-                                "properties": {
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-01-01"
-                                    },
-                                    "end_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-03-31"
-                                    },
-                                    "sensitivity": {
-                                        "type": "string",
-                                        "example": "medium",
-                                        "enum": [
-                                            "low",
-                                            "medium",
-                                            "high"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Anomalías detectadas exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/anomalies/cash-flow": {
-            "post": {
-                "tags": [
-                    "AI - Detección de Anomalías"
-                ],
-                "summary": "Detectar anomalías en flujo de caja",
-                "description": "Analiza el flujo de caja para identificar movimientos inusuales",
-                "operationId": "detectCashFlowAnomalies",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_date",
-                                    "end_date"
-                                ],
-                                "properties": {
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-01-01"
-                                    },
-                                    "end_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-03-31"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Anomalías de flujo de caja detectadas"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/anomalies/accounting": {
-            "post": {
-                "tags": [
-                    "AI - Detección de Anomalías"
-                ],
-                "summary": "Detectar anomalías contables",
-                "description": "Detecta descuentos excesivos y patrones contables irregulares",
-                "operationId": "detectAccountingAnomalies",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_date",
-                                    "end_date"
-                                ],
-                                "properties": {
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-01-01"
-                                    },
-                                    "end_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-03-31"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Anomalías contables detectadas"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/anomalies/audit": {
-            "post": {
-                "tags": [
-                    "AI - Detección de Anomalías"
-                ],
-                "summary": "Ejecutar auditoría completa",
-                "description": "Ejecuta un análisis integral de anomalías: ventas, flujo de caja, contabilidad y descuentos",
-                "operationId": "runFullAudit",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_date",
-                                    "end_date"
-                                ],
-                                "properties": {
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-01-01"
-                                    },
-                                    "end_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-03-31"
-                                    },
-                                    "include_ai_analysis": {
-                                        "type": "boolean",
-                                        "example": true
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Auditoría completa ejecutada"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/cabys/classify": {
-            "post": {
-                "tags": [
-                    "AI - Clasificación CABYS"
-                ],
-                "summary": "Clasificar producto en CABYS",
-                "description": "Clasifica un producto según la descripción y sugiere códigos CABYS usando IA",
-                "operationId": "classifyProduct",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "description"
-                                ],
-                                "properties": {
-                                    "description": {
-                                        "type": "string",
-                                        "example": "Arroz blanco grano largo",
-                                        "maxLength": 500,
-                                        "minLength": 3
-                                    },
-                                    "category_hint": {
-                                        "type": "string",
-                                        "example": "Alimentos",
-                                        "maxLength": 100
-                                    },
-                                    "max_suggestions": {
-                                        "type": "integer",
-                                        "example": 5,
-                                        "maximum": 10,
-                                        "minimum": 1
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Producto clasificado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/cabys/batch": {
-            "post": {
-                "tags": [
-                    "AI - Clasificación CABYS"
-                ],
-                "summary": "Clasificar múltiples productos en CABYS",
-                "description": "Clasifica un lote de hasta 50 productos en códigos CABYS",
-                "operationId": "batchClassifyCabys",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "products"
-                                ],
-                                "properties": {
-                                    "products": {
-                                        "type": "array",
-                                        "items": {
-                                            "properties": {
-                                                "description": {
-                                                    "type": "string",
-                                                    "maxLength": 500,
-                                                    "minLength": 3
-                                                },
-                                                "id": {
-                                                    "type": "string",
-                                                    "maxLength": 50
-                                                }
-                                            },
-                                            "type": "object"
-                                        },
-                                        "maxItems": 50,
-                                        "minItems": 1
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Productos clasificados exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/cabys/search": {
-            "get": {
-                "tags": [
-                    "AI - Clasificación CABYS"
-                ],
-                "summary": "Buscar códigos CABYS",
-                "description": "Busca códigos CABYS por descripción textual",
-                "operationId": "searchCabys",
-                "parameters": [
-                    {
-                        "name": "query",
-                        "in": "query",
-                        "description": "Término de búsqueda",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "minLength": 2
-                        }
-                    },
-                    {
-                        "name": "limit",
-                        "in": "query",
-                        "description": "Número máximo de resultados",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 10,
-                            "maximum": 50,
-                            "minimum": 1
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Resultados de búsqueda CABYS"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/cabys/validate/{code}": {
-            "get": {
-                "tags": [
-                    "AI - Clasificación CABYS"
-                ],
-                "summary": "Validar código CABYS",
-                "description": "Verifica si un código CABYS es válido y retorna su información",
-                "operationId": "validateCabysCode",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "description": "Código CABYS a validar (8-13 dígitos)",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "example": "1010101000100"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Código validado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Formato de código CABYS inválido"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/cabys/suggest/{productoId}": {
-            "get": {
-                "tags": [
-                    "AI - Clasificación CABYS"
-                ],
-                "summary": "Sugerencias CABYS para producto existente",
-                "description": "Obtiene sugerencias de códigos CABYS para un producto registrado en el sistema",
-                "operationId": "suggestCabysForProduct",
-                "parameters": [
-                    {
-                        "name": "productoId",
-                        "in": "path",
-                        "description": "ID del producto",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Sugerencias generadas exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "Producto no encontrado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/content/payment-reminder": {
-            "post": {
-                "tags": [
-                    "AI - Generación de Contenido"
-                ],
-                "summary": "Generar recordatorio de pago",
-                "description": "Genera un recordatorio de pago personalizado para un cliente con facturas pendientes",
-                "operationId": "generatePaymentReminder",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "cliente_id"
-                                ],
-                                "properties": {
-                                    "cliente_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "factura_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        }
-                                    },
-                                    "tone": {
-                                        "type": "string",
-                                        "example": "friendly",
-                                        "enum": [
-                                            "friendly",
-                                            "formal",
-                                            "urgent"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Recordatorio generado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "No se encontraron facturas pendientes"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/content/thank-you": {
-            "post": {
-                "tags": [
-                    "AI - Generación de Contenido"
-                ],
-                "summary": "Generar mensaje de agradecimiento",
-                "description": "Genera un mensaje de agradecimiento personalizado (WhatsApp/email) para un cliente",
-                "operationId": "generateThankYouEmail",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "cliente_id"
-                                ],
-                                "properties": {
-                                    "cliente_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "context": {
-                                        "type": "string",
-                                        "example": "purchase",
-                                        "enum": [
-                                            "payment",
-                                            "purchase",
-                                            "loyalty",
-                                            "referral"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Mensaje generado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/content/invoice-email": {
-            "post": {
-                "tags": [
-                    "AI - Generación de Contenido"
-                ],
-                "summary": "Generar email de factura",
-                "description": "Genera un email formal con carta de cobro para acompañar el envío de una factura",
-                "operationId": "generateInvoiceEmail",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "factura_id"
-                                ],
-                                "properties": {
-                                    "factura_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "include_details": {
-                                        "type": "boolean",
-                                        "example": true
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Email generado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "Factura no encontrada"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/content/report": {
-            "post": {
-                "tags": [
-                    "AI - Generación de Contenido"
-                ],
-                "summary": "Generar reporte narrativo con IA",
-                "description": "Genera un reporte narrativo sobre un período específico usando IA",
-                "operationId": "generateAIReport",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_date",
-                                    "end_date"
-                                ],
-                                "properties": {
-                                    "start_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-01-01"
-                                    },
-                                    "end_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "example": "2026-03-31"
-                                    },
-                                    "report_type": {
-                                        "type": "string",
-                                        "example": "general",
-                                        "enum": [
-                                            "sales",
-                                            "financial",
-                                            "inventory",
-                                            "general"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Reporte generado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/content/custom": {
-            "post": {
-                "tags": [
-                    "AI - Generación de Contenido"
-                ],
-                "summary": "Generar contenido personalizado",
-                "description": "Genera contenido personalizado a partir de un prompt libre, opcionalmente vinculado a un producto",
-                "operationId": "generateCustomContent",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "prompt"
-                                ],
-                                "properties": {
-                                    "prompt": {
-                                        "type": "string",
-                                        "example": "Genera descripción de producto",
-                                        "maxLength": 1000
-                                    },
-                                    "producto_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "type": {
-                                        "type": "string",
-                                        "example": "product",
-                                        "enum": [
-                                            "email",
-                                            "sms",
-                                            "social",
-                                            "notification",
-                                            "product"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Contenido generado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/score/{clienteId}": {
-            "get": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Calcular score de crédito",
-                "description": "Calcula el score de crédito (0-100) de un cliente usando análisis de IA",
-                "operationId": "calculateCreditScore",
-                "parameters": [
-                    {
-                        "name": "clienteId",
-                        "in": "path",
-                        "description": "ID del cliente",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Score calculado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "Cliente no encontrado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/analysis/{clienteId}": {
-            "get": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Análisis detallado de crédito",
-                "description": "Obtiene análisis de crédito detallado con factores de riesgo desglosados",
-                "operationId": "getDetailedCreditAnalysis",
-                "parameters": [
-                    {
-                        "name": "clienteId",
-                        "in": "path",
-                        "description": "ID del cliente",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Análisis detallado generado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "Cliente no encontrado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/limit/{clienteId}": {
-            "get": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Recomendar límite de crédito",
-                "description": "Simula y recomienda un límite de crédito apropiado para el cliente",
-                "operationId": "recommendCreditLimit",
-                "parameters": [
-                    {
-                        "name": "clienteId",
-                        "in": "path",
-                        "description": "ID del cliente",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Límite de crédito recomendado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "404": {
-                        "description": "Cliente no encontrado"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/batch": {
-            "post": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Calcular scores masivo",
-                "description": "Calcula scores de crédito para múltiples clientes en lote (máx 100)",
-                "operationId": "batchCalculateCreditScore",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "cliente_ids"
-                                ],
-                                "properties": {
-                                    "cliente_ids": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "integer"
-                                        },
-                                        "maxItems": 100,
-                                        "minItems": 1
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Scores calculados"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/ranking": {
-            "get": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Ranking de clientes por score",
-                "description": "Obtiene ranking de clientes ordenado por score de crédito, con filtro opcional por nivel de riesgo",
-                "operationId": "getCreditRanking",
-                "parameters": [
-                    {
-                        "name": "order",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "desc",
-                            "enum": [
-                                "asc",
-                                "desc"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "limit",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 20,
-                            "maximum": 100,
-                            "minimum": 1
-                        }
-                    },
-                    {
-                        "name": "risk_level",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "low",
-                                "medium",
-                                "high"
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Ranking obtenido"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/ai/credit/evaluate": {
-            "post": {
-                "tags": [
-                    "AI - Credit Scoring"
-                ],
-                "summary": "Evaluar riesgo de transacción",
-                "description": "Evalúa el riesgo de una transacción específica simulando el crédito del cliente",
-                "operationId": "evaluateCreditTransaction",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "cliente_id",
-                                    "amount"
-                                ],
-                                "properties": {
-                                    "cliente_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "amount": {
-                                        "type": "number",
-                                        "format": "float",
-                                        "example": 150000,
-                                        "minimum": 0
-                                    },
-                                    "payment_terms": {
-                                        "type": "integer",
-                                        "example": 30,
-                                        "maximum": 365,
-                                        "minimum": 0
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Riesgo evaluado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    },
-                    "500": {
-                        "description": "Error interno del servidor"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/generar": {
-            "post": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Preparar comprobante electrónico para Hacienda v4.4",
-                "description": "Prepara un comprobante electrónico existente (genera clave numérica oficial 506 si aún no posee)",
-                "operationId": "generarComprobanteHacienda",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "comprobante_id"
-                                ],
-                                "properties": {
-                                    "comprobante_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "tipo": {
-                                        "type": "string",
-                                        "example": "01",
-                                        "enum": [
-                                            "01",
-                                            "02",
-                                            "03",
-                                            "04",
-                                            "08",
-                                            "09",
-                                            "10"
-                                        ]
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Comprobante preparado exitosamente"
-                    },
-                    "200": {
-                        "description": "Comprobante ya existía preparado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "422": {
-                        "description": "Datos de validación inválidos"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/{id}/generar-xml": {
-            "post": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Generar y validar XML v4.4 del comprobante",
-                "description": "Genera el XML conforme al XSD oficial DGT v4.4 y lo valida localmente antes de almacenarlo",
-                "operationId": "generarXmlHacienda",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID del comprobante electrónico",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "XML v4.4 generado y validado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "404": {
-                        "description": "Comprobante no encontrado"
-                    },
-                    "422": {
-                        "description": "El XML no cumple el esquema XSD v4.4"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/{id}/firmar": {
-            "post": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Firmar comprobante con certificado digital XAdES-EPES",
-                "description": "Firma el XML v4.4 del comprobante con certificado .p12 según MH-DGT-RES-0027-2024",
-                "operationId": "firmarComprobanteHacienda",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID del comprobante electrónico",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "certificado_id"
-                                ],
-                                "properties": {
-                                    "certificado_id": {
-                                        "type": "integer",
-                                        "example": 1
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Comprobante firmado exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "404": {
-                        "description": "Comprobante no encontrado"
-                    },
-                    "422": {
-                        "description": "XML no generado o certificado inválido"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/{id}/enviar": {
-            "post": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Enviar comprobante firmado a Hacienda",
-                "description": "Envía el comprobante firmado XAdES-EPES al API de recepción del Ministerio de Hacienda CR",
-                "operationId": "enviarComprobanteHacienda",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID del comprobante electrónico",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Comprobante enviado"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "404": {
-                        "description": "Comprobante no encontrado"
-                    },
-                    "422": {
-                        "description": "Comprobante no está firmado"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/{id}/estado": {
-            "get": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Consultar estado en Hacienda",
-                "description": "Consulta el estado actual (`ind-estado` y `respuesta-xml`) en la API de Hacienda y sincroniza el comprobante",
-                "operationId": "getEstadoHacienda",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID del comprobante electrónico",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Estado obtenido exitosamente"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "404": {
-                        "description": "Comprobante no encontrado"
-                    },
-                    "422": {
-                        "description": "No se pudo obtener el estado"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/estadisticas/resumen": {
-            "get": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Estadísticas de comprobantes Hacienda",
-                "description": "Obtiene estadísticas de comprobantes electrónicos del tenant agrupados por estado",
-                "operationId": "estadisticasHacienda",
-                "responses": {
-                    "200": {
-                        "description": "Estadísticas obtenidas"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda": {
-            "get": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Listar comprobantes Hacienda",
-                "description": "Lista comprobantes electrónicos del tenant actual con filtros por estado, tipo v4.4 y clave",
-                "operationId": "indexHacienda",
-                "parameters": [
-                    {
-                        "name": "estado",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "pendiente",
-                                "enviando",
-                                "recibido",
-                                "procesando",
-                                "aceptado",
-                                "rechazado",
-                                "error"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "tipo",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "enum": [
-                                "01",
-                                "02",
-                                "03",
-                                "04",
-                                "08",
-                                "09",
-                                "10"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "clave",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "default": 15
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Listado paginado de comprobantes"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/hacienda/{id}": {
-            "get": {
-                "tags": [
-                    "Hacienda - Facturación Electrónica"
-                ],
-                "summary": "Detalle de comprobante Hacienda",
-                "description": "Obtiene el detalle del comprobante electrónico y la respuesta de Hacienda",
-                "operationId": "showHacienda",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "ID del comprobante electrónico",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Detalle del comprobante"
-                    },
-                    "401": {
-                        "description": "No autenticado"
-                    },
-                    "403": {
-                        "description": "Sin permiso"
-                    },
-                    "404": {
-                        "description": "Comprobante no encontrado"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
         "/api/compliance/dashboard": {
             "get": {
                 "tags": [
@@ -31220,7 +31324,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.1.0"
+                                            "example": "6.2.0"
                                         },
                                         "environment": {
                                             "type": "string",
@@ -35138,8 +35242,24 @@
     },
     "tags": [
         {
+            "name": "AI - Detección de Anomalías",
+            "description": "Endpoints para detección de anomalías financieras mediante IA"
+        },
+        {
+            "name": "AI - Clasificación CABYS",
+            "description": "Endpoints para clasificación automática de códigos CABYS (Catálogo de Bienes y Servicios de Costa Rica) mediante IA"
+        },
+        {
             "name": "AI - Chatbot",
             "description": "Asistente virtual ERP (Google Gemini) con redacción PII para consultas en lenguaje natural del ERP"
+        },
+        {
+            "name": "AI - Generación de Contenido",
+            "description": "Endpoints para generación automática de emails, recordatorios, descripciones y reportes usando IA"
+        },
+        {
+            "name": "AI - Credit Scoring",
+            "description": "Endpoints para análisis de riesgo crediticio y scoring de clientes mediante IA"
         },
         {
             "name": "AI - OCR",
@@ -35172,6 +35292,10 @@
         {
             "name": "Certificados Digitales FE",
             "description": "Gestión de certificados digitales para firma de comprobantes electrónicos"
+        },
+        {
+            "name": "Hacienda - Facturación Electrónica",
+            "description": "Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4 (MH-DGT-RES-0027-2024)"
         },
         {
             "name": "Logs de Acceso",
@@ -35220,26 +35344,6 @@
         {
             "name": "Zonas Geográficas",
             "description": "Gestión de zonas geográficas de cobertura (provincias, cantones, distritos)"
-        },
-        {
-            "name": "AI - Detección de Anomalías",
-            "description": "Endpoints para detección de anomalías financieras mediante IA"
-        },
-        {
-            "name": "AI - Clasificación CABYS",
-            "description": "Endpoints para clasificación automática de códigos CABYS (Catálogo de Bienes y Servicios de Costa Rica) mediante IA"
-        },
-        {
-            "name": "AI - Generación de Contenido",
-            "description": "Endpoints para generación automática de emails, recordatorios, descripciones y reportes usando IA"
-        },
-        {
-            "name": "AI - Credit Scoring",
-            "description": "Endpoints para análisis de riesgo crediticio y scoring de clientes mediante IA"
-        },
-        {
-            "name": "Hacienda - Facturación Electrónica",
-            "description": "Integración con el sistema de Hacienda Costa Rica para comprobantes electrónicos v4.4 (MH-DGT-RES-0027-2024)"
         },
         {
             "name": "Compliance",
@@ -35350,6 +35454,10 @@
             "description": "Dashboard"
         },
         {
+            "name": "Observabilidad",
+            "description": "Observabilidad"
+        },
+        {
             "name": "Inventario - Entradas",
             "description": "Inventario - Entradas"
         },
@@ -35436,10 +35544,6 @@
         {
             "name": "Proveedores",
             "description": "Proveedores"
-        },
-        {
-            "name": "Observabilidad",
-            "description": "Observabilidad"
         },
         {
             "name": "Regímenes Tributarios",

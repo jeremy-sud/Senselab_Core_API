@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.1.0-brightgreen" alt="v6.1.0">
+  <img src="https://img.shields.io/badge/version-6.2.0-brightgreen" alt="v6.2.0">
   <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
   <img src="https://img.shields.io/badge/PHP-8.4%20(strict__types)-blue" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Tests-2014%20Passing-success" alt="2014 Passing">
+  <img src="https://img.shields.io/badge/Tests-2050%20Passing-success" alt="2050 Passing">
   <img src="https://img.shields.io/badge/PHPStan-Level%208%20Pure-brightgreen" alt="PHPStan Level 8 Pure">
   <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
   <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">
