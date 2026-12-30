@@ -1,7 +1,7 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sistemassenselab/senselab-core-api",
-    "version": "6.2.0",
+    "version": "6.3.0",
     "type": "project",
     "description": "Sistema ERP Multi-Tenant con Facturación Electrónica para Costa Rica. Desarrollado por Senselab | Build with Sense.",
     "keywords": [
@@ -52,6 +52,8 @@
         "laravel/sanctum": "^4.2",
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^2.10.1",
+        "open-telemetry/exporter-otlp": "^1.8",
+        "open-telemetry/sdk": "^1.21",
         "phpoffice/phpspreadsheet": "^5.5",
         "robrichards/xmlseclibs": "^5.0.3",
         "sentry/sentry-laravel": "^4.20",
@@ -128,10 +130,11 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
+            "infection/extension-installer": true,
+            "pact-foundation/composer-downloads-plugin": true,
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
-            "infection/extension-installer": true,
-            "pact-foundation/composer-downloads-plugin": true
+            "tbachert/spi": true
         }
     },
     "minimum-stability": "stable",

@@ -9,6 +9,25 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.3.0] — 2026-12-30 — Bloque 8: OpenTelemetry OTLP/HTTP Real, Archivado Frío Cifrado S3, Read/Write Split y Preparación Operativa Cutover/Sunset (`FASE 64` ✅ + Tooling `FASE 65` ✅)
+
+### FASE 64 — OpenTelemetry SDK OTLP/HTTP Real y Escalabilidad de Datos (`ADR-003`)
+- **OpenTelemetry OTLP/HTTP (`open-telemetry/sdk 1.21.0` + `open-telemetry/exporter-otlp 1.8.0`):** Transporte OTLP/HTTP `application/json` puro en PHP (sin `ext-grpc` ni `ext-protobuf`, `0 CVEs`); creado `App\Services\Observability\OpenTelemetryTracerService` conectado a `TracingMiddleware` (propagación W3C `traceparent`/`tracestate` + `config/cors.php`), atributos normalizados (`http.request.method`, `http.route`, `http.response.status_code`, `senselab.api.version`, `senselab.tenant.id`, `senselab.api.deprecated`, `senselab.api.successor`), redacción PII, modo fail-open garantizado y limpieza de scope en `ResetSenselabRequestState` (FrankenPHP/Octane); cubierto por `OpenTelemetryTracingTest` sobre `InMemoryExporter` real y sincronizado en `config/tracing.php`, `.env.example`, `kubernetes/base/configmap.yaml` y `ADR-003`.
+- **Archivado Frío Cifrado S3 & Read/Write Split (`config/cold_archive.php` + `ColdArchiveService`):** Archivado por chunks (`NDJSON gzip + AES-256-CBC + manifiesto SHA-256`) y restauración idempotente verificada para `audit_logs`, `auditoria_actividades` y `webhook_logs` preservando FKs `RESTRICT` en MySQL 8.0 y bloqueando purgas `< 1,826` días en tablas estatutarias CNPT Costa Rica (`CNPT_MIN_RETENTION_VIOLATION`); añadidos `php artisan compliance:cold-archive` (programado mensual en `routes/console.php` con `onOneServer()`) y `php artisan compliance:cold-restore`; añadido benchmark k6 `tests/Load/load-read-write-split.js` (`sticky => true`) y suite `ColdArchiveAndScalabilityTest`.
+
+### FASE 65 — Preparación Operativa Cutover FrankenPHP/Octane, Gate Pre-Sunset y Seguridad GitHub (`#191` & Secret Scanning `#3`)
+- **Seguridad GitHub (`#191` & Secret Scanning `#3`):** Mantenido `axios 1.23.0` (`0 CVEs` en `pnpm audit`); creado `.github/secret_scanning.yml` excluyendo `vendor/**` y `node_modules/**` + guardián `v63_secret_scanning_hygiene_and_vendor_exclusion_hold()` en `AntigravityRulesComplianceTest`.
+- **Verificadores y Runbook Operativo:** Creados `php artisan ops:verify-cutover-readiness` (`VerifyCutoverReadinessCommand`), `php artisan api:sunset-readiness` (`SunsetReadinessCommand`, exigiendo fecha `>= 2027-03-14T23:59:59Z` y `0` hits en los 14 alias), runbook `docs/guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md` y suite `OperationalReadinessCommandsTest`.
+
+### Verificación Bloque 8 (`v6.3.0` Gate Final)
+- **PHPStan Nivel 8 Puro:** **`[OK] No errors`** (`932/932` archivos en `app/`, `0` baseline, `0` comodines, `100%` `declare(strict_types=1);`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,531` archivos (`0` style issues)**.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,061` passed (`8,792` assertions), `33` skipped (Pact `ext-ffi` local / sandbox Hacienda), `0` failed, `0` deprecations**.
+- **Verificación Real en MySQL 8.0 (BD temporal aislada `senselab_v630_verify`):** `migrate --force` completo (**`130` migraciones**) y las **10 suites críticas de Bloques 5–8** (**`109/109` passed, `1,112` assertions, `0` errors, `0` failures, `0` deprecations**), certificando `OpenTelemetryTracingTest`, `ColdArchiveAndScalabilityTest`, `OperationalReadinessCommandsTest`, `62/62` `BelongsToTenant`, `0/79` Resources N+1 y `OctaneMultiTenantIsolationTest`.
+- **Versionado, Rutas, OpenAPI, Cutover & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.3.0 en 25 archivos)`** · `ops:verify-cutover-readiness` = **`READY (8/8)`** · `route:cache` OK (`774` rutas `/api/*`) · Swagger `v6.3.0` + TS (`34 schemas, 456 endpoints, 681 ops`, `0` fantasma) · `composer audit --locked` = **`0`** · `pnpm audit --audit-level=low` = **`0`**.
+
+---
+
 ## [v6.2.0] — 2026-12-29 — Bloque 7: Descomposición Modular de God Services (`0` > 750 LOC), Unificación `API/`, Telemetría Pre-Sunset `ADR-002` y Retiro de Legado (`FASES 61–63`)
 
 ### FASE 61 — Descomposición Modular de "God Services" y Modelos Gordos (`TD-05`)

@@ -1,23 +1,23 @@
 # PENDIENTES DEL PROYECTO — Senselab Core API
 
-**Última actualización:** 29 de diciembre de 2026  
-**Versión actual:** `v6.2.0` (**20/22 Fases Completadas** · `0 CVEs` · `2,050` tests SQLite `--fail-on-deprecation` + MySQL 8.0 · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC` · `0` en `Controllers/Api/` · Telemetría Pre-Sunset activa)  
-**Referencia:** [ROADMAP.md](../ROADMAP.md) | [Certificación v6.0.0 GA](CERTIFICACION_V6_GA_GO_NOGO.md) | [ADR-003](architecture/ADR-003-runtime-queues-scalability-v6.md)
+**Última actualización:** 30 de diciembre de 2026  
+**Versión actual:** `v6.3.0` (**21/22 Fases Completadas + Tooling/Gates FASE 65 ✅** · `0 CVEs` · OpenTelemetry OTLP/HTTP real · Archivado Frío Cifrado S3 · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC` · `0` en `Controllers/Api/` · `.github/secret_scanning.yml`)  
+**Referencia:** [ROADMAP.md](../ROADMAP.md) | [Certificación v6.0.0 GA](CERTIFICACION_V6_GA_GO_NOGO.md) | [ADR-003](architecture/ADR-003-runtime-queues-scalability-v6.md) | [Runbook Cutover/D6](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md)
 
 ---
 
-## 📊 Resumen Ejecutivo (`v6.2.0` — 29 dic 2026)
+## 📊 Resumen Ejecutivo (`v6.3.0` — 30 dic 2026)
 
 | Categoría | Estado Actual | Referencia |
 |---|---|---|
-| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`composer audit --locked` = `0`, `pnpm audit` = `0`) | [SECURITY.md](../SECURITY.md) |
-| **Parte I (`FASES 44–57`, `v5.7.0 → v6.0.0 GA`)** | 🏆 **14/14 Fases Maestras COMPLETADAS y certificadas** (`9.6/10`) | [ROADMAP.md](../ROADMAP.md) |
-| **Parte II — Bloques 6–7 (`FASES 58–63`, `v6.1.0 → v6.2.0`)** | ✅ **6/6 Fases COMPLETADAS** (`9.85/10` · `0` baseline PHPStan L8 · `0` servicios `> 750 LOC` · `0` `Api/V1/` · Telemetría Pre-Sunset · Legado retirado) | [ROADMAP.md](../ROADMAP.md) |
-| **Pendientes bloqueantes de producción** | ✅ **0 pendientes** — Checklist Go/No-Go al **100%** | [CERTIFICACION\_V6\_GA\_GO\_NOGO.md](CERTIFICACION_V6_GA_GO_NOGO.md) |
-| **Único Bloque Restante (`Bloque 8 — v6.3.0 / Pre-v7.0.0`)** | 📐 **FASES 64–65:** OpenTelemetry OTLP/HTTP + Partitioning/Cold Archive S3 (`ADR-003`), cutover productivo Octane, rotación D6, tags SemVer y Sunset `2027-03-14` | [ROADMAP.md](../ROADMAP.md) |
+| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`composer audit --locked` = `0`, `pnpm audit` = `0` incl. `axios 1.23.0` para `#191`) | [SECURITY.md](../SECURITY.md) |
+| **Secret Scanning `#3` (`vendor/stripe-php`)** | ✅ **Resuelto en código** (`0` archivos `vendor/` en `main`, `.github/secret_scanning.yml` + guard en tests; cerrar alerta pública de prueba en GitHub UI) | [RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md) |
+| **Parte I (`FASES 44–57`, `v5.7.0 → v6.0.0 GA`)** | 🏆 **14/14 Fases Maestras COMPLETADAS** (`9.6/10`) | [ROADMAP.md](../ROADMAP.md) |
+| **Parte II — FASES `58–64` (`v6.1.0 → v6.3.0`)** | ✅ **7/7 Fases Técnicas COMPLETADAS** (`9.9/10` · `0` baseline PHPStan L8 · `0` God Services · OpenTelemetry OTLP/HTTP · Cold Archive S3 CNPT) | [ROADMAP.md](../ROADMAP.md) |
+| **Hitos Operativos / Calendario (`FASE 65`)** | 🗓️ **Tooling y Runbook ✅** (`ops:verify-cutover-readiness`, `api:sunset-readiness`); restan únicamente acciones en ventana de producción (`65.1` merge/tags, `65.2` cutover live + rotación D6 y `65.3` apagado físico de alias el `2027-03-14`) | [RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md) |
 | **Fases Históricas 1–43** | 📦 Verificadas y archivadas (brechas reabsorbidas y cerradas en Fases 44–57) | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) |
 
-> **Estado general:** Completadas **20/22 fases del Roadmap Maestro (`FASES 44–63`, `v5.7.0 → v6.2.0`)** con `0` pendientes bloqueantes; únicamente permanece planificado el **Bloque 8 (`FASES 64–65`, `v6.3.0` / Pre-`v7.0.0`)**.
+> **Estado general:** El **100% del código del Roadmap Maestro (`FASES 44–64` + tooling/gates de `FASE 65`, `v6.3.0`)** está implementado y certificado con `0` pendientes bloqueantes de desarrollo; solo restan los hitos operativos programados en ventana de mantenimiento y fecha Sunset (`2027-03-14`).
 
 ## 🧭 Estado de Releases del Roadmap Maestro (`FASES 44–65`)
 
@@ -29,8 +29,8 @@
 | **`v5.10.0`** | **Fases 55–56** | PHPStan L8 Honesto (`0` comodines), Laravel Pint, CI MySQL 8.0 / PostgreSQL 16, Planilla CCSS/Renta/SICERE CR (`ParametroPlanilla`, `CostaRicaPayrollCalculatorService`) y Transporte ARESEP / APIs CR (`ExternalApiCircuitBreaker`) | ✅ Completada |
 | **`v6.0.0 GA`** | **Fase 57** | FrankenPHP `v1.14` + `laravel/octane v2.28` no-root (`ResetSenselabRequestState`), `queue:health` + Kubernetes validado (Kustomize v5.4.3), `0/81` Resources N+1, `PERF-09` SQL/`chunkById`, cierre FASE 22 (`ADR-003`), `vendor/` des-rastreado (`0`), `.env.example` `312/312`, y certificación Go/No-Go (`9.6/10`) | ✅ Completada |
 | **`v6.1.0`** | **Fases 58–60** | Erradicación total `phpstan-baseline.neon` (`3,034 → 0`, PHPStan Nivel 8 Puro), `100%` `declare(strict_types=1)`, Pint PSR-12 global (`0` issues), `BcMath` helper, Mutation Testing `86.73% MSI`, `0 CVEs` y licencia `Apache-2.0` (`9.75/10`) | ✅ Completada |
-| **`v6.2.0`** | **Fases 61–63** | Descomposición de los 10 God Services (`0` > 750 LOC) + `DataRetentionPolicy` (`198 LOC`), unificación `Api/V1` → `API`, `ApiResponse` progresivo, telemetría Pre-Sunset `ADR-002` (Prometheus + `GET /api/observabilidad/deprecations`), retiro reversible de `hacienda_comprobantes`, Pact Provider CI (`ext-ffi`), k6 smoke staging, limpieza skipped y `0 CVEs` (`9.85/10`) | ✅ Completada |
-| **`v6.3.0`** | **Fases 64–65** | OpenTelemetry OTLP/HTTP + Partitioning/Cold Archive S3 (`ADR-003`), cutover productivo Octane, rotación D6, tags SemVer Git y apagado Sunset `2027-03-14` | 📐 Planificada |
+| **`v6.2.0`** | **Fases 61–63** | Descomposición de los 10 God Services (`0` > 750 LOC) + `DataRetentionPolicy` (`198 LOC`), unificación `Api/V1` → `API`, `ApiResponse` progresivo, telemetría Pre-Sunset `ADR-002`, retiro reversible de `hacienda_comprobantes`, Pact Provider CI (`ext-ffi`), k6 smoke staging, limpieza skipped y `0 CVEs` (`9.85/10`) | ✅ Completada |
+| **`v6.3.0`** | **Fases 64–65** | OpenTelemetry OTLP/HTTP real (`traceparent` W3C, Octane safe), Archivado Frío Cifrado S3 (`ColdArchiveService` + CNPT 5 años + k6 Read/Write Split), `.github/secret_scanning.yml`, verificadores `ops:verify-cutover-readiness` & `api:sunset-readiness` y runbook de cutover/D6 (`9.9/10`; cutover live y Sunset `2027-03-14` en ventana operativa) | ✅ Técnica / 🗓️ Operativa |
 
 ---
 

@@ -400,4 +400,34 @@ class AntigravityRulesComplianceTest extends TestCase
             "DataRetentionPolicy debe mantenerse < 200 LOC (actual: {$retentionModelLines})."
         );
     }
+
+    #[Test]
+    public function v63_secret_scanning_hygiene_and_vendor_exclusion_hold(): void
+    {
+        // GitHub Secret Scanning #3: .github/secret_scanning.yml debe excluir vendor/ y node_modules/
+        $secretScanningConfig = base_path('.github/secret_scanning.yml');
+        $this->assertFileExists($secretScanningConfig);
+        $configContent = (string) file_get_contents($secretScanningConfig);
+        $this->assertStringContainsString('vendor/**', $configContent);
+
+        // Ningún archivo en app/, config/, routes/ o database/ puede contener llaves secretas Stripe (sk_live_/sk_test_)
+        $stripeKeyPattern = '/\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/';
+        $leaks = [];
+
+        foreach (['app', 'config', 'routes', 'database'] as $dir) {
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir)));
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    continue;
+                }
+                $content = (string) file_get_contents($file->getPathname());
+                if (preg_match($stripeKeyPattern, $content) === 1) {
+                    $leaks[] = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+                }
+            }
+        }
+
+        $this->assertSame([], $leaks, 'Se detectaron llaves Stripe hardcodeadas en código fuente: ' . implode(', ', $leaks));
+    }
 }

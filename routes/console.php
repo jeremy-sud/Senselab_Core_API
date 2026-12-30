@@ -103,3 +103,13 @@ Schedule::job(new ExecuteApprovedGdprRequestsJob())
     ->name('compliance:execute-gdpr-requests')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 64.2 - Archivado frío cifrado mensual (sin purgar tablas estatutarias CNPT)
+// ============================================================================
+Schedule::command('compliance:cold-archive --table=all')
+    ->monthlyOn(1, '04:30')
+    ->timezone('America/Costa_Rica')
+    ->name('compliance:cold-archive-monthly')
+    ->withoutOverlapping()
+    ->onOneServer();

@@ -50,20 +50,20 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
 <img src="https://img.shields.io/badge/PHP-8.4%20FrankenPHP-blue" alt="PHP 8.4 FrankenPHP">
 <img src="https://img.shields.io/badge/MySQL-8.0%20%2B%20PG%2016-336791" alt="MySQL 8.0 + PG 16">
-<img src="https://img.shields.io/badge/version-6.2.0-brightgreen" alt="v6.2.0">
+<img src="https://img.shields.io/badge/version-6.3.0-brightgreen" alt="v6.3.0">
 <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
-<img src="https://img.shields.io/badge/Tests-2050%20Passing-success" alt="2050 Passing">
+<img src="https://img.shields.io/badge/Tests-2061%20Passing-success" alt="2061 Passing">
 <img src="https://img.shields.io/badge/OpenAPI%20PHP%208-456%20paths%20(0%20ghost)-teal" alt="OpenAPI 456 paths">
 <img src="https://img.shields.io/badge/Hacienda%20v4.4-XSD%20%2B%20XAdES--EPES-teal" alt="Hacienda v4.4">
 <img src="https://img.shields.io/badge/Multi--Tenant-62%2F62%20Certified-purple" alt="Multi-Tenant 62/62">
 <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">
 </div>
 
-**🔍 CERTIFICACIÓN `v6.2.0` (PARTE I `FASES 44–57` ✅ + BLOQUES 6–7 `FASES 58–63` ✅):** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos) y el ciclo de erradicación de deuda técnica post-GA, se completó el 100% de los bloques 1–7 (`20/22` fases) — ver **[ROADMAP.md](../ROADMAP.md)**, **[CHANGELOG.md](../CHANGELOG.md)**, **[ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md)** y el acta **[CERTIFICACION\_V6\_GA\_GO\_NOGO.md](CERTIFICACION_V6_GA_GO_NOGO.md)**.
+**🔍 CERTIFICACIÓN `v6.3.0` (PARTE I `FASES 44–57` ✅ + BLOQUES 6–8 `FASES 58–64` ✅ + TOOLING/GATES `FASE 65` ✅):** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos) y el ciclo post-GA, se completó el 100% del código del Roadmap Maestro (`21/22` fases + herramientas y runbooks operativos) — ver **[ROADMAP.md](../ROADMAP.md)**, **[CHANGELOG.md](../CHANGELOG.md)** y **[ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md)**.
 
-**🛡️ Seguridad, Runtime & Calidad Certificada (`v6.2.0` — 29 de diciembre 2026):** **`0 CVEs activos`** (`composer audit --locked` + `pnpm audit`), **PHPStan Nivel 8 Puro (`0` errores, `0` comodines, `0` baseline)**, **`100%` `declare(strict_types=1);` (`926/926` en `app/`)**, **Laravel Pint PSR-12 `0` issues (`1,521` archivos)**, **`0` servicios `> 750 LOC`** (`DataRetentionPolicy` `198 LOC`), **`0` archivos en `Controllers/Api/`** (`100` en `API/`), **Telemetría Pre-Sunset `ADR-002`** (`/api/observabilidad/deprecations` + Prometheus), **tabla legada `hacienda_comprobantes` retirada de forma reversible**, **Mutation Testing `86.73% MSI / Covered MSI`** (`647/746`), **FrankenPHP v1.14 + `laravel/octane v2.28`** no-root, **Kubernetes endurecido** (Kustomize v5.4.3), **0/79 API Resources con N+1**, **62/62 modelos `BelongsToTenant` fail-closed**, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, precisión CRC `DECIMAL(18,2)` + FKs `RESTRICT`, Redis Dual, cumplimiento GDPR vs. CNPT (5 años), motor **Planilla CR CCSS/LISR/SICERE** y licencia **Apache-2.0**.
+**🛡️ Seguridad, Runtime & Calidad Certificada (`v6.3.0` — 30 de diciembre 2026):** **`0 CVEs activos`** (`composer audit --locked` + `pnpm audit`), `.github/secret_scanning.yml`, **OpenTelemetry SDK `1.21` + OTLP/HTTP `1.8` real (`traceparent` W3C, 0 PII, Octane safe)**, **Archivado Frío Cifrado S3 (`ColdArchiveService`, CNPT 5 años, SHA-256)** + k6 `load-read-write-split.js`, **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)**, **`100%` `declare(strict_types=1);` (`932/932` en `app/`)**, **Laravel Pint PSR-12 `0` issues (`1,531` archivos)**, **`0` servicios `> 750 LOC`**, **`0` archivos en `Controllers/Api/`**, **Telemetría Pre-Sunset `ADR-002`** + `api:sunset-readiness`, **`ops:verify-cutover-readiness`** + runbook Cutover/D6, **0/79 API Resources con N+1**, **62/62 modelos `BelongsToTenant` fail-closed**, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, y licencia **Apache-2.0**.
 
-### 📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — `v6.2.0`)
+### 📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — `v6.3.0`)
 
 * **✅ 112 Controladores** (`100` en `app/Http/Controllers/API/`, **`0` en `Api/`**, 100% delgados cumpliendo Regla 2 — blindado por `AntigravityRulesComplianceTest`)
 * **✅ 82 Policies RBAC** (`81` políticas + `BasePolicy`, 100% registradas en `AuthServiceProvider`) + **391 permisos** canónicos (`{acción}-{módulo}`) en `PermisosSeeder` y **8 roles** segregados Plataforma vs. Tenant en `RolesSeeder`

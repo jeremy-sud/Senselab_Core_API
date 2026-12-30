@@ -7,6 +7,7 @@ namespace App\Listeners\Octane;
 use App\Models\Empresa;
 use App\Services\AI\AnomalyDetectionService;
 use App\Services\AI\ChatbotService;
+use App\Services\Observability\OpenTelemetryTracerService;
 use App\Services\SentryService;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Context;
@@ -80,5 +81,10 @@ class ResetSenselabRequestState
 
         // 3. Limpiar scope global de Sentry (user, contexts, tags, breadcrumbs)
         SentryService::resetRequestScope();
+
+        // 4. Limpiar scopes/spans activos de OpenTelemetry (FASE 64.1 — FrankenPHP/Octane safe)
+        if (app()->bound(OpenTelemetryTracerService::class)) {
+            app(OpenTelemetryTracerService::class)->resetRequestScope();
+        }
     }
 }

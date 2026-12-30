@@ -1,13 +1,18 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 29 de Diciembre de 2026
-> **Versión:** `6.2.0` (`0 CVEs activos` · 20/22 Fases Maestras `44–63` certificadas · PHPStan L8 Puro · Licencia Apache-2.0)
+> **Última actualización:** 30 de Diciembre de 2026
+> **Versión:** `6.3.0` (`0 CVEs activos` · 21/22 Fases Maestras `44–64` + Tooling `FASE 65` certificadas · OpenTelemetry OTLP/HTTP · PHPStan L8 Puro · Licencia Apache-2.0)
 > **Clasificación:** Documento Interno de Seguridad  
 > **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md) · [Certificación v6.0.0 GA](docs/CERTIFICACION_V6_GA_GO_NOGO.md)
 
 ---
 
-## 🏆 BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v6.2.0`, FASES 44–63) ✅
+## 🏆 BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v6.3.0`, FASES 44–65) ✅
+
+- **Observabilidad Segura, Archivado Frío CNPT y Secret Scanning (`v6.3.0`, FASES 64–65):**
+  - OpenTelemetry OTLP/HTTP (`open-telemetry/sdk 1.21.0` + `open-telemetry/exporter-otlp 1.8.0`, `0 CVEs`) con redacción estricta de PII en spans, fail-open garantizado y limpieza de scope Octane en `ResetSenselabRequestState`.
+  - Archivado frío cifrado AES-256-CBC + verificación SHA-256 (`ColdArchiveService`) impidiendo la purga de tablas estatutarias CNPT antes de `1,826` días (5 años).
+  - Exclusión explícita en `.github/secret_scanning.yml` (`vendor/**`, `node_modules/**`) + guardián `v63_secret_scanning_hygiene_and_vendor_exclusion_hold()` contra llaves Stripe (`sk_live_`/`sk_test_`) en código fuente rastreado, y runbook operativo de rotación D6 (`APP_KEY`/`APP_PREVIOUS_KEYS`, BD/Redis, fundadores).
 
 - **Higiene Estructural, Telemetría Pre-Sunset y Supply Chain (`v6.1.0 → v6.2.0`, FASES 58–63):**
   - PHPStan Nivel 8 Puro (`0` baseline, `0` comodines, `100%` `declare(strict_types=1);` en `926/926` archivos), Laravel Pint PSR-12 global (`0` issues en `1,521` archivos) y Mutation Testing `86.73% MSI` sobre el núcleo de seguridad (`TotpService`, `SafeWebhookHttpClient`, `BasePolicy`, `RateLimiter`, `ClaveNumericaGenerator`).

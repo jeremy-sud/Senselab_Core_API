@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.2.0)
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.3.0)
  * Schemas: 34 | Paths: 456
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.2.0";
+export type SenselabApiVersion = "6.3.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\EncryptionService;
+use App\Services\Observability\OpenTelemetryTracerService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -37,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
 
             return $encrypter;
         });
+
+        $this->app->singleton(OpenTelemetryTracerService::class);
     }
 
     /**

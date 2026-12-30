@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/part-of: senselab-core
 data:
   APP_NAME: "Senselab Core API"
-  APP_VERSION: "6.2.0"
+  APP_VERSION: "6.3.0"
   APP_ENV: "production"
   APP_DEBUG: "false"
   APP_URL: "https://api.scisenselab.com"
@@ -40,14 +40,19 @@ data:
   REDIS_QUEUE_PORT: "6379"
   REDIS_QUEUE_DB: "0"
 
-  # Almacenamiento compartido multi-pod (S3/MinIO)
+  # Almacenamiento compartido multi-pod (S3/MinIO) y Archivado Frío Cifrado (FASE 64.2)
   FILESYSTEM_DISK: "s3"
   AWS_BACKUP_BUCKET: "senselab-core-backups-prod"
+  COLD_ARCHIVE_DISK: "s3"
+  COLD_ARCHIVE_PREFIX: "cold-archives"
 
-  # Logging estructurado W3C JSON hacia stderr (FASE 54 — DT-11)
+  # Logging estructurado W3C JSON y OpenTelemetry OTLP/HTTP (FASE 54 / FASE 64.1)
   LOG_CHANNEL: "stderr_json"
   LOG_REQUEST_CHANNEL: "stderr_json"
   LOG_LEVEL: "info"
+  OTEL_TRACING_ENABLED: "false"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4318/v1/traces"
+  OTEL_SERVICE_NAMESPACE: "senselab"
 
   # Hacienda Costa Rica v4.4 (claves exactas leídas por config/hacienda.php)
   HACIENDA_VERSION_ESQUEMA: "4.4"
