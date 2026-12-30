@@ -65,6 +65,8 @@
         <exclude name="ShortVariable"/>
         <!-- Excluir: nombres largos son descriptivos en Laravel -->
         <exclude name="LongVariable"/>
+        <!-- Excluir: nombres descriptivos en español son convención en PHPUnit/Laravel -->
+        <exclude name="LongMethodName"/>
     </rule>
 
     <!-- ================================================================

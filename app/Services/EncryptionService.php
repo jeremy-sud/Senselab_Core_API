@@ -498,7 +498,6 @@ class EncryptionService
         }
 
         $key = static::getCacheKey($modelClass, $fieldName, $recordId);
-        $ttl = config('encryption.performance.cache_ttl', 0);
 
         // Devolver el valor descifrado en caché si existe. Atención: el uso
         // de caché para datos sensibles requiere políticas de expiración y
@@ -680,7 +679,7 @@ class EncryptionService
         $totalFields = 0;
         $totalEncryptedFields = 0;
 
-        foreach ($modelsConfig as $modelClass => $fields) {
+        foreach ($modelsConfig as $fields) {
             $totalFields += count($fields);
             $totalEncryptedFields += count(array_filter($fields, fn ($f) => $f['enabled'] ?? false));
         }

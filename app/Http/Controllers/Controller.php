@@ -17,7 +17,7 @@ use OpenApi\Attributes as OA;
 #[OA\Info(
     version: AppVersion::CURRENT,
     title: 'Senselab Core API — Enterprise ERP System (Costa Rica & Global)',
-    description: 'API REST multi-inquilino empresarial certificada GA (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC, 82 Policies, FrankenPHP + Laravel Octane, Kubernetes endurecido, 0 N+1 en Resources): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) y Eón AI con redacción PII.',
+    description: 'API REST multi-inquilino empresarial certificada GA (63 modelos BelongsToTenant fail-closed, 391 permisos RBAC, 82 Policies, FrankenPHP + Laravel Octane, Kubernetes endurecido, 0 N+1 en Resources): contabilidad NIIF con partida doble inmutable, facturación electrónica DGT Costa Rica v4.4 (XSD + XAdES-EPES + Nota de Crédito tipo 03), inventario multi-almacén, compras B2B, ventas atómicas, planilla regulatoria CR (CCSS/LISR/SICERE en bcmath), transporte TIG con bloqueo pesimista de asientos, integraciones públicas CR con Circuit Breaker (Hacienda, RECOPE, ARESEP, BCCR), compliance GDPR/CNPT (5 años) e Inteligencia Artificial con Google Gemini y redacción PII.',
     contact: new OA\Contact(
         name: 'Senselab Engineering Team',
         url: 'https://github.com/jeremy-sud/Senselab_Core_API',

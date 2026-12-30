@@ -17,13 +17,13 @@
 
 ---
 
-**Última actualización:** 20 de diciembre de 2026  
-**Versión del proyecto:** `v6.1.0` (`sonar.projectVersion=6.1.0`, Bloque 6 de Deuda Técnica `FASES 58–60` completado)  
-**Tests pasando:** ✅ **`2,014` passed (`8,427` assertions, `35` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`)  
-**PHPStan:** ✅ **Level 8 Puro** (`0` baseline — `phpstan-baseline.neon` eliminado, `0` comodines, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en **`898/898` archivos (`100%` `declare(strict_types=1)`)**  
-**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en **`1,486` archivos**)  
+**Última actualización:** 30 de diciembre de 2026  
+**Versión del proyecto:** `v6.3.0` (`sonar.projectVersion=6.3.0`, Bloque 8 técnico `FASE 64` + Tooling/Gates `FASE 65` completados)  
+**Tests pasando:** ✅ **`2,061` passed (`8,792` assertions, `33` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + **`109/109` (`1,112` assertions)** en MySQL 8.0 real  
+**PHPStan:** ✅ **Level 8 Puro** (`0` baseline — `phpstan-baseline.neon` eliminado, `0` comodines, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en **`932/932` archivos (`100%` `declare(strict_types=1)`)**  
+**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en **`1,531` archivos**)  
 **Mutation Testing:** ✅ **Infection PHP `0.32.7` + PCOV** — **`86.73% MSI` / `86.73% Covered MSI`** (`647/746`, `100%` cobertura en 8 módulos críticos)  
-**Supply Chain:** ✅ **`0` CVEs** (`composer audit --locked` + `pnpm audit`)  
+**Supply Chain:** ✅ **`0` CVEs** (`composer audit --locked` + `pnpm audit`) + `.github/secret_scanning.yml`  
 **Impacto en funcionalidad:** ❌ Ninguno
 
 ---
@@ -146,12 +146,12 @@ sonar.issue.ignore.multicriteria.e6.resourceKey=**/routes/**
 
 | Categoría | Cantidad | Severidad | Estado |
 |-----------|----------|-----------|--------|
-| S1192 en Controllers (OpenAPI) | ~400 | ⚪ Info | Suprimido en SonarQube (`6.1.0`) |
-| S1192 en routes (REST paths) | ~80 | ⚪ Info | Suprimido en SonarQube (`6.1.0`) |
+| S1192 en Controllers (OpenAPI) | ~400 | ⚪ Info | Suprimido en SonarQube (`6.3.0`) |
+| S1192 en routes (REST paths) | ~80 | ⚪ Info | Suprimido en SonarQube (`6.3.0`) |
 | S138 en `routes/api.php` | 0 | ✅ | **Resuelto** (`19` archivos modulares, `113` líneas en `routes/api.php`) |
-| PHPUnit Metadata / Deprecations | 0 | ✅ | **Resuelto** (`--fail-on-deprecation` = `0` en `2,014` tests) |
-| PHPStan Level 8 Puro | 0 errores | ✅ | **Erradicado** · `0` baseline (`phpstan-baseline.neon` eliminado) · `0` comodines · `898/898` (`100%` `strict_types=1`) |
-| Laravel Pint PSR-12 | 0 issues | ✅ | `pint --test` PASS en `1,486` archivos y exigido en CI |
+| PHPUnit Metadata / Deprecations | 0 | ✅ | **Resuelto** (`--fail-on-deprecation` = `0`) |
+| PHPStan Level 8 Puro | 0 errores | ✅ | **Erradicado** · `0` baseline (`phpstan-baseline.neon` eliminado) · `0` comodines · `932/932` (`100%` `strict_types=1`) |
+| Laravel Pint PSR-12 | 0 issues | ✅ | `pint --test` PASS en `1,531` archivos y exigido en CI |
 | Mutation Testing (`Infection`) | 86.73% MSI | ✅ | `647/746` killed (`100%` cobertura en núcleo crítico, gate `--min-msi=75 --min-covered-msi=85`) |
 
 ---
@@ -179,6 +179,8 @@ docker compose exec -T php vendor/bin/pint --test app/ tests/ database/ config/ 
 
 | Fecha | Revisado Por | Notas |
 |-------|--------------|-------|
+| 2026-12-30 | Senselab Core API | Cierre **`v6.3.0`** (Bloque 8: `FASE 64` + Tooling/Gates `FASE 65`): OpenTelemetry SDK `1.21.0` + OTLP/HTTP `1.8.0` real (`traceparent` W3C, Octane safe), `ColdArchiveService` + `compliance:cold-archive`/`cold-restore` (CNPT 5 años + SHA-256) + k6 `load-read-write-split.js`, `ops:verify-cutover-readiness`, `api:sunset-readiness`, `.github/secret_scanning.yml`, `0` CVEs, PHPStan L8 puro en `932/932` archivos y Pint PASS en `1,531` archivos |
+| 2026-12-29 | Senselab Core API | Cierre **`v6.2.0`** (FASES 61–63 / Bloque 7): descomposición modular de los 10 God Services (`0` > 750 LOC) + `DataRetentionPolicy` (`198 LOC`), unificación `Api/V1` → `API`, telemetría Pre-Sunset `ADR-002` (Prometheus + `/api/observabilidad/deprecations`), retiro reversible de `hacienda_comprobantes`, Pact Provider CI (`ext-ffi`) + k6 smoke staging, `0` CVEs (`egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `masterminds/html5 2.15.1`, `axios ^1.22.0`), PHPStan L8 puro en `926/926` archivos y Pint PASS en `1,521` archivos |
 | 2026-12-20 | Senselab Core API | Cierre **`v6.1.0`** (FASE 60 / Bloque 6): erradicación total de `phpstan-baseline.neon` (`595 → 0`, Level 8 puro en `898/898` archivos), retiro de 2 traits muertos, `BcMath` helper, Mutation Testing `86.73% MSI / Covered MSI` (`647/746`), `0` CVEs (`symfony/* 7.4.27`, `guzzle 7.19.1`, `vite 7.3.8`) y Pint PASS en `1,486` archivos |
 | 2026-12-16 | Senselab Core API | Actualización `v6.0.0 GA` (FASES 58–59): PHPStan baseline `3,034 → 595` (`-80.4%`), `declare(strict_types=1)` al `100%` (`899/899` en `app/`), Pint PSR-12 global `0` issues (`1,481` archivos), `110/110` modelos con factory y workflows CI reparados |
 | 2026-12-15 | Senselab Core API | Actualización `v5.10.0` — FASES 44–56: PHPStan L8 Honesto (`0` comodines, `897` archivos, `baseline = 3,190`), `1,970` tests (`--fail-on-deprecation`) + `123/123` MySQL 8.0, `19` archivos `routes/api/`, Pint PSR-12 |

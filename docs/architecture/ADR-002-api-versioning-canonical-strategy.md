@@ -14,7 +14,7 @@
      - `/api/v1/transport/*` (Reservas, seatmap y autoservicio TIG)
      - `/api/v5/tenant/*`, `/api/v5/user/profile`, `/api/v5/billing/*`, `/api/v5/api-keys/verify` (Portal B2B y control plane SaaS)
      - `/api/cr/*` (Integraciones públicas CR: Hacienda, RECOPE, ARESEP, BCCR)
-     - `/api/ai/*` (Eón AI: OCR, Chatbot, Predicciones, Anomalías, CABYS, Credit Scoring)
+     - `/api/ai/*` (Senselab AI con Google Gemini: OCR, Chatbot, Predicciones, Anomalías, CABYS, Credit Scoring — *Eón es un proyecto IoT independiente sin función en la API*)
    - Se retira definitivamente la promesa no implementada de `/api/v2`, negociación por media-type `vnd.senselab` y GraphQL.
 2. **Eliminación de rutas accidentales:**
    - `/api/auth/v5/user/profile` y `/api/auth/v5/billing/subscription/upgrade` (efecto secundario de montar `auth.php` bajo `Route::prefix('auth')`) permanecen eliminadas; los endpoints `v5` residen únicamente en `routes/api/tenant.php`.

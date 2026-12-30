@@ -1,5 +1,11 @@
 <?php
 
+$swaggerPublicRaw = env('L5_SWAGGER_PUBLIC');
+$swaggerPublic = $swaggerPublicRaw !== null && $swaggerPublicRaw !== ''
+    ? filter_var($swaggerPublicRaw, FILTER_VALIDATE_BOOLEAN)
+    : env('APP_ENV', 'production') !== 'production';
+$swaggerAccessMiddleware = $swaggerPublic ? [] : ['auth:sanctum'];
+
 return [
     'default' => 'default',
     'documentations' => [
@@ -74,12 +80,21 @@ return [
             'oauth2_callback' => 'api/oauth2-callback',
 
             /*
+             * Control explícito de acceso público mediante L5_SWAGGER_PUBLIC (true/false).
+             * - true: documentación pública (/api/documentation y /docs sin auth:sanctum;
+             *         en producción Swagger UI opera en modo solo lectura sin "Try it out").
+             * - false: protegida con auth:sanctum en cualquier entorno.
+             * Si no se define L5_SWAGGER_PUBLIC, es fail-closed en producción y abierto en local/testing.
+             */
+            'public' => $swaggerPublic,
+
+            /*
              * Middleware allows to prevent unexpected access to API documentation
              */
             'middleware' => [
-                'api' => env('APP_ENV') === 'production' ? ['auth:sanctum'] : [],
+                'api' => $swaggerAccessMiddleware,
                 'asset' => [],
-                'docs' => env('APP_ENV') === 'production' ? ['auth:sanctum'] : [],
+                'docs' => $swaggerAccessMiddleware,
                 'oauth2_callback' => [],
             ],
 

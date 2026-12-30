@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.1.0-brightgreen" alt="v6.1.0">
+  <img src="https://img.shields.io/badge/version-6.3.0-brightgreen" alt="v6.3.0">
   <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
   <img src="https://img.shields.io/badge/PHP-8.4%20(strict__types)-blue" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Tests-2014%20Passing-success" alt="2014 Passing">
+  <img src="https://img.shields.io/badge/Tests-2061%20Passing-success" alt="2061 Passing">
   <img src="https://img.shields.io/badge/PHPStan-Level%208%20Pure-brightgreen" alt="PHPStan Level 8 Pure">
   <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
   <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">
@@ -21,7 +21,7 @@
 
 ## 💡 ¿Qué es Senselab Core API?
 
-**Senselab Core API** es el backend ERP empresarial desarrollado por **Senselab** para empresas en Costa Rica. Centraliza facturación electrónica (Hacienda v4.4), inventario multi-almacén, ventas, compras B2B, contabilidad, planilla CCSS/LISR, transporte público, integraciones oficiales CR (Hacienda, RECOPE, ARESEP, BCCR) e inteligencia artificial (**Eón AI**), todo bajo una arquitectura **multi-tenant** segura.
+**Senselab Core API** es el backend ERP empresarial desarrollado por **Senselab** para empresas en Costa Rica. Centraliza facturación electrónica (Hacienda v4.4), inventario multi-almacén, ventas, compras B2B, contabilidad, planilla CCSS/LISR, transporte público, integraciones oficiales CR (Hacienda, RECOPE, ARESEP, BCCR) e inteligencia artificial impulsada por **Google Gemini**, todo bajo una arquitectura **multi-tenant** segura. *(Nota: **Eón** es únicamente un proyecto IoT independiente de Senselab y no cumple ninguna función actual en la API ni en el ERP.)*
 
 > 📊 ¿Quieres ver métricas verificadas, badges completos, stack y requisitos? Consulta [Visión General y Requisitos](docs/PROJECT_OVERVIEW.md) o [Estado Actual del Proyecto](ESTADO_ACTUAL_PROYECTO.md).
 
@@ -93,7 +93,7 @@ curl -X GET http://localhost:8000/api/productos \
 | **RRHH y Planilla CR** | Empleados, nómina CCSS/INS/LISR en `bcmath`, aguinaldo/cesantía y exportación SICERE | [Arquitectura y Módulos](docs/architecture/OVERVIEW.md) |
 | **Transporte y Reservas** | Flota, rutas, horarios, tiquetes, estimador RECOPE y auditoría tarifaria ARESEP | [Arquitectura y Módulos](docs/architecture/OVERVIEW.md) |
 | **APIs Públicas CR** | Integraciones con Hacienda, RECOPE, ARESEP y BCCR con Circuit Breaker | [Visión General](docs/PROJECT_OVERVIEW.md) |
-| **Inteligencia Artificial (Eón AI)** | OCR de facturas, Chatbot ERP, predicción de stock, anomalías, CAByS y credit scoring (Gemini / OpenAI) | [IA Quickstart](docs/guides/AI_QUICKSTART.md) · [Referencia IA](docs/IA_FUNCIONALIDADES.md) |
+| **Inteligencia Artificial (Google Gemini)** | OCR de facturas, Chatbot ERP, predicción de stock, anomalías, CAByS y credit scoring (Google Gemini, con fallback opcional OpenAI) | [IA Quickstart](docs/guides/AI_QUICKSTART.md) · [Referencia IA](docs/IA_FUNCIONALIDADES.md) |
 | **Webhooks y Compliance** | Webhooks HMAC-SHA256, auditoría multi-tenant, GDPR vs. CNPT (5 años) y salud de colas | [Webhooks](docs/guides/webhook-integration.md) · [Seguridad](SECURITY.md) |
 
 ---

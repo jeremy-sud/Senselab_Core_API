@@ -50,37 +50,39 @@ Proporcionar una plataforma ERP integral, moderna y asequible que permita a las 
 <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
 <img src="https://img.shields.io/badge/PHP-8.4%20FrankenPHP-blue" alt="PHP 8.4 FrankenPHP">
 <img src="https://img.shields.io/badge/MySQL-8.0%20%2B%20PG%2016-336791" alt="MySQL 8.0 + PG 16">
-<img src="https://img.shields.io/badge/version-6.1.0-brightgreen" alt="v6.1.0">
+<img src="https://img.shields.io/badge/version-6.3.0-brightgreen" alt="v6.3.0">
 <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
-<img src="https://img.shields.io/badge/Tests-2014%20Passing-success" alt="2014 Passing">
-<img src="https://img.shields.io/badge/OpenAPI%20PHP%208-455%20paths%20(0%20ghost)-teal" alt="OpenAPI 455 paths">
+<img src="https://img.shields.io/badge/Tests-2061%20Passing-success" alt="2061 Passing">
+<img src="https://img.shields.io/badge/OpenAPI%20PHP%208-456%20paths%20(0%20ghost)-teal" alt="OpenAPI 456 paths">
 <img src="https://img.shields.io/badge/Hacienda%20v4.4-XSD%20%2B%20XAdES--EPES-teal" alt="Hacienda v4.4">
-<img src="https://img.shields.io/badge/Multi--Tenant-63%2F63%20Certified-purple" alt="Multi-Tenant 63/63">
+<img src="https://img.shields.io/badge/Multi--Tenant-62%2F62%20Certified-purple" alt="Multi-Tenant 62/62">
 <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">
 </div>
 
-**🔍 CERTIFICACIÓN `v6.1.0` (PARTE I `FASES 44–57` ✅ + BLOQUE 6 `FASES 58–60` ✅):** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos) y el ciclo de erradicación de deuda técnica post-GA, se completó el 100% de los bloques 1–6 — ver **[ROADMAP.md](../ROADMAP.md)**, **[CHANGELOG.md](../CHANGELOG.md)**, **[ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md)** y el acta **[CERTIFICACION\_V6\_GA\_GO\_NOGO.md](CERTIFICACION_V6_GA_GO_NOGO.md)**.
+**🔍 CERTIFICACIÓN `v6.3.0` (PARTE I `FASES 44–57` ✅ + BLOQUES 6–8 `FASES 58–64` ✅ + TOOLING/GATES `FASE 65` ✅):** Sobre la **[Auditoría Maestra Integral (9 de diciembre 2026)](AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md)** (`74` grupos / `118` hallazgos) y el ciclo post-GA, se completó el 100% del código del Roadmap Maestro (`21/22` fases + herramientas y runbooks operativos) — ver **[ROADMAP.md](../ROADMAP.md)**, **[CHANGELOG.md](../CHANGELOG.md)** y **[ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md)**.
 
-**🛡️ Seguridad, Runtime & Calidad Certificada (`v6.1.0` — 20 de diciembre 2026):** **`0 CVEs activos`** (`composer audit --locked` + `pnpm audit`), **PHPStan Nivel 8 Puro (`0` errores, `0` comodines, `phpstan-baseline.neon` eliminado `3,034 → 0`)**, **`100%` `declare(strict_types=1);` (`898/898` en `app/`)**, **Laravel Pint PSR-12 `0` issues (`1,486` archivos)**, **Mutation Testing `86.73% MSI / Covered MSI` (`647/746`, `100%` cobertura en núcleo crítico)**, **FrankenPHP v1.14 + `laravel/octane v2.28`** no-root con limpieza de estado cross-tenant (`ResetSenselabRequestState`), **Kubernetes endurecido** (Kustomize v5.4.3, `ExternalSecret`, `PDB`, `NetworkPolicy`, `queue:health`, backups cifrados), **0/81 API Resources con N+1** (`LazyLoadingViolationException`), **63/63 modelos `BelongsToTenant` fail-closed**, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, precisión CRC `DECIMAL(18,2)` + FKs `RESTRICT`, Redis Dual, cumplimiento GDPR vs. CNPT (5 años), motor **Planilla CR CCSS/LISR/SICERE** y licencia **Apache-2.0**.
+**🛡️ Seguridad, Runtime & Calidad Certificada (`v6.3.0` — 30 de diciembre 2026):** **`0 CVEs activos`** (`composer audit --locked` + `pnpm audit`), `.github/secret_scanning.yml`, **OpenTelemetry SDK `1.21` + OTLP/HTTP `1.8` real (`traceparent` W3C, 0 PII, Octane safe)**, **Archivado Frío Cifrado S3 (`ColdArchiveService`, CNPT 5 años, SHA-256)** + k6 `load-read-write-split.js`, **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)**, **`100%` `declare(strict_types=1);` (`932/932` en `app/`)**, **Laravel Pint PSR-12 `0` issues (`1,531` archivos)**, **`0` servicios `> 750 LOC`**, **`0` archivos en `Controllers/Api/`**, **Telemetría Pre-Sunset `ADR-002`** + `api:sunset-readiness`, **`ops:verify-cutover-readiness`** + runbook Cutover/D6, **0/79 API Resources con N+1**, **62/62 modelos `BelongsToTenant` fail-closed**, Hacienda v4.4 validado contra **9 XSD locales + XAdES-EPES**, y licencia **Apache-2.0**.
 
-### 📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — `v6.1.0`)
+### 📈 Estadísticas Verificadas en Código y Docker (`senselab_php` — `v6.3.0`)
 
-* **✅ 111 Controladores** (`94` en `app/Http/Controllers/API/`, 100% delgados cumpliendo Regla 2: `0` `$request->validate()`, `0` `Validator::make()`, `0` `DB::transaction()` — blindado por `AntigravityRulesComplianceTest`)
+* **✅ 112 Controladores** (`100` en `app/Http/Controllers/API/`, **`0` en `Api/`**, 100% delgados cumpliendo Regla 2 — blindado por `AntigravityRulesComplianceTest`)
 * **✅ 82 Policies RBAC** (`81` políticas + `BasePolicy`, 100% registradas en `AuthServiceProvider`) + **391 permisos** canónicos (`{acción}-{módulo}`) en `PermisosSeeder` y **8 roles** segregados Plataforma vs. Tenant en `RolesSeeder`
-* **✅ 773 Rutas API `/api/*`** (`779` rutas totales, `route:cache` OK, sin closures) particionadas en **19 archivos** (`routes/api/`)
-* **✅ 110 Modelos Eloquent** (**`63` con `BelongsToTenant`** certificados `63/63` en SQLite y MySQL 8.0, `76` `HasCustomSoftDeletes`, `63` `HasAuditFields`, `60` `HasActiveScope`, `3` `SoftDeletes`)
-* **✅ 129 Migraciones** reversibles multi-DB (`MySQL 8.0`, `PostgreSQL 16`, `SQLite`) con `DECIMAL(18,2)` / `DECIMAL(18,4)` y FKs `ON DELETE RESTRICT`
-* **✅ 136 Servicios** (ERP Core + Eón AI seguro + Hacienda FE v4.4 + Planilla CR/SICERE + APIs Públicas CR con Circuit Breaker + `App\Support\Money\BcMath`) y **246 FormRequests**
-* **✅ 81 API Resources (`0` N+1)**, **17 DTOs activos**, **34 Schemas OpenAPI**, **110 Factories (`110/110`)**, **75 Seeders**, **11 Comandos Artisan** (incl. `queue:health`) y **8 Traits**
-* **✅ 214 Archivos PHPUnit** (`79` Unit + `134` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 — **`2,014` tests pasando (`8,427` aserciones, `35` skipped, `0` fallos, `0` deprecaciones)** en SQLite + Mutation Testing **`86.73% MSI`**
-* **✅ PHPStan Nivel 8 Puro** (`0` supresiones comodín, `0` baseline, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en `898/898` archivos (`100%` `strict_types=1`) + formateador único **Laravel Pint** (PSR-12 `0` issues)
-* **✅ OpenAPI PHP 8 al 100% (0 Operaciones Fantasma)** (`darkaonline/l5-swagger 10.1.0`, `0` `@OA\` legacy) + contratos TypeScript autogenerados ([senselab-api.types.d.ts](api/senselab-api.types.d.ts): **34 schemas / 455 paths / 680 operaciones**, verificado por `OpenApiRouterParityTest`)
+* **✅ 774 Rutas API `/api/*`** (`780` rutas totales, `route:cache` OK, sin closures) particionadas en **19 archivos** (`routes/api/`)
+* **✅ 109 Modelos Eloquent** (**`62` con `BelongsToTenant`** certificados `62/62` en SQLite y MySQL 8.0 tras retiro reversible de `HaciendaComprobante`)
+* **✅ 130 Migraciones** reversibles multi-DB (`MySQL 8.0`, `PostgreSQL 16`, `SQLite`) con `DECIMAL(18,2)` / `DECIMAL(18,4)` y FKs `ON DELETE RESTRICT`
+* **✅ 168 Servicios** (**`0` servicios `> 750 LOC`** — ERP Core modular + Inteligencia Artificial Google Gemini + Hacienda FE v4.4 Sections + Planilla CR/SICERE + APIs Públicas CR + `DeprecationTelemetryService` + `DataRetentionExecutionService` + `BcMath`) y **244 FormRequests**
+* **✅ 79 API Resources (`0` N+1)**, **17 DTOs activos**, **34 Schemas OpenAPI**, **109 Factories (`109/109`)**, **75 Seeders**, **11 Comandos Artisan** (incl. `queue:health`) y **8 Traits**
+* **✅ 221 Archivos PHPUnit** (`85` Unit + `135` Feature + `1` Architecture) + `7` Pact Contract + `5` scripts Load k6 — **`2,050` tests pasando (`8,703` aserciones, `33` skipped, `0` fallos, `0` deprecaciones)** en SQLite + Mutation Testing **`86.73% MSI`**
+* **✅ PHPStan Nivel 8 Puro** (`0` supresiones comodín, `0` baseline, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en `926/926` archivos (`100%` `strict_types=1`) + formateador único **Laravel Pint** (PSR-12 `0` issues en `1,521` archivos)
+* **✅ OpenAPI PHP 8 al 100% (0 Operaciones Fantasma)** (`darkaonline/l5-swagger 10.1.0`, `0` `@OA\` legacy) + contratos TypeScript autogenerados ([senselab-api.types.d.ts](api/senselab-api.types.d.ts): **34 schemas / 456 paths / 681 operaciones**, verificado por `OpenApiRouterParityTest`)
 * **✅ Facturación Electrónica v4.4 Completa** (9 XSD locales + firma XAdES-EPES `MH-DGT-RES-0027-2024` + `xmlseclibs 4.0.2` + tipos `01, 02, 03, 04, 08, 09, 10` + validación en vivo `/fe/ex` fail-closed)
 * **✅ Planilla Regulatoria CR & SICERE (`v5.10.0`):** `parametros_planilla` versionada, `CostaRicaPayrollCalculatorService` 100% `bcmath` (CCSS `10.67%`/`26.67%`, INS, LISR Art. 33–34, aguinaldo, vacaciones, cesantía Art. 29) y exportación plana SICERE (`GET /api/planillas-ccss/{planillaCcss}/sicere`)
 * **✅ Integraciones Públicas CR Resilientes (`v5.10.0`):** Ministerio de Hacienda, RECOPE, ARESEP (`parseFloat` decimal CR + auditoría exacta) y BCCR (`POST` sin credenciales en URL + `upsert()`), todas protegidas con `ExternalApiCircuitBreaker`
 * **✅ Entorno Docker con Redis Dual** (`senselab_php` PHP `8.4.28`, `senselab_nginx`, `senselab_mysql` 8.0, `senselab_redis` cache + `senselab_redis_queue` colas AOF) + Caddy On-Demand TLS
 
-### 🤖 Funcionalidades IA Implementadas (Eón AI)
+### 🤖 Funcionalidades IA Implementadas (Google Gemini)
+
+> *Aclaración:* Los endpoints `/api/ai/*` utilizan **Google Gemini** (`GeminiService`, con fallback opcional OpenAI). **Eón** es únicamente un proyecto IoT de Senselab y no cumple ninguna función en la API ni en el ERP.
 
 * ✅ **OCR de Facturas** - Escaneo automático con Gemini Vision (92% precisión)
 * ✅ **Chatbot ERP** - Asistente virtual con consultas en lenguaje natural
@@ -222,7 +224,7 @@ Este ERP proporciona gestión integral de:
 * **Contabilidad y Fiscal** (plan de cuentas, asientos, conciliación bancaria SINPE/ACH, reportes D-104/D-151)
 * **Recursos Humanos y Nómina** (gestión completa de empleados, períodos, planillas CCSS/LISR y exportación SICERE)
 * **Gestión de Transporte y Reservas** (flota, rutas, horarios, tiquetes y auditoría ARESEP)
-* **Inteligencia Artificial (Eón AI)** (servicios especializados con Gemini y fallback OpenAI)
+* **Inteligencia Artificial (Google Gemini)** (servicios especializados con Google Gemini y fallback opcional OpenAI)
 * **Multi-Tenancy SaaS** (aislamiento por empresa, portal de tenants, dominios personalizados y facturación Stripe)
 
 El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares PSR-12 y reglas de ingeniería documentadas en [AGENTS.md](../AGENTS.md).
@@ -273,7 +275,7 @@ El sistema está diseñado siguiendo arquitectura **Service Layer**, estándares
 * [**Barryvdh Laravel DomPDF 3.1**](https://github.com/barryvdh/laravel-dompdf) — Generación de reportes y comprobantes PDF
 * [**PhpSpreadsheet 5.10**](https://github.com/PHPOffice/PhpSpreadsheet) — Exportación/importación Excel y CSV
 * [**Stripe PHP 20.x**](https://github.com/stripe/stripe-php) — Facturación SaaS y webhooks firmados
-* [**Google Gemini API / OpenAI**](https://ai.google.dev) — Inteligencia Artificial (Eón AI)
+* [**Google Gemini API / OpenAI**](https://ai.google.dev) — Inteligencia Artificial del ERP (Senselab AI)
 * [**Sentry Laravel 4.27**](https://sentry.io) — Monitoreo de errores y trazabilidad
 
 ---

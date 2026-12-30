@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\DataRetentionPolicy;
 use App\Models\GdprDeletionRequest;
+use App\Services\Compliance\DataRetentionExecutionService;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,11 @@ use Illuminate\Support\Facades\DB;
  */
 class ComplianceDashboardService
 {
+    public function __construct(
+        private readonly DataRetentionExecutionService $retentionExecutionService = new DataRetentionExecutionService(),
+    ) {
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -146,7 +152,7 @@ class ComplianceDashboardService
             throw new \App\Exceptions\BusinessException('Política deshabilitada');
         }
 
-        return $policy->execute();
+        return $this->retentionExecutionService->execute($policy);
     }
 
     /**

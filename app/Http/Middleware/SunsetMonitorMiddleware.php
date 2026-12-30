@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\Empresa;
+use App\Services\Observability\DeprecationTelemetryService;
 use App\Support\AppVersion;
 use Closure;
 use Illuminate\Http\Request;
@@ -13,8 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Middleware de Versionado API (`X-API-Version`) y RFC 8594 / RFC 9745 (`Deprecation`, `Sunset`, `Link`) — ADR-002.
  *
  * - Emite `X-API-Version` con la versión SemVer activa (`AppVersion::current()`) en toda respuesta `/api` y `/api/*`.
- * - Emite cabeceras estándar RFC 8594 / RFC 9745 sobre rutas alias/heredadas para guiar a clientes hacia
- *   el contrato canónico `/api/*` con ventana de apagado de 90 días (ver `docs/architecture/ADR-002-api-versioning-canonical-strategy.md`).
+ * - Emite cabeceras estándar RFC 8594 / RFC 9745 sobre rutas alias/heredadas y registra telemetría acotada
+ *   pre-Sunset en `DeprecationTelemetryService` (FASE 62.3 — TD-08).
  */
 class SunsetMonitorMiddleware
 {
@@ -29,7 +31,7 @@ class SunsetMonitorMiddleware
      *
      * @var array<string, string>
      */
-    private const array DEPRECATED_ALIASES = [
+    public const array DEPRECATED_ALIASES = [
         'api/v4/*' => '/api',
         'api/auth/*' => '/api',
         'api/user' => '/api/me',
@@ -46,6 +48,11 @@ class SunsetMonitorMiddleware
         'api/tiquetes/verificar-reserva-fallida' => '/api/v1/transport/tickets/verify-failed-booking',
     ];
 
+    public function __construct(
+        private readonly DeprecationTelemetryService $telemetry = new DeprecationTelemetryService(),
+    ) {
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -59,10 +66,29 @@ class SunsetMonitorMiddleware
                 $response->headers->set('Deprecation', self::DEPRECATION_DATE);
                 $response->headers->set('Sunset', self::SUNSET_HTTP_DATE);
                 $response->headers->set('Link', sprintf('<%s>; rel="successor-version"', $successor), false);
+                $this->telemetry->recordHit($pattern, $successor, $this->resolveTenantId($request));
                 break;
             }
         }
 
         return $response;
+    }
+
+    private function resolveTenantId(Request $request): ?int
+    {
+        $user = $request->user('sanctum') ?? $request->user();
+        if ($user !== null) {
+            $empresaId = $user->getAttribute('empresa_id');
+            if (is_numeric($empresaId) && (int) $empresaId > 0) {
+                return (int) $empresaId;
+            }
+        }
+
+        $currentTenant = Empresa::current();
+        if ($currentTenant instanceof Empresa) {
+            return (int) $currentTenant->getKey();
+        }
+
+        return null;
     }
 }

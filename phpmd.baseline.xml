@@ -1,0 +1,532 @@
+<?xml version="1.0"?>
+<phpmd-baseline>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Console/Commands/CacheWarmupCommand.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Console/Commands/InstallSecurityFeatures.php" method="installSecurityTraits"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Console/Commands/InstallSecurityFeatures.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/DTOs/API/ComprobanteElectronicoCreateDTO.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/DTOs/API/ComprobanteElectronicoCreateDTO.php" method="fromRequest"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/DTOs/API/SucursalCreateDTO.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/DTOs/API/SucursalUpdateDTO.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/DTOs/API/VentaCreateDTO.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Exceptions/HaciendaException.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AlmacenController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AppleAuthController.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/API/AppleAuthController.php" method="handleCallback"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Controllers/API/AppleAuthController.php" method="handleCallback"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ArchivoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AsientoContableController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AuditoriaActividadController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AuthController.php"/>
+  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="app/Http/Controllers/API/AuthController.php" method="me"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/BusUnidadController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/BusUnidadController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CabyController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CajaChicaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CajaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CargoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CategoriaProductoController.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Http/Controllers/API/ClienteController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ClienteController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CodigoActividadEconomicaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ComprobanteRecibidoElectronicoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ConciliacionBancariaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ConfiguracionController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/ConfiguracionController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CostaRicaPublicApiController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CuentaBancariaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CuentaContableController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CuentaPorCobrarController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/CuentaPorCobrarController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/CuentaPorPagarController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/CuentaPorPagarController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DeclaracionTributariaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DeduccionLegalController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetalleAsientoController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/DetalleAsientoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetalleEntradaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/DetalleEntradaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/API/DetalleEntradaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetalleOrdenCompraController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetallePresupuestoController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/DetallePresupuestoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetalleSalidaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/DetalleSalidaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Http/Controllers/API/DetalleSalidaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/DetalleVentaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/EmpleadoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/EmpresaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/EntradaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/EtiquetaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/FeCertificadoDigitalController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/FormaPagoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/GoogleAuthController.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/API/GoogleAuthController.php" method="handleCallback"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Controllers/API/GoogleAuthController.php" method="handleCallback"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/HorarioRutaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/InventarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/LogAccesoSistemaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/MarcaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/MensajeHaciendaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/MfaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ModeloBusController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/ModeloBusController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/MovimientoBancarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/MovimientoCajaChicaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/NominaEmpleadoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/NotificacionController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/OrdenCompraController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PagoCuentaCobrarController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PagoCuentaPagarController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PeriodoNominaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PermisoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PlanillaCcssController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/PresupuestoController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/PresupuestoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ProductoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ProveedorController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/RegimenTributarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ReporteProgramadoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ReservaController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/ReservaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/RetencionImpuestoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/RolController.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Http/Controllers/API/RutaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/RutaController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/RutaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/SalidaInventarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/SucursalController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TasaImpuestoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TenantDomainController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TenantPortalController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TenantSubscriptionController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/API/TenantSubscriptionController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TipoCambioHistorialController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TipoClienteController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TipoComprobanteFeController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TipoCuentaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TipoImpuestoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TiqueteDetalleController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/TransportTripSeatController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/UnidadMedidaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/UrlShortenerController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/UsuarioController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/VentaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/WebhookController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/ZonaGeograficaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/AnomalyController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/CabysController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/ContentController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/AI/CreditController.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/API/AI/CreditController.php" method="batchCalculate"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/API/HaciendaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/ComplianceDashboardController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/ComplianceDashboardController.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Http/Controllers/ComprobanteElectronicoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/ComprobanteElectronicoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/ConsecutivoFeController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/ConsecutivoFeController.php"/>
+  <violation rule="PHPMD\Rule\Design\NumberOfChildren" file="app/Http/Controllers/Controller.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/EntidadEtiquetaController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/GdprController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/GdprController.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Controllers/HealthCheckController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/InventarioProductoController.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Http/Controllers/MetricsController.php" method="collectAllMetrics"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/RolPermisoController.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Http/Controllers/RolUsuarioController.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Middleware/EnforceTenantPlanLimits.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Middleware/EnforceTenantPlanLimits.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Http/Middleware/EnforceTenantPlanLimits.php" method="handle"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Middleware/ProtectMetricsEndpoint.php" method="handle"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Middleware/TracingMiddleware.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongClassName" file="app/Http/Requests/ActualizarMultiplesConfiguracionesRequest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Http/Requests/StoreComprobanteElectronicoRequest.php" method="rules"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Requests/StoreComprobanteElectronicoRequest.php" method="withValidator"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Requests/StoreComprobanteElectronicoRequest.php" method="withValidator"/>
+  <violation rule="PHPMD\Rule\Naming\LongClassName" file="app/Http/Requests/StoreComprobanteRecibidoElectronicoRequest.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Requests/StoreCuentaBancariaRequest.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongClassName" file="app/Http/Requests/UpdateComprobanteRecibidoElectronicoRequest.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Requests/UpdateCuentaBancariaRequest.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AlmacenResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ArchivoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AsientoContableResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/AuditoriaActividadResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/BusUnidadResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CabyResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CajaChicaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CajaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CargoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CategoriaProductoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ClienteResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CodigoActividadEconomicaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ComprobanteRecibidoElectronicoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ConfiguracionResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ConsecutivoFeResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CuentaBancariaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CuentaContableResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CuentaPorCobrarResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/CuentaPorPagarResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DeclaracionTributariaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DeduccionLegalResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetalleAsientoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetalleEntradaInventarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetalleOrdenCompraResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetallePresupuestoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetalleSalidaInventarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/DetalleVentaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/EmpleadoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/EmpresaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/EntidadEtiquetaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/EntradaInventarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/EtiquetaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/FeLineaDetalleResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/FormaPagoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/HorarioRutaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/InventarioProductoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/LogAccesoSistemaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/MarcaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/MensajeHaciendaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ModeloBusResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/MovimientoBancarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/MovimientoCajaChicaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/NominaEmpleadoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/NotificacionResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/OrdenCompraResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PagoCuentaCobrarResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PagoCuentaPagarResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PagoNominaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PagoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PeriodoNominaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PermisoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PlanillaCcssResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/PresupuestoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ProductoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ProveedorResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RegimenTributarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RetencionImpuestoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RolPermisoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RolResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RolUsuarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/RutaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/SalidaInventarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/SucursalResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TasaImpuestoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TipoCambioHistorialResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TipoClienteResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TipoComprobanteFeResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TipoImpuestoResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/TiqueteDetalleResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/UnidadMedidaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/UrlShortenerResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/UsuarioResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/VentaResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/WebhookLogResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/WebhookResource.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Http/Resources/ZonaGeograficaResource.php"/>
+  <violation rule="PHPMD\Rule\Design\CountInLoopExpression" file="app/Jobs/CleanCacheJob.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Jobs/DeliverWebhookJob.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Jobs/ExecuteApprovedGdprRequestsJob.php" method="processRequest"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Jobs/ExecuteApprovedGdprRequestsJob.php" method="processRequest"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Jobs/ExecuteApprovedGdprRequestsJob.php" method="processRequest"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Jobs/GeneratePdfReportJob.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Jobs/Hacienda/ConsultarEstadoComprobanteJob.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Jobs/Hacienda/ConsultarEstadoComprobanteJob.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Jobs/Hacienda/ConsultarEstadoComprobanteJob.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Jobs/Hacienda/EnviarComprobanteJob.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Jobs/Hacienda/EnviarComprobanteJob.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Jobs/Hacienda/EnviarComprobanteJob.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Jobs/Hacienda/ProcesarRespuestaHaciendaJob.php" method="procesarRespuesta"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Listeners/Octane/ResetSenselabRequestState.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Listeners/Octane/ResetSenselabRequestState.php" method="handle"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/ComprobanteElectronicoFe.php" method="getAceptadoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/ComprobanteElectronicoFe.php" method="getRechazadoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/ComprobanteElectronicoFe.php" method="getPendienteAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/CuentaPorCobrar.php" method="getEstaVencidaAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/CuentaPorPagar.php" method="getEstaVencidaAttribute"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Models/DataRetentionPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Models/DataRetentionPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\CountInLoopExpression" file="app/Models/DataRetentionPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Models/DataRetentionPolicy.php" method="buildScopedQuery"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Models/Empresa.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Models/Empresa.php"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeCertificadoDigital.php" method="getProximoVencerAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeCertificadoDigital.php" method="getVencidoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeLineaDetalle.php" method="getTieneDescuentoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeLineaDetalle.php" method="getTieneImpuestoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeLineaDetalle.php" method="getTieneExoneracionAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeLineaImpuesto.php" method="getTieneExoneracionAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeLineaImpuesto.php" method="getTieneImpuestoEspecificoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeOAuthToken.php" method="getProximoExpirarAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeOAuthToken.php" method="getExpiradoAttribute"/>
+  <violation rule="PHPMD\Rule\Naming\BooleanGetMethodName" file="app/Models/FeOAuthToken.php" method="getValidoAttribute"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Models/GdprDeletionRequest.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AuditoriaActividadPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\NumberOfChildren" file="app/Policies/BasePolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/NotificacionPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/RegimenTributarioPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/SesionUsuarioPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/TipoCambioHistorialPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Providers/AppServiceProvider.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Providers/AppServiceProvider.php" method="configureRateLimiting"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Providers/AppServiceProvider.php" method="configureRateLimiting"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Providers/AppServiceProvider.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Providers/ObserverServiceProvider.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/CrIdentificacion.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Rules/CrTelefono.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Scopes/CustomSoftDeletingScope.php" method="extend"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AI/AnomalyDetectionService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AI/ChatbotService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/AI/ChatbotService.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/AI/ChatbotService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/ContentContextService.php" method="getInvoiceDocumentContext"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/AI/ContentGeneratorService.php" method="generatePaymentReminder"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AI/CreditScoringService.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/AI/CreditScoringService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AI/GeminiService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/GeminiService.php" method="chat"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/AI/GeminiService.php" method="prepareImageData"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/GeminiService.php" method="prepareImageData"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/AI/OCRService.php" method="prepareFile"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/OCRService.php" method="prepareFile"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/AI/OCRService.php" method="prepareFile"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/OpenAIService.php" method="chat"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/AI/OpenAIService.php" method="prepareImageContent"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AI/OpenAIService.php" method="prepareImageContent"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AI/PredictionService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/AI/PredictionService.php" method="getLowStockAlerts"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/AI/PredictionService.php" method="predictRevenue"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/AI/PredictionService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AresepTransportService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/AresepTransportService.php" method="parseFloat"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AresepTransportService.php" method="parseFloat"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/AsientoContableService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AsientoContableService.php" method="validarYCalcularDetalles"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/AuditService.php" method="record"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="app/Services/AuditService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Auth/AppleOAuthService.php" method="verifyIdToken"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Auth/AppleOAuthService.php" method="verifyIdToken"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Auth/AppleOAuthService.php" method="parseJwks"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Auth/AppleOAuthService.php" method="parseJwks"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/Auth/OAuthProvisioningService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Auth/OAuthProvisioningService.php" method="isAllowedOrigin"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Auth/OAuthProvisioningService.php" method="isAllowedOrigin"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Auth/OAuthProvisioningService.php" method="provisionOrResolveUser"/>
+  <violation rule="PHPMD\Rule\Design\NumberOfChildren" file="app/Services/BaseService.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/BaseService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/BccrIndicadoresService.php" method="consultarIndicador"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/BccrIndicadoresService.php" method="consultarIndicador"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/BccrIndicadoresService.php" method="sincronizarTipoCambioHistorico"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/BccrIndicadoresService.php" method="sincronizarTipoCambioHistorico"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/BccrIndicadoresService.php" method="parseIndicadoresXml"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CabysCatalogoService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/ComprobanteElectronicoService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/ComprobanteElectronicoService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/ComprobanteElectronicoService.php" method="listarConFiltros"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/ComprobanteElectronicoService.php" method="anular"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/ComprobanteElectronicoService.php" method="crearLineasDetalle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/ComprobanteElectronicoService.php" method="crearLineasDetalle"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/ComprobanteElectronicoService.php" method="crearLineasDetalle"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/ComprobanteElectronicoService.php" method="validarExoneracionParaComprobante"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/ConciliacionBancariaService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/ConciliacionBancariaService.php" method="ejecutarConciliacion"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/ConciliacionBancariaService.php" method="ejecutarConciliacion"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/ConciliacionBancariaService.php" method="parsearExtractoCsv"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/ConciliacionBancariaService.php" method="parsearExtractoCsv"/>
+  <violation rule="PHPMD\Rule\Design\CountInLoopExpression" file="app/Services/ConciliacionBancariaService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/CostaRicaPublicApiService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CostaRicaPublicApiService.php" method="consultarContribuyente"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/CostaRicaPublicApiService.php" method="consultarContribuyente"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CostaRicaPublicApiService.php" method="consultarExoneracion"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/CostaRicaPublicApiService.php" method="consultarExoneracion"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CostaRicaPublicApiService.php" method="sincronizarTipoCambio"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/CostaRicaPublicApiService.php" method="consultarCabys"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CostaRicaPublicApiService.php" method="consultarCabys"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/CostaRicaPublicApiService.php" method="consultarCabys"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CuentaBancariaService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CuentaPorCobrarService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/CuentaPorPagarService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/DeclaracionTributariaService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/DeclaracionTributariaService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/DetalleAsientoService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/EncryptionService.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/EncryptionService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Hacienda/HaciendaApiClient.php" method="request"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/Hacienda/HaciendaApiClient.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/Hacienda/Xml/FirmaDigitalService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/Hacienda/Xml/FirmaDigitalService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="leerCertificadoP12"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="validarInformacionCertificado"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="validarInformacionCertificado"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="convertirP12Legacy"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="verificarFirma"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/FirmaDigitalService.php" method="validarAlgoritmosPermitidos"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/Hacienda/Xml/XadesEpesSigner.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Hacienda/Xml/XadesEpesSigner.php" method="sign"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XadesEpesSigner.php" method="buildIssuerDN"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarEmisor"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarReceptor"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarReceptor"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarDetalleServicio"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarDetalleServicio"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarDetalleServicio"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarImpuestosLinea"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarImpuestosLinea"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarImpuestoElement"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarImpuestoElement"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarExoneracionElement"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarResumenFactura"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarResumenFactura"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarResumenFactura"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Hacienda/Xml/XmlComprobanteBuilder.php" method="agregarInformacionReferencia"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Http/SafeWebhookHttpClient.php" method="validateUrl"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Http/SafeWebhookHttpClient.php" method="validateUrl"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Http/SafeWebhookHttpClient.php" method="validateUrl"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Http/SafeWebhookHttpClient.php" method="postJson"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Http/SafeWebhookHttpClient.php" method="postJson"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Http/SafeWebhookHttpClient.php" method="postJson"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Http/SafeWebhookHttpClient.php" method="resolveAllIps"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/OrdenCompraService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/OrdenCompraService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/OrdenCompraService.php" method="recibir"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/OrdenCompraService.php" method="recibir"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/OrdenCompraService.php" method="obtenerKardexProducto"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/OrdenCompraService.php" method="obtenerKardexProducto"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/OrdenCompraService.php" method="resolverLineasARecibir"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/OrdenCompraService.php" method="generarAsientoRecepcionCompra"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Payroll/CostaRicaPayrollCalculatorService.php" method="calcularImpuestoSalario"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/Payroll/CostaRicaPayrollCalculatorService.php" method="calcularNominaEmpleado"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Payroll/CostaRicaPayrollCalculatorService.php" method="calcularNominaEmpleado"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Payroll/CostaRicaPayrollCalculatorService.php" method="calcularNominaEmpleado"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/Payroll/SicereExportService.php" method="generarArchivoPlano"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/Payroll/SicereExportService.php" method="generarArchivoPlano"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/PeriodoNominaService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/PeriodoNominaService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/PeriodoNominaService.php" method="procesar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/RetencionImpuestoService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/TaxReportingService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TaxReportingService.php" method="generarD104"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TaxReportingService.php" method="generarD104"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TaxReportingService.php" method="generarD104"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TaxReportingService.php" method="generarD151"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TaxReportingService.php" method="generarD151"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TaxReportingService.php" method="generarD151"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TaxReportingService.php" method="resumenAnualTributario"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TaxReportingService.php" method="resumenAnualTributario"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TaxReportingService.php" method="resumenAnualTributario"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TenantDomainService.php" method="verificar"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TenantSubscriptionService.php" method="getProfile"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TenantSubscriptionService.php" method="getProfile"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TenantSubscriptionService.php" method="upgradeSubscription"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TenantSubscriptionService.php" method="upgradeSubscription"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TenantSubscriptionService.php" method="upgradeSubscription"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/Testing/PactProviderStateService.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/Testing/PactProviderStateService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TipoComprobanteFeService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TransportSeatHoldingService.php" method="getSeatMap"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TransportSeatHoldingService.php" method="getSeatMap"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TransportSeatHoldingService.php" method="getSeatMap"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TransportSeatHoldingService.php" method="holdSeat"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TransportSeatHoldingService.php" method="holdSeat"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/TransportSeatHoldingService.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/TransportSelfServiceTicketService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/TransportSelfServiceTicketService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="changeTrip"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="changeTrip"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TransportSelfServiceTicketService.php" method="changeTrip"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="validarAsientoFisicoEnBus"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="emitirNotaCreditoElectronica"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TransportSelfServiceTicketService.php" method="emitirNotaCreditoElectronica"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="verifyFailedBooking"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/TransportSelfServiceTicketService.php" method="verifyFailedBooking"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/TransportSelfServiceTicketService.php" method="verifyFailedBooking"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="app/Services/VentaService.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Services/VentaService.php"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/VentaService.php" method="crear"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/VentaService.php" method="crear"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/VentaService.php" method="anular"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/VentaService.php" method="procesarDetallesYStock"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/VentaService.php" method="procesarDetallesYStock"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/VentaService.php" method="generarAsientoVenta"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="app/Services/VentaService.php" method="crearNotaCreditoAnulacion"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Services/ZonaGeograficaService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/ZonaGeograficaService.php" method="listar"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Traits/HasAuditFields.php" method="bootHasAuditFields"/>
+  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="tests/Contract/Provider/SenselabCoreApiVerificationTest.php" method="testPactVerifyConsumerContracts"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/AI/AiModuleComprehensiveTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/AuthTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/AuthorizationTest.php" method="setUp"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Compliance/GdprAndCnptLegalHoldTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Compliance/GdprAndCnptLegalHoldTest.php" method="health_details_metrics_scraping_log_redaction_and_observability_work_end_to_end"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/ComprasB2BKardexTest.php" method="flujo_completo_compras_b2b_recepcion_parcial_total_kardex_cxp_y_partida_doble"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="tests/Feature/Contracts/OpenApiRouterParityTest.php" method="openapi_spec_has_zero_ghost_ops_zero_collisions_and_zero_undocumented_canonical_routes"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/CoreRoutesAndAiIntegrityTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/CoreRoutesAndAiIntegrityTest.php" method="endpoints_restaurados_de_productos_clientes_contabilidad_y_usuarios_funcionan"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/CorsAndSecurityHeadersTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Database/SchemaIntegrityHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Database/SchemaIntegrityHardeningTest.php" method="monetary_crc_18_2_and_tax_exoneration_100_percent_persist_without_overflow"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Database/SchemaIntegrityHardeningTest.php" method="cancelled_ticket_releases_seat_and_soft_deleted_cuenta_contable_allows_code_reuse"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/EmpresaTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/EncryptionGranularTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="tests/Feature/FacturacionElectronicaE2ETest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/FacturacionElectronicaE2ETest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="tests/Feature/Finance/FinancialIntegrityHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Finance/FinancialIntegrityHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Finance/FinancialIntegrityHardeningTest.php" method="payments_keep_exact_monto_pendiente_reject_overpayment_and_revert_cleanly"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Finance/FinancialIntegrityHardeningTest.php" method="asiento_contable_enforces_sequences_immutability_closed_periods_and_reversar"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Finance/FinancialIntegrityHardeningTest.php" method="d104_multicurrency_no_oc_credit_carryforward_and_d151_csv_injection_neutralization"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Financial/CoreFinancialAndAuditStatsTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/Hacienda/FacturacionElectronicaE2ETest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Hacienda/HaciendaPipelineHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="tests/Feature/Hacienda/HaciendaSandboxE2ETest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Infrastructure/QueuesCacheAndRateLimitTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Infrastructure/QueuesCacheAndRateLimitTest.php" method="zero_cache_flush_in_app_and_tenant_cache_isolation_for_apikey_and_observers"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/InventarioProcesarStockTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Inventory/AtomicOperationsHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Inventory/AtomicOperationsHardeningTest.php" method="entrada_and_salida_procesar_reject_duplicate_or_cancelled_with_409_and_keep_4_decimal_cost"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Inventory/AtomicOperationsHardeningTest.php" method="orden_compra_rejects_duplicate_product_over_receive_requires_iva_account_and_weights_kardex_across_warehouses"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Inventory/AtomicOperationsHardeningTest.php" method="venta_orchestrates_stock_cxc_asiento_fe_lines_idempotent_anular_and_real_pdf"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/Inventory/AtomicOperationsHardeningTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/LegacySweepRegressionTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/LegacySweepRegressionTest.php" method="resources_antiguos_exponen_columnas_reales_sin_n_mas_uno_y_almacen_service_excluye_eliminados"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/OctaneMultiTenantIsolationTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Payroll/CostaRicaPayrollCalculatorTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Payroll/CostaRicaPayrollCalculatorTest.php" method="procesar_periodo_genera_nominas_pagos_planilla_ccss_asiento_balanceado_exporta_sicere_y_bloquea_mutaciones"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/ProductionHardeningRegressionTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Feature/ProductoTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/RbacConsistencyTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/ResourcesZeroNPlusOneTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/ResourcesZeroNPlusOneTest.php" method="all_10_audited_resources_serialize_without_lazy_loading_violations"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/Routing/ImplicitBindingAndShadowedRoutesTest.php" method="unshadowed_routes_por_vencer_mfa_post_only_readonly_profile_and_rfc8594_sunset"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="tests/Feature/Security/CryptoAgilityTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Security/CryptoAgilityTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Security/RbacCompleteAndEncryptionTest.php"/>
+  <violation rule="PHPMD\Rule\Controversial\Superglobals" file="tests/Feature/Security/RbacCompleteAndEncryptionTest.php" method="minor_security_hardening_api_key_entropy_boolean_delete_and_cors_prod"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Security/TenantSpoofingAndSsrfTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="tests/Feature/Security/TenantSpoofingAndSsrfTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/TaxReportingDgtTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Feature/TaxReportingDgtTest.php" method="consolida_d104_iva_debito_vs_credito_con_notas_de_credito_y_borrador"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Feature/Transport/TransportConcurrencyAndStateTest.php"/>
+  <violation rule="PHPMD\Rule\Design\NumberOfChildren" file="tests/TestCase.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/TestCase.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="tests/TestCase.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/Unit/Exceptions/DomainExceptionTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/HasActiveScopeTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/HasAuditFieldsTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/HasCustomSoftDeletesTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Middleware/ETagMiddlewareTest.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/Unit/Services/ClaveNumericaGeneratorTest.php"/>
+  <violation rule="PHPMD\Rule\Naming\LongClassName" file="tests/Unit/Services/ComprobanteRecibidoElectronicoServiceTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Services/EmpleadoServiceTest.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Unit/Services/Hacienda/HaciendaV44XsdComplianceTest.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="tests/Unit/Services/Hacienda/HaciendaV44XsdComplianceTest.php" method="todos_los_7_tipos_de_comprobante_v44_pasan_xsd_oficial_y_firma_xades_epes"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Services/Hacienda/HaciendaV44XsdComplianceTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="tests/Unit/Services/Hacienda/HaciendaV44XsdComplianceTest.php" method="factura_completa_con_exoneracion_descuentos_surtidos_y_otros_cargos_pasa_xsd_oficial"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Services/MovimientoCajaChicaServiceTest.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Services/WebhookDispatcherServiceTest.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassLength" file="tests/Unit/Services/XmlComprobanteBuilderV44Test.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/Unit/Services/XmlComprobanteBuilderV44Test.php"/>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/Unit/Services/XmlComprobanteBuilderV44Test.php"/>
+  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/Unit/Services/XmlComprobanteBuilderV44Test.php"/>
+</phpmd-baseline>

@@ -24,14 +24,14 @@
 - Se **elimina `app/Traits/UseReadReplica.php`** y la conexión duplicada `mysql_read` (que invalidaban `'sticky' => true` y duplicaban variables `DB_READ_HOST` vs `DB_READ_HOSTS`).
 - El enrutamiento Read/Write se realiza exclusivamente mediante la configuración nativa `mysql.read` / `mysql.write` de `config/database.php`, activada bajo demanda con `DB_READ_WRITE_SPLIT=true`, `DB_READ_HOSTS="replica1,replica2"` y `'sticky' => env('DB_STICKY', true)`.
 
-### 4. Alcance Diferido / Descartado de `FASE 22` (`v6.1+`)
+### 4. Evolución y Cierre de Alcances Diferidos de `FASE 22` (`v6.3.0` — FASE 64)
 Para cumplir la política anti-"paquetes fantasma" del Roadmap Maestro:
-- **GraphQL (Lighthouse):** **Descartado** — El contrato oficial único para los frontends (`app`, `portal`, `mobile`) es REST OpenAPI 3.0 con generación automática de tipos TypeScript (`docs/api/senselab-api.types.d.ts`, ver [ADR-002](ADR-002-api-versioning-canonical-strategy.md)).
-- **OpenTelemetry SDK:** **Diferido a `v6.1+`** — En `v6.0.0 GA` el trazado distribuido W3C (`X-Trace-Id`, `X-Span-Id`, `X-Parent-Span-Id`) y logging JSON `stderr_json` son manejados nativamente por `TracingMiddleware` y `LogRequest` sin dependencia externa.
-- **Database Partitioning (`PARTITION BY`):** **Diferido a `v6.1+`** — Se evaluará cuando las tablas fiscales/auditoría superen los 10 millones de registros activos por instancia, una vez consolidados los índices compuestos e inmutabilidad `RESTRICT` de `v5.8.0`.
+- **GraphQL (Lighthouse):** **Descartado definitivamente** — El contrato oficial único para los frontends (`app`, `portal`, `mobile`) es REST OpenAPI 3.0 con generación automática de tipos TypeScript (`docs/api/senselab-api.types.d.ts`, ver [ADR-002](ADR-002-api-versioning-canonical-strategy.md)).
+- **OpenTelemetry SDK (`open-telemetry/sdk ^1.21` + `open-telemetry/exporter-otlp ^1.8`):** **✅ Implementado en `v6.3.0` (FASE 64.1)** — Transporte OTLP/HTTP `application/json` sobre PSR-18/Guzzle (sin `ext-grpc` ni `ext-protobuf`, `0 CVEs`), `OpenTelemetryTracerService` con propagación W3C `traceparent`/`tracestate`, atributos normalizados (`http.route`, `senselab.api.version`, `senselab.tenant.id`, `senselab.api.deprecated`), redacción PII, modo fail-open y limpieza de scope Octane en `ResetSenselabRequestState`, certificado con `OpenTelemetryTracingTest` sobre `InMemoryExporter` real.
+- **Escalabilidad de Datos — Archivado Frío Cifrado S3 & Read/Write Split:** **✅ Implementado en `v6.3.0` (FASE 64.2)** — Dado que MySQL 8.0 InnoDB prohíbe `PARTITION BY` en tablas con Foreign Keys (Error 1506) y el ERP exige FKs `ON DELETE RESTRICT` + retención estatutaria CNPT de 5 años (`1,826` días), se implementa `ColdArchiveService` + `compliance:cold-archive` (programado mensual `onOneServer()`) y `compliance:cold-restore` sobre `audit_logs`, `auditoria_actividades` y `webhook_logs` (NDJSON gzip + AES-256-CBC + manifiesto SHA-256 + bloqueo CNPT `< 1,826` días + diagnóstico de umbral `10M` filas) junto al benchmark reproducible k6 `tests/Load/load-read-write-split.js` para `DB_READ_WRITE_SPLIT=true` (`sticky => true`).
 
 ---
 
 ## Consecuencias
 - **100% honestidad arquitectónica:** Ningún archivo de configuración, Caddyfile ni documento declara paquetes ausentes de `composer.json`.
-- **Verificación continua:** `OctaneMultiTenantIsolationTest`, `QueueHealthAndKubernetesTest` y `AntigravityRulesComplianceTest` validan estas garantías en cada pipeline de CI.
+- **Verificación continua:** `OctaneMultiTenantIsolationTest`, `QueueHealthAndKubernetesTest`, `OpenTelemetryTracingTest`, `ColdArchiveAndScalabilityTest`, `OperationalReadinessCommandsTest` y `AntigravityRulesComplianceTest` validan estas garantías en cada pipeline de CI.

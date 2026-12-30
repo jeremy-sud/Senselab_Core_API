@@ -1,13 +1,23 @@
 # 🔐 Guía de Seguridad - Senselab Core API
 
-> **Última actualización:** 18 de Diciembre de 2026
-> **Versión:** `6.0.0 GA` (`0 CVEs activos` · 14/14 Fases Maestras `44–57` certificadas · Licencia Apache-2.0)
+> **Última actualización:** 30 de Diciembre de 2026
+> **Versión:** `6.3.0` (`0 CVEs activos` · 21/22 Fases Maestras `44–64` + Tooling `FASE 65` certificadas · OpenTelemetry OTLP/HTTP · PHPStan L8 Puro · Licencia Apache-2.0)
 > **Clasificación:** Documento Interno de Seguridad  
 > **Referencia Forense:** [Auditoría Maestra Integral (2026-12-09)](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) · [ROADMAP.md](ROADMAP.md) · [Certificación v6.0.0 GA](docs/CERTIFICACION_V6_GA_GO_NOGO.md)
 
 ---
 
-## 🏆 BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v6.0.0 GA`, FASES 44–57) ✅
+## 🏆 BLINDAJE INTEGRAL DE SEGURIDAD Y COMPLIANCE (`v5.7.0 → v6.3.0`, FASES 44–65) ✅
+
+- **Observabilidad Segura, Archivado Frío CNPT y Secret Scanning (`v6.3.0`, FASES 64–65):**
+  - OpenTelemetry OTLP/HTTP (`open-telemetry/sdk 1.21.0` + `open-telemetry/exporter-otlp 1.8.0`, `0 CVEs`) con redacción estricta de PII en spans, fail-open garantizado y limpieza de scope Octane en `ResetSenselabRequestState`.
+  - Archivado frío cifrado AES-256-CBC + verificación SHA-256 (`ColdArchiveService`) impidiendo la purga de tablas estatutarias CNPT antes de `1,826` días (5 años).
+  - Exclusión explícita en `.github/secret_scanning.yml` (`vendor/**`, `node_modules/**`) + guardián `v63_secret_scanning_hygiene_and_vendor_exclusion_hold()` contra llaves Stripe (`sk_live_`/`sk_test_`) en código fuente rastreado, y runbook operativo de rotación D6 (`APP_KEY`/`APP_PREVIOUS_KEYS`, BD/Redis, fundadores).
+
+- **Higiene Estructural, Telemetría Pre-Sunset y Supply Chain (`v6.1.0 → v6.2.0`, FASES 58–63):**
+  - PHPStan Nivel 8 Puro (`0` baseline, `0` comodines, `100%` `declare(strict_types=1);` en `926/926` archivos), Laravel Pint PSR-12 global (`0` issues en `1,521` archivos) y Mutation Testing `86.73% MSI` sobre el núcleo de seguridad (`TotpService`, `SafeWebhookHttpClient`, `BasePolicy`, `RateLimiter`, `ClaveNumericaGenerator`).
+  - Retiro reversible de la tabla legada `hacienda_comprobantes` (`62/62` modelos `BelongsToTenant` certificados), unificación case-safe de controladores en `API/` (`0` en `Api/`) y telemetría acotada Pre-Sunset (`ADR-002`) en `/api/observabilidad/deprecations` (`permission:ver-configuracion`).
+  - Supply Chain **`0 CVEs`** verificado en `v6.2.0`: remediadas 7 vulnerabilidades adicionales publicadas el 28 dic 2026 (`egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `masterminds/html5 2.15.1`, `axios ^1.22.0`).
 
 - **Identidad, OAuth/SSO y RBAC (FASE 44 & FASE 53):**
   - `AppleOAuthService` verifica criptográficamente `id_token` con RS256 contra el JWKS oficial de Apple (`firebase/php-jwt v7.1.0`), rechazando `alg: none`/HS256; `OAuthProvisioningService` exige allowlist de `redirect_origin`, código opaco SHA-256 de un solo uso (`POST /api/oauth/exchange`, TTL 60 s), reto MFA y `empresa.activo`.

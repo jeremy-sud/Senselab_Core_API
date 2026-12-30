@@ -10,26 +10,26 @@ use App\Models\ConciliacionBancaria;
 use App\Models\CuentaBancaria;
 use App\Models\ExtractoBancarioLinea;
 use App\Models\MovimientoBancario;
+use App\Services\Banking\BankStatementCsvParser;
+use App\Support\Money\BcMath;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Servicio de Conciliación Bancaria SINPE / ACH (BNCR, BCR, BAC — Endurecido en FASE 49 / DOM-08).
+ * Servicio de Conciliación Bancaria SINPE / ACH (BNCR, BCR, BAC — FASE 49 / FASE 61.4).
  *
- * - Separa las líneas del extracto bancario CSV en `extractos_bancarios_lineas` con hash único
- *   `(cuenta_bancaria_id, fecha, tipo, monto, ref_50, line_seq)` (elimina la auto-conciliación).
- * - Normaliza montos CR/UE sin punto de miles (`"1250,50"` -> `'1250.50'`) y fechas `d/m/Y H:i:s`
- *   antes de delegar en `Carbon::parse()`.
- * - Exige coincidencia de dirección (`credito`/`debito`) tanto en Pase 1 como en Pase 2.
- * - Ejecuta comparaciones con tolerancia en `bcmath` y bajo `lockForUpdate()`.
- * - Calcula saldo en libros histórico a `periodo_fin` y valida ownership multi-tenant de asientos.
+ * Delega el parseo y normalización CSV/fechas/montos a `BankStatementCsvParser` manteniendo
+ * 100% compatibilidad de firma pública.
  */
 class ConciliacionBancariaService
 {
+    public function __construct(
+        private readonly BankStatementCsvParser $csvParser = new BankStatementCsvParser(),
+    ) {
+    }
+
     /**
-     * Lista historial de conciliaciones bancarias de la empresa.
-     *
      * @return LengthAwarePaginator<int, ConciliacionBancaria>
      */
     public function listar(int $empresaId, ?int $cuentaBancariaId = null, int $perPage = 15): LengthAwarePaginator
@@ -42,9 +42,6 @@ class ConciliacionBancariaService
             ->paginate(min(max($perPage, 1), 100));
     }
 
-    /**
-     * Obtiene una conciliación específica verificando aislamiento por empresa.
-     */
     public function obtener(int $empresaId, int $conciliacionId): ConciliacionBancaria
     {
         return ConciliacionBancaria::withoutGlobalScopes()
@@ -54,8 +51,6 @@ class ConciliacionBancariaService
     }
 
     /**
-     * Lista movimientos bancarios pendientes de conciliar para una cuenta del tenant.
-     *
      * @return list<MovimientoBancario>
      */
     public function pendientes(int $empresaId, int $cuentaBancariaId): array
@@ -73,16 +68,13 @@ class ConciliacionBancariaService
     }
 
     /**
-     * Importa líneas desde un extracto CSV (BNCR, BCR, BAC o genérico SINPE/ACH)
-     * hacia `extractos_bancarios_lineas` (separado de `movimientos_bancarios` para evitar auto-conciliación).
-     *
      * @return array{banco: string, total_leidas: int, importadas: int, duplicadas: int, lineas: list<ExtractoBancarioLinea>, movimientos: list<ExtractoBancarioLinea>}
      */
     public function importarExtractoCsv(
         int $empresaId,
         int $cuentaBancariaId,
         string $banco,
-        string $csvContent
+        string $csvContent,
     ): array {
         $this->obtenerCuentaDelTenant($empresaId, $cuentaBancariaId);
         $bancoNorm = strtoupper(trim($banco));
@@ -92,7 +84,6 @@ class ConciliacionBancariaService
         $duplicadas = 0;
 
         DB::transaction(function () use ($empresaId, $cuentaBancariaId, $bancoNorm, $lineas, &$importadas, &$duplicadas): void {
-            // Bloquear la cuenta bancaria para serializar importaciones concurrentes
             CuentaBancaria::withoutGlobalScopes()
                 ->where('id', $cuentaBancariaId)
                 ->where('empresa_id', $empresaId)
@@ -163,9 +154,6 @@ class ConciliacionBancariaService
     }
 
     /**
-     * Ejecuta el algoritmo de conciliación 1:1 (SINPE / ACH) comparando las líneas del
-     * extracto bancario contra los movimientos registrados en libros (`movimientos_bancarios`).
-     *
      * @param list<array<string, mixed>>|null $movimientosExtracto
      * @return array<string, mixed>
      */
@@ -179,7 +167,7 @@ class ConciliacionBancariaService
         string $periodoInicio,
         string $periodoFin,
         ?int $usuarioId = null,
-        float $toleranciaMonto = 0.01
+        float $toleranciaMonto = 0.01,
     ): array {
         $bancoNorm = strtoupper(trim($banco));
         $ventanaInicio = Carbon::parse($periodoInicio)->subDays(3)->toDateString();
@@ -204,7 +192,7 @@ class ConciliacionBancariaService
 
             $lineasExtracto = [];
             if ($movimientosExtracto !== null) {
-                $lineasExtracto = $this->normalizarLineasExternas($movimientosExtracto);
+                $lineasExtracto = $this->csvParser->normalizarLineasExternas($movimientosExtracto);
             } elseif ($csvContent !== null && trim($csvContent) !== '') {
                 $lineasExtracto = $this->parsearExtractoCsv($csvContent, $bancoNorm);
             } else {
@@ -223,13 +211,12 @@ class ConciliacionBancariaService
                         'referencia' => (string) ($row->numero_referencia ?? ''),
                         'descripcion' => (string) $row->descripcion,
                         'tipo_movimiento' => (string) $row->tipo_movimiento,
-                        'monto' => $this->normalizarDecimal($row->monto),
+                        'monto' => BcMath::decimal($row->monto),
                         'extracto_linea_id' => $row->id,
                     ];
                 }
             }
 
-            // Adquirir lockForUpdate() sobre los candidatos de libros en ventana
             $candidatosLibros = MovimientoBancario::withoutGlobalScopes()
                 ->where('empresa_id', $empresaId)
                 ->where('cuenta_bancaria_id', $cuenta->id)
@@ -253,7 +240,6 @@ class ConciliacionBancariaService
             /** @var list<array{extracto_linea_id: int, movimiento_id: int}> $extractoConciliadoMap */
             $extractoConciliadoMap = [];
 
-            // PASADA 1: Match 1:1 exacto por referencia SINPE/ACH + dirección (crédito/débito) + monto (bcmath)
             foreach ($lineasExtracto as $idx => $linea) {
                 $refExtracto = $this->normalizarReferencia($linea['referencia']);
                 $esCreditoExtracto = $this->esCredito($linea['tipo_movimiento']);
@@ -268,7 +254,7 @@ class ConciliacionBancariaService
                         if (
                             $refLibro !== ''
                             && $refLibro === $refExtracto
-                            && $this->montosCoinciden($this->normalizarDecimal($mov->monto), $linea['monto'], $toleranciaStr)
+                            && $this->montosCoinciden(BcMath::decimal($mov->monto), $linea['monto'], $toleranciaStr)
                         ) {
                             $matchId = $movId;
                             break;
@@ -291,7 +277,6 @@ class ConciliacionBancariaService
                 }
             }
 
-            // PASADA 2: Match 1:1 por monto (bcmath) + dirección (crédito/débito) + ventana de ±2 días
             foreach ($indicesPendientes as $idx) {
                 $linea = $lineasExtracto[$idx];
                 $fechaExtracto = Carbon::parse($linea['fecha']);
@@ -299,15 +284,13 @@ class ConciliacionBancariaService
                 $matchId = null;
 
                 foreach ($disponibles as $movId => $mov) {
-                    $esCreditoLibro = $this->esCredito((string) $mov->tipo_movimiento);
-                    if ($esCreditoLibro !== $esCreditoExtracto) {
+                    if ($this->esCredito((string) $mov->tipo_movimiento) !== $esCreditoExtracto) {
                         continue;
                     }
-                    if (! $this->montosCoinciden($this->normalizarDecimal($mov->monto), $linea['monto'], $toleranciaStr)) {
+                    if (! $this->montosCoinciden(BcMath::decimal($mov->monto), $linea['monto'], $toleranciaStr)) {
                         continue;
                     }
-                    $diffDias = abs($fechaExtracto->diffInDays(Carbon::parse($mov->fecha_movimiento)));
-                    if ($diffDias <= 2) {
+                    if (abs($fechaExtracto->diffInDays(Carbon::parse($mov->fecha_movimiento))) <= 2) {
                         $matchId = $movId;
                         break;
                     }
@@ -345,13 +328,12 @@ class ConciliacionBancariaService
                 ];
             }, $disponibles));
 
-            // Calcular saldo en libros histórico exacto a la fecha de corte `periodo_fin`
-            $saldoBancoStr = $this->normalizarDecimal($saldoBanco);
+            $saldoBancoStr = BcMath::decimal($saldoBanco);
             $saldoLibrosStr = $this->calcularSaldoLibrosHistorico($empresaId, $cuenta, $periodoFin);
             $diferenciaStr = bcsub($saldoBancoStr, $saldoLibrosStr, 2);
 
             $totalPendientes = count($pendientesExtracto) + count($pendientesLibros);
-            $absDiferencia = \App\Support\Money\BcMath::abs($diferenciaStr, 2);
+            $absDiferencia = BcMath::abs($diferenciaStr, 2);
             $estado = ($totalPendientes === 0 && bccomp($absDiferencia, $toleranciaStr, 2) <= 0)
                 ? 'conciliada'
                 : 'con_diferencias';
@@ -408,15 +390,11 @@ class ConciliacionBancariaService
         });
     }
 
-    /**
-     * Marca manualmente un movimiento bancario del tenant como conciliado,
-     * validando aislamiento multi-tenant sobre el asiento contable vinculado.
-     */
     public function conciliarManual(
         int $empresaId,
         int $movimientoId,
         ?int $asientoContableId = null,
-        ?string $notas = null
+        ?string $notas = null,
     ): MovimientoBancario {
         return DB::transaction(function () use ($empresaId, $movimientoId, $asientoContableId, $notas): MovimientoBancario {
             /** @var MovimientoBancario $movimiento */
@@ -432,7 +410,6 @@ class ConciliacionBancariaService
             ];
 
             if ($asientoContableId !== null) {
-                // Verificar pertenencia del asiento al mismo inquilino (previene IDOR contable)
                 AsientoContable::withoutGlobalScopes()
                     ->where('empresa_id', $empresaId)
                     ->where('eliminado', false)
@@ -451,164 +428,32 @@ class ConciliacionBancariaService
     }
 
     /**
-     * Parsea extractos CSV de BNCR, BCR, BAC o formato estándar SINPE/ACH.
-     *
      * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: numeric-string}>
      */
     public function parsearExtractoCsv(string $csvContent, string $banco = 'SINPE'): array
     {
-        $lines = preg_split('/\r\n|\r|\n/', trim($csvContent));
-        if (! is_array($lines) || $lines === []) {
-            return [];
-        }
-
-        $firstLine = (string) $lines[0];
-        $delimiter = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
-
-        $headers = array_map(
-            static fn (?string $h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))),
-            str_getcsv($firstLine, $delimiter)
-        );
-
-        $fechaIdx = $this->findColumnIndex($headers, ['fecha', 'fecha_movimiento', 'date', 'fec_movimiento']);
-        $refIdx = $this->findColumnIndex($headers, ['referencia', 'comprobante', 'numero_referencia', 'documento', 'num_documento', 'sinpe']);
-        $descIdx = $this->findColumnIndex($headers, ['descripcion', 'detalle', 'concepto', 'description']);
-        $debitoIdx = $this->findColumnIndex($headers, ['debito', 'retiro', 'egreso', 'cargo', 'debit']);
-        $creditoIdx = $this->findColumnIndex($headers, ['credito', 'deposito', 'ingreso', 'abono', 'credit']);
-        $montoIdx = $this->findColumnIndex($headers, ['monto', 'amount', 'importe', 'valor']);
-
-        $parsed = [];
-        for ($i = 1; $i < count($lines); $i++) {
-            $rawLine = trim((string) $lines[$i]);
-            if ($rawLine === '') {
-                continue;
-            }
-
-            $cols = str_getcsv($rawLine, $delimiter);
-            $fechaRaw = $fechaIdx !== null ? trim((string) ($cols[$fechaIdx] ?? '')) : '';
-            if ($fechaRaw === '') {
-                continue;
-            }
-
-            $fecha = $this->normalizarFecha($fechaRaw);
-            $referencia = $refIdx !== null ? trim((string) ($cols[$refIdx] ?? '')) : '';
-            $descripcion = $descIdx !== null ? trim((string) ($cols[$descIdx] ?? '')) : "Movimiento {$banco}";
-
-            $monto = '0.00';
-            $tipoMovimiento = 'transferencia_entrada';
-
-            if ($debitoIdx !== null || $creditoIdx !== null) {
-                $debito = $debitoIdx !== null ? \App\Support\Money\BcMath::abs($this->normalizarMonto((string) ($cols[$debitoIdx] ?? '0')), 2) : '0.00';
-                $credito = $creditoIdx !== null ? \App\Support\Money\BcMath::abs($this->normalizarMonto((string) ($cols[$creditoIdx] ?? '0')), 2) : '0.00';
-
-                if (bccomp($credito, '0.00', 2) > 0) {
-                    $monto = $credito;
-                    $tipoMovimiento = 'transferencia_entrada';
-                } elseif (bccomp($debito, '0.00', 2) > 0) {
-                    $monto = $debito;
-                    $tipoMovimiento = str_contains(strtolower($descripcion), 'comision') ? 'comision' : 'transferencia_salida';
-                } else {
-                    continue;
-                }
-            } elseif ($montoIdx !== null) {
-                $signed = $this->normalizarMonto((string) ($cols[$montoIdx] ?? '0'));
-                if (bccomp($signed, '0.00', 2) === 0) {
-                    continue;
-                }
-                $esNegativo = str_starts_with($signed, '-');
-                $monto = \App\Support\Money\BcMath::abs($signed, 2);
-                $tipoMovimiento = $esNegativo ? 'transferencia_salida' : 'transferencia_entrada';
-            } else {
-                continue;
-            }
-
-            $parsed[] = [
-                'fecha' => $fecha,
-                'referencia' => $referencia,
-                'descripcion' => $descripcion !== '' ? $descripcion : "Movimiento {$banco}",
-                'tipo_movimiento' => $tipoMovimiento,
-                'monto' => $monto,
-            ];
-        }
-
-        return $parsed;
+        return $this->csvParser->parsearExtractoCsv($csvContent, $banco);
     }
 
-    /**
-     * Normaliza fechas bancarias costarricenses (`d/m/Y H:i:s`, `d/m/Y H:i`, `d/m/Y`, `d-m-Y ...`)
-     * antes de recurrir a `Carbon::parse()` (evita inversión mes/día en formatos latinos).
-     */
     public function normalizarFecha(string $raw): string
     {
-        $clean = trim($raw);
-
-        $formatosLatinos = [
-            'd/m/Y H:i:s',
-            'd/m/Y H:i',
-            'd/m/Y',
-            'd-m-Y H:i:s',
-            'd-m-Y H:i',
-            'd-m-Y',
-        ];
-
-        foreach ($formatosLatinos as $fmt) {
-            try {
-                $dt = Carbon::createFromFormat('!' . $fmt, $clean);
-                if ($dt !== null && $dt->format($fmt) === $clean) {
-                    return $dt->toDateString();
-                }
-            } catch (\Throwable) {
-                // Continuar con siguiente formato
-            }
-        }
-
-        if (preg_match('#^(\d{2})[/-](\d{2})[/-](\d{4})(?:\s+\d{2}:\d{2}(?::\d{2})?)?$#', $clean, $m) === 1) {
-            return "{$m[3]}-{$m[2]}-{$m[1]}";
-        }
-
-        return Carbon::parse($clean)->toDateString();
+        return $this->csvParser->normalizarFecha($raw);
     }
 
     /**
-     * Normaliza montos en formato costarricense/europeo o US a string decimal exacto (scale 2).
-     * Reconoce `"1250,50"` -> `'1250.50'`, `"1.250,50"` -> `'1250.50'`, `"1,250.50"` -> `'1250.50'`.
-     *
      * @return numeric-string
      */
     public function normalizarMonto(string $raw): string
     {
-        $clean = trim(str_replace(['₡', '$', 'CRC', 'USD', "\u{00A0}", ' '], '', $raw));
-        if ($clean === '') {
-            return '0.00';
-        }
-
-        // Formato europeo/CR con punto de miles y coma decimal: 1.250,50 o -1.250,50
-        if (preg_match('/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/', $clean) === 1) {
-            $clean = str_replace(['.', ','], ['', '.'], $clean);
-        } elseif (preg_match('/^-?\d+,\d{1,2}$/', $clean) === 1) {
-            // Formato CR/europeo sin punto de miles: 1250,50 o -1250,50
-            $clean = str_replace(',', '.', $clean);
-        } else {
-            // Formato US/estándar: 1,250.50 o 250000.00
-            $clean = str_replace(',', '', $clean);
-        }
-
-        if (!is_numeric($clean)) {
-            return '0.00';
-        }
-
-        return bcadd($clean, '0', 2);
+        return $this->csvParser->normalizarMonto($raw);
     }
 
     /**
-     * Calcula el saldo en libros histórico a la fecha `periodoFin` revirtiendo
-     * los movimientos registrados posteriormente a esa fecha de corte.
-     *
      * @return numeric-string
      */
     private function calcularSaldoLibrosHistorico(int $empresaId, CuentaBancaria $cuenta, string $periodoFin): string
     {
-        $saldoActual = $this->normalizarDecimal($cuenta->saldo_actual);
+        $saldoHistorico = BcMath::decimal($cuenta->saldo_actual);
 
         $movimientosPosteriores = MovimientoBancario::withoutGlobalScopes()
             ->where('empresa_id', $empresaId)
@@ -617,9 +462,8 @@ class ConciliacionBancariaService
             ->whereDate('fecha_movimiento', '>', $periodoFin)
             ->get(['tipo_movimiento', 'monto']);
 
-        $saldoHistorico = $saldoActual;
         foreach ($movimientosPosteriores as $mov) {
-            $monto = $this->normalizarDecimal($mov->monto);
+            $monto = BcMath::decimal($mov->monto);
             if ($this->esCredito((string) $mov->tipo_movimiento)) {
                 $saldoHistorico = bcsub($saldoHistorico, $monto, 2);
             } else {
@@ -651,36 +495,6 @@ class ConciliacionBancariaService
     }
 
     /**
-     * @param list<array<string, mixed>> $items
-     * @return list<array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: numeric-string}>
-     */
-    private function normalizarLineasExternas(array $items): array
-    {
-        $result = [];
-        foreach ($items as $item) {
-            $tipo = (string) ($item['tipo_movimiento'] ?? ($item['tipo'] ?? 'transferencia_entrada'));
-            if (strtolower($tipo) === 'credito') {
-                $tipo = 'transferencia_entrada';
-            } elseif (strtolower($tipo) === 'debito') {
-                $tipo = 'transferencia_salida';
-            }
-
-            $rawMonto = isset($item['monto']) ? (string) $item['monto'] : '0';
-            $monto = \App\Support\Money\BcMath::abs($this->normalizarMonto($rawMonto), 2);
-
-            $result[] = [
-                'fecha' => $this->normalizarFecha((string) ($item['fecha'] ?? now()->toDateString())),
-                'referencia' => trim((string) ($item['referencia'] ?? '')),
-                'descripcion' => trim((string) ($item['descripcion'] ?? 'Movimiento bancario')),
-                'tipo_movimiento' => $tipo,
-                'monto' => $monto,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
      * @param array{fecha: string, referencia: string, descripcion: string, tipo_movimiento: string, monto: string} $linea
      * @return array<string, mixed>
      */
@@ -688,7 +502,7 @@ class ConciliacionBancariaService
         MovimientoBancario $mov,
         array $linea,
         string $regla,
-        int $confianza
+        int $confianza,
     ): array {
         $mov->update([
             'conciliado' => true,
@@ -722,7 +536,7 @@ class ConciliacionBancariaService
      */
     private function montosCoinciden(string $a, string $b, string $tolerancia): bool
     {
-        $diff = \App\Support\Money\BcMath::abs(bcsub($a, $b, 2), 2);
+        $diff = BcMath::abs(bcsub($a, $b, 2), 2);
 
         return bccomp($diff, $tolerancia, 2) <= 0;
     }
@@ -730,30 +544,5 @@ class ConciliacionBancariaService
     private function esCredito(string $tipo): bool
     {
         return in_array(strtolower($tipo), ['deposito', 'transferencia_entrada', 'interes', 'credito'], true);
-    }
-
-    /**
-     * @param list<string> $headers
-     * @param list<string> $candidates
-     */
-    private function findColumnIndex(array $headers, array $candidates): ?int
-    {
-        foreach ($headers as $idx => $header) {
-            foreach ($candidates as $candidate) {
-                if ($header === $candidate || str_contains($header, $candidate)) {
-                    return $idx;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @return numeric-string
-     */
-    private function normalizarDecimal(mixed $valor): string
-    {
-        return \App\Support\Money\BcMath::decimal($valor, 2);
     }
 }

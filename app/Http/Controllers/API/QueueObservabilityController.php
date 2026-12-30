@@ -40,10 +40,7 @@ class QueueObservabilityController extends Controller
     {
         $limit = (int) $request->query('limit', 20);
 
-        return response()->json([
-            'success' => true,
-            'data' => $this->queueService->obtenerEstado($limit),
-        ]);
+        return $this->successResponse($this->queueService->obtenerEstado($limit));
     }
 
     #[OA\Post(
@@ -99,15 +96,9 @@ class QueueObservabilityController extends Controller
     public function forget(string $uuid): JsonResponse
     {
         if (! $this->queueService->eliminarFallido($uuid)) {
-            return response()->json([
-                'success' => false,
-                'message' => "Job fallido {$uuid} no encontrado.",
-            ], 404);
+            return $this->errorResponse("Job fallido {$uuid} no encontrado.", 404);
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Job fallido {$uuid} eliminado correctamente.",
-        ]);
+        return $this->deletedResponse("Job fallido {$uuid} eliminado correctamente.");
     }
 }

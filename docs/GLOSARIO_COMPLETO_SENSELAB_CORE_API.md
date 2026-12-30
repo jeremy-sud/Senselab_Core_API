@@ -51,8 +51,8 @@ Decisión de arquitectura formalizada en `docs/architecture/ADR-002-api-versioni
 ### AES-256
 Algoritmo de cifrado simétrico (`AES-256-CBC` vía `APP_KEY`) aplicado a datos sensibles en reposo: casts nativos `'encrypted'` de Laravel en `Webhook.secret`, `CuentaBancaria.{numero_cuenta,iban}` (acompañados de blind-index `iban_hash` / `numero_cuenta_hash`), `FeCertificadoDigital.password_encrypted`, `FeOAuthToken` y `ConfiguracionApi`, además de utilidades en `EncryptionService`.
 
-### AI (Eón AI — Inteligencia Artificial)
-Módulo de IA del ERP protegido con privacidad y control de cuotas (FASE 53): incluye `GeminiService` (bloqueado en Free Tier en producción sin `GEMINI_ENTERPRISE_ZERO_RETENTION=true`), `OpenAIService` (fallback), `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AiPiiRedactor` y `AiQuotaGuardService`, expuestos en 7 controladores bajo `/api/ai/*` con 15 `FormRequest` dedicados y validación de consentimiento por inquilino (`empresas.ai_data_processing_consent`).
+### AI (Senselab AI — Inteligencia Artificial con Google Gemini)
+Módulo de IA del ERP impulsado por **Google Gemini** y protegido con privacidad y control de cuotas (FASE 53): incluye `GeminiService` (bloqueado en Free Tier en producción sin `GEMINI_ENTERPRISE_ZERO_RETENTION=true`), `OpenAIService` (fallback), `OCRService`, `ChatbotService`, `PredictionService`, `AnomalyDetectionService`, `ContentGeneratorService`, `CabysClassifierService`, `CreditScoringService`, `AiPiiRedactor` y `AiQuotaGuardService`, expuestos en 7 controladores bajo `/api/ai/*` con 15 `FormRequest` dedicados y validación de consentimiento por inquilino (`empresas.ai_data_processing_consent`). *(Nota: **Eón** es únicamente un proyecto IoT independiente de Senselab que actualmente no cumple ninguna función en Core API ni en el ERP.)*
 
 ### AiPiiRedactor
 Servicio de privacidad (`app/Services/AI/AiPiiRedactor.php`) que redacta datos personales sensibles de Costa Rica (correos, cédulas físicas/jurídicas, IBAN `CR`, tarjetas y teléfonos) antes de enviar prompts a modelos LLM, sanitiza historiales de conversación y aplica delimitadores anti-prompt-injection.
@@ -359,7 +359,7 @@ Capa obligatoria de validación declarativa de entrada (**246 clases** en `app/H
 Implementación completa (FASE 54) con `DataRetentionPolicy`, `GdprDeletionRequest`, `StatutoryRetentionRegistry`, `ExecuteApprovedGdprRequestsJob` y `ComplianceDashboardService`, conciliando el derecho al olvido (GDPR Art. 17) con la retención fiscal obligatoria de 5 años en Costa Rica (CNPT Art. 109 / GDPR Art. 17(3)(b)).
 
 ### GeminiService
-Proveedor principal de Eón AI. En producción exige `GEMINI_ENTERPRISE_ZERO_RETENTION=true` (bloqueando automáticamente el tier gratuito para impedir entrenamiento con datos de clientes), aplica `AiPiiRedactor` y contabiliza consumo en `AiQuotaGuardService`.
+Proveedor principal de Inteligencia Artificial en Senselab Core API (Google Gemini). En producción exige `GEMINI_ENTERPRISE_ZERO_RETENTION=true` (bloqueando automáticamente el tier gratuito para impedir entrenamiento con datos de clientes), aplica `AiPiiRedactor` y contabiliza consumo en `AiQuotaGuardService`. *(Nota: **Eón** no es la IA de la API, sino un proyecto IoT independiente de Senselab sin función actual en la API ni en el ERP.)*
 
 ### GdprDeletionRequest
 Modelo (`BelongsToTenant`) que audita y controla el ciclo de vida de solicitudes de supresión/anonimización de datos personales.
@@ -897,7 +897,7 @@ Extensión opcional de depuración PHP (`INSTALL_XDEBUG=true` únicamente en des
 │  PagoNomina · DeduccionLegal    │  Hacienda / RECOPE / ARESEP / BCCR    │
 │  PlanillaCcss → Export SICERE   │  ExternalApiCircuitBreaker · FX upsert│
 ├─────────────────────────────────┴───────────────────────────────────────┤
-│  EÓN AI (PII Redactor + Quota) · COMPLIANCE (AuditLog + GDPR/CNPT 5a)  │
+│  SENSELAB AI / GEMINI (PII + Quota) · COMPLIANCE (AuditLog + GDPR/5a)   │
 │  WEBHOOKS (HMAC + Anti-SSRF)   · COLAS REDIS DUAL (12 Jobs NotTenantAw) │
 └─────────────────────────────────────────────────────────────────────────┘
 ```

@@ -38,7 +38,6 @@ class InstallSecurityFeatures extends Command
         'App\Models\ComprobanteElectronicoFe',
         'App\Models\Pago',
         'App\Models\Venta',
-        'App\Models\HaciendaComprobante',
         'App\Models\Proveedor',
         'App\Models\Cliente',
     ];

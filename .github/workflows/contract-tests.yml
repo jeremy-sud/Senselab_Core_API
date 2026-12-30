@@ -1,6 +1,5 @@
-# GitHub Actions — Contract Tests con Pact PHP
-# FASE 19.2: Consumer-driven contract testing
-# Valida que los contratos API entre frontend y backend se mantengan
+# GitHub Actions — Contract Tests con Pact PHP (Consumer + Provider Verification)
+# FASE 19.2 / FASE 63.2 (TD-09): Consumer-driven contract testing con ext-ffi exclusivo en CI
 
 name: Contract Tests
 
@@ -14,19 +13,22 @@ on:
       - 'app/Http/**'
       - 'routes/**'
       - 'tests/Contract/**'
+      - '.github/workflows/contract-tests.yml'
   pull_request:
     branches: [ main, develop ]
     paths:
       - 'app/Http/**'
       - 'routes/**'
       - 'tests/Contract/**'
+      - '.github/workflows/contract-tests.yml'
+  workflow_dispatch:
 
 env:
   PHP_VERSION: '8.4'
 
 jobs:
   consumer-contracts:
-    name: Consumer Contract Tests
+    name: Consumer Contract Tests (Pact FFI)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -34,11 +36,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Setup PHP
+      - name: Setup PHP (with ext-ffi)
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: mbstring, xml, ctype, json, bcmath, curl, ffi
+          extensions: mbstring, xml, ctype, json, bcmath, curl, ffi, sqlite3, pdo_sqlite
+          ini-values: ffi.enable=true
           coverage: none
 
       - name: Get Composer Cache Directory
@@ -55,8 +58,11 @@ jobs:
       - name: Install Composer Dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Verify ext-ffi is loaded
+        run: php -m | grep -qi '^ffi$'
+
       - name: Run Consumer Contract Tests
-        run: php vendor/bin/phpunit --testsuite Contract-Consumer --no-coverage
+        run: php vendor/bin/phpunit --testsuite Contract-Consumer --no-coverage --fail-on-skipped
 
       - name: Upload Pact contracts
         if: success()
@@ -65,3 +71,78 @@ jobs:
           name: pact-contracts
           path: tests/Contract/pacts/*.json
           retention-days: 30
+
+  provider-verification:
+    name: Provider Contract Verification (Pact FFI)
+    runs-on: ubuntu-latest
+    needs: consumer-contracts
+    timeout-minutes: 15
+
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/senselab_pact_provider.sqlite
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      PACT_PROVIDER_PORT: '8080'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup PHP (with ext-ffi)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, xml, ctype, json, bcmath, curl, ffi, sqlite3, pdo_sqlite
+          ini-values: ffi.enable=true
+          coverage: none
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Composer Dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Download Pact contracts
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: pact-contracts
+          path: tests/Contract/pacts
+
+      - name: Prepare SQLite database and start testing server
+        run: |
+          rm -f "$DB_DATABASE"
+          touch "$DB_DATABASE"
+          php artisan migrate --force
+          nohup php artisan serve --host=127.0.0.1 --port="${PACT_PROVIDER_PORT}" > /tmp/pact-provider-server.log 2>&1 &
+          echo $! > /tmp/pact-provider-server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:${PACT_PROVIDER_PORT}/api/health/live" > /dev/null; then
+              echo "Provider server ready on :${PACT_PROVIDER_PORT}"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/pact-provider-server.log
+          exit 1
+
+      - name: Run Provider Contract Verification
+        run: php vendor/bin/phpunit --testsuite Contract-Provider --no-coverage --fail-on-skipped
+
+      - name: Stop testing server
+        if: always()
+        run: |
+          if [ -f /tmp/pact-provider-server.pid ]; then
+            kill "$(cat /tmp/pact-provider-server.pid)" || true
+          fi

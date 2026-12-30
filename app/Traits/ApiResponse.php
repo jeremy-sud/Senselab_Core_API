@@ -18,10 +18,14 @@ use Illuminate\Support\Str;
  */
 trait ApiResponse
 {
+    /**
+     * @param array<string, mixed> $meta
+     */
     protected function successResponse(
         mixed $data = null,
         string $message = '',
-        int $statusCode = 200
+        int $statusCode = 200,
+        array $meta = [],
     ): JsonResponse {
         $response = ['success' => true];
 
@@ -31,6 +35,10 @@ trait ApiResponse
 
         if ($data !== null) {
             $response['data'] = $data;
+        }
+
+        if ($meta !== []) {
+            $response['meta'] = $meta;
         }
 
         return response()->json($response, $statusCode);

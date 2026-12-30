@@ -354,4 +354,80 @@ class AntigravityRulesComplianceTest extends TestCase
             'Modelos sin Factory correspondiente en database/factories/: ' . implode(', ', $missing)
         );
     }
+
+    #[Test]
+    public function v62_structural_hygiene_namespace_consolidation_and_legacy_removal_hold(): void
+    {
+        // FASE 62.1 (TD-06): Árbol único de controladores en app/Http/Controllers/API/
+        $this->assertDirectoryDoesNotExist(
+            base_path('app/Http/Controllers/Api'),
+            'No debe coexistir app/Http/Controllers/Api con app/Http/Controllers/API (riesgo case-sensitive).'
+        );
+
+        // FASE 63.1 (TD-09): Retiro definitivo del modelo/tabla/factory/resources/requests legados HaciendaComprobante
+        $this->assertFileDoesNotExist(base_path('app/Models/HaciendaComprobante.php'));
+        $this->assertFileDoesNotExist(base_path('database/factories/HaciendaComprobanteFactory.php'));
+        $this->assertDirectoryDoesNotExist(base_path('app/Http/Resources/Api'));
+        $this->assertDirectoryDoesNotExist(base_path('app/Http/Requests/Api'));
+
+        // FASE 61 (TD-05): Cero servicios monolíticos > 750 LOC y modelo DataRetentionPolicy < 200 LOC
+        $servicesDir = base_path('app/Services');
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($servicesDir));
+        $oversizedServices = [];
+
+        /** @var SplFileInfo $file */
+        foreach ($iterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $lines = count(file($file->getPathname()) ?: []);
+            if ($lines > 750) {
+                $relativePath = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+                $oversizedServices[] = "{$relativePath} ({$lines} LOC)";
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $oversizedServices,
+            'Se detectaron servicios monolíticos > 750 LOC (FASE 61 KPI): ' . implode(', ', $oversizedServices)
+        );
+
+        $retentionModelLines = count(file(base_path('app/Models/DataRetentionPolicy.php')) ?: []);
+        $this->assertLessThan(
+            200,
+            $retentionModelLines,
+            "DataRetentionPolicy debe mantenerse < 200 LOC (actual: {$retentionModelLines})."
+        );
+    }
+
+    #[Test]
+    public function v63_secret_scanning_hygiene_and_vendor_exclusion_hold(): void
+    {
+        // GitHub Secret Scanning #3: .github/secret_scanning.yml debe excluir vendor/ y node_modules/
+        $secretScanningConfig = base_path('.github/secret_scanning.yml');
+        $this->assertFileExists($secretScanningConfig);
+        $configContent = (string) file_get_contents($secretScanningConfig);
+        $this->assertStringContainsString('vendor/**', $configContent);
+
+        // Ningún archivo en app/, config/, routes/ o database/ puede contener llaves secretas Stripe (sk_live_/sk_test_)
+        $stripeKeyPattern = '/\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/';
+        $leaks = [];
+
+        foreach (['app', 'config', 'routes', 'database'] as $dir) {
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir)));
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || $file->getExtension() !== 'php') {
+                    continue;
+                }
+                $content = (string) file_get_contents($file->getPathname());
+                if (preg_match($stripeKeyPattern, $content) === 1) {
+                    $leaks[] = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+                }
+            }
+        }
+
+        $this->assertSame([], $leaks, 'Se detectaron llaves Stripe hardcodeadas en código fuente: ' . implode(', ', $leaks));
+    }
 }

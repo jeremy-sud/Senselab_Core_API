@@ -9,6 +9,52 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.3.0] — 2026-12-30 — Bloque 8: OpenTelemetry OTLP/HTTP Real, Archivado Frío Cifrado S3, Read/Write Split y Preparación Operativa Cutover/Sunset (`FASE 64` ✅ + Tooling `FASE 65` ✅)
+
+### FASE 64 — OpenTelemetry SDK OTLP/HTTP Real y Escalabilidad de Datos (`ADR-003`)
+- **OpenTelemetry OTLP/HTTP (`open-telemetry/sdk 1.21.0` + `open-telemetry/exporter-otlp 1.8.0`):** Transporte OTLP/HTTP `application/json` puro en PHP (sin `ext-grpc` ni `ext-protobuf`, `0 CVEs`); creado `App\Services\Observability\OpenTelemetryTracerService` conectado a `TracingMiddleware` (propagación W3C `traceparent`/`tracestate` + `config/cors.php`), atributos normalizados (`http.request.method`, `http.route`, `http.response.status_code`, `senselab.api.version`, `senselab.tenant.id`, `senselab.api.deprecated`, `senselab.api.successor`), redacción PII, modo fail-open garantizado y limpieza de scope en `ResetSenselabRequestState` (FrankenPHP/Octane); cubierto por `OpenTelemetryTracingTest` sobre `InMemoryExporter` real y sincronizado en `config/tracing.php`, `.env.example`, `kubernetes/base/configmap.yaml` y `ADR-003`.
+- **Archivado Frío Cifrado S3 & Read/Write Split (`config/cold_archive.php` + `ColdArchiveService`):** Archivado por chunks (`NDJSON gzip + AES-256-CBC + manifiesto SHA-256`) y restauración idempotente verificada para `audit_logs`, `auditoria_actividades` y `webhook_logs` preservando FKs `RESTRICT` en MySQL 8.0 y bloqueando purgas `< 1,826` días en tablas estatutarias CNPT Costa Rica (`CNPT_MIN_RETENTION_VIOLATION`); añadidos `php artisan compliance:cold-archive` (programado mensual en `routes/console.php` con `onOneServer()`) y `php artisan compliance:cold-restore`; añadido benchmark k6 `tests/Load/load-read-write-split.js` (`sticky => true`) y suite `ColdArchiveAndScalabilityTest`.
+
+### FASE 65 — Preparación Operativa Cutover FrankenPHP/Octane, Gate Pre-Sunset y Seguridad GitHub (`#191` & Secret Scanning `#3`)
+- **Seguridad GitHub (`#191` & Secret Scanning `#3`):** Mantenido `axios 1.23.0` (`0 CVEs` en `pnpm audit`); creado `.github/secret_scanning.yml` excluyendo `vendor/**` y `node_modules/**` + guardián `v63_secret_scanning_hygiene_and_vendor_exclusion_hold()` en `AntigravityRulesComplianceTest`.
+- **Verificadores y Runbook Operativo:** Creados `php artisan ops:verify-cutover-readiness` (`VerifyCutoverReadinessCommand`), `php artisan api:sunset-readiness` (`SunsetReadinessCommand`, exigiendo fecha `>= 2027-03-14T23:59:59Z` y `0` hits en los 14 alias), runbook `docs/guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md` y suite `OperationalReadinessCommandsTest`.
+
+### Verificación Bloque 8 (`v6.3.0` Gate Final)
+- **PHPStan Nivel 8 Puro:** **`[OK] No errors`** (`932/932` archivos en `app/`, `0` baseline, `0` comodines, `100%` `declare(strict_types=1);`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,531` archivos (`0` style issues)**.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,061` passed (`8,792` assertions), `33` skipped (Pact `ext-ffi` local / sandbox Hacienda), `0` failed, `0` deprecations**.
+- **Verificación Real en MySQL 8.0 (BD temporal aislada `senselab_v630_verify`):** `migrate --force` completo (**`130` migraciones**) y las **10 suites críticas de Bloques 5–8** (**`109/109` passed, `1,112` assertions, `0` errors, `0` failures, `0` deprecations**), certificando `OpenTelemetryTracingTest`, `ColdArchiveAndScalabilityTest`, `OperationalReadinessCommandsTest`, `62/62` `BelongsToTenant`, `0/79` Resources N+1 y `OctaneMultiTenantIsolationTest`.
+- **Versionado, Rutas, OpenAPI, Cutover & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.3.0 en 25 archivos)`** · `ops:verify-cutover-readiness` = **`READY (8/8)`** · `route:cache` OK (`774` rutas `/api/*`) · Swagger `v6.3.0` + TS (`34 schemas, 456 endpoints, 681 ops`, `0` fantasma) · `composer audit --locked` = **`0`** · `pnpm audit --audit-level=low` = **`0`**.
+
+---
+
+## [v6.2.0] — 2026-12-29 — Bloque 7: Descomposición Modular de God Services (`0` > 750 LOC), Unificación `API/`, Telemetría Pre-Sunset `ADR-002` y Retiro de Legado (`FASES 61–63`)
+
+### FASE 61 — Descomposición Modular de "God Services" y Modelos Gordos (`TD-05`)
+- **`XmlComprobanteBuilder` (`1,714 → 183 LOC`):** Extraídos 8 builders cohesivos en `app/Services/Hacienda/Xml/Sections/` (`XmlNodeFactory`, `XsdSchemaValidator`, `EmisorReceptorSectionBuilder`, `ImpuestoLineaSectionBuilder`, `RepReciboPagoSectionBuilder`, `DetalleLineaSectionBuilder`, `ResumenFacturaSectionBuilder`, `InformacionReferenciaSectionBuilder`) manteniendo 100% cumplimiento XSD v4.4.
+- **`DataRetentionPolicy` (`619 → 198 LOC`):** Extraído motor de retención/anonimización/archivado hacia `App\Services\Compliance\DataRetentionExecutionService` e inyectado en `ComplianceDashboardService` conservando wrappers delgados retrocompatibles en el modelo.
+- **Orquestadores ERP e IA:** Descompuestos `VentaService` (`1,243 → 395 LOC` → 5 colaboradores en `app/Services/Ventas/`), `OrdenCompraService` (`1,024 → 314 LOC` → `OrdenCompraReceptionService` + `KardexReplayService`), `TaxReportingService` (`993 → 105 LOC` → 4 colaboradores en `app/Services/Tax/`) y `PredictionService` (`915 → 95 LOC` → `DemandForecastCalculator` + `InventoryAlertAnalyzer`).
+- **Servicios Tier 2 `> 750 LOC` (`0` servicios `> 750 LOC` en todo `app/Services/`):** Descompuestos `CostaRicaPublicApiService` (`825 → 356`), `TransportSelfServiceTicketService` (`815 → 427`), `FirmaDigitalService` (`785 → 423`), `XadesEpesSigner` (`763 → 355`) y `ConciliacionBancariaService` (`759 → 548`).
+
+### FASE 62 — Consolidación `Api/V1` → `API`, `ApiResponse` y Telemetría Pre-Sunset `ADR-002` (`TD-06`, `TD-07`, `TD-08`)
+- **Unificación `Api/V1/` → `API/`:** Migrados `HaciendaController` y los 4 controladores IA (`Anomaly`, `Cabys`, `Content`, `Credit`) al árbol único `app/Http/Controllers/API/` preservando URIs canónicas (`/api/v1/hacienda/*`, `/api/ai/*`) y eliminando la carpeta case-sensitive `app/Http/Controllers/Api/`.
+- **Estandarización Progresiva `ApiResponse`:** Extendido `ApiResponse::successResponse()` con soporte opcional `array $meta = []` y adoptado en los controladores IA migrados, `QueueObservabilityController` y `DeprecationObservabilityController` sin rupturas JSON.
+- **Telemetría Pre-Sunset (`ADR-002`):** Creado `DeprecationTelemetryService` con cardinalidad estrictamente acotada a los 14 patrones de `SunsetMonitorMiddleware::DEPRECATED_ALIASES` (Redis DB 1 `HINCRBY`/`SADD`/`HSET` con TTL 30 días + fallback `Cache`); publicadas métricas Prometheus `senselab_api_deprecated_requests_total` y `senselab_api_deprecated_days_until_sunset` en `GET /api/metrics`; expuesto `GET /api/observabilidad/deprecations` (`DeprecationObservabilityController` con RBAC `permission:ver-configuracion` y `#[OA\Get]`), cubierto por `DeprecationTelemetryTest` y `DeprecationTelemetryServiceTest`.
+
+### FASE 63 — Retiro de Tabla Legada `hacienda_comprobantes`, Pact/k6 CI y Limpieza Skipped (`TD-09`)
+- **Retiro Seguro y Reversible de `hacienda_comprobantes`:** Creada migración reversible multi-DB `2026_12_29_000001_drop_legacy_hacienda_comprobantes_table.php` con backfill defensivo a `comprobantes_electronicos_fe`; eliminados `HaciendaComprobante`, `HaciendaComprobanteFactory`, `app/Http/Resources/Api/` y `app/Http/Requests/Api/`; actualizado `config/audit.php`, `InstallSecurityFeatures` y sellado con guardián estructural `v62_structural_hygiene_namespace_consolidation_and_legacy_removal_hold()` en `AntigravityRulesComplianceTest`.
+- **QA CI Avanzado (Pact Provider + k6 Staging):** Habilitado job `provider-verification` con `ext-ffi` exclusivo en `.github/workflows/contract-tests.yml` (`--fail-on-skipped`) y creado `.github/workflows/load-smoke-staging.yml` (`grafana/k6:0.55.0` sobre `tests/Load/smoke-test.js`).
+- **Limpieza Tests Skipped y Remediación Supply Chain (`0` CVEs):** Convertidos 2 tests de `FacturacionElectronicaE2ETest` a pruebas deterministas con `Http::fake()` (`35 → 33` skipped totales) y limpiados comentarios obsoletos en `FacturacionElectronicaE2ECasosEdgeTest`; parcheadas 7 vulnerabilidades publicadas el 28 dic 2026 (`egulias/email-validator 4.0.7`, `league/commonmark 2.12.1`, `masterminds/html5 2.15.1`, `axios ^1.22.0` → **`0 CVEs`**).
+
+### Verificación Bloque 7 (`v6.2.0` Gate Final)
+- **PHPStan Nivel 8 Puro:** **`[OK] No errors`** (`926/926` archivos en `app/`, `0` baseline, `0` comodines, `100%` `strict_types=1`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,521` archivos (`0` style issues)**.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,050` passed (`8,703` assertions), `33` skipped (Pact `ext-ffi` local / sandbox Hacienda), `0` failed, `0` deprecations**.
+- **Verificación Real en MySQL 8.0 (BD temporal aislada `senselab_v620_verify`):** `migrate --force` completo (**`130` migraciones**), `migrate:rollback --step=1 --force` + re-migración `migrate --force` de `2026_12_29_000001_drop_legacy_hacienda_comprobantes_table` al 100%, y las **20 suites críticas de Bloques 3–7** (**`178/178` passed, `1,571` assertions, `0` errors, `0` failures, `0` deprecations**), certificando **`62/62` modelos `BelongsToTenant`** y **`0/79` API Resources con N+1**.
+- **Versionado, Rutas, OpenAPI & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.2.0 en 25 archivos)`** · `route:cache` OK (`774` rutas `/api/*`) · Swagger `v6.2.0` + TS (`34 schemas, 456 endpoints, 681 ops`, `0` fantasma) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
+
 ## [v6.1.0] — 2026-12-20 — Bloque 6: Erradicación Total `phpstan-baseline.neon` (`3,034 → 0`), `strict_types` 100%, Pint Global PSR-12 y Mutation Testing `86.73%` (`FASES 58–60`)
 
 ### Licenciamiento & Metadatos
@@ -310,7 +356,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [v5.4.12] — 2026-12-09 — FASE 38: Auditoría Total SQL en `app/Services/`, 5 Fixes en `ChatbotService` y Certificación Global 1,778/1,778 Verde
 
-### Auditoría SQL Multi-DB y Correcciones en Eón AI (`ChatbotService`)
+### Auditoría SQL Multi-DB y Correcciones en Senselab AI (`ChatbotService` — Google Gemini)
 - **Auditoría completa de `app/Services/` y `app/Http/Controllers/`:** Verificados **0 referencias a `deleted_at`** y **0 funciones SQL exclusivas de MySQL** (`YEAR`, `MONTH`, `DATE_FORMAT`, `DATEDIFF`, `IFNULL`, etc.).
 - **5 crashes SQL corregidos en `app/Services/AI/ChatbotService.php`:**
   - `getInventoryStatus()` y `getLowStockProducts()`: migrados de columnas inexistentes `productos.stock`/`precio_costo` a `inventario_productos` + `almacenes` (`stock_actual`, `costo_promedio`).

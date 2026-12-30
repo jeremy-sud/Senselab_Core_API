@@ -133,7 +133,7 @@
     * [Benchmarks de Rendimiento — Redis Cache](docs/diagrams/08-benchmarks-rendimiento-redis.md)
   * [guides](docs/guides/README.md)
     * [🔧 Instalación, Configuración y API Quickstart](docs/guides/SETUP_AND_API_QUICKSTART.md)
-    * [🤖 Guía Rápida de Inteligencia Artificial (Eón AI)](docs/guides/AI_QUICKSTART.md)
+    * [🤖 Guía Rápida de Inteligencia Artificial (Google Gemini)](docs/guides/AI_QUICKSTART.md)
     * [🚀 Testing, CI/CD, Despliegue, Performance, Seguridad y Monitoreo](docs/guides/DEPLOYMENT_AND_OPERATIONS.md)
     * [🔧 Troubleshooting y FAQ](docs/guides/TROUBLESHOOTING_AND_FAQ.md)
     * [📖 Mejores Prácticas, Contribución, Soporte y Equipo](docs/guides/BEST_PRACTICES_AND_COMMUNITY.md)

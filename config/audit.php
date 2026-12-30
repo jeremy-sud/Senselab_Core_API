@@ -88,8 +88,8 @@ return [
             'exclude_fields' => [],
         ],
 
-        // Modelos de integración externa
-        'App\Models\HaciendaComprobante' => [
+        // Modelos de integración externa (consolidado en ComprobanteElectronicoFe — FASE 63.1)
+        'App\Models\ComprobanteElectronicoFe' => [
             'enabled' => true,
             'events' => ['created', 'updated', 'deleted'],
             'exclude_fields' => [],
@@ -298,7 +298,7 @@ return [
         'critical_models' => [
             'App\Models\Usuario',
             'App\Models\Permiso',
-            'App\Models\HaciendaComprobante',
+            'App\Models\ComprobanteElectronicoFe',
             'App\Models\Pago',
         ],
     ],

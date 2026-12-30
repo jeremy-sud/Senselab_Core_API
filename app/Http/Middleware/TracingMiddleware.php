@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Services\Observability\OpenTelemetryTracerService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -38,10 +39,16 @@ class TracingMiddleware
     /**
      * Headers de contexto de tracing.
      */
+    private const string HEADER_TRACEPARENT = 'traceparent';
     private const string HEADER_TRACE_ID = 'X-Trace-Id';
     private const string HEADER_SPAN_ID = 'X-Span-Id';
     private const string HEADER_PARENT_SPAN_ID = 'X-Parent-Span-Id';
     private const string HEADER_RESPONSE_TIME = 'X-Response-Time';
+
+    public function __construct(
+        private readonly ?OpenTelemetryTracerService $otelTracer = null,
+    ) {
+    }
 
     /**
      * Handle an incoming request.
@@ -50,19 +57,32 @@ class TracingMiddleware
     {
         $startTime = microtime(true);
 
-        // Obtener o generar trace ID
-        $traceId = $request->header(self::HEADER_TRACE_ID) ?? $this->generateTraceId();
+        $otelTracer = $this->resolveOtelTracer();
+        $otelHandle = $otelTracer?->startHttpServerSpan($request);
+
+        $parsedTraceparent = OpenTelemetryTracerService::parseTraceparent($request->header(self::HEADER_TRACEPARENT));
+
+        // Obtener o generar trace ID (prioridad: OTel activo → W3C traceparent → X-Trace-Id → nuevo)
+        $traceId = $otelHandle['trace_id']
+            ?? $parsedTraceparent['trace_id']
+            ?? $request->header(self::HEADER_TRACE_ID)
+            ?? $this->generateTraceId();
 
         // Obtener parent span ID si existe
-        $parentSpanId = $request->header(self::HEADER_SPAN_ID);
+        $parentSpanId = $otelHandle['parent_span_id']
+            ?? $parsedTraceparent['parent_span_id']
+            ?? $request->header(self::HEADER_SPAN_ID);
 
         // Generar span ID para este request
-        $spanId = $this->generateSpanId();
+        $spanId = $otelHandle['span_id'] ?? $this->generateSpanId();
+        $traceparent = $otelHandle['traceparent']
+            ?? sprintf('00-%s-%s-01', $traceId, $spanId);
 
         // Almacenar en request para uso posterior
         $request->attributes->set('trace_id', $traceId);
         $request->attributes->set('span_id', $spanId);
         $request->attributes->set('parent_span_id', $parentSpanId);
+        $request->attributes->set('traceparent', $traceparent);
 
         // Agregar al contexto de logging (DT-11: incluye tenant_id)
         Log::shareContext([
@@ -77,13 +97,21 @@ class TracingMiddleware
             $this->logRequestStart($request, $traceId, $spanId, $parentSpanId);
         }
 
-        /** @var Response $response */
-        $response = $next($request);
+        try {
+            /** @var Response $response */
+            $response = $next($request);
+        } catch (\Throwable $e) {
+            $otelTracer?->finishHttpServerSpan($otelHandle, $request, null, $e);
+            throw $e;
+        }
+
+        $otelTracer?->finishHttpServerSpan($otelHandle, $request, $response);
 
         // Calcular tiempo de respuesta
         $responseTimeMs = (microtime(true) - $startTime) * 1000;
 
-        // Agregar headers de tracing a la respuesta
+        // Agregar headers de tracing a la respuesta (W3C traceparent + legacy X-Trace-Id)
+        $response->headers->set(self::HEADER_TRACEPARENT, $traceparent);
         $response->headers->set(self::HEADER_TRACE_ID, $traceId);
         $response->headers->set(self::HEADER_SPAN_ID, $spanId);
         $response->headers->set(self::HEADER_RESPONSE_TIME, sprintf('%.2fms', $responseTimeMs));
@@ -101,11 +129,25 @@ class TracingMiddleware
     }
 
     /**
-     * Limpia el contexto compartido de logs al terminar el request (FASE 54 — DT-11 / FrankenPHP safe).
+     * Limpia el contexto compartido de logs y scope OpenTelemetry al terminar el request (FrankenPHP/Octane safe).
      */
     public function terminate(Request $request, Response $response): void
     {
+        $this->resolveOtelTracer()?->resetRequestScope();
         Log::flushSharedContext();
+    }
+
+    private function resolveOtelTracer(): ?OpenTelemetryTracerService
+    {
+        if ($this->otelTracer !== null) {
+            return $this->otelTracer;
+        }
+
+        if (app()->bound(OpenTelemetryTracerService::class)) {
+            return app(OpenTelemetryTracerService::class);
+        }
+
+        return null;
     }
 
     /**
