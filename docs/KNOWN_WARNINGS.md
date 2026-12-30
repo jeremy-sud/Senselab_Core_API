@@ -18,10 +18,10 @@
 ---
 
 **Última actualización:** 30 de diciembre de 2026  
-**Versión del proyecto:** `v6.3.0` (`sonar.projectVersion=6.3.0`, Bloque 8 técnico `FASE 64` + Tooling/Gates `FASE 65` completados)  
-**Tests pasando:** ✅ **`2,061` passed (`8,792` assertions, `33` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + **`109/109` (`1,112` assertions)** en MySQL 8.0 real  
-**PHPStan:** ✅ **Level 8 Puro** (`0` baseline — `phpstan-baseline.neon` eliminado, `0` comodines, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en **`932/932` archivos (`100%` `declare(strict_types=1)`)**  
-**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en **`1,531` archivos**)  
+**Versión del proyecto:** `v6.4.0` (`sonar.projectVersion=6.4.0`, Bloque 9 `FASES 66–67` completadas)  
+**Tests pasando:** ✅ **`2,075` passed (`8,924` assertions, `33` skipped, `0` failed, `0` deprecations)** en SQLite (`--fail-on-deprecation`) + **`124/124` (`1,191` assertions)** en MySQL 8.0 real  
+**PHPStan:** ✅ **Level 8 Puro** (`0` baseline — `phpstan-baseline.neon` eliminado, `0` comodines, `reportUnmatchedIgnoredErrors: true`) — **`[OK] No errors`** en **`947/947` archivos (`100%` `declare(strict_types=1)`)**  
+**Formateador:** ✅ **Laravel Pint** (`pint.json`, PSR-12, `0` issues en **`1,551` archivos**)  
 **Mutation Testing:** ✅ **Infection PHP `0.32.7` + PCOV** — **`86.73% MSI` / `86.73% Covered MSI`** (`647/746`, `100%` cobertura en 8 módulos críticos)  
 **Supply Chain:** ✅ **`0` CVEs** (`composer audit --locked` + `pnpm audit`) + `.github/secret_scanning.yml`  
 **Impacto en funcionalidad:** ❌ Ninguno

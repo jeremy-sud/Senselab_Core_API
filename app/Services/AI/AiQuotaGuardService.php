@@ -8,7 +8,6 @@ use App\Exceptions\BusinessException;
 use App\Models\Empresa;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Guardia central de privacidad, cumplimiento, cuotas mensuales por tenant
@@ -68,7 +67,7 @@ class AiQuotaGuardService
 
         // 2. Validar consentimiento de procesamiento IA del tenant
         $resolvedEmpresaId = $this->resolveEmpresaId($empresaId);
-        if ($resolvedEmpresaId !== null && Schema::hasColumn('empresas', 'ai_data_processing_consent')) {
+        if ($resolvedEmpresaId !== null && \App\Support\Database\SchemaColumnCache::hasColumn('empresas', 'ai_data_processing_consent')) {
             $empresa = Empresa::withoutGlobalScopes()
                 ->select(['id', 'ai_data_processing_consent'])
                 ->find($resolvedEmpresaId);

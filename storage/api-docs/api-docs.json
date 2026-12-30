@@ -12,7 +12,7 @@
             "name": "Apache License 2.0",
             "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "version": "6.3.0"
+        "version": "6.4.0"
     },
     "servers": [
         {
@@ -2667,6 +2667,144 @@
                     },
                     "404": {
                         "description": "Asiento no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/asientos-contables/cierre-anual": {
+            "post": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Ejecutar cierre contable anual automatizado",
+                "description": "Salda cuentas nominales (Ingresos, Costos, Gastos) del ejercicio fiscal contra Resultados Acumulados y cierra el período en configuraciones.",
+                "operationId": "ejecutarCierreContableAnual",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "anio"
+                                ],
+                                "properties": {
+                                    "anio": {
+                                        "type": "integer",
+                                        "example": 2026
+                                    },
+                                    "cuenta_resultados_acumulados_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "cerrar_periodo": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "preview": {
+                                        "type": "boolean",
+                                        "default": false
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Vista previa de cierre anual calculada"
+                    },
+                    "201": {
+                        "description": "Asiento de cierre contable anual mayorizado exitosamente"
+                    },
+                    "409": {
+                        "description": "El período fiscal ya se encuentra cerrado"
+                    },
+                    "422": {
+                        "description": "Error de validación o configuración contable"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/asientos-contables/revaluacion-cambiaria": {
+            "post": {
+                "tags": [
+                    "Contabilidad"
+                ],
+                "summary": "Ejecutar revaluación cambiaria NIC 21 (USD/EUR)",
+                "description": "Calcula el diferencial cambiario sobre partidas monetarias abiertas (CxC, CxP, Bancos) al tipo de cambio de cierre y opcionalmente contabiliza el asiento automático.",
+                "operationId": "ejecutarRevaluacionCambiariaNic21",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "fecha_corte"
+                                ],
+                                "properties": {
+                                    "fecha_corte": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-31"
+                                    },
+                                    "moneda": {
+                                        "type": "string",
+                                        "default": "USD",
+                                        "enum": [
+                                            "USD",
+                                            "EUR"
+                                        ]
+                                    },
+                                    "tipo_cambio_cierre": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "cuenta_ganancia_cambiaria_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "cuenta_perdida_cambiaria_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "cuenta_contrapartida_activo_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "cuenta_contrapartida_pasivo_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "preview": {
+                                        "type": "boolean",
+                                        "default": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Vista previa de revaluación cambiaria NIC 21"
+                    },
+                    "201": {
+                        "description": "Asiento de revaluación cambiaria mayorizado exitosamente"
+                    },
+                    "422": {
+                        "description": "Tipo de cambio o cuentas contables faltantes"
                     }
                 },
                 "security": [
@@ -6429,6 +6567,113 @@
                     },
                     "422": {
                         "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/comprobantes-recibidos-electronicos/{id}/enviar-mensaje-receptor": {
+            "post": {
+                "tags": [
+                    "Facturación Electrónica"
+                ],
+                "summary": "Emitir y enviar MensajeReceptor DGT v4.4 (05/06/07)",
+                "description": "Genera XML MensajeReceptor validado contra MensajeReceptor_V4.4.xsd, firma XAdES-EPES si hay certificado activo y encola transmisión a Hacienda CR",
+                "operationId": "f5b12f75ab97ccac384498543bf7d9d3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "codigo_mensaje"
+                                ],
+                                "properties": {
+                                    "codigo_mensaje": {
+                                        "description": "1=Aceptado (05), 2=Aceptado Parcial (06), 3=Rechazado (07)",
+                                        "type": "integer",
+                                        "enum": [
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    },
+                                    "detalle_mensaje": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 160
+                                    },
+                                    "condicion_impuesto": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "enum": [
+                                            "01",
+                                            "02",
+                                            "03",
+                                            "04",
+                                            "05"
+                                        ]
+                                    },
+                                    "codigo_actividad": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "maxLength": 6
+                                    },
+                                    "monto_impuesto_acreditar": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "monto_gasto_aplicable": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "consecutivo_receptor": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "certificado_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "enviar_a_hacienda": {
+                                        "type": "boolean",
+                                        "default": false
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "MensajeReceptor generado, validado y procesado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "No autorizado"
+                    },
+                    "404": {
+                        "description": "Comprobante recibido no encontrado"
+                    },
+                    "422": {
+                        "description": "Error de validación fiscal o XSD"
                     }
                 },
                 "security": [
@@ -16845,6 +17090,236 @@
                 ]
             }
         },
+        "/api/nomina-empleados/{empleado}/calcular-aguinaldo": {
+            "post": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Calcular aguinaldo de empleado (Ley 2412 CR)",
+                "description": "Calcula el aguinaldo 1/12 de salarios devengados (dic–nov) en bcmath, 100% exento de CCSS y Renta.",
+                "operationId": "calcularAguinaldoEmpleado",
+                "parameters": [
+                    {
+                        "name": "empleado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "anio": {
+                                        "type": "integer",
+                                        "example": 2026
+                                    },
+                                    "salarios_mensuales": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "number"
+                                        }
+                                    },
+                                    "meses_trabajados": {
+                                        "type": "integer",
+                                        "maximum": 12,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cálculo de aguinaldo exitoso"
+                    },
+                    "404": {
+                        "description": "Empleado no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/{empleado}/calcular-vacaciones": {
+            "post": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Calcular vacaciones acumuladas (Art. 153 CT)",
+                "description": "Calcula días acumulados, pendientes y monto monetario de vacaciones en bcmath.",
+                "operationId": "calcularVacacionesEmpleado",
+                "parameters": [
+                    {
+                        "name": "empleado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "salario_mensual": {
+                                        "type": "number"
+                                    },
+                                    "meses_trabajados": {
+                                        "type": "integer"
+                                    },
+                                    "dias_disfrutados": {
+                                        "type": "number"
+                                    },
+                                    "fecha_corte": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cálculo de vacaciones exitoso"
+                    },
+                    "404": {
+                        "description": "Empleado no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/{empleado}/calcular-liquidacion": {
+            "post": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Calcular liquidación laboral (Preaviso Art. 28 + Cesantía Art. 29 CT)",
+                "description": "Calcula preaviso, auxilio de cesantía topado a 8 años y prestaciones proporcionales en bcmath.",
+                "operationId": "calcularLiquidacionEmpleado",
+                "parameters": [
+                    {
+                        "name": "empleado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "salario_promedio_mensual": {
+                                        "type": "number"
+                                    },
+                                    "meses_antiguedad": {
+                                        "type": "integer"
+                                    },
+                                    "fecha_salida": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "con_responsabilidad_patronal": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "preaviso_trabajado": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "dias_vacaciones_disfrutados": {
+                                        "type": "number",
+                                        "default": 0
+                                    },
+                                    "incluir_prestaciones_proporcionales": {
+                                        "type": "boolean",
+                                        "default": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cálculo de liquidación laboral exitoso"
+                    },
+                    "404": {
+                        "description": "Empleado no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/nomina-empleados/{nominaEmpleado}/colilla-pdf": {
+            "get": {
+                "tags": [
+                    "Nómina Empleados"
+                ],
+                "summary": "Descargar colilla de pago individual en PDF",
+                "description": "Genera y descarga el comprobante individual de nómina del empleado en formato PDF.",
+                "operationId": "descargarColillaNominaPdf",
+                "parameters": [
+                    {
+                        "name": "nominaEmpleado",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Archivo PDF de colilla de pago",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nómina de empleado no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/notificaciones": {
             "get": {
                 "tags": [
@@ -19044,7 +19519,7 @@
                     "Nómina"
                 ],
                 "summary": "Procesar período de nómina",
-                "description": "Cambia el estado a Procesado y genera los pagos de nómina. Acción irreversible.",
+                "description": "Cambia el estado a Procesado y genera pagos, planilla CCSS, créditos familiares Art. 34 LISR, horas extra dobles, INS y provisiones. Acción irreversible.",
                 "operationId": "6683f1a833ac44608d0177eda16bca10",
                 "parameters": [
                     {
@@ -19056,6 +19531,32 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "contabilizar_provisiones": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "porcentaje_ins_riesgos": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "ajustes_empleados": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "Período procesado exitosamente"
@@ -19572,6 +20073,43 @@
                     },
                     "422": {
                         "description": "Planilla sin período de nómina asociado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/planillas-ccss/declaracion-d152": {
+            "get": {
+                "tags": [
+                    "Planillas CCSS"
+                ],
+                "summary": "Generar Declaración Anual D-152 (Retenciones de Impuesto al Salario)",
+                "description": "Consolida por empleado las remuneraciones devengadas, cuotas CCSS y retenciones de Impuesto Único sobre el Salario (Art. 33 LISR) del año fiscal.",
+                "operationId": "obtenerDeclaracionD152Planilla",
+                "parameters": [
+                    {
+                        "name": "anio",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resumen anual D-152 generado exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "No autorizado"
                     }
                 },
                 "security": [
@@ -23717,7 +24255,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.3.0"
+                                            "example": "6.4.0"
                                         },
                                         "api_versioning": {
                                             "properties": {
@@ -31324,7 +31862,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.3.0"
+                                            "example": "6.4.0"
                                         },
                                         "environment": {
                                             "type": "string",

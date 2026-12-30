@@ -51,6 +51,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-facturacion_electronica');
     Route::put('/comprobantes-recibidos-electronicos/{id}/actualizar-respuesta-hacienda', [ComprobanteRecibidoElectronicoController::class, 'actualizarRespuestaHacienda'])
         ->middleware('permission:editar-facturacion_electronica');
+    Route::post('/comprobantes-recibidos-electronicos/{id}/enviar-mensaje-receptor', [ComprobanteRecibidoElectronicoController::class, 'enviarMensajeReceptor'])
+        ->middleware(['permission:editar-facturacion_electronica', 'throttle:30,1']);
 
     // ------------------------------------------------------------------------
     // MÓDULO: CONSECUTIVOS DE FACTURACIÓN ELECTRÓNICA (RBAC granular — SEC-13)

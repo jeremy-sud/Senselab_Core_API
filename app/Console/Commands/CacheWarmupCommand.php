@@ -274,13 +274,20 @@ class CacheWarmupCommand extends Command
         $headers = ['Catálogo', 'TTL', 'En Cache', 'Registros'];
         $rows = [];
 
+        $version = TenantCacheVersion::globalVersion('catalogos');
+        $supportsTags = Cache::getStore() instanceof TaggableStore;
+
         foreach ($this->catalogs as $key => $config) {
-            $cacheKey = "catalog:{$key}:all";
-            $cached = Cache::tags([$config['tag'], 'catalogos'])->has($cacheKey);
+            $cacheKey = "catalog:v{$version}:{$key}:all";
+            $cached = $supportsTags
+                ? Cache::tags([$config['tag'], 'catalogos'])->has($cacheKey)
+                : Cache::has($cacheKey);
             $count = 0;
 
             if ($cached) {
-                $data = Cache::tags([$config['tag'], 'catalogos'])->get($cacheKey);
+                $data = $supportsTags
+                    ? Cache::tags([$config['tag'], 'catalogos'])->get($cacheKey)
+                    : Cache::get($cacheKey);
                 $count = is_countable($data) ? count($data) : 0;
             }
 

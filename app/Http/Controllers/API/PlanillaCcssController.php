@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeclaracionD152Request;
 use App\Http\Requests\StorePlanillaCcssRequest;
 use App\Http\Requests\UpdatePlanillaCcssRequest;
 use App\Models\PlanillaCcss;
 use App\Services\PlanillaCcssService;
 use App\Traits\HasCacheableQueries;
+use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -21,6 +23,7 @@ use OpenApi\Attributes as OA;
 class PlanillaCcssController extends Controller
 {
     use HasCacheableQueries;
+    use HasEmpresaContext;
 
     /** @var array<int, string> */
     protected array $cacheTags = ['planillas-ccss', 'nomina', 'ccss'];
@@ -218,5 +221,34 @@ class PlanillaCcssController extends Controller
             ->header('Content-Type', 'text/plain; charset=UTF-8')
             ->header('Content-Disposition', 'attachment; filename="' . $export['filename'] . '"')
             ->header('X-SICERE-SHA256', $export['sha256']);
+    }
+
+    #[OA\Get(
+        path: '/api/planillas-ccss/declaracion-d152',
+        operationId: 'obtenerDeclaracionD152Planilla',
+        summary: 'Generar Declaración Anual D-152 (Retenciones de Impuesto al Salario)',
+        description: 'Consolida por empleado las remuneraciones devengadas, cuotas CCSS y retenciones de Impuesto Único sobre el Salario (Art. 33 LISR) del año fiscal.',
+        security: [['sanctum' => []]],
+        tags: ['Planillas CCSS'],
+        parameters: [
+            new OA\Parameter(name: 'anio', in: 'query', required: false, schema: new OA\Schema(type: 'integer', example: 2026)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Resumen anual D-152 generado exitosamente'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'No autorizado'),
+        ]
+    )]
+    public function declaracionD152(DeclaracionD152Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', PlanillaCcss::class);
+
+        $validated = $request->validated();
+        $anio = isset($validated['anio']) ? (int) $validated['anio'] : (int) now('America/Costa_Rica')->year;
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->service->generarDeclaracionD152($this->resolveEmpresaOrFail(), $anio),
+        ]);
     }
 }

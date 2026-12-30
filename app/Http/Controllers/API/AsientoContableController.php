@@ -6,12 +6,16 @@ namespace App\Http\Controllers\API;
 
 use App\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CierreContableAnualRequest;
+use App\Http\Requests\RevaluacionCambiariaRequest;
 use App\Http\Requests\ReversarAsientoContableRequest;
 use App\Http\Requests\StoreAsientoContableRequest;
 use App\Http\Requests\UpdateAsientoContableRequest;
 use App\Http\Resources\AsientoContableResource;
 use App\Models\AsientoContable;
 use App\Services\AsientoContableService;
+use App\Services\Contabilidad\CierreContableAnualService;
+use App\Services\Contabilidad\RevaluacionCambiariaService;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,8 +34,11 @@ class AsientoContableController extends Controller
 {
     use HasEmpresaContext;
 
-    public function __construct(private AsientoContableService $asientoService)
-    {
+    public function __construct(
+        private AsientoContableService $asientoService,
+        private ?CierreContableAnualService $cierreAnualService = null,
+        private ?RevaluacionCambiariaService $revaluacionCambiariaService = null,
+    ) {
     }
 
     /**
@@ -355,5 +362,110 @@ class AsientoContableController extends Controller
                 'estado' => $asiento->estado,
             ],
         ]);
+    }
+
+    #[OA\Post(
+        path: '/api/asientos-contables/cierre-anual',
+        operationId: 'ejecutarCierreContableAnual',
+        summary: 'Ejecutar cierre contable anual automatizado',
+        description: 'Salda cuentas nominales (Ingresos, Costos, Gastos) del ejercicio fiscal contra Resultados Acumulados y cierra el período en configuraciones.',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['anio'],
+                properties: [
+                    new OA\Property(property: 'anio', type: 'integer', example: 2026),
+                    new OA\Property(property: 'cuenta_resultados_acumulados_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'cerrar_periodo', type: 'boolean', default: true),
+                    new OA\Property(property: 'preview', type: 'boolean', default: false),
+                ]
+            )
+        ),
+        tags: ['Contabilidad'],
+        responses: [
+            new OA\Response(response: 200, description: 'Vista previa de cierre anual calculada'),
+            new OA\Response(response: 201, description: 'Asiento de cierre contable anual mayorizado exitosamente'),
+            new OA\Response(response: 409, description: 'El período fiscal ya se encuentra cerrado'),
+            new OA\Response(response: 422, description: 'Error de validación o configuración contable'),
+        ]
+    )]
+    public function cierreAnual(CierreContableAnualRequest $request): JsonResponse
+    {
+        $this->authorize('create', AsientoContable::class);
+        $empresaId = $this->resolveEmpresaOrFail();
+        $validated = $request->validated();
+        $preview = (bool) ($validated['preview'] ?? false);
+
+        $service = $this->cierreAnualService ?? app(CierreContableAnualService::class);
+
+        $resultado = $service->ejecutarCierreAnual(
+            $empresaId,
+            (int) $validated['anio'],
+            isset($validated['cuenta_resultados_acumulados_id']) ? (int) $validated['cuenta_resultados_acumulados_id'] : null,
+            (bool) ($validated['cerrar_periodo'] ?? true),
+            $preview,
+            $this->authenticatedUser($request)->id
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $preview
+                ? 'Vista previa de cierre contable anual calculada exitosamente'
+                : 'Cierre contable anual ejecutado y mayorizado exitosamente',
+            'data' => $resultado,
+        ], $preview ? 200 : 201);
+    }
+
+    #[OA\Post(
+        path: '/api/asientos-contables/revaluacion-cambiaria',
+        operationId: 'ejecutarRevaluacionCambiariaNic21',
+        summary: 'Ejecutar revaluación cambiaria NIC 21 (USD/EUR)',
+        description: 'Calcula el diferencial cambiario sobre partidas monetarias abiertas (CxC, CxP, Bancos) al tipo de cambio de cierre y opcionalmente contabiliza el asiento automático.',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['fecha_corte'],
+                properties: [
+                    new OA\Property(property: 'fecha_corte', type: 'string', format: 'date', example: '2026-12-31'),
+                    new OA\Property(property: 'moneda', type: 'string', enum: ['USD', 'EUR'], default: 'USD'),
+                    new OA\Property(property: 'tipo_cambio_cierre', type: 'number', nullable: true),
+                    new OA\Property(property: 'cuenta_ganancia_cambiaria_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'cuenta_perdida_cambiaria_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'cuenta_contrapartida_activo_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'cuenta_contrapartida_pasivo_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'preview', type: 'boolean', default: true),
+                ]
+            )
+        ),
+        tags: ['Contabilidad'],
+        responses: [
+            new OA\Response(response: 200, description: 'Vista previa de revaluación cambiaria NIC 21'),
+            new OA\Response(response: 201, description: 'Asiento de revaluación cambiaria mayorizado exitosamente'),
+            new OA\Response(response: 422, description: 'Tipo de cambio o cuentas contables faltantes'),
+        ]
+    )]
+    public function revaluacionCambiaria(RevaluacionCambiariaRequest $request): JsonResponse
+    {
+        $this->authorize('create', AsientoContable::class);
+        $empresaId = $this->resolveEmpresaOrFail();
+        $validated = $request->validated();
+        $preview = (bool) ($validated['preview'] ?? true);
+
+        $service = $this->revaluacionCambiariaService ?? app(RevaluacionCambiariaService::class);
+        $resultado = $service->ejecutarRevaluacion(
+            $empresaId,
+            $validated,
+            $this->authenticatedUser($request)->id
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $preview
+                ? 'Simulación de revaluación cambiaria NIC 21 calculada exitosamente'
+                : 'Revaluación cambiaria NIC 21 contabilizada exitosamente',
+            'data' => $resultado,
+        ], $preview ? 200 : 201);
     }
 }

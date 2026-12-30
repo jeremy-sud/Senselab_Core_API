@@ -103,6 +103,14 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:ver-nomina');
     Route::get('/nomina-empleados/resumen/periodo/{periodoId}', [NominaEmpleadoController::class, 'resumenPorPeriodo'])
         ->middleware('permission:ver-nomina');
+    Route::post('/nomina-empleados/{empleado}/calcular-aguinaldo', [NominaEmpleadoController::class, 'calcularAguinaldo'])
+        ->middleware(['permission:ver-nomina', 'throttle:60,1']);
+    Route::post('/nomina-empleados/{empleado}/calcular-vacaciones', [NominaEmpleadoController::class, 'calcularVacaciones'])
+        ->middleware(['permission:ver-nomina', 'throttle:60,1']);
+    Route::post('/nomina-empleados/{empleado}/calcular-liquidacion', [NominaEmpleadoController::class, 'calcularLiquidacion'])
+        ->middleware(['permission:ver-nomina', 'throttle:60,1']);
+    Route::get('/nomina-empleados/{nominaEmpleado}/colilla-pdf', [NominaEmpleadoController::class, 'colillaPdf'])
+        ->middleware(['permission:ver-nomina', 'throttle:reports']);
     Route::get('/nomina-empleados', [NominaEmpleadoController::class, 'index'])
         ->middleware('permission:ver-nomina');
     Route::post('/nomina-empleados', [NominaEmpleadoController::class, 'store'])
@@ -133,6 +141,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:eliminar-deduccion_legal');
 
     // Planillas CCSS
+    Route::get('/planillas-ccss/declaracion-d152', [PlanillaCcssController::class, 'declaracionD152'])
+        ->middleware(['permission:ver-planilla_ccss', 'throttle:reports']);
     Route::get('/planillas-ccss', [PlanillaCcssController::class, 'index'])
         ->middleware('permission:ver-planilla_ccss');
     Route::post('/planillas-ccss', [PlanillaCcssController::class, 'store'])

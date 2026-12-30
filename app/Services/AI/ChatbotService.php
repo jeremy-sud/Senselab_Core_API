@@ -221,12 +221,73 @@ class ChatbotService
                 $data['resumen_mes'] = $this->getMonthlyStats();
                 break;
 
+            case 'search':
+                $data['resultados_busqueda'] = $this->searchCatalogEntities($message);
+                break;
+
             default:
                 // Para consultas generales, incluir resumen básico
                 $data['resumen_hoy'] = $this->getDailyStats();
         }
 
         return $data;
+    }
+
+    /**
+     * Busca productos y clientes activos del inquilino a partir de los términos del mensaje (FASE 66.3 — B-09).
+     *
+     * @return array{productos: list<array<string, mixed>>, clientes: list<array<string, mixed>>}
+     */
+    protected function searchCatalogEntities(string $message): array
+    {
+        $empresaId = $this->requireEmpresaId();
+        $clean = trim((string) preg_replace('/\b(buscar|busca|encuentra|donde|dónde|cual|cuál|el|la|los|las|un|una|de|del|en|por)\b/iu', ' ', $message));
+        $term = trim((string) preg_replace('/\s+/', ' ', $clean));
+
+        if ($term === '') {
+            return ['productos' => [], 'clientes' => []];
+        }
+
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+
+        /** @var list<array<string, mixed>> $productos */
+        $productos = array_values(
+            DB::table('productos')
+                ->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
+                ->where('activo', true)
+                ->where(static function ($q) use ($escaped): void {
+                    $q->where('nombre', 'like', "%{$escaped}%")
+                        ->orWhere('codigo', 'like', "%{$escaped}%");
+                })
+                ->select(['id', 'codigo', 'nombre', 'precio_venta'])
+                ->limit(10)
+                ->get()
+                ->map(static fn (object $row): array => (array) $row)
+                ->all()
+        );
+
+        /** @var list<array<string, mixed>> $clientes */
+        $clientes = array_values(
+            DB::table('clientes')
+                ->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
+                ->where('activo', true)
+                ->where(static function ($q) use ($escaped): void {
+                    $q->where('nombre', 'like', "%{$escaped}%")
+                        ->orWhere('numero_identificacion', 'like', "%{$escaped}%");
+                })
+                ->select(['id', 'nombre', 'numero_identificacion'])
+                ->limit(10)
+                ->get()
+                ->map(static fn (object $row): array => (array) $row)
+                ->all()
+        );
+
+        return [
+            'productos' => $productos,
+            'clientes' => $clientes,
+        ];
     }
 
     /**

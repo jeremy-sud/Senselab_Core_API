@@ -6,12 +6,13 @@ namespace App\Services;
 
 use App\DTOs\API\ReportFilterDTO;
 use App\Models\CuentaContable;
-use App\Models\CuentaPorCobrar;
-use App\Models\CuentaPorPagar;
 use App\Models\DetalleAsiento;
 use App\Models\Pago;
+use App\Models\PagoCuentaCobrar;
+use App\Models\PagoCuentaPagar;
 use App\Models\Venta;
 use App\Support\Cache\TenantCacheVersion;
+use App\Support\Money\BcMath;
 use Illuminate\Support\Facades\Cache;
 
 class ReportingService
@@ -59,7 +60,7 @@ class ReportingService
     }
 
     /**
-     * Genera Balance General.
+     * Genera Balance General histórico exacto a `fechaFin` en bcmath (FASE 66.1).
      *
      * @return array<string, mixed>
      */
@@ -69,23 +70,37 @@ class ReportingService
 
         /** @var array<string, mixed> */
         return Cache::remember($cacheKey, $this->cacheTtl('balance_general'), function () use ($filtro): array {
-            $activos = $this->saldosPorNaturaleza($filtro, ['Activo%']);
-            $pasivos = $this->saldosPorNaturaleza($filtro, ['Pasivo%']);
-            $capital = $this->saldosPorNaturaleza($filtro, ['Patrimonio%']);
+            $saldosPorCuenta = $this->calcularSaldosHistoricosPorCuenta($filtro);
+            $usarHistorico = $saldosPorCuenta !== [];
+
+            $activos = $this->saldosPorNaturaleza($filtro, ['Activo%'], 'deudora', $saldosPorCuenta, $usarHistorico);
+            $pasivos = $this->saldosPorNaturaleza($filtro, ['Pasivo%'], 'acreedora', $saldosPorCuenta, $usarHistorico);
+            $capital = $this->saldosPorNaturaleza($filtro, ['Patrimonio%'], 'acreedora', $saldosPorCuenta, $usarHistorico);
 
             $totalActivos = '0.00';
             foreach ($activos as $row) {
-                $totalActivos = bcadd($totalActivos, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+                $totalActivos = bcadd($totalActivos, BcMath::decimal($row['saldo'] ?? '0.00', 2), 2);
             }
 
             $totalPasivos = '0.00';
             foreach ($pasivos as $row) {
-                $totalPasivos = bcadd($totalPasivos, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+                $totalPasivos = bcadd($totalPasivos, BcMath::decimal($row['saldo'] ?? '0.00', 2), 2);
             }
 
             $totalCapital = '0.00';
             foreach ($capital as $row) {
-                $totalCapital = bcadd($totalCapital, sprintf('%.2f', (float) ($row['saldo'] ?? 0)), 2);
+                $totalCapital = bcadd($totalCapital, BcMath::decimal($row['saldo'] ?? '0.00', 2), 2);
+            }
+
+            $resultadoPeriodo = $usarHistorico ? $this->calcularResultadoAcumuladoHasta($filtro) : '0.00';
+            if (bccomp($resultadoPeriodo, '0.00', 2) !== 0) {
+                $capital[] = [
+                    'id' => null,
+                    'codigo' => 'RESULTADO',
+                    'nombre' => 'Resultado del Período (No Cerrado)',
+                    'saldo' => $resultadoPeriodo,
+                ];
+                $totalCapital = bcadd($totalCapital, $resultadoPeriodo, 2);
             }
 
             return [
@@ -99,6 +114,7 @@ class ReportingService
                     'total_activos' => $totalActivos,
                     'total_pasivos' => $totalPasivos,
                     'total_capital' => $totalCapital,
+                    'resultado_periodo' => $resultadoPeriodo,
                     'diferencia' => bcsub($totalActivos, bcadd($totalPasivos, $totalCapital, 2), 2),
                 ],
             ];
@@ -106,7 +122,7 @@ class ReportingService
     }
 
     /**
-     * Genera Flujo de Caja.
+     * Genera Flujo de Caja sin doble conteo y excluyendo ventas anuladas/eliminadas (FASE 66.1).
      *
      * @return array<string, mixed>
      */
@@ -116,43 +132,70 @@ class ReportingService
 
         /** @var array<string, mixed> */
         return Cache::remember($cacheKey, $this->cacheTtl('flujo_caja'), function () use ($filtro): array {
-            // Ingresos: pagos recibidos de clientes
-            $ingresosPagos = Pago::where('empresa_id', $filtro->empresaId)
-                ->whereBetween('fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
-                ->whereNotNull('cliente_id')
-                ->where('estado', 'completado')
-                ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('moneda', $filtro->moneda))
-                ->sum('monto');
+            // Ingresos: pagos directos de clientes (excluyendo los vinculados a CxC para evitar doble conteo)
+            $ingresosPagos = BcMath::decimal(
+                Pago::where('empresa_id', $filtro->empresaId)
+                    ->where('eliminado', false)
+                    ->whereBetween('fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
+                    ->whereNotNull('cliente_id')
+                    ->whereNull('cuenta_por_cobrar_id')
+                    ->where('estado', 'completado')
+                    ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('moneda', $filtro->moneda))
+                    ->sum('monto'),
+                2
+            );
 
-            // Ventas en efectivo
-            $ventasEfectivo = Venta::where('empresa_id', $filtro->empresaId)
-                ->whereBetween('fecha_venta', [$filtro->fechaInicio, $filtro->fechaFin])
-                ->where('condicion_pago', 'contado')
-                ->when($filtro->sucursalId, fn ($q) => $q->where('sucursal_id', $filtro->sucursalId))
-                ->sum('monto_total_venta');
+            // Ventas de contado activas (excluyendo anuladas/eliminadas)
+            $ventasEfectivo = BcMath::decimal(
+                Venta::where('empresa_id', $filtro->empresaId)
+                    ->where('eliminado', false)
+                    ->whereNotIn('estado_venta', ['Anulada', 'anulada', 'Cancelada', 'cancelada'])
+                    ->whereBetween('fecha_venta', [$filtro->fechaInicio, $filtro->fechaFin])
+                    ->where('condicion_pago', 'contado')
+                    ->when($filtro->sucursalId, fn ($q) => $q->where('sucursal_id', $filtro->sucursalId))
+                    ->sum('monto_total_venta'),
+                2
+            );
 
-            // Egresos: pagos a proveedores
-            $egresosPagos = Pago::where('empresa_id', $filtro->empresaId)
-                ->whereBetween('fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
-                ->whereNotNull('proveedor_id')
-                ->where('estado', 'completado')
-                ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('moneda', $filtro->moneda))
-                ->sum('monto');
+            // Egresos: pagos directos a proveedores (excluyendo los vinculados a CxP para evitar doble conteo)
+            $egresosPagos = BcMath::decimal(
+                Pago::where('empresa_id', $filtro->empresaId)
+                    ->where('eliminado', false)
+                    ->whereBetween('fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
+                    ->whereNotNull('proveedor_id')
+                    ->whereNull('cuenta_por_pagar_id')
+                    ->where('estado', 'completado')
+                    ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('moneda', $filtro->moneda))
+                    ->sum('monto'),
+                2
+            );
 
-            // Cobros de cuentas por cobrar
-            $cobrosCxC = CuentaPorCobrar::where('empresa_id', $filtro->empresaId)
-                ->whereBetween('actualizado_en', [$filtro->fechaInicio, $filtro->fechaFin])
-                ->where('estado', 'pagada')
-                ->sum('monto_pagado');
+            // Cobros efectivos registrados en pagos_cuentas_cobrar por fecha_pago
+            $cobrosCxC = BcMath::decimal(
+                PagoCuentaCobrar::join('cuentas_por_cobrar', 'pagos_cuentas_cobrar.cuenta_por_cobrar_id', '=', 'cuentas_por_cobrar.id')
+                    ->where('cuentas_por_cobrar.empresa_id', $filtro->empresaId)
+                    ->where('cuentas_por_cobrar.eliminado', false)
+                    ->where('pagos_cuentas_cobrar.eliminado', false)
+                    ->whereBetween('pagos_cuentas_cobrar.fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
+                    ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('pagos_cuentas_cobrar.moneda', $filtro->moneda))
+                    ->sum('pagos_cuentas_cobrar.monto_pago'),
+                2
+            );
 
-            // Pagos cuentas por pagar
-            $pagosCxP = CuentaPorPagar::where('empresa_id', $filtro->empresaId)
-                ->whereBetween('actualizado_en', [$filtro->fechaInicio, $filtro->fechaFin])
-                ->where('estado', 'pagada')
-                ->sum('monto_pagado');
+            // Pagos efectivos registrados en pagos_cuentas_pagar por fecha_pago
+            $pagosCxP = BcMath::decimal(
+                PagoCuentaPagar::join('cuentas_por_pagar', 'pagos_cuentas_pagar.cuenta_por_pagar_id', '=', 'cuentas_por_pagar.id')
+                    ->where('cuentas_por_pagar.empresa_id', $filtro->empresaId)
+                    ->where('cuentas_por_pagar.eliminado', false)
+                    ->where('pagos_cuentas_pagar.eliminado', false)
+                    ->whereBetween('pagos_cuentas_pagar.fecha_pago', [$filtro->fechaInicio, $filtro->fechaFin])
+                    ->when($filtro->moneda !== 'CRC', fn ($q) => $q->where('pagos_cuentas_pagar.moneda', $filtro->moneda))
+                    ->sum('pagos_cuentas_pagar.monto_pago'),
+                2
+            );
 
-            $totalIngresos = bcadd(bcadd((string) $ingresosPagos, (string) $ventasEfectivo, 2), (string) $cobrosCxC, 2);
-            $totalEgresos = bcadd((string) $egresosPagos, (string) $pagosCxP, 2);
+            $totalIngresos = bcadd(bcadd($ingresosPagos, $ventasEfectivo, 2), $cobrosCxC, 2);
+            $totalEgresos = bcadd($egresosPagos, $pagosCxP, 2);
             $flujoNeto = bcsub($totalIngresos, $totalEgresos, 2);
 
             return [
@@ -160,11 +203,11 @@ class ReportingService
                 'periodo' => ['inicio' => $filtro->fechaInicio, 'fin' => $filtro->fechaFin],
                 'moneda' => $filtro->moneda,
                 'actividades_operativas' => [
-                    'cobros_clientes' => (string) $ingresosPagos,
-                    'ventas_contado' => (string) $ventasEfectivo,
-                    'cobros_cuentas_cobrar' => (string) $cobrosCxC,
-                    'pagos_proveedores' => '-' . (string) $egresosPagos,
-                    'pagos_cuentas_pagar' => '-' . (string) $pagosCxP,
+                    'cobros_clientes' => $ingresosPagos,
+                    'ventas_contado' => $ventasEfectivo,
+                    'cobros_cuentas_cobrar' => $cobrosCxC,
+                    'pagos_proveedores' => '-' . $egresosPagos,
+                    'pagos_cuentas_pagar' => '-' . $pagosCxP,
                 ],
                 'totales' => [
                     'total_ingresos' => $totalIngresos,
@@ -201,27 +244,131 @@ class ReportingService
     // ─── Helpers ──────────────────────────────────────────────────
 
     /**
+     * Calcula saldos acumulados (debe/haber) por cuenta desde asientos mayorizados hasta `fechaFin`.
+     *
+     * @return array<int, array{debe: numeric-string, haber: numeric-string}>
+     */
+    private function calcularSaldosHistoricosPorCuenta(ReportFilterDTO $filtro): array
+    {
+        $rows = DetalleAsiento::join('asientos_contables', 'detalle_asientos.asiento_contable_id', '=', 'asientos_contables.id')
+            ->where('asientos_contables.empresa_id', $filtro->empresaId)
+            ->where('asientos_contables.eliminado', false)
+            ->where('detalle_asientos.eliminado', false)
+            ->whereIn('asientos_contables.estado', ['Mayorizado', 'Confirmado'])
+            ->whereDate('asientos_contables.fecha_asiento', '<=', $filtro->fechaFin)
+            ->groupBy('detalle_asientos.cuenta_contable_id')
+            ->selectRaw(
+                'detalle_asientos.cuenta_contable_id, '
+                . 'COALESCE(SUM(detalle_asientos.debe), 0) as total_debe, '
+                . 'COALESCE(SUM(detalle_asientos.haber), 0) as total_haber'
+            )
+            ->get();
+
+        $saldos = [];
+        foreach ($rows as $row) {
+            $cuentaId = (int) $row->getAttribute('cuenta_contable_id');
+            $saldos[$cuentaId] = [
+                'debe' => BcMath::decimal($row->getAttribute('total_debe') ?? 0, 2),
+                'haber' => BcMath::decimal($row->getAttribute('total_haber') ?? 0, 2),
+            ];
+        }
+
+        return $saldos;
+    }
+
+    /**
+     * Resultado neto acumulado de cuentas de resultados (Ingresos - Costos - Gastos) hasta `fechaFin`.
+     *
+     * @return numeric-string
+     */
+    private function calcularResultadoAcumuladoHasta(ReportFilterDTO $filtro): string
+    {
+        $rows = DetalleAsiento::join('asientos_contables', 'detalle_asientos.asiento_contable_id', '=', 'asientos_contables.id')
+            ->join('cuentas_contables', 'detalle_asientos.cuenta_contable_id', '=', 'cuentas_contables.id')
+            ->join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
+            ->where('asientos_contables.empresa_id', $filtro->empresaId)
+            ->where('asientos_contables.eliminado', false)
+            ->where('detalle_asientos.eliminado', false)
+            ->whereIn('asientos_contables.estado', ['Mayorizado', 'Confirmado'])
+            ->whereDate('asientos_contables.fecha_asiento', '<=', $filtro->fechaFin)
+            ->where(static function ($q): void {
+                $q->where('tipos_cuentas.nombre', 'like', 'Ingreso%')
+                    ->orWhere('tipos_cuentas.nombre', 'like', 'Costo%')
+                    ->orWhere('tipos_cuentas.nombre', 'like', 'Gasto%');
+            })
+            ->groupBy('tipos_cuentas.nombre')
+            ->selectRaw(
+                'tipos_cuentas.nombre as tipo_nombre, '
+                . 'COALESCE(SUM(detalle_asientos.debe), 0) as total_debe, '
+                . 'COALESCE(SUM(detalle_asientos.haber), 0) as total_haber'
+            )
+            ->get();
+
+        $resultado = '0.00';
+        foreach ($rows as $row) {
+            $tipo = (string) ($row->getAttribute('tipo_nombre') ?? '');
+            $debe = BcMath::decimal($row->getAttribute('total_debe') ?? 0, 2);
+            $haber = BcMath::decimal($row->getAttribute('total_haber') ?? 0, 2);
+
+            if (stripos($tipo, 'Ingreso') === 0) {
+                $resultado = bcadd($resultado, bcsub($haber, $debe, 2), 2);
+            } else {
+                $resultado = bcsub($resultado, bcsub($debe, $haber, 2), 2);
+            }
+        }
+
+        return $resultado;
+    }
+
+    /**
      * Saldos acumulados por naturaleza de cuenta (para balance general).
      *
      * @param string[] $nombrePatterns
+     * @param array<int, array{debe: numeric-string, haber: numeric-string}> $saldosHistoricos
      * @return array<int, array<string, mixed>>
      */
-    private function saldosPorNaturaleza(ReportFilterDTO $filtro, array $nombrePatterns): array
-    {
-        /** @var array<int, array<string, mixed>> */
-        return CuentaContable::join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
+    private function saldosPorNaturaleza(
+        ReportFilterDTO $filtro,
+        array $nombrePatterns,
+        string $naturaleza,
+        array $saldosHistoricos,
+        bool $usarHistorico,
+    ): array {
+        $cuentas = CuentaContable::join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
             ->where('cuentas_contables.empresa_id', $filtro->empresaId)
-            ->where(function ($q) use ($nombrePatterns) {
+            ->where('cuentas_contables.eliminado', false)
+            ->where(static function ($q) use ($nombrePatterns): void {
                 foreach ($nombrePatterns as $patron) {
                     $q->orWhere('tipos_cuentas.nombre', 'like', $patron);
                 }
             })
             ->where('cuentas_contables.activo', true)
             ->where('cuentas_contables.permite_movimientos', true)
-            ->select('cuentas_contables.id', 'cuentas_contables.codigo', 'cuentas_contables.nombre', 'cuentas_contables.saldo_actual as saldo')
+            ->select('cuentas_contables.id', 'cuentas_contables.codigo', 'cuentas_contables.nombre', 'cuentas_contables.saldo_actual')
             ->orderBy('cuentas_contables.codigo')
-            ->get()
-            ->toArray();
+            ->get();
+
+        $result = [];
+        foreach ($cuentas as $cuenta) {
+            $id = (int) $cuenta->getAttribute('id');
+            if ($usarHistorico) {
+                $mov = $saldosHistoricos[$id] ?? ['debe' => '0.00', 'haber' => '0.00'];
+                $saldo = $naturaleza === 'deudora'
+                    ? bcsub($mov['debe'], $mov['haber'], 2)
+                    : bcsub($mov['haber'], $mov['debe'], 2);
+            } else {
+                $saldo = BcMath::decimal($cuenta->getAttribute('saldo_actual') ?? 0, 2);
+            }
+
+            $result[] = [
+                'id' => $id,
+                'codigo' => (string) $cuenta->getAttribute('codigo'),
+                'nombre' => (string) $cuenta->getAttribute('nombre'),
+                'saldo' => $saldo,
+            ];
+        }
+
+        return $result;
     }
 
     /**
@@ -280,8 +427,10 @@ class ReportingService
             ->join('cuentas_contables', 'detalle_asientos.cuenta_contable_id', '=', 'cuentas_contables.id')
             ->join('tipos_cuentas', 'cuentas_contables.tipo_cuenta_id', '=', 'tipos_cuentas.id')
             ->where('asientos_contables.empresa_id', $filtro->empresaId)
+            ->where('asientos_contables.eliminado', false)
+            ->where('detalle_asientos.eliminado', false)
             ->whereBetween('asientos_contables.fecha_asiento', [$filtro->fechaInicio, $filtro->fechaFin])
-            ->where('asientos_contables.estado', 'Confirmado')
+            ->whereIn('asientos_contables.estado', ['Mayorizado', 'Confirmado'])
             ->where(static function ($q): void {
                 $q->where('tipos_cuentas.nombre', 'like', 'Ingreso%')
                     ->orWhere('tipos_cuentas.nombre', 'like', 'Costo%')
@@ -306,8 +455,8 @@ class ReportingService
 
         foreach ($rows as $row) {
             $tipoNombre = (string) ($row->getAttribute('tipo_nombre') ?? '');
-            $debe = sprintf('%.2f', (float) ($row->getAttribute('total_debe') ?? 0));
-            $haber = sprintf('%.2f', (float) ($row->getAttribute('total_haber') ?? 0));
+            $debe = BcMath::decimal($row->getAttribute('total_debe') ?? 0, 2);
+            $haber = BcMath::decimal($row->getAttribute('total_haber') ?? 0, 2);
 
             if (stripos($tipoNombre, 'Ingreso') === 0) {
                 $monto = bcsub($haber, $debe, 2);

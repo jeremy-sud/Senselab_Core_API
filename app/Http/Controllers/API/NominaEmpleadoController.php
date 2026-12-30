@@ -12,18 +12,24 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CalcularAguinaldoRequest;
+use App\Http\Requests\CalcularLiquidacionRequest;
+use App\Http\Requests\CalcularVacacionesRequest;
 use App\Http\Requests\StoreNominaEmpleadoRequest;
 use App\Http\Requests\UpdateNominaEmpleadoRequest;
 use App\Models\NominaEmpleado;
 use App\Services\NominaEmpleadoService;
+use App\Traits\HasCacheableQueries;
+use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Traits\HasCacheableQueries;
+use Illuminate\Http\Response;
 use OpenApi\Attributes as OA;
 
 class NominaEmpleadoController extends Controller
 {
     use HasCacheableQueries;
+    use HasEmpresaContext;
 
     /** @var array<int, string> */
     protected array $cacheTags = ['nomina_empleados', 'nomina', 'rrhh'];
@@ -335,5 +341,149 @@ class NominaEmpleadoController extends Controller
         return response()->json([
             'data' => $this->service->resumenPorPeriodo($periodoId),
         ]);
+    }
+
+    #[OA\Post(
+        path: '/api/nomina-empleados/{empleado}/calcular-aguinaldo',
+        operationId: 'calcularAguinaldoEmpleado',
+        summary: 'Calcular aguinaldo de empleado (Ley 2412 CR)',
+        description: 'Calcula el aguinaldo 1/12 de salarios devengados (dic–nov) en bcmath, 100% exento de CCSS y Renta.',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'anio', type: 'integer', example: 2026),
+                    new OA\Property(property: 'salarios_mensuales', type: 'array', items: new OA\Items(type: 'number')),
+                    new OA\Property(property: 'meses_trabajados', type: 'integer', minimum: 1, maximum: 12),
+                ]
+            )
+        ),
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Cálculo de aguinaldo exitoso'),
+            new OA\Response(response: 404, description: 'Empleado no encontrado'),
+        ]
+    )]
+    public function calcularAguinaldo(CalcularAguinaldoRequest $request, int $empleado): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->service->calcularAguinaldoEmpleado(
+                $this->resolveEmpresaOrFail(),
+                $empleado,
+                $request->validated()
+            ),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/nomina-empleados/{empleado}/calcular-vacaciones',
+        operationId: 'calcularVacacionesEmpleado',
+        summary: 'Calcular vacaciones acumuladas (Art. 153 CT)',
+        description: 'Calcula días acumulados, pendientes y monto monetario de vacaciones en bcmath.',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'salario_mensual', type: 'number'),
+                    new OA\Property(property: 'meses_trabajados', type: 'integer'),
+                    new OA\Property(property: 'dias_disfrutados', type: 'number'),
+                    new OA\Property(property: 'fecha_corte', type: 'string', format: 'date'),
+                ]
+            )
+        ),
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Cálculo de vacaciones exitoso'),
+            new OA\Response(response: 404, description: 'Empleado no encontrado'),
+        ]
+    )]
+    public function calcularVacaciones(CalcularVacacionesRequest $request, int $empleado): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->service->calcularVacacionesEmpleado(
+                $this->resolveEmpresaOrFail(),
+                $empleado,
+                $request->validated()
+            ),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/nomina-empleados/{empleado}/calcular-liquidacion',
+        operationId: 'calcularLiquidacionEmpleado',
+        summary: 'Calcular liquidación laboral (Preaviso Art. 28 + Cesantía Art. 29 CT)',
+        description: 'Calcula preaviso, auxilio de cesantía topado a 8 años y prestaciones proporcionales en bcmath.',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'salario_promedio_mensual', type: 'number'),
+                    new OA\Property(property: 'meses_antiguedad', type: 'integer'),
+                    new OA\Property(property: 'fecha_salida', type: 'string', format: 'date'),
+                    new OA\Property(property: 'con_responsabilidad_patronal', type: 'boolean', default: true),
+                    new OA\Property(property: 'preaviso_trabajado', type: 'boolean', default: false),
+                    new OA\Property(property: 'dias_vacaciones_disfrutados', type: 'number', default: 0),
+                    new OA\Property(property: 'incluir_prestaciones_proporcionales', type: 'boolean', default: true),
+                ]
+            )
+        ),
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'empleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Cálculo de liquidación laboral exitoso'),
+            new OA\Response(response: 404, description: 'Empleado no encontrado'),
+        ]
+    )]
+    public function calcularLiquidacion(CalcularLiquidacionRequest $request, int $empleado): JsonResponse
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->service->calcularLiquidacionEmpleado(
+                $this->resolveEmpresaOrFail(),
+                $empleado,
+                $request->validated()
+            ),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/nomina-empleados/{nominaEmpleado}/colilla-pdf',
+        operationId: 'descargarColillaNominaPdf',
+        summary: 'Descargar colilla de pago individual en PDF',
+        description: 'Genera y descarga el comprobante individual de nómina del empleado en formato PDF.',
+        security: [['sanctum' => []]],
+        tags: ['Nómina Empleados'],
+        parameters: [new OA\Parameter(name: 'nominaEmpleado', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Archivo PDF de colilla de pago',
+                content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))
+            ),
+            new OA\Response(response: 404, description: 'Nómina de empleado no encontrada'),
+        ]
+    )]
+    public function colillaPdf(int $nominaEmpleado): Response
+    {
+        $this->authorize('viewAny', NominaEmpleado::class);
+
+        $pdf = $this->service->generarColillaPdf($this->resolveEmpresaOrFail(), $nominaEmpleado);
+
+        return response($pdf['content'], 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="' . $pdf['filename'] . '"');
     }
 }

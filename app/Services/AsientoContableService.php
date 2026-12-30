@@ -8,6 +8,8 @@ use App\Exceptions\ContabilidadException;
 use App\Models\AsientoContable;
 use App\Models\Configuracion;
 use App\Models\CuentaContable;
+use App\Support\Cache\TenantCacheVersion;
+use App\Support\Money\BcMath;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -305,6 +307,9 @@ class AsientoContableService
                 'estado' => 'Mayorizado',
             ]);
 
+            $this->aplicarSaldosMayorizados($empresaId, $detallesPayload);
+            TenantCacheVersion::bump($empresaId, 'reportes');
+
             return $locked->fresh(['detalles.cuentaContable', 'empresa']) ?? $locked;
         });
     }
@@ -389,8 +394,54 @@ class AsientoContableService
                 $reverso->detalles()->create($detalle);
             }
 
+            $this->aplicarSaldosMayorizados($empresaId, $detallesNormalizados);
+            TenantCacheVersion::bump($empresaId, 'reportes');
+
             return $reverso->load(['detalles.cuentaContable', 'empresa']);
         });
+    }
+
+    /**
+     * Actualiza atómicamente `cuentas_contables.saldo_actual` en bcmath según naturaleza (FASE 66.1).
+     *
+     * @param list<array<string, mixed>> $detalles
+     */
+    public function aplicarSaldosMayorizados(int $empresaId, array $detalles): void
+    {
+        if ($detalles === []) {
+            return;
+        }
+
+        $cuentaIds = array_values(array_unique(array_map(
+            static fn (array $d): int => (int) ($d['cuenta_contable_id'] ?? 0),
+            $detalles
+        )));
+
+        $cuentas = CuentaContable::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->whereIn('id', $cuentaIds)
+            ->with('tipoCuenta')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        foreach ($detalles as $det) {
+            $cuentaId = (int) ($det['cuenta_contable_id'] ?? 0);
+            $cuenta = $cuentas->get($cuentaId);
+            if (! $cuenta instanceof CuentaContable) {
+                continue;
+            }
+
+            $debe = BcMath::decimal($det['debe'] ?? 0, 2);
+            $haber = BcMath::decimal($det['haber'] ?? 0, 2);
+            $naturaleza = strtolower((string) ($cuenta->tipoCuenta->naturaleza ?? 'Deudora'));
+            $delta = $naturaleza === 'acreedora'
+                ? bcsub($haber, $debe, 2)
+                : bcsub($debe, $haber, 2);
+
+            $cuenta->saldo_actual = bcadd(BcMath::decimal($cuenta->saldo_actual ?? 0, 2), $delta, 2);
+            $cuenta->save();
+        }
     }
 
     /**

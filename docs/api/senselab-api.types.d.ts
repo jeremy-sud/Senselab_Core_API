@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.3.0)
- * Schemas: 34 | Paths: 456
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.4.0)
+ * Schemas: 34 | Paths: 464
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.3.0";
+export type SenselabApiVersion = "6.4.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
@@ -680,6 +680,8 @@ export interface SenselabApiPaths {
   "/api/archivos/{archivo}": { GET: { operationId: "5106c9547ab8ee9cec86afbf07708224" }; PUT: { operationId: "a4f8ffb1ff7458ad5267fe95a657396f" }; DELETE: { operationId: "e156405207107c694ed272d3fd0742f7" } };
   "/api/archivos/{id}/descargar": { GET: { operationId: "263bf4b0f2c8c778ba52c4d527b7a629" } };
   "/api/asientos-contables": { GET: { operationId: "c65b86c548f5c55016df908868270857" }; POST: { operationId: "edec710cc87b90d3aaa518bd65fc3fc0" } };
+  "/api/asientos-contables/cierre-anual": { POST: { operationId: "ejecutarCierreContableAnual" } };
+  "/api/asientos-contables/revaluacion-cambiaria": { POST: { operationId: "ejecutarRevaluacionCambiariaNic21" } };
   "/api/asientos-contables/{asientos_contable}": { GET: { operationId: "4fa4d395740ce9c3ca7963e6cafb5245" }; PUT: { operationId: "fc03c91e56f78895b2eaeb1721944cdd" }; DELETE: { operationId: "bfb19f6a809be484f8ac98d4b0627d06" } };
   "/api/asientos-contables/{id}/mayorizar": { POST: { operationId: "mayorizarAsientoContable" } };
   "/api/asientos-contables/{id}/reversar": { POST: { operationId: "reversarAsientoContable" } };
@@ -736,6 +738,7 @@ export interface SenselabApiPaths {
   "/api/comprobantes-recibidos-electronicos/{comprobante}": { GET: { operationId: "176f616b5f66950c92594368dae04cc9" }; PUT: { operationId: "335bc45c35544ce0e242d125c4e9d7a8" }; DELETE: { operationId: "0bb04cce7ce4c49ccf258dc187b8d846" } };
   "/api/comprobantes-recibidos-electronicos/{id}/actualizar-respuesta-hacienda": { PUT: { operationId: "384dbdb3da8b135dca341a002c095529" } };
   "/api/comprobantes-recibidos-electronicos/{id}/confirmar": { POST: { operationId: "ee07f2e899b93ff8526f1ea075f7ef79" } };
+  "/api/comprobantes-recibidos-electronicos/{id}/enviar-mensaje-receptor": { POST: { operationId: "f5b12f75ab97ccac384498543bf7d9d3" } };
   "/api/comprobantes-recibidos-electronicos/{id}/rechazar": { POST: { operationId: "69e79e13756fda7bc171a1301651b767" } };
   "/api/comprobantes/estadisticas/resumen": { GET: { operationId: "fbf5ecea02deeb4a9ea46adb854d2148" } };
   "/api/comprobantes/validar-exoneracion": { POST: { operationId: "dc8560c0a65a3878d9bbd49aa67f237e" } };
@@ -910,7 +913,11 @@ export interface SenselabApiPaths {
   "/api/nomina-empleados/empleado/{empleadoId}": { GET: { operationId: "nominaEmpleadosPorEmpleado" } };
   "/api/nomina-empleados/periodo/{periodoId}": { GET: { operationId: "nominaEmpleadosPorPeriodo" } };
   "/api/nomina-empleados/resumen/periodo/{periodoId}": { GET: { operationId: "nominaEmpleadosResumenPorPeriodo" } };
+  "/api/nomina-empleados/{empleado}/calcular-aguinaldo": { POST: { operationId: "calcularAguinaldoEmpleado" } };
+  "/api/nomina-empleados/{empleado}/calcular-liquidacion": { POST: { operationId: "calcularLiquidacionEmpleado" } };
+  "/api/nomina-empleados/{empleado}/calcular-vacaciones": { POST: { operationId: "calcularVacacionesEmpleado" } };
   "/api/nomina-empleados/{nominaEmpleado}": { GET: { operationId: "77fb98bf4196c01ed784bf206e488488" }; PUT: { operationId: "177d1a9a35734e90446da83c88a6832b" }; DELETE: { operationId: "4fb7dea88faecdbfd8c0bf3fcb585174" } };
+  "/api/nomina-empleados/{nominaEmpleado}/colilla-pdf": { GET: { operationId: "descargarColillaNominaPdf" } };
   "/api/notificaciones": { GET: { operationId: "009d342446713d7972db962e185ffe35" }; POST: { operationId: "41d65cea4c009d5c8498efa5c4c8328b" } };
   "/api/notificaciones/marcar-todas-leidas": { POST: { operationId: "9117f0e29f4e1d496f9ae998220ed330" } };
   "/api/notificaciones/{id}": { GET: { operationId: "51cf763d1e34cf1f9bf294d9047a5b1c" }; DELETE: { operationId: "72c35237338bc0caba903154254725f8" } };
@@ -955,6 +962,7 @@ export interface SenselabApiPaths {
   "/api/permisos/grouped": { GET: { operationId: "6d374070ded68b9e1f5ddefdb6051c90" } };
   "/api/permisos/{permiso}": { GET: { operationId: "174302b3d5c31ca237e2bc3c6cfa1179" }; PUT: { operationId: "63b036a38432e636b02092839640bcd8" }; DELETE: { operationId: "98dca01a762466febaba56bfcd50702b" } };
   "/api/planillas-ccss": { GET: { operationId: "7c6f527ed83caadd9dad5919b6001064" }; POST: { operationId: "a1b557278024dadab03aa992819b6538" } };
+  "/api/planillas-ccss/declaracion-d152": { GET: { operationId: "obtenerDeclaracionD152Planilla" } };
   "/api/planillas-ccss/{planillaCcss}": { GET: { operationId: "9f12b69e06c50f55266e0d4192cf89f5" }; PUT: { operationId: "995313eb7bd2b268bebad3eac4f288ce" }; DELETE: { operationId: "a174a4c36f090765093f8b34257d7693" } };
   "/api/planillas-ccss/{planillaCcss}/sicere": { GET: { operationId: "exportarPlanillaCcssSicere" } };
   "/api/presupuestos": { GET: { operationId: "7b7fa724e74bc2022a42a0605d567feb" }; POST: { operationId: "2be974a089a5517b4151ea7b9ca40c05" } };

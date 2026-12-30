@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.3.0-brightgreen" alt="v6.3.0">
+  <img src="https://img.shields.io/badge/version-6.4.0-brightgreen" alt="v6.4.0">
   <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
   <img src="https://img.shields.io/badge/PHP-8.4%20(strict__types)-blue" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Tests-2061%20Passing-success" alt="2061 Passing">
+  <img src="https://img.shields.io/badge/Tests-2075%20Passing-success" alt="2075 Passing">
   <img src="https://img.shields.io/badge/PHPStan-Level%208%20Pure-brightgreen" alt="PHPStan Level 8 Pure">
   <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
   <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">
@@ -86,7 +86,7 @@ curl -X GET http://localhost:8000/api/productos \
 | Módulo | Qué incluye | Documentación |
 | --- | --- | --- |
 | **Multi-Tenancy y Seguridad** | Aislamiento por `empresa_id` (`63` modelos), Sanctum, SSO, MFA, `X-API-Key` B2B, RBAC (`391` permisos / `82` policies) | [Multi-Tenancy](docs/guides/MULTI_TENANCY.md) · [Seguridad](SECURITY.md) |
-| **Facturación Electrónica CR** | Hacienda DGT v4.4, 9 XSD locales, firma XAdES-EPES (`.p12`), envío/consulta asíncrona y CAByS | [Setup FE](docs/hacienda/FACTURACION_ELECTRONICA_SETUP.md) · [API FE](docs/hacienda/FACTURACION_ELECTRONICA_API.md) |
+| **Facturación Electrónica CR** | Hacienda DGT v4.4, 9 XSD locales, `MensajeReceptor` (`05/06/07`), firma XAdES-EPES (`.p12`), replay de contingencia y sync CAByS | [Setup FE](docs/hacienda/FACTURACION_ELECTRONICA_SETUP.md) · [API FE](docs/hacienda/FACTURACION_ELECTRONICA_API.md) |
 | **Inventario y Compras B2B** | Multi-almacén, kardex, costo promedio `bcmath`, órdenes de compra y cuentas por pagar | [Arquitectura y Módulos](docs/architecture/OVERVIEW.md) |
 | **Ventas y Cuentas por Cobrar** | Facturación, clientes, CxC, reportes PDF y enriquecimiento fiscal | [Arquitectura y Módulos](docs/architecture/OVERVIEW.md) |
 | **Contabilidad y Fiscal** | Plan de cuentas, asientos inmutables, caja chica, conciliación SINPE/ACH y reportes D-104/D-151 | [Arquitectura y Módulos](docs/architecture/OVERVIEW.md) |

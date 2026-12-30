@@ -365,7 +365,7 @@ class ComplianceDashboardService
             'request_path' => "api/compliance/retention-policies/{$policyId}/execute",
             'change_reason' => 'Política de retención ejecutada manualmente por ' . ($user !== null ? $user->email : 'sistema'),
         ]);
-        if ($user !== null && \Illuminate\Support\Facades\Schema::hasColumn('audit_logs', 'empresa_id')) {
+        if ($user !== null && \App\Support\Database\SchemaColumnCache::hasColumn('audit_logs', 'empresa_id')) {
             $audit->setAttribute('empresa_id', $user->empresa_id);
         }
         $audit->save();

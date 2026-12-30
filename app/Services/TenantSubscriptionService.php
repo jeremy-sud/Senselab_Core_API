@@ -88,6 +88,9 @@ class TenantSubscriptionService
                 break;
         }
 
+        $billingPeriod = $this->resolveBillingPeriod($subscription);
+        $linkedPlatforms = $this->resolveLinkedPlatforms();
+
         return [
             'status' => 'success',
             'user' => [
@@ -98,17 +101,12 @@ class TenantSubscriptionService
                 'empresa_id' => $empresaId,
                 'tenant_id' => $tenantId,
                 'twofa_enabled' => (bool) $user->mfa_enabled,
-                'linked_platforms' => [
-                    'google' => true,
-                    'apple' => false,
-                    'github' => $plan === 'business',
-                    'microsoft' => false,
-                ],
+                'linked_platforms' => $linkedPlatforms,
                 'subscription' => [
                     'plan' => $plan,
                     'status' => $status,
                     'price' => $planPrice,
-                    'billing_period' => 'annual',
+                    'billing_period' => $billingPeriod,
                     'usage' => [
                         'active_users' => [
                             'used' => $actualUsers,
@@ -500,5 +498,45 @@ class TenantSubscriptionService
         };
 
         return [$maxUsers, $maxInvoices, $maxAi];
+    }
+
+    /**
+     * Deriva el período de facturación real desde la suscripción activa (FASE 66.3 — Regla 4).
+     */
+    private function resolveBillingPeriod(?Subscription $subscription): string
+    {
+        if ($subscription === null) {
+            return 'monthly';
+        }
+
+        $priceId = strtolower((string) ($subscription->stripe_price_id ?? ''));
+        if ($priceId !== '' && (str_contains($priceId, 'year') || str_contains($priceId, 'annual'))) {
+            return 'annual';
+        }
+
+        $periodEnd = $subscription->current_period_end;
+        $createdAt = $subscription->getAttribute('creado_en');
+        if ($periodEnd !== null && $createdAt instanceof \Carbon\CarbonInterface) {
+            if ($createdAt->diffInDays($periodEnd, false) >= 300) {
+                return 'annual';
+            }
+        }
+
+        return 'monthly';
+    }
+
+    /**
+     * Determina las plataformas OAuth realmente configuradas en el runtime (FASE 66.3 — Regla 4).
+     *
+     * @return array{google: bool, apple: bool, github: bool, microsoft: bool}
+     */
+    private function resolveLinkedPlatforms(): array
+    {
+        return [
+            'google' => trim((string) config('services.google.client_id', '')) !== '',
+            'apple' => trim((string) config('services.apple.client_id', '')) !== '',
+            'github' => trim((string) config('services.github.client_id', '')) !== '',
+            'microsoft' => trim((string) config('services.microsoft.client_id', '')) !== '',
+        ];
     }
 }

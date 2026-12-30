@@ -7,6 +7,8 @@ namespace App\Listeners\Octane;
 use App\Models\Empresa;
 use App\Services\AI\AnomalyDetectionService;
 use App\Services\AI\ChatbotService;
+use App\Services\AI\CreditScoringService;
+use App\Services\EncryptionService;
 use App\Services\Observability\OpenTelemetryTracerService;
 use App\Services\SentryService;
 use Illuminate\Contracts\Foundation\Application;
@@ -68,16 +70,17 @@ class ResetSenselabRequestState
                 }
             }
 
-            foreach ([AnomalyDetectionService::class, ChatbotService::class] as $statefulService) {
+            foreach ([AnomalyDetectionService::class, ChatbotService::class, CreditScoringService::class] as $statefulService) {
                 if ($container->bound($statefulService)) {
                     $container->forgetInstance($statefulService);
                 }
             }
         }
 
-        // 2. Limpiar contexto compartido de logs y Context de Laravel 12
+        // 2. Limpiar contexto compartido de logs, Context de Laravel 12 y caché de Encrypter
         Log::flushSharedContext();
         Context::flush();
+        EncryptionService::resetEncrypter();
 
         // 3. Limpiar scope global de Sentry (user, contexts, tags, breadcrumbs)
         SentryService::resetRequestScope();

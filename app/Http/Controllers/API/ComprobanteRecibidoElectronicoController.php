@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ActualizarRespuestaHaciendaRequest;
+use App\Http\Requests\EnviarMensajeReceptorRequest;
 use App\Http\Requests\StoreComprobanteRecibidoElectronicoRequest;
 use App\Http\Requests\UpdateComprobanteRecibidoElectronicoRequest;
-use App\Http\Requests\ActualizarRespuestaHaciendaRequest;
 use App\Http\Resources\ComprobanteRecibidoElectronicoResource;
 use App\Models\ComprobanteRecibidoElectronico;
 use App\Services\ComprobanteRecibidoElectronicoService;
@@ -289,6 +290,68 @@ class ComprobanteRecibidoElectronicoController extends Controller
             'success' => true,
             'data' => ComprobanteRecibidoElectronicoResource::make($comprobante)->resolve(),
             'message' => 'Respuesta de Hacienda actualizada exitosamente'
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/comprobantes-recibidos-electronicos/{id}/enviar-mensaje-receptor',
+        summary: 'Emitir y enviar MensajeReceptor DGT v4.4 (05/06/07)',
+        description: 'Genera XML MensajeReceptor validado contra MensajeReceptor_V4.4.xsd, firma XAdES-EPES si hay certificado activo y encola transmisión a Hacienda CR',
+        security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['codigo_mensaje'],
+                properties: [
+                    new OA\Property(property: 'codigo_mensaje', type: 'integer', enum: [1, 2, 3], description: '1=Aceptado (05), 2=Aceptado Parcial (06), 3=Rechazado (07)'),
+                    new OA\Property(property: 'detalle_mensaje', type: 'string', maxLength: 160, nullable: true),
+                    new OA\Property(property: 'condicion_impuesto', type: 'string', enum: ['01', '02', '03', '04', '05'], nullable: true),
+                    new OA\Property(property: 'codigo_actividad', type: 'string', maxLength: 6, nullable: true),
+                    new OA\Property(property: 'monto_impuesto_acreditar', type: 'number', nullable: true),
+                    new OA\Property(property: 'monto_gasto_aplicable', type: 'number', nullable: true),
+                    new OA\Property(property: 'consecutivo_receptor', type: 'string', nullable: true),
+                    new OA\Property(property: 'certificado_id', type: 'integer', nullable: true),
+                    new OA\Property(property: 'enviar_a_hacienda', type: 'boolean', default: false),
+                ]
+            )
+        ),
+        tags: ['Facturación Electrónica'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'MensajeReceptor generado, validado y procesado'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'No autorizado'),
+            new OA\Response(response: 404, description: 'Comprobante recibido no encontrado'),
+            new OA\Response(response: 422, description: 'Error de validación fiscal o XSD'),
+        ]
+    )]
+    public function enviarMensajeReceptor(EnviarMensajeReceptorRequest $request, int $id): JsonResponse
+    {
+        $comprobante = $this->service->obtenerPorEmpresa($this->resolveEmpresaOrFail(), $id);
+        $this->authorize('update', $comprobante);
+
+        $resultado = $this->service->emitirMensajeReceptor(
+            $comprobante,
+            $this->authenticatedUser($request)->id,
+            $request->validated()
+        );
+
+        /** @var ComprobanteRecibidoElectronico $actualizado */
+        $actualizado = $resultado['comprobante'];
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'comprobante' => ComprobanteRecibidoElectronicoResource::make($actualizado)->resolve(),
+                'tipo_documento' => $resultado['tipo_documento'],
+                'consecutivo_receptor' => $resultado['consecutivo_receptor'],
+                'firmado' => $resultado['firmado'],
+                'encolado' => $resultado['encolado'],
+                'xml_validado_xsd' => $resultado['xml_validado_xsd'],
+            ],
+            'message' => 'MensajeReceptor v4.4 procesado exitosamente',
         ]);
     }
 

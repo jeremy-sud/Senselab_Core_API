@@ -1,6 +1,6 @@
 # 📚 Documentación del Proyecto Senselab Core API
 
-**Última actualización:** 30 de Diciembre 2026 — `v6.3.0` (`0 CVEs` · OpenTelemetry OTLP/HTTP · Cold Archive S3 CNPT · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC` · `0` en `Controllers/Api/` · `.github/secret_scanning.yml`)
+**Última actualización:** 30 de Diciembre 2026 — `v6.4.0` (`0 CVEs` · `MensajeReceptor` DGT v4.4 · Cierre Anual & NIC 21 · Nómina CR / D-152 / Colilla PDF · OpenTelemetry OTLP/HTTP · Cold Archive S3 CNPT · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC`)
 
 ![PHPStan Level 8](../.gitbook/assets/phpstan-level8.svg) ![Audit Score 9.2/10](../.gitbook/assets/audit-score-9.2.svg) ![Hacienda v4.4 Compliance](../.gitbook/assets/hacienda-v44-compliance.svg) ![AI Services](../.gitbook/assets/ai-services-10.svg) ![Multi-Tenant](../.gitbook/assets/multi-tenant-spatie.svg)
 
@@ -27,12 +27,12 @@ docs/
 
 | Archivo | Descripción |
 | --- | --- |
-| [README.md](../README.md) | Punto de entrada conciso y guía de inicio rápido para nuevos desarrolladores (`v6.3.0`) |
+| [README.md](../README.md) | Punto de entrada conciso y guía de inicio rápido para nuevos desarrolladores (`v6.4.0`) |
 | [PROJECT\_OVERVIEW.md](PROJECT_OVERVIEW.md) | Visión general completa, características, métricas verificadas, stack, requisitos y versiones soportadas |
 | [architecture/OVERVIEW.md](architecture/OVERVIEW.md) | Arquitectura Service Layer, convenciones de BD, los 10 módulos del sistema y árbol del repositorio |
-| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v6.3.0` (`v6.3.0` actual) |
-| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker (`v6.3.0`) |
-| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v6.3.0` actual) |
+| [ROADMAP.md](../ROADMAP.md) | Roadmap Maestro `v5.7.0 → v7.0.0` (`v6.4.0` actual — 23/30 fases completadas) |
+| [ESTADO\_ACTUAL\_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md) | Estado actual con métricas verificadas en código y Docker (`v6.4.0`) |
+| [CHANGELOG.md](../CHANGELOG.md) | Historial de cambios por versión (`v6.4.0` actual) |
 | [SECURITY.md](../SECURITY.md) | Políticas de seguridad, hardening y remediaciones Dependabot (`0 CVEs`) |
 | [SUMMARY.md](../SUMMARY.md) | Tabla de contenidos completa para navegación / GitBook |
 
