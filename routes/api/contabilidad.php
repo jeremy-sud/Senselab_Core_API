@@ -72,6 +72,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     // ------------------------------------------------------------------------
     // MÓDULO: ASIENTOS CONTABLES (RBAC granular por verbo HTTP — SEC-13)
     // ------------------------------------------------------------------------
+    Route::post('/asientos-contables/cierre-anual', [AsientoContableController::class, 'cierreAnual'])
+        ->middleware(['permission:editar-asientos_contables', 'throttle:30,1']);
+    Route::post('/asientos-contables/revaluacion-cambiaria', [AsientoContableController::class, 'revaluacionCambiaria'])
+        ->middleware(['permission:editar-asientos_contables', 'throttle:30,1']);
     Route::get('/asientos-contables', [AsientoContableController::class, 'index'])
         ->middleware('permission:ver-asientos_contables');
     Route::post('/asientos-contables', [AsientoContableController::class, 'store'])

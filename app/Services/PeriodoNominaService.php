@@ -162,18 +162,19 @@ class PeriodoNominaService
 
     /**
      * Procesa atómicamente un período de nómina bajo `lockForUpdate()`:
-     * 1. Calcula nómina regulatoria CR en `bcmath` para cada empleado activo (CCSS, LISR, horas extra).
+     * 1. Calcula nómina regulatoria CR en `bcmath` para cada empleado activo (CCSS, LISR Art. 33/34, horas extra simples/dobles, INS y provisiones).
      * 2. Persiste `NominaEmpleado` y `PagoNomina` (pendiente de pago) aislados al tenant.
      * 3. Genera la `PlanillaCcss` consolidada lista para exportación SICERE.
-     * 4. Registra el `AsientoContable` balanceado de planilla cuando el tenant cuenta con catálogo contable.
+     * 4. Registra el `AsientoContable` balanceado de planilla (incluyendo INS, Aguinaldo y Vacaciones cuando `contabilizar_provisiones=true`).
      * 5. Actualiza totales del `PeriodoNomina` y lo transiciona a `'Procesado'` (irreversible).
      *
+     * @param array<string, mixed> $opciones
      * @throws ValidationException
      * @throws BusinessException
      */
-    public function procesar(int $empresaId, int $id): PeriodoNomina
+    public function procesar(int $empresaId, int $id, array $opciones = []): PeriodoNomina
     {
-        return DB::transaction(function () use ($empresaId, $id): PeriodoNomina {
+        return DB::transaction(function () use ($empresaId, $id, $opciones): PeriodoNomina {
             /** @var PeriodoNomina $periodo */
             $periodo = PeriodoNomina::withoutGlobalScopes()
                 ->where('empresa_id', $empresaId)
@@ -200,9 +201,27 @@ class PeriodoNominaService
                 ->lockForUpdate()
                 ->get();
 
+            /** @var array<int, array<string, mixed>> $ajustesPorEmpleado */
+            $ajustesPorEmpleado = [];
+            if (is_array($opciones['ajustes_empleados'] ?? null)) {
+                foreach ($opciones['ajustes_empleados'] as $ajuste) {
+                    if (is_array($ajuste) && isset($ajuste['empleado_id'])) {
+                        $ajustesPorEmpleado[(int) $ajuste['empleado_id']] = $ajuste;
+                    }
+                }
+            }
+
+            $porcentajeInsGlobal = isset($opciones['porcentaje_ins_riesgos']) && is_numeric($opciones['porcentaje_ins_riesgos'])
+                ? (string) $opciones['porcentaje_ins_riesgos']
+                : null;
+            $contabilizarProvisiones = (bool) ($opciones['contabilizar_provisiones'] ?? false);
+
             $totalSalarios = '0.00';
             $totalCcssObrera = '0.00';
             $totalCcssPatronal = '0.00';
+            $totalInsRiesgos = '0.00';
+            $totalProvisionAguinaldo = '0.00';
+            $totalProvisionVacaciones = '0.00';
             $totalRenta = '0.00';
             $totalOtras = '0.00';
             $totalDeducciones = '0.00';
@@ -216,17 +235,27 @@ class PeriodoNominaService
                     ->where('eliminado', false)
                     ->first();
 
+                $ajuste = $ajustesPorEmpleado[(int) $empleado->id] ?? [];
                 $horasExtraSimples = $existingNomina !== null ? (string) ($existingNomina->horas_extras ?? '0') : '0';
+                $horasExtraDobles = isset($ajuste['horas_extra_dobles']) ? (string) $ajuste['horas_extra_dobles'] : '0';
                 $bonificaciones = $existingNomina !== null ? (string) ($existingNomina->bonificaciones ?? '0') : '0';
                 $otrasDeducciones = $existingNomina !== null ? (string) ($existingNomina->otras_deducciones ?? '0') : '0';
+                $cantidadHijos = isset($ajuste['cantidad_hijos']) ? max(0, (int) $ajuste['cantidad_hijos']) : 0;
+                $aplicaConyuge = (bool) ($ajuste['aplica_conyuge'] ?? false);
+                $porcentajeIns = isset($ajuste['porcentaje_ins_riesgos']) && is_numeric($ajuste['porcentaje_ins_riesgos'])
+                    ? (string) $ajuste['porcentaje_ins_riesgos']
+                    : $porcentajeInsGlobal;
 
                 $calculo = $this->calculator->calcularNominaEmpleado(
                     salarioBase: (string) ($empleado->salario ?? '0.00'),
                     fecha: $fechaCalculo,
                     horasExtraSimples: $horasExtraSimples,
-                    horasExtraDobles: '0',
+                    horasExtraDobles: $horasExtraDobles,
                     bonificaciones: $bonificaciones,
-                    otrasDeducciones: $otrasDeducciones
+                    otrasDeducciones: $otrasDeducciones,
+                    cantidadHijos: $cantidadHijos,
+                    aplicaConyuge: $aplicaConyuge,
+                    porcentajeInsRiesgos: $porcentajeIns
                 );
 
                 $nominaAttrs = [
@@ -286,6 +315,12 @@ class PeriodoNominaService
                 $obr = (string) $calculo['ccss_obrero'];
                 /** @var numeric-string $pat */
                 $pat = (string) $calculo['ccss_patronal'];
+                /** @var numeric-string $ins */
+                $ins = (string) $calculo['ins_riesgos'];
+                /** @var numeric-string $provAg */
+                $provAg = (string) $calculo['provision_aguinaldo'];
+                /** @var numeric-string $provVac */
+                $provVac = (string) $calculo['provision_vacaciones'];
                 /** @var numeric-string $ren */
                 $ren = (string) $calculo['impuesto_renta'];
                 /** @var numeric-string $otr */
@@ -298,6 +333,9 @@ class PeriodoNominaService
                 $totalSalarios = bcadd($totalSalarios, $dev, 2);
                 $totalCcssObrera = bcadd($totalCcssObrera, $obr, 2);
                 $totalCcssPatronal = bcadd($totalCcssPatronal, $pat, 2);
+                $totalInsRiesgos = bcadd($totalInsRiesgos, $ins, 2);
+                $totalProvisionAguinaldo = bcadd($totalProvisionAguinaldo, $provAg, 2);
+                $totalProvisionVacaciones = bcadd($totalProvisionVacaciones, $provVac, 2);
                 $totalRenta = bcadd($totalRenta, $ren, 2);
                 $totalOtras = bcadd($totalOtras, $otr, 2);
                 $totalDeducciones = bcadd($totalDeducciones, $ded, 2);
@@ -347,7 +385,10 @@ class PeriodoNominaService
                     totalCcssPatronal: $totalCcssPatronal,
                     totalRenta: $totalRenta,
                     totalOtras: $totalOtras,
-                    totalNeto: $totalNeto
+                    totalNeto: $totalNeto,
+                    totalInsRiesgos: $contabilizarProvisiones ? $totalInsRiesgos : '0.00',
+                    totalProvisionAguinaldo: $contabilizarProvisiones ? $totalProvisionAguinaldo : '0.00',
+                    totalProvisionVacaciones: $contabilizarProvisiones ? $totalProvisionVacaciones : '0.00'
                 );
             }
 
@@ -358,14 +399,22 @@ class PeriodoNominaService
                 'estado' => 'Procesado',
             ]);
 
-            return $periodo->fresh(['empresa', 'pagosNomina']) ?? $periodo;
+            $fresh = $periodo->fresh(['empresa', 'pagosNomina']) ?? $periodo;
+            $fresh->setAttribute('provisiones_calculadas', [
+                'ins_riesgos' => $totalInsRiesgos,
+                'provision_aguinaldo' => $totalProvisionAguinaldo,
+                'provision_vacaciones' => $totalProvisionVacaciones,
+                'contabilizadas' => $contabilizarProvisiones,
+            ]);
+
+            return $fresh;
         });
     }
 
     /**
      * Genera asiento contable balanceado de planilla (Partida Doble exacta en bcmath):
-     *   DEBE: Gasto Salarios (totalSalarios) + Gasto Cargas Patronales CCSS (totalCcssPatronal)
-     *   HABER: Salarios por Pagar (totalNeto) + CCSS por Pagar (obrera + patronal) + Renta/Otras Retenciones por Pagar
+     *   DEBE: Gasto Salarios + Gasto Cargas Patronales CCSS (+ INS + Provisiones Aguinaldo/Vacaciones opcionales)
+     *   HABER: Salarios por Pagar + CCSS por Pagar + Renta/Otras Retenciones (+ INS/Provisiones por Pagar opcionales)
      *
      * @param numeric-string $totalSalarios
      * @param numeric-string $totalCcssObrera
@@ -373,6 +422,9 @@ class PeriodoNominaService
      * @param numeric-string $totalRenta
      * @param numeric-string $totalOtras
      * @param numeric-string $totalNeto
+     * @param numeric-string $totalInsRiesgos
+     * @param numeric-string $totalProvisionAguinaldo
+     * @param numeric-string $totalProvisionVacaciones
      */
     private function generarAsientoPlanillaSiConfigurado(
         int $empresaId,
@@ -383,7 +435,10 @@ class PeriodoNominaService
         string $totalCcssPatronal,
         string $totalRenta,
         string $totalOtras,
-        string $totalNeto
+        string $totalNeto,
+        string $totalInsRiesgos = '0.00',
+        string $totalProvisionAguinaldo = '0.00',
+        string $totalProvisionVacaciones = '0.00'
     ): ?AsientoContable {
         $cuentaGasto = $this->resolverCuentaHoja($empresaId, 'cuenta_gasto_planilla', ['51', '52', '5']);
         $cuentaPasivoSalarios = $this->resolverCuentaHoja($empresaId, 'cuenta_pasivo_planilla', ['21', '2']);
@@ -394,8 +449,10 @@ class PeriodoNominaService
 
         $cuentaPasivoCcss = $this->resolverCuentaHoja($empresaId, 'cuenta_pasivo_ccss', ['2102', '21']) ?? $cuentaPasivoSalarios;
         $cuentaPasivoRenta = $this->resolverCuentaHoja($empresaId, 'cuenta_pasivo_renta', ['2103', '21']) ?? $cuentaPasivoSalarios;
+        $cuentaPasivoProvisiones = $this->resolverCuentaHoja($empresaId, 'cuenta_pasivo_provisiones', ['2104', '21']) ?? $cuentaPasivoSalarios;
 
-        $totalGasto = bcadd($totalSalarios, $totalCcssPatronal, 2);
+        $totalProvisiones = bcadd(bcadd($totalInsRiesgos, $totalProvisionAguinaldo, 2), $totalProvisionVacaciones, 2);
+        $totalGasto = bcadd(bcadd($totalSalarios, $totalCcssPatronal, 2), $totalProvisiones, 2);
         $totalCcssPorPagar = bcadd($totalCcssObrera, $totalCcssPatronal, 2);
         $totalRetencionesFiscales = bcadd($totalRenta, $totalOtras, 2);
 
@@ -429,6 +486,15 @@ class PeriodoNominaService
                 'debe' => '0.00',
                 'haber' => $totalRetencionesFiscales,
                 'descripcion' => "Retenciones impuesto salario y otras deducciones — {$periodo->nombre_periodo}",
+            ];
+        }
+
+        if (bccomp($totalProvisiones, '0.00', 2) > 0) {
+            $detalles[] = [
+                'cuenta_contable_id' => $cuentaPasivoProvisiones->id,
+                'debe' => '0.00',
+                'haber' => $totalProvisiones,
+                'descripcion' => "INS Riesgos y provisiones Aguinaldo/Vacaciones — {$periodo->nombre_periodo}",
             ];
         }
 

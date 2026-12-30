@@ -38,7 +38,7 @@ class GdprComplianceService
             'scope' => $validated['scope'] ?? ['all_personal_data'],
             'ip_address' => $ipAddress,
         ]);
-        if (\Illuminate\Support\Facades\Schema::hasColumn('gdpr_deletion_requests', 'empresa_id')) {
+        if (\App\Support\Database\SchemaColumnCache::hasColumn('gdpr_deletion_requests', 'empresa_id')) {
             $gdprRequest->setAttribute('empresa_id', $user->empresa_id);
         }
         $gdprRequest->save();
@@ -82,7 +82,7 @@ class GdprComplianceService
         if (
             $actor !== null
             && !$actor->hasRole('Super Administrador')
-            && \Illuminate\Support\Facades\Schema::hasColumn('gdpr_deletion_requests', 'empresa_id')
+            && \App\Support\Database\SchemaColumnCache::hasColumn('gdpr_deletion_requests', 'empresa_id')
         ) {
             $query->where('empresa_id', $actor->empresa_id);
         }
@@ -281,7 +281,7 @@ class GdprComplianceService
         $baseQuery = GdprDeletionRequest::query();
         if (
             !$admin->hasRole('Super Administrador')
-            && \Illuminate\Support\Facades\Schema::hasColumn('gdpr_deletion_requests', 'empresa_id')
+            && \App\Support\Database\SchemaColumnCache::hasColumn('gdpr_deletion_requests', 'empresa_id')
         ) {
             $baseQuery->where('empresa_id', $admin->empresa_id);
         }
@@ -330,7 +330,7 @@ class GdprComplianceService
             'involves_sensitive_data' => true,
             'change_reason' => $reason,
         ]);
-        if (\Illuminate\Support\Facades\Schema::hasColumn('audit_logs', 'empresa_id')) {
+        if (\App\Support\Database\SchemaColumnCache::hasColumn('audit_logs', 'empresa_id')) {
             $audit->setAttribute('empresa_id', $actor->empresa_id);
         }
         $audit->save();

@@ -100,7 +100,7 @@ class AuditService
                 'empresa_id' => $empresaId,
             ],
         ]);
-        if ($empresaId !== null && \Illuminate\Support\Facades\Schema::hasColumn('audit_logs', 'empresa_id')) {
+        if ($empresaId !== null && \App\Support\Database\SchemaColumnCache::hasColumn('audit_logs', 'empresa_id')) {
             $audit->setAttribute('empresa_id', (int) $empresaId);
         }
         $audit->save();

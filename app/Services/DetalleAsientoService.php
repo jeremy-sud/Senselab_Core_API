@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\DetalleAsiento;
+use App\Support\Money\BcMath;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -67,29 +68,34 @@ class DetalleAsientoService
      */
     public function porCuenta(int $empresaId, int $cuentaContableId, ?string $desde = null, ?string $hasta = null): array
     {
-        $query = DetalleAsiento::whereHas('asientoContable', static function ($q) use ($empresaId): void {
+        $query = DetalleAsiento::whereHas('asientoContable', static function ($q) use ($empresaId, $desde, $hasta): void {
             $q->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
                 ->where('estado', 'Mayorizado');
+
+            if ($desde !== null && $hasta !== null) {
+                $q->whereBetween('fecha_asiento', [$desde, $hasta]);
+            }
         })
             ->where('cuenta_contable_id', $cuentaContableId)
             ->where('eliminado', 0)
             ->with(['asientoContable', 'cuentaContable']);
 
-        if ($desde !== null && $hasta !== null) {
-            $query->whereHas('asientoContable', static function ($q) use ($desde, $hasta): void {
-                $q->whereBetween('fecha', [$desde, $hasta]);
-            });
-        }
-
         $detalles = $query->orderBy('creado_en', 'desc')->get();
-        $totalDebe = (float) $detalles->sum('debe');
-        $totalHaber = (float) $detalles->sum('haber');
+
+        $totalDebeStr = '0.00';
+        $totalHaberStr = '0.00';
+        foreach ($detalles as $det) {
+            $totalDebeStr = bcadd($totalDebeStr, BcMath::decimal($det->debe ?? 0, 2), 2);
+            $totalHaberStr = bcadd($totalHaberStr, BcMath::decimal($det->haber ?? 0, 2), 2);
+        }
+        $saldoStr = bcsub($totalDebeStr, $totalHaberStr, 2);
 
         return [
             'movimientos' => $detalles,
-            'total_debe' => $totalDebe,
-            'total_haber' => $totalHaber,
-            'saldo' => $totalDebe - $totalHaber,
+            'total_debe' => (float) $totalDebeStr,
+            'total_haber' => (float) $totalHaberStr,
+            'saldo' => (float) $saldoStr,
         ];
     }
 
@@ -100,10 +106,11 @@ class DetalleAsientoService
     {
         $query = DetalleAsiento::whereHas('asientoContable', static function ($q) use ($empresaId, $desde, $hasta): void {
             $q->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
                 ->where('estado', 'Mayorizado');
 
             if ($desde !== null && $hasta !== null) {
-                $q->whereBetween('fecha', [$desde, $hasta]);
+                $q->whereBetween('fecha_asiento', [$desde, $hasta]);
             }
         })
             ->where('eliminado', 0)
@@ -113,15 +120,20 @@ class DetalleAsientoService
             ->get();
 
         return $query->groupBy('cuenta_contable_id')->map(static function ($detalles): array {
-            $totalDebe = (float) $detalles->sum('debe');
-            $totalHaber = (float) $detalles->sum('haber');
+            $totalDebeStr = '0.00';
+            $totalHaberStr = '0.00';
+            foreach ($detalles as $det) {
+                $totalDebeStr = bcadd($totalDebeStr, BcMath::decimal($det->debe ?? 0, 2), 2);
+                $totalHaberStr = bcadd($totalHaberStr, BcMath::decimal($det->haber ?? 0, 2), 2);
+            }
+            $saldoStr = bcsub($totalDebeStr, $totalHaberStr, 2);
 
             return [
                 'cuenta_contable' => $detalles->first()?->cuentaContable,
                 'detalles' => $detalles,
-                'total_debe' => $totalDebe,
-                'total_haber' => $totalHaber,
-                'saldo' => $totalDebe - $totalHaber,
+                'total_debe' => (float) $totalDebeStr,
+                'total_haber' => (float) $totalHaberStr,
+                'saldo' => (float) $saldoStr,
                 'cantidad_movimientos' => (int) $detalles->count(),
             ];
         })->values();
@@ -134,10 +146,11 @@ class DetalleAsientoService
     {
         $rows = DetalleAsiento::whereHas('asientoContable', static function ($q) use ($empresaId, $desde, $hasta): void {
             $q->where('empresa_id', $empresaId)
+                ->where('eliminado', false)
                 ->where('estado', 'Mayorizado');
 
             if ($desde !== null && $hasta !== null) {
-                $q->whereBetween('fecha', [$desde, $hasta]);
+                $q->whereBetween('fecha_asiento', [$desde, $hasta]);
             }
         })
             ->where('eliminado', 0)
@@ -146,25 +159,38 @@ class DetalleAsientoService
             ->with('cuentaContable.tipoCuenta')
             ->get();
 
-        $balance = $rows->map(static function (DetalleAsiento $item): array {
-            $totalDebe = (float) $item->getAttribute('total_debe');
-            $totalHaber = (float) $item->getAttribute('total_haber');
-            $saldo = $totalDebe - $totalHaber;
+        $sumDebe = '0.00';
+        $sumHaber = '0.00';
+        $sumDeudor = '0.00';
+        $sumAcreedor = '0.00';
+
+        $balance = $rows->map(static function (DetalleAsiento $item) use (&$sumDebe, &$sumHaber, &$sumDeudor, &$sumAcreedor): array {
+            $totalDebeStr = BcMath::decimal($item->getAttribute('total_debe') ?? 0, 2);
+            $totalHaberStr = BcMath::decimal($item->getAttribute('total_haber') ?? 0, 2);
+            $saldoStr = bcsub($totalDebeStr, $totalHaberStr, 2);
+
+            $saldoDeudorStr = bccomp($saldoStr, '0.00', 2) > 0 ? $saldoStr : '0.00';
+            $saldoAcreedorStr = bccomp($saldoStr, '0.00', 2) < 0 ? BcMath::abs($saldoStr, 2) : '0.00';
+
+            $sumDebe = bcadd($sumDebe, $totalDebeStr, 2);
+            $sumHaber = bcadd($sumHaber, $totalHaberStr, 2);
+            $sumDeudor = bcadd($sumDeudor, $saldoDeudorStr, 2);
+            $sumAcreedor = bcadd($sumAcreedor, $saldoAcreedorStr, 2);
 
             return [
                 'cuenta_contable' => $item->cuentaContable,
-                'total_debe' => $totalDebe,
-                'total_haber' => $totalHaber,
-                'saldo_deudor' => $saldo > 0 ? $saldo : 0.0,
-                'saldo_acreedor' => $saldo < 0 ? abs($saldo) : 0.0,
+                'total_debe' => (float) $totalDebeStr,
+                'total_haber' => (float) $totalHaberStr,
+                'saldo_deudor' => (float) $saldoDeudorStr,
+                'saldo_acreedor' => (float) $saldoAcreedorStr,
             ];
         });
 
         $totales = [
-            'total_debe' => (float) $rows->sum('total_debe'),
-            'total_haber' => (float) $rows->sum('total_haber'),
-            'total_saldos_deudores' => (float) $balance->sum('saldo_deudor'),
-            'total_saldos_acreedores' => (float) $balance->sum('saldo_acreedor'),
+            'total_debe' => (float) $sumDebe,
+            'total_haber' => (float) $sumHaber,
+            'total_saldos_deudores' => (float) $sumDeudor,
+            'total_saldos_acreedores' => (float) $sumAcreedor,
         ];
 
         return [

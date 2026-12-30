@@ -36,6 +36,7 @@ class ComprobanteRecibidoElectronico extends Model
     public const ESTADO_PENDIENTE = 0;
     public const ESTADO_ACEPTADO = 1;
     public const ESTADO_RECHAZADO = 2;
+    public const ESTADO_ACEPTADO_PARCIAL = 3;
 
     /**
      * Tipos de documentos según DGT.
@@ -52,25 +53,39 @@ class ComprobanteRecibidoElectronico extends Model
      */
     protected $fillable = [
         'proveedor_id',
+        'entrada_inventario_id',
         'clave_numerica',
         'consecutivo',
         'fecha_emision',
+        'fecha_limite_aceptacion',
         'tipo_documento',
         'numero_cedula_emisor',
         'nombre_emisor',
         'monto_total',
         'monto_impuesto',
         'monto_impuesto_acreditable',
+        'monto_total_gasto_aplicable',
         'moneda',
         'tipo_cambio',
         'condicion_impuesto',
         'xml_original',
+        'xml_mensaje_receptor',
+        'xml_mensaje_receptor_firmado',
+        'xml_respuesta_hacienda',
         'estado_validacion',
+        'estado_hacienda',
+        'fecha_respuesta_hacienda',
         'mensaje_hacienda',
+        'tipo_mensaje_receptor',
+        'consecutivo_receptor',
+        'codigo_actividad_receptor',
         'detalle_mensaje',
         'contabilizado',
+        'confirmado_usuario',
+        'fecha_confirmacion_usuario',
+        'usuario_confirmacion_id',
         'activo',
-        'eliminado'
+        'eliminado',
     ];
 
     /**
@@ -78,15 +93,20 @@ class ComprobanteRecibidoElectronico extends Model
      */
     protected $casts = [
         'fecha_emision' => 'date',
+        'fecha_limite_aceptacion' => 'date',
         'monto_total' => 'decimal:2',
         'monto_impuesto' => 'decimal:2',
         'monto_impuesto_acreditable' => 'decimal:2',
+        'monto_total_gasto_aplicable' => 'decimal:2',
         'tipo_cambio' => 'decimal:5',
         'contabilizado' => 'boolean',
+        'confirmado_usuario' => 'integer',
+        'fecha_confirmacion_usuario' => 'datetime',
+        'fecha_respuesta_hacienda' => 'datetime',
         'activo' => 'boolean',
         'eliminado' => 'boolean',
         'creado_en' => 'datetime',
-        'actualizado_en' => 'datetime'
+        'actualizado_en' => 'datetime',
     ];
 
     /**

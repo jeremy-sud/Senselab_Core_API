@@ -113,3 +113,19 @@ Schedule::command('compliance:cold-archive --table=all')
     ->name('compliance:cold-archive-monthly')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 67.2 - Replay de comprobantes FE en contingencia y sync semanal CAByS
+// ============================================================================
+Schedule::command('hacienda:replay-contingency --limit=50')
+    ->everyFifteenMinutes()
+    ->name('hacienda:replay-contingency')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('cr:sync-cabys --limit=100')
+    ->weeklyOn(0, '04:00')
+    ->timezone('America/Costa_Rica')
+    ->name('cr:sync-cabys-weekly')
+    ->withoutOverlapping()
+    ->onOneServer();

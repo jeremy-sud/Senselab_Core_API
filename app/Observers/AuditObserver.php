@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -194,7 +193,7 @@ class AuditObserver
                 ],
             ]);
 
-            if ($empresaId !== null && Schema::hasColumn('audit_logs', 'empresa_id')) {
+            if ($empresaId !== null && \App\Support\Database\SchemaColumnCache::hasColumn('audit_logs', 'empresa_id')) {
                 $auditLog->setAttribute('empresa_id', $empresaId);
             }
 

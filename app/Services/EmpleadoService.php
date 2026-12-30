@@ -135,7 +135,7 @@ class EmpleadoService
             ->where('empresa_id', $sucursal->empresa_id)
             ->where('eliminado', false);
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('empleados', 'sucursal_id')) {
+        if (\App\Support\Database\SchemaColumnCache::hasColumn('empleados', 'sucursal_id')) {
             $query->where('sucursal_id', $sucursalId);
         }
 

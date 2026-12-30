@@ -124,11 +124,14 @@ class GeneratePdfReportJob implements ShouldQueue, NotTenantAware
     protected function generateVentasReport(Empresa $empresa)
     {
         $ventas = Venta::where('empresa_id', $empresa->id)
+            ->where('eliminado', false)
             ->whereBetween('fecha_venta', [
                 $this->filters['fecha_inicio'] ?? now()->subMonth(),
                 $this->filters['fecha_fin'] ?? now()
             ])
             ->with(['cliente', 'detalles.producto'])
+            ->orderByDesc('fecha_venta')
+            ->limit(5000)
             ->get();
 
         return Pdf::loadView('reports.ventas', [
@@ -210,7 +213,9 @@ class GeneratePdfReportJob implements ShouldQueue, NotTenantAware
         ]);
 
         if ($this->userId) {
-            $user = \App\Models\Usuario::find($this->userId);
+            $user = \App\Models\Usuario::withoutGlobalScopes()
+                ->where('empresa_id', $this->empresaId)
+                ->find($this->userId);
             if ($user && $user->email) {
                 dispatch(new SendEmailJob(
                     to: $user->email,

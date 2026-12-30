@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Csv;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Servicio de exportación de reportes financieros (PDF/Excel/CSV).
@@ -29,6 +30,31 @@ class ReportExportService
     public function fullPath(string $relativePath): string
     {
         return Storage::disk($this->resolveDisk())->path($relativePath);
+    }
+
+    /**
+     * Construye una descarga streamed compatible tanto con disco `private` local como con `s3`/MinIO (FASE 66.2).
+     */
+    public function downloadResponse(string $relativePath): StreamedResponse
+    {
+        $disk = Storage::disk($this->resolveDisk());
+        $filename = basename($relativePath);
+
+        return $disk->download($relativePath, $filename);
+    }
+
+    /**
+     * Neutraliza fórmulas peligrosas (CSV Injection / DDE) en celdas de exportación.
+     */
+    public function sanitizeSpreadsheetCell(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        return in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)
+            ? "'" . $value
+            : $value;
     }
 
     /**
@@ -223,15 +249,15 @@ class ReportExportService
                     $row++;
                     foreach ($sectionData as $item) {
                         /** @var array{codigo: string, nombre: string, monto?: string, saldo?: string} $item */
-                        $sheet->setCellValue("A{$row}", $item['codigo']);
-                        $sheet->setCellValue("B{$row}", $item['nombre']);
+                        $sheet->setCellValue("A{$row}", $this->sanitizeSpreadsheetCell((string) $item['codigo']));
+                        $sheet->setCellValue("B{$row}", $this->sanitizeSpreadsheetCell((string) $item['nombre']));
                         $sheet->setCellValue("C{$row}", $item['monto'] ?? $item['saldo'] ?? '0.00');
                         $row++;
                     }
                 } else {
                     // Key-value pairs
                     foreach ($sectionData as $key => $value) {
-                        $sheet->setCellValue("A{$row}", str_replace('_', ' ', ucfirst((string) $key)));
+                        $sheet->setCellValue("A{$row}", $this->sanitizeSpreadsheetCell(str_replace('_', ' ', ucfirst((string) $key))));
                         $sheet->setCellValue("B{$row}", (string) $value);
                         $row++;
                     }

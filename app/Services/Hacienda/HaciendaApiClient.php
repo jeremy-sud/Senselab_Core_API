@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Hacienda;
 
 use App\Exceptions\HaciendaException;
+use App\Services\Http\ExternalApiCircuitBreaker;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\ConnectionException;
@@ -47,13 +48,19 @@ class HaciendaApiClient
     protected RateLimiter $rateLimiter;
 
     /**
+     * Circuit breaker compartido (Redis/Cache) para evitar tormentas contra Hacienda
+     */
+    protected ExternalApiCircuitBreaker $circuitBreaker;
+
+    /**
      * Constructor
      */
     public function __construct(
         int|string|null $empresaId = null,
         ?string $ambiente = null,
         ?OAuthTokenManager $tokenManager = null,
-        ?RateLimiter $rateLimiter = null
+        ?RateLimiter $rateLimiter = null,
+        ?ExternalApiCircuitBreaker $circuitBreaker = null
     ) {
         if (is_string($empresaId) && in_array($empresaId, ['sandbox', 'production'])) {
             $ambiente = $empresaId;
@@ -66,6 +73,7 @@ class HaciendaApiClient
 
         $this->tokenManager = $tokenManager ?? new OAuthTokenManager($this->empresaId, $this->ambiente);
         $this->rateLimiter = $rateLimiter ?? new RateLimiter();
+        $this->circuitBreaker = $circuitBreaker ?? new ExternalApiCircuitBreaker();
     }
 
     /**
@@ -98,6 +106,36 @@ class HaciendaApiClient
         }
 
         return $this->post('/recepcion', $payload);
+    }
+
+    /**
+     * Enviar MensajeReceptor v4.4 (05/06/07) firmado a Hacienda Costa Rica.
+     *
+     * @param string $clave Clave numérica del comprobante recibido (50 dígitos)
+     * @param string $xmlFirmado XML de MensajeReceptor firmado en base64
+     * @param string $fecha Fecha de emisión ISO 8601
+     * @param array<string, mixed> $emisor Identificación del emisor original
+     * @param array<string, mixed> $receptor Identificación del receptor (obligatorio para MensajeReceptor)
+     * @param string $consecutivoReceptor Consecutivo de 20 dígitos del MensajeReceptor
+     * @return array<string, mixed> Respuesta de Hacienda
+     * @throws \Exception
+     */
+    public function enviarMensajeReceptor(
+        string $clave,
+        string $xmlFirmado,
+        string $fecha,
+        array $emisor,
+        array $receptor,
+        string $consecutivoReceptor
+    ): array {
+        return $this->post('/recepcion', [
+            'clave' => $clave,
+            'fecha' => $fecha,
+            'emisor' => $emisor,
+            'receptor' => $receptor,
+            'consecutivoReceptor' => $consecutivoReceptor,
+            'comprobanteXml' => $xmlFirmado,
+        ]);
     }
 
     /**
@@ -177,6 +215,23 @@ class HaciendaApiClient
      */
     protected function request(string $method, string $endpoint, array $options = []): array
     {
+        $cbKey = "hacienda_fe:{$this->ambiente}";
+        if ($this->circuitBreaker->isOpen($cbKey)) {
+            Log::warning('Circuit breaker abierto para API Hacienda — solicitud rechazada rápido', [
+                'empresa_id' => $this->empresaId,
+                'ambiente' => $this->ambiente,
+                'endpoint' => $endpoint,
+            ]);
+
+            return [
+                'success' => false,
+                'status_code' => 503,
+                'circuit_open' => true,
+                'error' => 'API de Hacienda temporalmente suspendida por circuit breaker. Reintentar en breve.',
+                'data' => [],
+            ];
+        }
+
         $url = $this->config['recepcion'] . $endpoint;
         $attempts = 0;
         $maxAttempts = config('hacienda.http.retry_times', 3);
@@ -221,12 +276,18 @@ class HaciendaApiClient
 
                 // Manejar códigos de estado
                 if ($response->successful()) {
+                    $this->circuitBreaker->recordSuccess($cbKey);
+
                     return [
                         'success' => true,
                         'status_code' => $statusCode,
                         'data' => $data,
                         'headers' => $this->extractHeaders($response),
                     ];
+                }
+
+                if ($statusCode >= 500) {
+                    $this->circuitBreaker->recordFailure($cbKey);
                 }
 
                 // Rate limit excedido (429): NO bloquear worker con sleep() síncrono; propagar para release en cola
@@ -286,6 +347,8 @@ class HaciendaApiClient
                     $attempts++;
                     continue;
                 }
+
+                $this->circuitBreaker->recordFailure($cbKey);
 
                 throw HaciendaException::apiCommunicationError($e->getMessage(), $maxAttempts, $e);
 

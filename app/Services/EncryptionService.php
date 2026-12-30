@@ -573,7 +573,7 @@ class EncryptionService
     {
         $auditTable = config('encryption.audit.audit_table');
 
-        if (! $auditTable || ! \Schema::hasTable($auditTable)) {
+        if (! is_string($auditTable) || $auditTable === '' || ! \App\Support\Database\SchemaColumnCache::hasTable($auditTable)) {
             return;
         }
 

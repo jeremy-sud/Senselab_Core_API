@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\BusinessException;
+use App\Models\NominaEmpleado;
 use App\Models\PlanillaCcss;
 use App\Services\Payroll\SicereExportService;
+use App\Support\Money\BcMath;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -114,5 +116,98 @@ class PlanillaCcssService
     public function exportarSicere(PlanillaCcss $planillaCcss): array
     {
         return $this->sicereExportService->generarArchivoPlano($planillaCcss);
+    }
+
+    /**
+     * Genera el resumen anual D-152 (Declaración Anual Resumen de Retenciones de Impuesto Único
+     * sobre el Salario Art. 33 LISR Costa Rica) agrupado por empleado en `bcmath` (FASE 67.3).
+     *
+     * @return array<string, mixed>
+     */
+    public function generarDeclaracionD152(int $empresaId, int $anio): array
+    {
+        $desde = "{$anio}-01-01";
+        $hasta = "{$anio}-12-31";
+
+        $filas = NominaEmpleado::withoutGlobalScopes()
+            ->select([
+                'nomina_empleados.empleado_id',
+                'empleados.numero_documento',
+                'empleados.nombre',
+                'empleados.primer_apellido',
+                'empleados.segundo_apellido',
+            ])
+            ->selectRaw('COUNT(nomina_empleados.id) as periodos_reportados')
+            ->selectRaw('COALESCE(SUM(nomina_empleados.salario_bruto), 0) as salario_bruto_anual')
+            ->selectRaw('COALESCE(SUM(nomina_empleados.total_devengado), 0) as total_devengado_anual')
+            ->selectRaw('COALESCE(SUM(nomina_empleados.deducciones_ccss), 0) as total_ccss_obrera_anual')
+            ->selectRaw('COALESCE(SUM(nomina_empleados.deducciones_impuesto_renta), 0) as total_impuesto_renta_retenido')
+            ->selectRaw('COALESCE(SUM(nomina_empleados.salario_neto), 0) as salario_neto_anual')
+            ->join('periodos_nomina', 'nomina_empleados.periodo_nomina_id', '=', 'periodos_nomina.id')
+            ->join('empleados', 'nomina_empleados.empleado_id', '=', 'empleados.id')
+            ->where('nomina_empleados.empresa_id', $empresaId)
+            ->where('nomina_empleados.eliminado', false)
+            ->whereDate('periodos_nomina.fecha_fin', '>=', $desde)
+            ->whereDate('periodos_nomina.fecha_fin', '<=', $hasta)
+            ->groupBy(
+                'nomina_empleados.empleado_id',
+                'empleados.numero_documento',
+                'empleados.nombre',
+                'empleados.primer_apellido',
+                'empleados.segundo_apellido'
+            )
+            ->orderBy('empleados.numero_documento')
+            ->get();
+
+        $masaSalarialAnual = '0.00';
+        $totalRetencionesRenta = '0.00';
+        $totalCcssObrera = '0.00';
+        /** @var list<array<string, mixed>> $detalle */
+        $detalle = [];
+
+        foreach ($filas as $row) {
+            $devengado = BcMath::decimal($row->getAttribute('total_devengado_anual') ?? 0, 2);
+            $renta = BcMath::decimal($row->getAttribute('total_impuesto_renta_retenido') ?? 0, 2);
+            $ccss = BcMath::decimal($row->getAttribute('total_ccss_obrera_anual') ?? 0, 2);
+            $bruto = BcMath::decimal($row->getAttribute('salario_bruto_anual') ?? 0, 2);
+            $neto = BcMath::decimal($row->getAttribute('salario_neto_anual') ?? 0, 2);
+
+            $masaSalarialAnual = bcadd($masaSalarialAnual, $devengado, 2);
+            $totalRetencionesRenta = bcadd($totalRetencionesRenta, $renta, 2);
+            $totalCcssObrera = bcadd($totalCcssObrera, $ccss, 2);
+
+            $nombreCompleto = trim(sprintf(
+                '%s %s %s',
+                (string) ($row->getAttribute('nombre') ?? ''),
+                (string) ($row->getAttribute('primer_apellido') ?? ''),
+                (string) ($row->getAttribute('segundo_apellido') ?? '')
+            ));
+
+            $detalle[] = [
+                'empleado_id' => (int) $row->getAttribute('empleado_id'),
+                'numero_documento' => (string) ($row->getAttribute('numero_documento') ?? ''),
+                'nombre_completo' => $nombreCompleto,
+                'periodos_reportados' => (int) ($row->getAttribute('periodos_reportados') ?? 0),
+                'salario_bruto_anual' => $bruto,
+                'total_devengado_anual' => $devengado,
+                'total_ccss_obrera_anual' => $ccss,
+                'total_impuesto_renta_retenido' => $renta,
+                'salario_neto_anual' => $neto,
+            ];
+        }
+
+        return [
+            'formulario' => 'D-152',
+            'descripcion' => 'Declaración Anual Resumen de Retenciones Impuesto Único sobre el Salario (Art. 33 LISR CR)',
+            'anio_fiscal' => $anio,
+            'fecha_generacion' => now('America/Costa_Rica')->toDateString(),
+            'resumen' => [
+                'total_empleados' => count($detalle),
+                'masa_salarial_anual' => $masaSalarialAnual,
+                'total_ccss_obrera_anual' => $totalCcssObrera,
+                'total_retenciones_renta_d152' => $totalRetencionesRenta,
+            ],
+            'empleados' => $detalle,
+        ];
     }
 }

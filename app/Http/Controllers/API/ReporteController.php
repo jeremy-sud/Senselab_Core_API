@@ -11,7 +11,7 @@ use App\Services\ReportExportService;
 use App\Services\ReportingService;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReporteController extends Controller
 {
@@ -45,7 +45,7 @@ class ReporteController extends Controller
             new OA\Response(response: 422, description: 'Error de validación'),
         ]
     )]
-    public function financiero(ReportFilterRequest $request): JsonResponse|BinaryFileResponse
+    public function financiero(ReportFilterRequest $request): JsonResponse|StreamedResponse
     {
         $filtro = ReportFilterDTO::fromRequest($request);
 
@@ -58,9 +58,8 @@ class ReporteController extends Controller
                 $filtro->formato,
                 $filtro->empresaId,
             );
-            $path = $this->exportService->fullPath($relativePath);
 
-            return response()->download($path, basename($relativePath))->deleteFileAfterSend(true);
+            return $this->exportService->downloadResponse($relativePath);
         }
 
         return $this->successResponse($data, 'Reporte generado exitosamente');

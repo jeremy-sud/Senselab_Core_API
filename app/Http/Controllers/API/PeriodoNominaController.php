@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProcesarPeriodoNominaRequest;
 use App\Http\Requests\StorePeriodoNominaRequest;
 use App\Http\Requests\UpdatePeriodoNominaRequest;
 use App\Http\Resources\PeriodoNominaResource;
@@ -243,8 +244,18 @@ class PeriodoNominaController extends Controller
     #[OA\Post(
         path: '/api/periodos-nomina/{id}/procesar',
         summary: 'Procesar período de nómina',
-        description: 'Cambia el estado a Procesado y genera los pagos de nómina. Acción irreversible.',
+        description: 'Cambia el estado a Procesado y genera pagos, planilla CCSS, créditos familiares Art. 34 LISR, horas extra dobles, INS y provisiones. Acción irreversible.',
         security: [['sanctum' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'contabilizar_provisiones', type: 'boolean', default: false),
+                    new OA\Property(property: 'porcentaje_ins_riesgos', type: 'number', nullable: true),
+                    new OA\Property(property: 'ajustes_empleados', type: 'array', items: new OA\Items(type: 'object')),
+                ]
+            )
+        ),
         tags: ['Nómina'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
@@ -253,17 +264,19 @@ class PeriodoNominaController extends Controller
             new OA\Response(response: 500, description: 'Error al procesar')
         ]
     )]
-    public function procesar(int $id): JsonResponse
+    public function procesar(ProcesarPeriodoNominaRequest $request, int $id): JsonResponse
     {
         try {
             $periodo = $this->periodoNominaService->procesar(
                 empresaId: $this->resolveEmpresaOrFail(),
-                id: $id
+                id: $id,
+                opciones: $request->validated()
             );
 
             return response()->json([
                 'message' => 'Período de nómina procesado exitosamente',
                 'periodo' => new PeriodoNominaResource($periodo),
+                'provisiones_calculadas' => $periodo->getAttribute('provisiones_calculadas'),
             ]);
         } catch (\Exception $e) {
             if ($e instanceof \App\Exceptions\DomainException || $e instanceof \Illuminate\Validation\ValidationException || $e instanceof \Illuminate\Auth\Access\AuthorizationException || $e instanceof \Illuminate\Auth\AuthenticationException || $e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {

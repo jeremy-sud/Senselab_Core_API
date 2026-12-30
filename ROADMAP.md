@@ -4,13 +4,13 @@
 
 | Control del Roadmap | Estado Verificado |
 |---|---|
-| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · **30 de diciembre de 2026 (Bloque 8 `v6.3.0` cerrado + Ampliación Parte III `v6.4.0 → v7.0.0`)** |
-| **Versión Base Actual** | `v6.3.0` (**21/30 FASES COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ · Parte III `66–73` 📐 planificada** · SSOT SemVer `VERSION=6.3.0` en `25` archivos · **`2,061` tests SQLite `--fail-on-deprecation` + `109/109` MySQL 8.0** · **OpenTelemetry SDK `1.21` + OTLP/HTTP `1.8` real** · **Archivado Frío Cifrado S3 CNPT** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1` (`932/932`)** · **Pint PSR-12 `0` issues (`1,531` archivos)** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
+| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · **30 de diciembre de 2026 (Bloque 8 `v6.3.0` + Bloque 9 `v6.4.0` cerrados)** |
+| **Versión Base Actual** | `v6.4.0` (**23/30 FASES COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ + Parte III Bloque 9 `66–67` ✅ · `68–73` 📐 planificadas** · SSOT SemVer `VERSION=6.4.0` en `25` archivos · **`2,075` tests SQLite `--fail-on-deprecation` + `124/124` MySQL 8.0** · **MensajeReceptor DGT v4.4 XSD+XAdES** · **Cierre Anual + NIC 21 + Nómina CR/D-152/Colilla PDF** · **OpenTelemetry SDK `1.21` + OTLP/HTTP `1.8`** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1` (`947/947`)** · **Pint PSR-12 `0` issues (`1,551` archivos)** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
 | **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Post-GA (§12) + **Auditoría Profunda `v6.3.0` (§18)** |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → 🏆 **`9.9 / 10` (`v6.3.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
-| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–73` 📐, `v6.4.0 → v7.0.0`, ~236 h — 5 Bloques: Corrección Forense + `MensajeReceptor` v4.4, Resiliencia API/Outbox, Crypto-Agility/Zero-Trust, Gemini AI v2 y Search/Portabilidad/Sunset `v7.0.0`)** |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → `9.9` (`v6.3.0`) → 🏆 **`9.95 / 10` (`v6.4.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
+| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–67` ✅ `v6.4.0` · `FASES 68–73` 📐 `v6.5.0 → v7.0.0`, ~236 h — 5 Bloques)** |
 
 ---
 
@@ -924,37 +924,37 @@ flowchart LR
 
 > **Meta del Release (`v6.4.0` · ~52 horas):** Erradicar los 12 defectos latentes detectados en la auditoría de `v6.3.0`, garantizar estados financieros exactos en `bcmath` con exportación PDF/Excel/CSV S3-safe, cerrar el ciclo legal DGT v4.4 con **`MensajeReceptor` firmado y validado por XSD**, y exponer las capacidades regulatorias completas de contabilidad y nómina CR.
 
-### 📐 FASE 66 — Rescate Forense de Reportes Financieros, Contabilidad y Runtime Hotfixes (`v6.4.0` — PLANIFICADA)
+### ✅ FASE 66 — Rescate Forense de Reportes Financieros, Contabilidad y Runtime Hotfixes (`v6.4.0` — COMPLETADA 2026-12-30)
 - **Prioridad:** ALTA (P1) · **Esfuerzo:** `22 h` · **IDs cerrados:** `B-02`–`B-07`, `B-09`–`B-12`
-- [ ] **66.1 Corrección Integral de Estados Financieros (`ReportingService` & `DetalleAsientoService`):**
-  - Corregir `ReportingService::consolidarEstadoResultados()` a `estado = 'Mayorizado'` + `asientos_contables.eliminado = 0` + `detalle_asientos.eliminado = 0`.
-  - Reescribir `ReportingService::balanceGeneral()` para calcular saldos históricos reales hasta `$filtro->fechaFin` desde `detalle_asientos` mayorizados en `bcmath` (incluyendo resultado del ejercicio no cerrado para cuadrar Activo = Pasivo + Patrimonio) y actualizar `CuentaContable::saldo_actual` al mayorizar/reversar.
-  - Corregir `ReportingService::flujoCaja()` excluyendo ventas anuladas/eliminadas y evitando doble conteo entre `ventasEfectivo`, `ingresosPagos` y `cobrosCxC`.
-  - Corregir `DetalleAsientoService::{porCuenta,libroMayor,balanceComprobacion}` usando `fecha_asiento` (en lugar de `fecha`) y sumas exactas en `bcmath`.
-- [ ] **66.2 Exportación PDF/Excel/CSV S3-Safe y Saneamiento de Jobs/Cron Muertos:**
-  - Crear vistas Blade faltantes `resources/views/reports/{estado_resultados,balance_general,flujo_caja,ventas}.blade.php`.
-  - Migrar `ReporteController` de `response()->download(fullPath(...))` a `Storage::disk($disk)->download(...)` (100% compatible con S3/MinIO) y aplicar sanitización anti-CSV-Injection en `ReportExportService`.
-  - Corregir `GeneratePdfReportJob` (`Usuario::withoutGlobalScopes()->find()`, vista válida, chunking) y alinear o retirar la escritura muerta `catalog:v*:{key}:all` en `CacheWarmupCommand`.
-- [ ] **66.3 Hotfixes de Runtime Octane, `Schema::hasColumn()`, Regla 4 y Chatbot:**
-  - Añadir `CreditScoringService::class` y `EncryptionService::resetEncrypter()` a `ResetSenselabRequestState`.
-  - Crear helper estático con caché por proceso `App\Support\Database\SchemaColumnCache` (reseteable en tests) para eliminar consultas `information_schema` en hot-paths (`AuditObserver`, `AuditService`, `AiQuotaGuardService`, `GdprComplianceService`, `EmpleadoService`, `EncryptionService`, `ComplianceDashboardService`).
-  - Eliminar valores hardcodeados en `TenantSubscriptionService` (`linked_platforms` derivado de columnas OAuth reales del usuario y `billing_period` real de la suscripción).
-  - Añadir `case 'search':` faltante en `ChatbotService::fetchRelevantData()`.
-- [ ] **66.4 Cobertura de Regresión:** Nueva suite `tests/Feature/Finance/FinancialStatementsAndRuntimeHardeningTest.php` verificada en SQLite y MySQL 8.0.
+- [x] **66.1 Corrección Integral de Estados Financieros (`ReportingService` & `DetalleAsientoService`):**
+  - Corregido `ReportingService::consolidarEstadoResultados()` a `whereIn('asientos_contables.estado', ['Mayorizado', 'Confirmado'])` + `eliminado = false` en `bcmath`.
+  - Reescrito `ReportingService::balanceGeneral()` para calcular saldos históricos reales hasta `$filtro->fechaFin` desde `detalle_asientos` mayorizados en `bcmath` (incluyendo resultado del ejercicio no cerrado para cuadrar Activo = Pasivo + Patrimonio) y actualizado `AsientoContableService` (`aplicarSaldosMayorizados()`) para mantener `cuentas_contables.saldo_actual` al mayorizar y reversar.
+  - Corregido `ReportingService::flujoCaja()` excluyendo ventas anuladas/eliminadas y evitando doble conteo entre `Pago` y `PagoCuentaCobrar`/`PagoCuentaPagar`.
+  - Corregido `DetalleAsientoService::{porCuenta,libroMayor,balanceComprobacion}` usando `fecha_asiento` (en lugar de `fecha`) y sumas exactas en `bcmath`.
+- [x] **66.2 Exportación PDF/Excel/CSV S3-Safe y Saneamiento de Jobs/Cron Muertos:**
+  - Creadas vistas Blade faltantes `resources/views/reports/{estado_resultados,balance_general,flujo_caja,ventas,colilla_nomina}.blade.php`.
+  - Migrado `ReporteController` / `ReportExportService::downloadResponse()` a `Storage::disk($disk)->download(...)` (`StreamedResponse`, 100% S3-safe) y añadida sanitización anti-CSV-Injection (`sanitizeSpreadsheetCell()`).
+  - Corregido `GeneratePdfReportJob` (`Usuario::withoutGlobalScopes()->where('empresa_id', ...)->find()` en `failed()`, vista válida, `limit(5000)`) y alineado `CacheWarmupCommand::showStats()` con claves versionadas `catalog:v*:{key}:all` y guarda `TaggableStore`.
+- [x] **66.3 Hotfixes de Runtime Octane, `Schema::hasColumn()`, Regla 4 y Chatbot:**
+  - Añadidos `CreditScoringService::class` y `EncryptionService::resetEncrypter()` a `ResetSenselabRequestState`.
+  - Creado `App\Support\Database\SchemaColumnCache` (con caché estático por proceso y `flush()` en tests) reemplazando consultas `information_schema` en hot-paths (`AuditObserver`, `AuditService`, `AiQuotaGuardService`, `GdprComplianceService`, `EmpleadoService`, `EncryptionService`, `ComplianceDashboardService`).
+  - Eliminados valores hardcodeados en `TenantSubscriptionService` (`resolveLinkedPlatforms()` y `resolveBillingPeriod()` reales).
+  - Implementado `case 'search':` (`searchCatalogEntities()`) en `ChatbotService::fetchRelevantData()` verificado contra esquema real MySQL (`productos.codigo`, `clientes.numero_identificacion`).
+- [x] **66.4 Cobertura de Regresión:** Nueva suite `tests/Feature/Finance/FinancialStatementsAndRuntimeHardeningTest.php` verificada en SQLite y MySQL 8.0 real.
 
-### 📐 FASE 67 — `MensajeReceptor` v4.4 Real, Contingencia POS, Motor Contable CR & Nómina Completa (`v6.4.0` — PLANIFICADA)
+### ✅ FASE 67 — `MensajeReceptor` v4.4 Real, Contingencia POS, Motor Contable CR & Nómina Completa (`v6.4.0` — COMPLETADA 2026-12-30)
 - **Prioridad:** CRÍTICA/ALTA (P0/P1) · **Esfuerzo:** `30 h` · **IDs cerrados:** `B-01`
-- [ ] **67.1 Reconciliación `ComprobanteRecibidoElectronico` & Motor Real `MensajeReceptor` v4.4 (`05`/`06`/`07`):**
-  - Alinear esquema real de `comprobantes_recibidos_electronicos` con migración reversible (agregando trazabilidad de confirmación/consecutivo receptor/XML respuesta si faltan) y corregir `ComprobanteRecibidoElectronicoService`, `StoreComprobanteRecibidoElectronicoRequest` y `ComprobanteRecibidoElectronicoResource` (`0` columnas fantasma).
-  - Crear `App\Services\Hacienda\Xml\MensajeReceptorBuilder` (tipos `05` Aceptado, `06` Aceptación Parcial, `07` Rechazado) validado contra `MensajeReceptor_V4.4.xsd` y firmado con `FirmaDigitalService` (XAdES-EPES).
-  - Añadir `HaciendaApiClient::enviarMensajeReceptor()` (incluyendo `consecutivoReceptor` y protección `ExternalApiCircuitBreaker`) + alerta de vencimiento de los 8 días hábiles del mes siguiente (DGT) + job asíncrono `NotTenantAware`.
-- [ ] **67.2 Contingencia POS (`situacion=2/3`), Cierre Contable Anual, Revaluación NIC 21 & Sync CABYS:**
-  - Implementar comando `php artisan hacienda:replay-contingency` para reenviar en secuencia comprobantes emitidos en contingencia/sin internet al recuperarse Hacienda.
-  - Implementar `CierreContableAnualService` (`POST /api/asientos-contables/cierre-anual`, asiento automático de cierre de ingresos/costos/gastos hacia Resultados Acumulados + bloqueo de período) y `RevaluacionCambiariaService` (NIC 21 mensual USD→CRC).
-  - Programar comando `php artisan cr:sync-cabys` (sincronización incremental periódica de códigos CABYS).
-- [ ] **67.3 Exposición Completa de Nómina CR (`Aguinaldo`, `Vacaciones`, `Liquidación`, `D-152`, Colillas PDF):**
-  - Exponer endpoints con RBAC y OpenAPI PHP 8 sobre `CostaRicaPayrollCalculatorService`: cálculo de Aguinaldo, Vacaciones, Liquidación Laboral (Art. 29 cesantía + preaviso), reporte anual D-152 y boleta/colilla PDF por empleado.
-  - Cablear créditos familiares Art. 34 LISR, `horasExtraDobles`, `ins_riesgos` y provisiones de aguinaldo/vacaciones en `PeriodoNominaService::procesar()` y su asiento contable balanceado.
+- [x] **67.1 Reconciliación `ComprobanteRecibidoElectronico` & Motor Real `MensajeReceptor` v4.4 (`05`/`06`/`07`):**
+  - Creada migración reversible multi-DB `2026_12_30_000001_reconcile_comprobantes_recibidos_and_mensaje_receptor.php` (+14 columnas, 2 FKs nombradas en MySQL/PG y 2 índices compuestos) y reconciliados `ComprobanteRecibidoElectronico`, `ComprobanteRecibidoElectronicoService`, `StoreComprobanteRecibidoElectronicoRequest` (con compatibilidad de alias legacy) y `ComprobanteRecibidoElectronicoResource` (`0` columnas fantasma).
+  - Creado `App\Services\Hacienda\Xml\MensajeReceptorBuilder` (códigos `1`/`2`/`3` → tipos `05`/`06`/`07`) validado contra `MensajeReceptor_V4.4.xsd` (pre-firma y post-firma XAdES-EPES con `requireSignature: true`) y cálculo del plazo legal DGT de 8 días hábiles del mes siguiente (`calcularFechaLimiteAceptacion()`).
+  - Añadido `HaciendaApiClient::enviarMensajeReceptor()` protegido con `ExternalApiCircuitBreaker`, job asíncrono `EnviarMensajeReceptorJob` (`NotTenantAware`, cola `hacienda`) y endpoint `POST /api/comprobantes-recibidos-electronicos/{id}/enviar-mensaje-receptor` (`EnviarMensajeReceptorRequest`, RBAC y `#[OA\Post]`), certificados en `tests/Feature/Hacienda/MensajeReceptorV44Test.php`.
+- [x] **67.2 Contingencia POS (`situacion=2/3`), Cierre Contable Anual, Revaluación NIC 21 & Sync CABYS:**
+  - Creado `php artisan hacienda:replay-contingency` (`ReplayContingencyInvoicesCommand`, programado cada 15 min en `routes/console.php` con `onOneServer()`).
+  - Creados `CierreContableAnualService` (`POST /api/asientos-contables/cierre-anual`, asiento automático `Mayorizado` + cierre en `contabilidad.periodo_cerrado_hasta` + rechazo `409` duplicado) y `RevaluacionCambiariaService` (`POST /api/asientos-contables/revaluacion-cambiaria`, NIC 21 en `bcmath` sobre CxC/CxP/Bancos USD/EUR con modo `preview`).
+  - Creado `php artisan cr:sync-cabys` (`SyncCabysCatalogCommand`, programado semanal en `routes/console.php` con `onOneServer()`), certificados en `tests/Feature/Finance/YearEndCloseAndFxRevaluationTest.php`.
+- [x] **67.3 Exposición Completa de Nómina CR (`Aguinaldo`, `Vacaciones`, `Liquidación`, `D-152`, Colillas PDF):**
+  - Expuestos 5 nuevos endpoints con FormRequests, RBAC y OpenAPI PHP 8: `POST /api/nomina-empleados/{empleado}/calcular-aguinaldo`, `POST /api/nomina-empleados/{empleado}/calcular-vacaciones`, `POST /api/nomina-empleados/{empleado}/calcular-liquidacion`, `GET /api/nomina-empleados/{nominaEmpleado}/colilla-pdf` (DomPDF) y `GET /api/planillas-ccss/declaracion-d152` (`PlanillaCcssService::generarDeclaracionD152`).
+  - Cableados créditos familiares Art. 34 LISR, `horas_extra_dobles`, `ins_riesgos` y provisiones contables opcionales (`contabilizar_provisiones`) en `PeriodoNominaService::procesar()` + `ProcesarPeriodoNominaRequest`, certificados en `tests/Feature/Payroll/CostaRicaPayrollExtendedEndpointsTest.php`.
 
 ---
 
@@ -1004,12 +1004,12 @@ flowchart LR
 
 ## 25. Tablero de KPIs Parte III (`v6.3.0 → v7.0.0`)
 
-| Indicador Estratégico | Baseline `v6.3.0` | Meta `v6.4.0` (Bloque 9) | Meta `v6.5.0` (Bloque 10) | Meta `v6.6.0` (Bloque 11) | Meta `v6.7.0` (Bloque 12) | Meta `v7.0.0` (Bloque 13) |
+| Indicador Estratégico | Baseline `v6.3.0` | Logrado `v6.4.0` (Bloque 9 ✅) | Meta `v6.5.0` (Bloque 10) | Meta `v6.6.0` (Bloque 11) | Meta `v6.7.0` (Bloque 12) | Meta `v7.0.0` (Bloque 13) |
 |---|---:|---:|---:|---:|---:|---:|
-| **Defectos latentes auditoría `v6.3.0` (`B-01`–`B-12`)** | `12` | **`0` (P0/P1 erradicados)** | `0` | `0` | `0` | `0` |
-| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | **`100%` XSD + XAdES** | `100%` | `100%` | `100%` | `100%` |
+| **Defectos latentes auditoría `v6.3.0` (`B-01`–`B-12`)** | `12` | ✅ **`1` restante (`B-08` FinOps IA → FASE 71; 11/12 cerrados)** | `1` | `1` | **`0`** | `0` |
+| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | ✅ **`100%` XSD + XAdES-EPES** | `100%` | `100%` | `100%` | `100%` |
 | **Mutaciones financieras con `Idempotency-Key` + Outbox** | `0%` | `0%` | **`100%`** | `100%` | `100%` | `100%` |
-| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `45 / 109` | **`109 / 109` (`100%`)** | `100%` | `100%` | `100%` |
+| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `34 / 109` (`464` paths / `689` ops) | **`109 / 109` (`100%`)** | `100%` | `100%` | `100%` |
 | **Integridad criptográfica `audit_logs` + Re-cifrado D6** | `0%` | `0%` | `0%` | **`100%` Hash-Chain + CLI** | `100%` | `100%` |
 | **AI FinOps durable + Gemini Structured/Tools** | Redis volátil / regex | Redis | Redis | Redis | **`100%` DB + Native SDK** | `100%` |
 | **Violaciones en `phpmd.baseline.xml`** | `529` | `≤ 450` | `≤ 350` | `≤ 250` | `≤ 150` | **`0` (eliminado)** |
