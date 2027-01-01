@@ -52,7 +52,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/ventas', [VentaController::class, 'index'])
         ->middleware('permission:ver-ventas');
     Route::post('/ventas', [VentaController::class, 'store'])
-        ->middleware(['permission:crear-ventas', 'throttle:60,1', 'enforce.limits:invoice']);
+        ->middleware(['permission:crear-ventas', 'throttle:60,1', 'enforce.limits:invoice', 'idempotency']);
     Route::post('/ventas/reportes/pdf', [VentaController::class, 'generatePdfReport'])
         ->middleware(['permission:ver-ventas', 'throttle:reports']);
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])
@@ -108,7 +108,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/pagos-cuentas-cobrar', [PagoCuentaCobrarController::class, 'index'])
         ->middleware('permission:ver-pagos_cuentas_cobrar');
     Route::post('/pagos-cuentas-cobrar', [PagoCuentaCobrarController::class, 'store'])
-        ->middleware('permission:crear-pagos_cuentas_cobrar');
+        ->middleware(['permission:crear-pagos_cuentas_cobrar', 'idempotency']);
     Route::get('/pagos-cuentas-cobrar/{pagoCuentaCobrar}', [PagoCuentaCobrarController::class, 'show'])
         ->middleware('permission:ver-pagos_cuentas_cobrar');
     Route::put('/pagos-cuentas-cobrar/{pagoCuentaCobrar}', [PagoCuentaCobrarController::class, 'update'])

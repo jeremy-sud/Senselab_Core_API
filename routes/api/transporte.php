@@ -118,7 +118,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/tiquetes-detalle', [TiqueteDetalleController::class, 'index'])
         ->middleware('permission:ver-rutas');
     Route::post('/tiquetes-detalle', [TiqueteDetalleController::class, 'store'])
-        ->middleware('permission:crear-rutas');
+        ->middleware(['permission:crear-rutas', 'idempotency']);
     Route::get('/tiquetes-detalle/horario-ruta/{horarioRutaId}', [TiqueteDetalleController::class, 'porHorarioRuta'])
         ->middleware('permission:ver-rutas');
     Route::get('/tiquetes-detalle/mapa-asientos/{horarioRutaId}', [TiqueteDetalleController::class, 'mapaAsientos'])
@@ -150,7 +150,7 @@ Route::prefix('v1/transport')->middleware(['throttle:120,1'])->group(function ()
 
 // Auditoría/reemisión/reembolso de reserva fallida: estrictamente autenticado + RBAC + throttle de pagos
 Route::prefix('v1/transport')
-    ->middleware(['auth:sanctum', 'permission:editar-rutas', 'throttle:payment_process'])
+    ->middleware(['auth:sanctum', 'permission:editar-rutas', 'throttle:payment_process', 'idempotency'])
     ->group(function () {
         Route::post('/tickets/verify-failed-booking', [TransportSelfServiceTicketController::class, 'verifyFailedBooking']);
     });
@@ -165,7 +165,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         ->middleware('permission:editar-rutas');
 
     Route::post('/tiquetes/cambiar-viaje', [TransportSelfServiceTicketController::class, 'changeTrip'])
-        ->middleware('permission:editar-rutas');
+        ->middleware(['permission:editar-rutas', 'idempotency']);
     Route::post('/tiquetes/verificar-reserva-fallida', [TransportSelfServiceTicketController::class, 'verifyFailedBooking'])
-        ->middleware(['permission:editar-rutas', 'throttle:payment_process']);
+        ->middleware(['permission:editar-rutas', 'throttle:payment_process', 'idempotency']);
 });

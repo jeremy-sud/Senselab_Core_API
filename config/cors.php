@@ -110,7 +110,7 @@ return [
     */
     'allowed_headers' => explode(',', env(
         'CORS_ALLOWED_HEADERS',
-        'Content-Type,Authorization,X-Requested-With,Accept,Origin,Access-Control-Request-Method,Access-Control-Request-Headers,X-API-Key,X-Tenant-ID,X-Senselab-Tenant-Id,X-Tenant,traceparent,tracestate,X-Trace-Id,X-Span-Id'
+        'Content-Type,Authorization,X-Requested-With,Accept,Origin,Access-Control-Request-Method,Access-Control-Request-Headers,X-API-Key,X-Tenant-ID,X-Senselab-Tenant-Id,X-Tenant,Idempotency-Key,traceparent,tracestate,X-Trace-Id,X-Span-Id'
     )),
 
     /*
@@ -132,7 +132,7 @@ return [
             'CORS_EXPOSED_HEADERS',
             'X-Total-Count,X-Page-Count,X-Current-Page,X-Per-Page,X-Request-ID,X-Trace-Id,X-Span-Id,X-Response-Time'
         )))),
-        [AppVersion::HEADER_NAME, 'Deprecation', 'Sunset', 'Link', 'traceparent']
+        [AppVersion::HEADER_NAME, 'Deprecation', 'Sunset', 'Link', 'traceparent', 'Idempotency-Key', 'Idempotency-Replayed']
     ))),
 
     /*

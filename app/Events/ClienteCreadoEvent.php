@@ -7,11 +7,10 @@ namespace App\Events;
 class ClienteCreadoEvent extends WebhookEvent
 {
     /**
-     * @param int $empresaId
      * @param array<string, mixed> $payload
      */
-    public function __construct(int $empresaId, array $payload)
+    public function __construct(int $empresaId, array $payload, bool $persistedInOutbox = false)
     {
-        parent::__construct('cliente.creado', $empresaId, $payload);
+        parent::__construct('cliente.creado', $empresaId, $payload, $persistedInOutbox);
     }
 }

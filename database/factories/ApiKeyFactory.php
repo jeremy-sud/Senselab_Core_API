@@ -7,7 +7,6 @@ namespace Database\Factories;
 use App\Models\ApiKey;
 use App\Models\Empresa;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<ApiKey>
@@ -21,27 +20,24 @@ class ApiKeyFactory extends Factory
      */
     public function definition(): array
     {
-        $rawToken = 'sk_test_' . Str::random(40);
+        $env = $this->faker->randomElement(['live', 'sandbox']);
+        $prefix = $env === 'live' ? 'sl_live_' : 'sl_sandbox_';
+        $raw = $prefix . bin2hex(random_bytes(32));
 
         return [
             'empresa_id' => Empresa::factory(),
-            'name' => $this->faker->word() . ' ' . $this->faker->word() . ' Key',
-            'prefix' => substr($rawToken, 0, 12),
-            'token_hash' => hash('sha256', $rawToken),
-            'environment' => 'sandbox',
+            'name' => $this->faker->words(3, true),
+            'prefix' => $prefix,
+            'token_hash' => hash('sha256', $raw),
+            'environment' => $env,
             'scopes' => ['invoices:read', 'invoices:write'],
+            'expires_at' => null,
+            'allowed_ips' => null,
+            'rotated_from_id' => null,
+            'grace_until' => null,
+            'created_by_usuario_id' => null,
             'activo' => true,
             'last_used_at' => null,
         ];
-    }
-
-    public function live(): static
-    {
-        return $this->state(fn () => ['environment' => 'live']);
-    }
-
-    public function inactive(): static
-    {
-        return $this->state(fn () => ['activo' => false]);
     }
 }

@@ -381,6 +381,44 @@ class AntigravityRulesComplianceTest extends TestCase
     }
 
     #[Test]
+    public function all_eloquent_models_have_matching_openapi_schemas(): void
+    {
+        $models = array_map(
+            static fn (string $file): string => basename($file, '.php'),
+            glob(base_path('app/Models/*.php')) ?: []
+        );
+        $this->assertNotEmpty($models);
+
+        $schemasDir = base_path('app/Http/Schemas');
+        $existing = [];
+        foreach (glob($schemasDir . '/*Schema.php') ?: [] as $schemaFile) {
+            $base = preg_replace('/Schema\.php$/', '', basename($schemaFile));
+            if (is_string($base)) {
+                $existing[strtolower($base)] = true;
+            }
+            $content = (string) file_get_contents($schemaFile);
+            if (preg_match('/schema:\s*[\'"]([^\'"]+)[\'"]/', $content, $m)) {
+                $existing[strtolower($m[1])] = true;
+            }
+        }
+        // Alias histórico singularizado
+        $existing['cabys'] = isset($existing['caby']) || isset($existing['cabys']);
+
+        $missing = [];
+        foreach ($models as $model) {
+            if (empty($existing[strtolower($model)])) {
+                $missing[] = $model;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            'Modelos sin #[OA\Schema] correspondiente en app/Http/Schemas/ (FASE 69.2 KPI 100%): ' . implode(', ', $missing)
+        );
+    }
+
+    #[Test]
     public function v62_structural_hygiene_namespace_consolidation_and_legacy_removal_hold(): void
     {
         // FASE 62.1 (TD-06): Árbol único de controladores en app/Http/Controllers/API/

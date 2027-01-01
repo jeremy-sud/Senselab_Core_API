@@ -91,6 +91,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'sunset.monitor' => \App\Http\Middleware\SunsetMonitorMiddleware::class,
             // Suscripciones y Límites SaaS (Hito 3)
             'enforce.limits' => \App\Http\Middleware\EnforceTenantPlanLimits::class,
+            // FASE 68/69: Idempotencia HTTP y Scopes B2B
+            'idempotency' => \App\Http\Middleware\IdempotencyMiddleware::class,
+            'apikey.scope' => \App\Http\Middleware\CheckApiKeyScope::class,
         ]);
 
         // FASE 51 (PERF-05): Garantizar que autenticación (Sanctum / API Key) resuelva el usuario
@@ -98,9 +101,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->priority([
             \Illuminate\Auth\Middleware\Authenticate::class,
             \App\Http\Middleware\AuthenticateApiKey::class,
+            \App\Http\Middleware\CheckApiKeyScope::class,
+            \App\Http\Middleware\CheckPermission::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class,
             \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
             \App\Http\Middleware\ThrottleRequestsWithRetryAfter::class,
+            \App\Http\Middleware\IdempotencyMiddleware::class,
         ]);
 
         // FASE 25.1: Extracción nativa de IP real y esquema HTTPS desde Cloudflare

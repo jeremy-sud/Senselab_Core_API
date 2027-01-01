@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Compras;
 
+use App\Events\OrdenCompraRecibidaEvent;
 use App\Exceptions\CompraException;
 use App\Exceptions\ContabilidadException;
 use App\Models\Almacen;
@@ -15,8 +16,10 @@ use App\Models\DetalleOrdenCompra;
 use App\Models\EntradaInventario;
 use App\Models\InventarioProducto;
 use App\Models\OrdenCompra;
+use App\Models\OutboxEvent;
 use App\Models\Producto;
 use App\Services\AsientoContableService;
+use App\Services\Outbox\OutboxService;
 use App\Support\Money\BcMath;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -227,6 +230,25 @@ class OrdenCompraReceptionService
                     $fechaRecepcion
                 );
             }
+
+            $eventPayload = [
+                'orden_compra_id' => $lockedOrden->id,
+                'numero_orden' => $lockedOrden->numero_orden,
+                'entrada_inventario_id' => $entrada->id,
+                'estado' => $lockedOrden->estado,
+                'total_recepcion' => $totalRecepcion,
+            ];
+            app(OutboxService::class)->record(
+                $empresaId,
+                'orden_compra.recibida',
+                $eventPayload,
+                'orden_compra',
+                $lockedOrden->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            DB::afterCommit(static function () use ($empresaId, $eventPayload): void {
+                OrdenCompraRecibidaEvent::dispatch($empresaId, $eventPayload, true);
+            });
 
             return [
                 'orden' => $lockedOrden->fresh(['proveedor', 'detalles.producto', 'entradasInventario', 'cuentasPorPagar']) ?? $lockedOrden,

@@ -47,21 +47,39 @@ class VentaController extends Controller
     #[OA\Get(
         path: '/api/ventas',
         summary: 'Listar ventas',
-        description: 'Obtiene un listado paginado de ventas con filtros opcionales',
+        description: 'Obtiene un listado paginado de ventas con filtros opcionales (soporta ?pagination=cursor)',
         security: [['sanctum' => []]],
         tags: ['Ventas'],
+        parameters: [
+            new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
+            new OA\Parameter(name: 'pagination', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['offset', 'cursor'], default: 'offset')),
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+        ],
         responses: [
             new OA\Response(response: 200, description: 'Operación exitosa'),
             new OA\Response(response: 401, description: 'No autenticado'),
             new OA\Response(response: 403, description: 'No autorizado')
         ]
     )]
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection|JsonResponse
     {
         $this->authorize('viewAny', Venta::class);
         $this->resolveEmpresaOrFail($request->input('empresa_id'));
 
-        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
+
+        if ($request->input('pagination') === 'cursor') {
+            $cursor = $request->input('cursor');
+            $ventasCursor = $this->ventaService->listarCursor(
+                perPage: $perPage,
+                cursor: is_string($cursor) ? $cursor : null,
+                clienteId: $request->filled('cliente_id') ? (int) $request->input('cliente_id') : null,
+                inicio: $request->filled(['fecha_inicio', 'fecha_fin']) ? new \DateTime((string) $request->input('fecha_inicio')) : null,
+                fin: $request->filled(['fecha_inicio', 'fecha_fin']) ? new \DateTime((string) $request->input('fecha_fin')) : null,
+            );
+
+            return $this->cursorPaginatedResponse($ventasCursor, VentaResource::class);
+        }
 
         $ventas = match (true) {
             $request->filled('cliente_id')

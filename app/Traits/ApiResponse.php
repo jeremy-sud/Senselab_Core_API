@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Traits;
 
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
 /**
- * Trait ApiResponse — FASE 15
+ * Trait ApiResponse — FASE 15 / FASE 69.3
  *
- * Envelope unificado para todas las respuestas API.
- * Formato: {success, message?, data?, errors?, meta?, trace_id}
- *
- * Reemplaza HasSafeErrorHandling y los 3 formatos inconsistentes.
+ * Envelope unificado para todas las respuestas API (offset y cursor pagination).
+ * Formato: {success, message?, data?, errors?, meta?, links?, trace_id}
  */
 trait ApiResponse
 {
@@ -64,10 +63,41 @@ trait ApiResponse
             'success' => true,
             'data' => $data,
             'meta' => [
+                'pagination_mode' => 'offset',
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Respuesta estandarizada para paginación basada en cursor (`?pagination=cursor` — FASE 69.3).
+     *
+     * @param CursorPaginator<int, mixed> $paginator
+     */
+    protected function cursorPaginatedResponse(
+        CursorPaginator $paginator,
+        string $resourceClass = ''
+    ): JsonResponse {
+        $data = $resourceClass !== ''
+            ? $resourceClass::collection($paginator->items())
+            : $paginator->items();
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
+            'meta' => [
+                'pagination_mode' => 'cursor',
+                'per_page' => $paginator->perPage(),
+                'next_cursor' => $paginator->nextCursor()?->encode(),
+                'prev_cursor' => $paginator->previousCursor()?->encode(),
+                'has_more' => $paginator->hasMorePages(),
+            ],
+            'links' => [
+                'next' => $paginator->nextPageUrl(),
+                'prev' => $paginator->previousPageUrl(),
             ],
         ]);
     }

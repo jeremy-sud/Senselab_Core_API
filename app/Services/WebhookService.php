@@ -8,11 +8,15 @@ use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Services\Http\SafeWebhookHttpClient;
 use App\Support\AppVersion;
+use App\Support\Webhooks\WebhookSignature;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 /**
- * Servicio para gestionar Webhooks (CRUD).
+ * Servicio para gestionar Webhooks (CRUD, logs, firma v2 y circuit breaker).
  *
  * @extends BaseService<Webhook>
  */
@@ -58,15 +62,58 @@ class WebhookService extends BaseService
     }
 
     /**
-     * Obtiene los logs de un webhook específico.
-     *
-     * @return \Illuminate\Pagination\LengthAwarePaginator<int, WebhookLog>
+     * @param Webhook $model
+     * @param array<string, mixed> $data
      */
-    public function obtenerLogs(int $webhookId, int $perPage = 20): \Illuminate\Pagination\LengthAwarePaginator
+    protected function beforeUpdate(Model $model, array &$data): void
+    {
+        if (array_key_exists('activo', $data) && (bool) $data['activo'] === true && ! $model->activo) {
+            $data['consecutive_failures'] = 0;
+            $data['auto_paused_at'] = null;
+            $data['last_failure_reason'] = null;
+        }
+    }
+
+    /**
+     * Obtiene los logs de un webhook específico (paginación offset).
+     *
+     * @return LengthAwarePaginator<int, WebhookLog>
+     */
+    public function obtenerLogs(int $webhookId, int $perPage = 20): LengthAwarePaginator
     {
         return WebhookLog::where('webhook_id', $webhookId)
             ->orderByDesc('creado_en')
+            ->orderByDesc('id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Obtiene los logs de un webhook con paginación por cursor (FASE 69.3).
+     *
+     * @return CursorPaginator<int, WebhookLog>
+     */
+    public function obtenerLogsCursor(int $webhookId, int $perPage = 20, ?string $cursor = null): CursorPaginator
+    {
+        return WebhookLog::where('webhook_id', $webhookId)
+            ->orderByDesc('creado_en')
+            ->orderByDesc('id')
+            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+    }
+
+    /**
+     * Reactiva manualmente un webhook auto-pausado por el circuit breaker.
+     */
+    public function reactivar(Webhook $webhook): Webhook
+    {
+        $webhook->update([
+            'activo' => true,
+            'consecutive_failures' => 0,
+            'auto_paused_at' => null,
+            'last_failure_at' => null,
+            'last_failure_reason' => null,
+        ]);
+
+        return $webhook->fresh(['empresa']) ?? $webhook;
     }
 
     /**
@@ -76,11 +123,13 @@ class WebhookService extends BaseService
     {
         $nuevoSecret = Str::random(64);
         $webhook->update(['secret' => $nuevoSecret]);
+
         return $nuevoSecret;
     }
 
     /**
-     * Prueba la conectividad de un webhook enviando un evento de test mediante cliente SSRF-safe.
+     * Prueba la conectividad de un webhook enviando un evento de test mediante cliente SSRF-safe
+     * con firma anti-replay v2 (`X-Webhook-Signature: t=<ts>,v1=<hmac>`).
      *
      * @return array{exitoso: bool, codigo_respuesta: int|null, latencia_ms: int|null, error: string|null}
      */
@@ -94,14 +143,15 @@ class WebhookService extends BaseService
             'datos' => ['mensaje' => 'Prueba de conectividad'],
         ], JSON_THROW_ON_ERROR);
 
-        $signature = 'sha256=' . hash_hmac('sha256', $payload, (string) $webhook->secret);
+        $signed = WebhookSignature::sign($payload, (string) $webhook->secret);
 
         $result = $client->postJson(
             (string) $webhook->url,
             $payload,
             [
                 'Content-Type' => 'application/json',
-                'X-Webhook-Signature' => $signature,
+                'X-Webhook-Signature' => $signed['header'],
+                'X-Webhook-Timestamp' => $signed['timestamp'],
                 'X-Webhook-Event' => 'webhook.test',
                 'X-Webhook-Id' => (string) $webhook->id,
                 'User-Agent' => AppVersion::userAgent(),

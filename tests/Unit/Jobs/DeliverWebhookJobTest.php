@@ -36,8 +36,10 @@ class DeliverWebhookJobTest extends TestCase
         $method = $reflection->getMethod('generateSignature');
         $method->setAccessible(true);
         $payloadJson = json_encode($payload);
-        $signature = $method->invoke($job, $payloadJson, $this->webhook->secret);
-        $this->assertEquals('sha256=' . hash_hmac('sha256', $payloadJson, $this->webhook->secret), $signature);
+        $timestamp = 1767225600;
+        $signature = $method->invoke($job, $payloadJson, $this->webhook->secret, $timestamp);
+        $expected = sprintf('t=%d,v1=%s', $timestamp, hash_hmac('sha256', "{$timestamp}.{$payloadJson}", $this->webhook->secret));
+        $this->assertEquals($expected, $signature);
     }
 
     public function test_no_envia_si_webhook_inactivo()

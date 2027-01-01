@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Events\NominaProcesadaEvent;
 use App\Exceptions\BusinessException;
 use App\Models\AsientoContable;
 use App\Models\Configuracion;
 use App\Models\CuentaContable;
 use App\Models\Empleado;
 use App\Models\NominaEmpleado;
+use App\Models\OutboxEvent;
 use App\Models\PagoNomina;
 use App\Models\PeriodoNomina;
 use App\Models\PlanillaCcss;
 use App\Models\Usuario;
+use App\Services\Outbox\OutboxService;
 use App\Services\Payroll\CostaRicaPayrollCalculatorService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -398,6 +401,26 @@ class PeriodoNominaService
                 'total_neto' => $totalNeto,
                 'estado' => 'Procesado',
             ]);
+
+            $nominaPayload = [
+                'periodo_nomina_id' => $periodo->id,
+                'nombre_periodo' => $periodo->nombre_periodo,
+                'total_empleados' => $empleados->count(),
+                'total_salarios' => $totalSalarios,
+                'total_deducciones' => $totalDeducciones,
+                'total_neto' => $totalNeto,
+            ];
+            app(OutboxService::class)->record(
+                $empresaId,
+                'nomina.procesada',
+                $nominaPayload,
+                'periodo_nomina',
+                $periodo->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            DB::afterCommit(static function () use ($empresaId, $nominaPayload): void {
+                NominaProcesadaEvent::dispatch($empresaId, $nominaPayload, true);
+            });
 
             $fresh = $periodo->fresh(['empresa', 'pagosNomina']) ?? $periodo;
             $fresh->setAttribute('provisiones_calculadas', [

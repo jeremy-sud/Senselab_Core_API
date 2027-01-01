@@ -36,6 +36,10 @@ class DispatchWebhookListener implements ShouldQueue, NotTenantAware
 
     public function handle(WebhookEvent $event): void
     {
+        if ($event->persistedInOutbox) {
+            return;
+        }
+
         $this->dispatcher->despachar(
             $event->evento,
             $event->empresaId,

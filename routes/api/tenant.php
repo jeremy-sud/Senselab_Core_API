@@ -52,9 +52,13 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     // LLAVES DE API
     // -------------------------------------------------------------------------
 
+    Route::get('/tenant/api-keys/scopes', [TenantApiKeyController::class, 'scopes'])
+        ->middleware('permission:ver-configuracion');
     Route::get('/tenant/api-keys', [TenantApiKeyController::class, 'index'])
         ->middleware('permission:ver-configuracion');
     Route::post('/tenant/api-keys', [TenantApiKeyController::class, 'store'])
+        ->middleware('permission:editar-configuracion');
+    Route::post('/tenant/api-keys/{id}/rotate', [TenantApiKeyController::class, 'rotate'])
         ->middleware('permission:editar-configuracion');
     Route::post('/tenant/api-keys/{id}/revoke', [TenantApiKeyController::class, 'revoke'])
         ->middleware('permission:editar-configuracion');

@@ -9,6 +9,8 @@ use App\Models\DataRetentionPolicy;
 use App\Models\GdprDeletionRequest;
 use App\Services\Compliance\DataRetentionExecutionService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +51,27 @@ class ComplianceDashboardService
      */
     public function getAuditLogs(array $filtros = [], int $perPage = 20): LengthAwarePaginator
     {
+        return $this->buildAuditLogsQuery($filtros)->paginate($perPage);
+    }
+
+    /**
+     * Paginación por cursor sobre `audit_logs` (`?pagination=cursor` — FASE 69.3).
+     *
+     * @param array<string, mixed> $filtros
+     * @return CursorPaginator<int, AuditLog>
+     */
+    public function getAuditLogsCursor(array $filtros = [], int $perPage = 20, ?string $cursor = null): CursorPaginator
+    {
+        return $this->buildAuditLogsQuery($filtros)
+            ->cursorPaginate(max(1, min(100, $perPage)), ['*'], 'cursor', $cursor);
+    }
+
+    /**
+     * @param array<string, mixed> $filtros
+     * @return Builder<AuditLog>
+     */
+    private function buildAuditLogsQuery(array $filtros): Builder
+    {
         $query = AuditLog::query();
 
         if (!empty($filtros['action'])) {
@@ -77,7 +100,7 @@ class ComplianceDashboardService
             $query->byIp($filtros['ip']);
         }
 
-        return $query->recent()->paginate($perPage);
+        return $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
     /**

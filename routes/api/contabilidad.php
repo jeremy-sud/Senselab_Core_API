@@ -79,7 +79,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/asientos-contables', [AsientoContableController::class, 'index'])
         ->middleware('permission:ver-asientos_contables');
     Route::post('/asientos-contables', [AsientoContableController::class, 'store'])
-        ->middleware('permission:crear-asientos_contables');
+        ->middleware(['permission:crear-asientos_contables', 'idempotency']);
     Route::get('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'show'])
         ->middleware('permission:ver-asientos_contables');
     Route::put('/asientos-contables/{asientos_contable}', [AsientoContableController::class, 'update'])

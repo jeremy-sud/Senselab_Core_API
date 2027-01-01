@@ -22,6 +22,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/webhooks/eventos-disponibles', [WebhookController::class, 'eventosDisponibles'])
         ->middleware('permission:ver-webhooks');
 
+    // Outbox Transaccional — Dead Letter Queue (DLQ) auditable (FASE 68.2)
+    Route::get('/webhooks/outbox/dead-letters', [WebhookController::class, 'outboxDeadLetters'])
+        ->middleware('permission:ver-webhooks');
+    Route::post('/webhooks/outbox/{id}/retry', [WebhookController::class, 'retryOutboxDeadLetter'])
+        ->middleware('permission:editar-webhooks');
+
     // CRUD de Webhooks (RBAC granular por verbo HTTP — SEC-13)
     Route::get('/webhooks', [WebhookController::class, 'index'])
         ->middleware('permission:ver-webhooks');
@@ -42,6 +48,10 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
 
     // Probar conectividad
     Route::post('/webhooks/{webhook}/test', [WebhookController::class, 'test'])
+        ->middleware('permission:editar-webhooks');
+
+    // Reactivar webhook auto-pausado por circuit breaker (FASE 68.3)
+    Route::post('/webhooks/{webhook}/reactivar', [WebhookController::class, 'reactivar'])
         ->middleware('permission:editar-webhooks');
 
     // Regenerar secret

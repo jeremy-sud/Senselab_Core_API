@@ -88,7 +88,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/comprobantes', [ComprobanteElectronicoController::class, 'index'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::post('/comprobantes', [ComprobanteElectronicoController::class, 'store'])
-        ->middleware(['permission:crear-facturacion_electronica', 'throttle:30,1']);
+        ->middleware(['permission:crear-facturacion_electronica', 'throttle:30,1', 'idempotency']);
     Route::post('/comprobantes/validar-exoneracion', [ComprobanteElectronicoController::class, 'validarExoneracion'])
         ->middleware(['permission:ver-facturacion_electronica', 'throttle:60,1']);
     Route::get('/comprobantes/{id}', [ComprobanteElectronicoController::class, 'show'])
@@ -115,7 +115,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         // Generar nuevo comprobante
         Route::post('/generar', [HaciendaController::class, 'generar'])
             ->name('api.hacienda.generar')
-            ->middleware(['permission:crear-hacienda', 'throttle:hacienda']);
+            ->middleware(['permission:crear-hacienda', 'throttle:hacienda', 'idempotency']);
 
         // Generar XML del comprobante
         Route::post('/{id}/generar-xml', [HaciendaController::class, 'generarXml'])

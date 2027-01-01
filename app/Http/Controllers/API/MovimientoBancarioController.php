@@ -60,44 +60,56 @@ class MovimientoBancarioController extends Controller
     #[OA\Get(
         path: '/api/movimientos-bancarios',
         summary: 'Listar movimientos bancarios',
+        description: 'Listado paginado de movimientos bancarios (soporta ?pagination=cursor)',
         security: [['sanctum' => []]],
         tags: ['Movimientos Bancarios'],
+        parameters: [
+            new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
+            new OA\Parameter(name: 'pagination', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['offset', 'cursor'], default: 'offset')),
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+        ],
         responses: [
-        new OA\Response(response: 200, description: 'Listado de movimientos bancarios'),
+            new OA\Response(response: 200, description: 'Listado de movimientos bancarios'),
         ]
     )]
-
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection|JsonResponse
     {
         $this->authorize('viewAny', MovimientoBancario::class);
 
-        $perPage = $request->input('per_page', 15);
+        $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
         $empresaId = $this->authenticatedUser()->empresa_id;
+        $filtros = $request->only([
+            'search',
+            'cuenta_bancaria_id',
+            'tipo_movimiento',
+            'conciliado',
+            'conciliados',
+            'pendientes_conciliacion',
+            'fecha_desde',
+            'fecha_hasta',
+            'monto_minimo',
+            'monto_maximo',
+        ]);
+
+        if ($request->input('pagination') === 'cursor') {
+            $cursor = $request->input('cursor');
+            $movimientosCursor = $this->movimientoBancarioService->listarCursor(
+                $empresaId,
+                $filtros,
+                $perPage,
+                is_string($cursor) ? $cursor : null
+            );
+
+            return $this->cursorPaginatedResponse($movimientosCursor, MovimientoBancarioResource::class);
+        }
 
         $cacheKey = $this->getCacheKey('index', $this->getIndexCacheParams($request, $perPage));
 
-        return $this->cacheQueryIfEnabled($cacheKey, function () use ($request, $empresaId, $perPage) {
-            $query = $this->buildBaseQuery($empresaId);
-            $this->applyFilters($query, $request);
-
-            $movimientos = $query->orderBy('fecha_movimiento', 'desc')
-                                 ->orderBy('creado_en', 'desc')
-                                 ->paginate($perPage);
+        return $this->cacheQueryIfEnabled($cacheKey, function () use ($empresaId, $filtros, $perPage) {
+            $movimientos = $this->movimientoBancarioService->listar($empresaId, $filtros, $perPage);
 
             return MovimientoBancarioResource::collection($movimientos);
         });
-    }
-
-    /**
-     * Build base query for movimientos bancarios
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<MovimientoBancario>
-     */
-    private function buildBaseQuery(int $empresaId): \Illuminate\Database\Eloquent\Builder
-    {
-        return MovimientoBancario::with(['empresa', 'cuentaBancaria', 'asientoContable'])
-            ->where('empresa_id', $empresaId)
-            ->where('eliminado', false);
     }
 
     /**
@@ -111,111 +123,8 @@ class MovimientoBancarioController extends Controller
             'search' => $request->input('search'),
             'cuenta_bancaria_id' => $request->input('cuenta_bancaria_id'),
             'tipo_movimiento' => $request->input('tipo_movimiento'),
-            'per_page' => $perPage
+            'per_page' => $perPage,
         ];
-    }
-
-    /**
-     * Apply all filters to query
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyFilters(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        $this->applySearchFilter($query, $request->input('search'));
-        $this->applyCuentaBancariaFilter($query, $request);
-        $this->applyTipoMovimientoFilter($query, $request);
-        $this->applyConciliacionFilter($query, $request);
-        $this->applyFechaFilter($query, $request);
-        $this->applyMontoFilter($query, $request);
-    }
-
-    /**
-     * Apply search filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applySearchFilter(\Illuminate\Database\Eloquent\Builder $query, ?string $search): void
-    {
-        if (!$search) {
-            return;
-        }
-
-        $query->where(function ($q) use ($search) {
-            $q->where('descripcion', 'like', "%{$search}%")
-              ->orWhere('numero_referencia', 'like', "%{$search}%")
-              ->orWhere('beneficiario', 'like', "%{$search}%");
-        });
-    }
-
-    /**
-     * Apply cuenta bancaria filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyCuentaBancariaFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        if ($request->has('cuenta_bancaria_id')) {
-            $query->where('cuenta_bancaria_id', $request->input('cuenta_bancaria_id'));
-        }
-    }
-
-    /**
-     * Apply tipo movimiento filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyTipoMovimientoFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        if ($request->has('tipo_movimiento')) {
-            $query->porTipo($request->input('tipo_movimiento'));
-        }
-    }
-
-    /**
-     * Apply conciliacion filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyConciliacionFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        if ($request->has('conciliado')) {
-            $request->boolean('conciliado') ? $query->conciliados() : $query->pendientesConciliacion();
-        } elseif ($request->boolean('conciliados')) {
-            $query->conciliados();
-        }
-
-        if ($request->boolean('pendientes_conciliacion')) {
-            $query->pendientesConciliacion();
-        }
-    }
-
-    /**
-     * Apply fecha filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyFechaFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        if ($request->has('fecha_desde') && $request->has('fecha_hasta')) {
-            $query->entreFechas($request->input('fecha_desde'), $request->input('fecha_hasta'));
-        }
-    }
-
-    /**
-     * Apply monto filter
-     *
-     * @param \Illuminate\Database\Eloquent\Builder<MovimientoBancario> $query
-     */
-    private function applyMontoFilter(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
-    {
-        if ($request->has('monto_minimo')) {
-            $query->where('monto', '>=', $request->input('monto_minimo'));
-        }
-
-        if ($request->has('monto_maximo')) {
-            $query->where('monto', '<=', $request->input('monto_maximo'));
-        }
     }
 
     /**

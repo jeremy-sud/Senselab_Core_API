@@ -1,17 +1,20 @@
 # Senselab Core API 🚀
 
-<div align="center"><img src=".gitbook/assets/senselab-core-api-logo.png" alt="Senselab Core API Logo" width="520"></div>
+<div align="center">
+  <img src="docs/images/senselab-brand-logo.jpg" alt="Senselab — build with sense" width="620" style="border-radius: 12px;">
+</div>
 
 <p align="center">
   <strong>Backend ERP Multi-Tenant para Costa Rica construido con Laravel 12 y PHP 8.4</strong><br>
-  <em>"No hacemos cualquier cosa. Hacemos cosas con sentido." — Senselab 🇨🇷</em>
+  <em>"build with sense — No hacemos cualquier cosa. Hacemos cosas con sentido." — Senselab 🇨🇷</em>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.4.0-brightgreen" alt="v6.4.0">
+  <img src="https://img.shields.io/badge/version-6.5.0-brightgreen" alt="v6.5.0">
   <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
   <img src="https://img.shields.io/badge/PHP-8.4%20(strict__types)-blue" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Tests-2075%20Passing-success" alt="2075 Passing">
+  <img src="https://img.shields.io/badge/Tests-2102%20Passing-success" alt="2102 Passing">
+  <img src="https://img.shields.io/badge/OpenAPI-112%2F112%20Schemas-brightgreen" alt="112/112 OpenAPI Schemas">
   <img src="https://img.shields.io/badge/PHPStan-Level%208%20Pure-brightgreen" alt="PHPStan Level 8 Pure">
   <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
   <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">

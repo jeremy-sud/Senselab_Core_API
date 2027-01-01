@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs\Hacienda;
 
+use App\Events\ComprobanteAceptadoEvent;
+use App\Events\ComprobanteRechazadoEvent;
 use App\Events\FacturaEmitidaEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Models\ComprobanteElectronicoFe;
 use App\Models\Empresa;
 use App\Models\Notificacion;
@@ -252,16 +256,39 @@ class ProcesarRespuestaHaciendaJob implements ShouldQueue, NotTenantAware
      */
     protected function despacharEventosYNotificaciones(ComprobanteElectronicoFe $comprobante): void
     {
+        $empresaId = (int) $comprobante->empresa_id;
+        $payload = [
+            'comprobante_id' => $comprobante->id,
+            'clave' => $comprobante->clave,
+            'tipo_documento' => $comprobante->tipo_documento,
+            'estado' => $comprobante->estado,
+            'venta_id' => $comprobante->venta_id,
+            'total_comprobante' => (string) $comprobante->total_comprobante,
+        ];
+
         if ($comprobante->estado === 'aceptado') {
-            FacturaEmitidaEvent::dispatch((int) $comprobante->empresa_id, [
-                'comprobante_id' => $comprobante->id,
-                'clave' => $comprobante->clave,
-                'tipo_documento' => $comprobante->tipo_documento,
-                'estado' => $comprobante->estado,
-                'venta_id' => $comprobante->venta_id,
-                'total_comprobante' => (string) $comprobante->total_comprobante,
-            ]);
+            $outbox = app(OutboxService::class);
+            $outbox->record($empresaId, 'factura.emitida', $payload, 'comprobante_fe', $comprobante->id, OutboxEvent::CHANNEL_WEBHOOK);
+            $outbox->record($empresaId, 'comprobante.aceptado', $payload, 'comprobante_fe', $comprobante->id, OutboxEvent::CHANNEL_WEBHOOK);
+            FacturaEmitidaEvent::dispatch($empresaId, $payload, true);
+            ComprobanteAceptadoEvent::dispatch($empresaId, $payload, true);
+
             return;
+        }
+
+        if ($comprobante->estado === 'rechazado') {
+            $rejectedPayload = array_merge($payload, [
+                'mensaje_hacienda' => (string) ($comprobante->mensaje_hacienda ?? ''),
+            ]);
+            app(OutboxService::class)->record(
+                $empresaId,
+                'comprobante.rechazado',
+                $rejectedPayload,
+                'comprobante_fe',
+                $comprobante->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            ComprobanteRechazadoEvent::dispatch($empresaId, $rejectedPayload, true);
         }
 
         if (in_array($comprobante->estado, ['rechazado', 'error'], true)) {

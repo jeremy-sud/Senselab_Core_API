@@ -23,6 +23,8 @@ abstract class TestCase extends BaseTestCase
      */
     protected function setUp(): void
     {
+        $this->assertIsolatedTestDatabase();
+
         parent::setUp();
 
         // Sembrar datos esenciales para evitar errores de foreign key
@@ -32,6 +34,32 @@ abstract class TestCase extends BaseTestCase
         // con datos de tests anteriores
         if (config('cache.default') === 'redis') {
             \Illuminate\Support\Facades\Cache::flush();
+        }
+    }
+
+    /**
+     * Guardrail crítico: impide ejecutar RefreshDatabase contra una base de datos viva/producción.
+     */
+    private function assertIsolatedTestDatabase(): void
+    {
+        $connection = (string) (getenv('DB_CONNECTION') ?: ($_ENV['DB_CONNECTION'] ?? 'testing'));
+        $database = (string) (getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? ':memory:'));
+
+        if ($connection === 'testing' || ($connection === 'sqlite' && $database === ':memory:')) {
+            return;
+        }
+
+        $isSafeName = str_ends_with($database, '_testing')
+            || str_ends_with($database, '_test')
+            || str_ends_with($database, '_verify');
+
+        if (! $isSafeName) {
+            throw new \RuntimeException(sprintf(
+                'ABORTADO POR SEGURIDAD: PHPUnit intentó ejecutarse contra la base de datos no aislada "%s" (conexión "%s"). '
+                . 'Usa únicamente "testing" (SQLite :memory:) o una BD cuyo nombre termine en "_testing", "_test" o "_verify".',
+                $database,
+                $connection
+            ));
         }
     }
 
@@ -207,20 +235,29 @@ abstract class TestCase extends BaseTestCase
      * Helper para hacer peticiones autenticadas
      *
      * @param array<string, mixed> $data
+     * @param array<string, string> $extraHeaders
      */
-    protected function authenticatedJson(string $method, string $uri, array $data = [], ?Usuario $usuario = null): \Illuminate\Testing\TestResponse
-    {
+    protected function authenticatedJson(
+        string $method,
+        string $uri,
+        array $data = [],
+        ?Usuario $usuario = null,
+        array $extraHeaders = []
+    ): \Illuminate\Testing\TestResponse {
         \Illuminate\Support\Facades\Auth::forgetGuards();
         Empresa::forgetCurrent();
         $token = $this->actingAsUsuario($usuario);
 
-        $response = $this->withHeaders([
+        $response = $this->withHeaders(array_merge([
             'Authorization' => 'Bearer ' . $token,
             'Accept' => 'application/json',
-        ])->json($method, $uri, $data);
+        ], $extraHeaders))->json($method, $uri, $data);
 
         // Evitar que el header Authorization de la petición previa contamine fixtures Eloquent creados posteriormente
         $this->app->make('request')->headers->remove('Authorization');
+        foreach (array_keys($extraHeaders) as $headerName) {
+            $this->app->make('request')->headers->remove($headerName);
+        }
         \Illuminate\Support\Facades\Auth::forgetGuards();
         Empresa::forgetCurrent();
 

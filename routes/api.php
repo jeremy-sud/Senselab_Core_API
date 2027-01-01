@@ -109,5 +109,8 @@ require __DIR__ . '/api/reservas.php';
 // Portal B2B - Tenant Management (portal.scisenselab.com)
 require __DIR__ . '/api/tenant.php';
 
+// Integración B2B máquina-a-máquina (X-API-Key + scopes granulares — FASE 69.1)
+require __DIR__ . '/api/b2b.php';
+
 // Integraciones Públicas de Costa Rica (Hacienda + RECOPE)
 require __DIR__ . '/api/cr.php';

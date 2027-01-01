@@ -1,7 +1,7 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "sistemassenselab/senselab-core-api",
-    "version": "6.4.0",
+    "version": "6.5.0",
     "type": "project",
     "description": "Sistema ERP Multi-Tenant con Facturación Electrónica para Costa Rica. Desarrollado por Senselab | Build with Sense.",
     "keywords": [

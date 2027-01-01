@@ -9,6 +9,28 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.5.0] — 2027-01-01 — Bloque 10: `Idempotency-Key`, Outbox Transaccional, Webhooks v2, Scoped B2B API Keys, `112/112` OpenAPI Schemas y Cursor Pagination (`FASES 68–69` ✅)
+
+### FASE 68 — `Idempotency-Key` Financiero, Transactional Outbox & Webhooks v2
+- **Idempotencia HTTP Multi-Inquilino (`Idempotency-Key`):** Creadas migración reversible `2027_01_01_000001_create_api_idempotency_keys_table.php`, modelo `ApiIdempotencyKey` (`BelongsToTenant`), `IdempotencyService`, `IdempotencyMiddleware` (`idempotency`), comando `php artisan idempotency:prune` (diario en `routes/console.php`), cabeceras CORS (`Idempotency-Key`, `Idempotency-Replayed`), lock distribuido en caché, canonización JSON recursiva, rechazo `409 Conflict` (`IDEMPOTENCY_PAYLOAD_MISMATCH` / `IDEMPOTENCY_IN_PROGRESS`) y replay exacto 24 h en todas las mutaciones financieras `POST` (`ventas`, `pagos`, `comprobantes`, `v1/hacienda/generar`, `ordenes-compra`, `asientos-contables`, `pagos-cuentas-cobrar`, `pagos-cuentas-pagar`, `tiquetes-detalle`, `tiquetes/*` y `/api/v5/b2b/*`). Cubierto por `IdempotencyMiddlewareTest`.
+- **Transactional Outbox (`outbox_events` + `outbox:relay` + DLQ):** Creadas migración reversible `2027_01_01_000002_create_outbox_events_table.php`, modelo `OutboxEvent` (`BelongsToTenant`), `OutboxService`, `ProcessOutboxEventsJob` (`NotTenantAware`), `php artisan outbox:relay` (programado cada minuto en `routes/console.php`) y endpoints auditables `GET /api/webhooks/outbox/dead-letters` + `POST /api/webhooks/outbox/{id}/retry`.
+- **Webhooks v2 Anti-Replay, Catálogo Expandido & Circuit Breaker:** Implementado `WebhookSignature` (`X-Webhook-Timestamp` + `X-Webhook-Signature: t=<ts>,v1=HMAC(ts + "." + payload)`), ampliado catálogo de `5 → 13` eventos (`orden_compra.{creada,aprobada,recibida}`, `comprobante.{aceptado,rechazado}`, `nota_credito.emitida`, `nomina.procesada`, `pago_cxc.registrado`), migración `2027_01_01_000003_add_circuit_breaker_to_webhooks_table.php`, auto-pausa tras `>= 10` fallos consecutivos notificando a administradores del tenant y endpoint `POST /api/webhooks/{webhook}/reactivar`. Cubierto por `OutboxAndWebhooksV2Test`.
+
+### FASE 69 — Scoped B2B API Keys, OpenAPI 100% Schemas & Cursor Pagination
+- **API Keys B2B Least-Privilege & Gateway `/api/v5/b2b/*`:** Creada migración reversible `2027_01_01_000004_enhance_api_keys_for_b2b_least_privilege.php` (`expires_at`, `allowed_ips` IPv4/IPv6+CIDR, `rotated_from_id`, `grace_until`, `created_by_usuario_id`); extendidos `ApiKey`, `TenantApiKeyService` (`rotar()` sin corte, `autenticarConDetalle()` 401/403), `AuthenticateApiKey` y creado `CheckApiKeyScope` (`apikey.scope:*`); añadidos `GET /api/v5/tenant/api-keys/scopes`, `POST /api/v5/tenant/api-keys/{id}/rotate` y Gateway B2B `routes/api/b2b.php` (`B2bIntegrationController` + `B2bIntegrationService`).
+- **Cobertura 100% OpenAPI Schemas (`34 → 112`):** Creados los `78` esquemas faltantes en `app/Http/Schemas/*Schema.php` (0 campos sensibles expuestos), añadido guardián `all_eloquent_models_have_matching_openapi_schemas()` en `AntigravityRulesComplianceTest` y regenerados `storage/api-docs/api-docs.json` + `docs/api/senselab-api.types.d.ts` (`112 schemas, 480 endpoints`).
+- **Uniformidad `ApiResponse` & Cursor Pagination:** Añadido `ApiResponse::cursorPaginatedResponse()`, exportadas interfaces `SenselabCursorPaginationMeta` / `SenselabCursorPaginatedResponse<T>` en `scripts/export_ts_contracts.mjs`, extraído `ComprobanteElectronicoQueryService` y habilitado `?pagination=cursor` retrocompatible en los 5 ledgers (`audit_logs`, `ventas`, `movimientos_bancarios`, `comprobantes_electronicos_fe`, `webhook_logs`). Cubierto por `B2bScopedApiKeysAndCursorPaginationTest`.
+- **Seguridad Testing & Branding:** Blindados `phpunit.mysql.xml` / `phpunit.pgsql.xml` (`force="true"`) + `TestCase::assertIsolatedTestDatabase()`, añadido logo oficial Senselab en `README.md` (`docs/images/senselab-brand-logo.jpg`) y catalogados los `10` defectos MySQL 8.0 / caché (`B-13`–`B-22`) en `ROADMAP.md` (`FASE 70.0`).
+
+### Verificación Bloque 10 (`v6.5.0` Gate Final)
+- **PHPStan Nivel 8 Puro:** **`[OK] No errors`** (`0` baseline, `0` comodines, `100%` `declare(strict_types=1);`).
+- **Laravel Pint PSR-12 Global:** **`PASS`** en **`1,679` archivos (`0` style issues)**.
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,102` passed (`9,388` assertions), `33` skipped, `0` failed, `0` deprecations**.
+- **Verificación Aislada en MySQL 8.0 (`senselab_landlord_testing`):** `migrate:fresh --force` (**`136` migraciones**), `migrate:rollback --step=4 --force` + re-migración de las 4 migraciones `2027_01_01_*` al 100%, y **10 suites críticas** (**`123/123` passed, `1,304` assertions, `0` errors, `0` failures, `0` deprecations**).
+- **Versionado, Rutas, OpenAPI & Supply Chain:** `check-version-consistency.php` = **`PASSED (6.5.0 en 25 archivos)`** · `route:cache` OK · Swagger `v6.5.0` + TS (`112 schemas, 480 endpoints`, `0` fantasma) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
+
 ## [v6.4.0] — 2026-12-30 — Bloque 9: Rescate Forense Contable/Runtime, `MensajeReceptor` DGT v4.4, Cierre Anual/NIC 21 y Nómina CR Completa (`FASES 66–67` ✅)
 
 ### FASE 66 — Rescate Forense de Reportes Financieros, Contabilidad y Runtime Hotfixes (`B-02`–`B-07`, `B-09`–`B-12`)

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Events\PagoRecibidoEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Exceptions\BusinessException;
 use App\Models\CuentaPorCobrar;
 use App\Models\CuentaPorPagar;
@@ -76,6 +78,9 @@ class PagoService extends BaseService
             throw new BusinessException('El monto del pago debe ser mayor a cero.');
         }
         $data['monto'] = $montoStr;
+        if (! isset($data['estado']) || ! is_string($data['estado']) || trim($data['estado']) === '') {
+            $data['estado'] = 'Pendiente';
+        }
 
         return DB::transaction(function () use ($data, $montoStr) {
             // Adquirir locks y validar saldos antes de persistir el pago
@@ -100,8 +105,17 @@ class PagoService extends BaseService
                 'proveedor_id' => $pago->proveedor_id,
             ];
 
+            app(OutboxService::class)->record(
+                $eventEmpresaId,
+                'pago.recibido',
+                $eventPayload,
+                'pago',
+                $pago->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+
             DB::afterCommit(static function () use ($eventEmpresaId, $eventPayload): void {
-                PagoRecibidoEvent::dispatch($eventEmpresaId, $eventPayload);
+                PagoRecibidoEvent::dispatch($eventEmpresaId, $eventPayload, true);
             });
 
             return $pago;

@@ -1,25 +1,26 @@
 # PENDIENTES DEL PROYECTO — Senselab Core API
 
-**Última actualización:** 30 de diciembre de 2026  
-**Versión actual:** `v6.4.0` (**23/30 Fases Completadas + Tooling/Gates FASE 65 ✅** · `0 CVEs` · `MensajeReceptor` DGT v4.4 XSD+XAdES · Cierre Anual & NIC 21 · Nómina CR / D-152 / Colilla PDF · OpenTelemetry OTLP/HTTP · Cold Archive S3 CNPT · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC`)  
+**Última actualización:** 01 de enero de 2027  
+**Versión actual:** `v6.5.0` (**25/30 Fases Completadas + Tooling/Gates FASE 65 ✅** · `0 CVEs` · `Idempotency-Key` + Outbox Transaccional/DLQ + Webhooks v2 · Scoped B2B API Keys + Gateway `/api/v5/b2b/*` · **`112/112` OpenAPI Schemas (`100%`)** · Cursor Pagination (`5` ledgers) · PHPStan L8 Puro `0` baseline · `0` servicios `> 750 LOC` · `10` defectos MySQL 8.0/caché `B-13`–`B-22` catalogados para `FASE 70.0`)  
 **Referencia:** [ROADMAP.md](../ROADMAP.md) | [Certificación v6.0.0 GA](CERTIFICACION_V6_GA_GO_NOGO.md) | [ADR-003](architecture/ADR-003-runtime-queues-scalability-v6.md) | [Runbook Cutover/D6](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md)
 
 ---
 
-## 📊 Resumen Ejecutivo (`v6.4.0` — 30 dic 2026)
+## 📊 Resumen Ejecutivo (`v6.5.0` — 01 ene 2027)
 
 | Categoría | Estado Actual | Referencia |
 |---|---|---|
-| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`composer audit --locked` = `0`, `pnpm audit` = `0` incl. `axios 1.23.0` para `#191`) | [SECURITY.md](../SECURITY.md) |
+| **Supply Chain / Dependabot CVEs** | ✅ **0 activos** (`composer audit --locked` = `0`, `pnpm audit` = `0`) | [SECURITY.md](../SECURITY.md) |
 | **Secret Scanning `#3` (`vendor/stripe-php`)** | ✅ **Resuelto en código** (`0` archivos `vendor/` en `main`, `.github/secret_scanning.yml` + guard en tests; cerrar alerta pública de prueba en GitHub UI) | [RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md) |
 | **Parte I (`FASES 44–57`, `v5.7.0 → v6.0.0 GA`)** | 🏆 **14/14 Fases Maestras COMPLETADAS** (`9.6/10`) | [ROADMAP.md](../ROADMAP.md) |
 | **Parte II — FASES `58–64` (`v6.1.0 → v6.3.0`)** | ✅ **7/7 Fases Técnicas COMPLETADAS** (`9.9/10` · `0` baseline PHPStan L8 · `0` God Services · OpenTelemetry OTLP/HTTP · Cold Archive S3 CNPT) | [ROADMAP.md](../ROADMAP.md) |
-| **Parte III — Bloque 9 (`FASES 66–67`, `v6.4.0`)** | ✅ **2/2 Fases COMPLETADAS** (`9.95/10` · 11/12 bugs latentes cerrados · `MensajeReceptor` v4.4 XSD+XAdES · Cierre Anual/NIC 21 · Nómina CR/D-152/Colilla PDF) | [ROADMAP.md](../ROADMAP.md) |
-| **Parte III — Bloques 10–13 (`FASES 68–73`, `v6.5.0 → v7.0.0`)** | 📐 **Planificadas** (`Idempotency-Key` + Outbox + Webhooks v2, Scoped API Keys + 100% OpenAPI Schemas, Crypto-Agility/Audit Hash-Chain/Passkeys, Gemini AI v2 FinOps, FULLTEXT/Streaming/PHPMD 0 y Sunset `v7.0.0`) | [ROADMAP.md](../ROADMAP.md) |
+| **Parte III — Bloques 9–10 (`FASES 66–69`, `v6.4.0–v6.5.0`)** | ✅ **4/4 Fases COMPLETADAS** (`9.97/10` · `MensajeReceptor` v4.4 · Nómina CR · `Idempotency-Key` + Outbox/DLQ · Webhooks v2 · Scoped B2B API Keys · `112/112` OpenAPI Schemas · Cursor Pagination) | [ROADMAP.md](../ROADMAP.md) |
+| **Auditoría `v6.5.0` — Sintaxis y Defectos MySQL 8.0 / Caché (`B-13`–`B-22`)** | ⚠️ **`0` errores de sintaxis** (`1,699` PHP + Blade + YAML + JSON + XML/XSD + JS + Bash); **`10` defectos reales** (`2` P0 MySQL `eliminado=now()` / `audit_logs.action`, `5` P1 truncado/FK rollback/race `Subscription`/Redis `$request->all()`, `3` P2 paridad tests/PHPMD/float) registrados en **`FASE 70.0`** | [ROADMAP.md §18.3](../ROADMAP.md#183-auditoría-multi-lenguaje-de-sintaxis-y-defectos-reales-mysql-80--caché-v650--01-ene-2027) |
+| **Parte III — Bloques 11–13 (`FASES 70–73`, `v6.6.0 → v7.0.0`)** | 📐 **Planificadas** (`FASE 70.0` Hotfix MySQL/Caché/Scanner + Crypto-Agility/Audit Hash-Chain/Passkeys, Gemini AI v2 FinOps, FULLTEXT/Streaming/PHPMD 0 y Sunset `v7.0.0`) | [ROADMAP.md](../ROADMAP.md) |
 | **Hitos Operativos / Calendario (`FASE 65`)** | 🗓️ **Tooling y Runbook ✅** (`ops:verify-cutover-readiness`, `api:sunset-readiness`); restan acciones en ventana de producción (`65.1` merge/tags, `65.2` cutover live + rotación D6 y `65.3` apagado físico de alias el `2027-03-14`) | [RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md](guides/RUNBOOK_OCTANE_CUTOVER_AND_D6_ROTATION.md) |
 | **Fases Históricas 1–43** | 📦 Verificadas y archivadas (brechas reabsorbidas y cerradas en Fases 44–57) | [archive/ROADMAP\_LEGACY\_V1\_V5\_2026-12-09.md](archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) |
 
-> **Estado general:** **Parte I (`44–57`), Parte II (`58–64` + tooling `65`) y Bloque 9 (`66–67`, `v6.4.0`)** están implementados y certificados con `0` defectos bloqueantes; el siguiente hito de desarrollo planificado es **Bloque 10 (`v6.5.0` — `FASES 68–69`: Idempotency-Key, Transactional Outbox, Webhooks v2 y Plataforma B2B)**.
+> **Estado general:** **Parte I (`44–57`), Parte II (`58–64` + tooling `65`) y Bloques 9–10 (`66–69`, `v6.4.0–v6.5.0`)** están implementados y certificados; el siguiente paso prioritario es **`FASE 70.0` (Hotfix de los 10 defectos MySQL 8.0 / Caché / Scanner `B-13`–`B-22`)** seguido de **Bloque 11 (`v6.6.0` — `FASE 70`: Crypto-Agility, Audit Hash-Chain y Step-Up Auth)**.
 
 ## 🧭 Estado de Releases del Roadmap Maestro (`FASES 44–73`)
 
@@ -34,7 +35,8 @@
 | **`v6.2.0`** | **Fases 61–63** | Descomposición de los 10 God Services (`0` > 750 LOC) + `DataRetentionPolicy` (`198 LOC`), unificación `Api/V1` → `API`, `ApiResponse` progresivo, telemetría Pre-Sunset `ADR-002`, retiro reversible de `hacienda_comprobantes`, Pact Provider CI (`ext-ffi`), k6 smoke staging, limpieza skipped y `0 CVEs` (`9.85/10`) | ✅ Completada |
 | **`v6.3.0`** | **Fases 64–65** | OpenTelemetry OTLP/HTTP real (`traceparent` W3C, Octane safe), Archivado Frío Cifrado S3 (`ColdArchiveService` + CNPT 5 años + k6 Read/Write Split), `.github/secret_scanning.yml`, verificadores `ops:verify-cutover-readiness` & `api:sunset-readiness` y runbook de cutover/D6 (`9.9/10`; cutover live y Sunset `2027-03-14` en ventana operativa) | ✅ Técnica / 🗓️ Operativa |
 | **`v6.4.0`** | **Fases 66–67** | Rescate forense contable/PDF S3/Octane/`SchemaColumnCache`/Regla 4/Chatbot, reconciliación `comprobantes_recibidos_electronicos` + `MensajeReceptor` v4.4 (`05/06/07` XSD+XAdES), `hacienda:replay-contingency`, `cr:sync-cabys`, Cierre Anual, Revaluación NIC 21, endpoints Nómina CR (`Aguinaldo`, `Vacaciones`, `Liquidación`, Colilla PDF, `D-152`) y créditos Art. 34 LISR / INS / provisiones (`9.95/10`) | ✅ Completada |
-| **`v6.5.0 → v7.0.0`** | **Fases 68–73** | `Idempotency-Key`, Outbox Transaccional, Webhooks v2, Scoped API Keys, 100% OpenAPI Schemas, Crypto-Agility & Audit Hash-Chain, Gemini AI v2 FinOps, FULLTEXT/Streaming/PHPMD 0 y Sunset `v7.0.0` | 📐 Planificada |
+| **`v6.5.0`** | **Fases 68–69** | `Idempotency-Key` financiero + `idempotency:prune`, Transactional Outbox (`outbox_events` + `outbox:relay` + DLQ), Webhooks v2 Anti-Replay (`t=<ts>,v1=HMAC`) + `13` eventos + Circuit Breaker (`>= 10` fallos), API Keys B2B con `scopes`/IP/CIDR/`expires_at`/rotación dual + Gateway `/api/v5/b2b/*`, **`112/112` OpenAPI Schemas (`100%`)**, Cursor Pagination en 5 ledgers y guardrails `phpunit.mysql.xml`/`TestCase` (`9.97/10`) | ✅ Completada |
+| **`v6.6.0 → v7.0.0`** | **Fases 70–73** | **`FASE 70.0` (Hotfix `B-13`–`B-22` MySQL 8.0 / Caché / Scanner)**, Crypto-Agility & Audit Hash-Chain, Gemini AI v2 FinOps, FULLTEXT/Streaming/PHPMD 0 y Sunset `v7.0.0` | 📐 Planificada |
 
 ---
 

@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.4.0)
- * Schemas: 34 | Paths: 469
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.5.0)
+ * Schemas: 112 | Paths: 480
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.4.0";
+export type SenselabApiVersion = "6.5.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
@@ -44,6 +44,24 @@ export interface SenselabPaginatedResponse<T = unknown> {
   message?: string;
 }
 
+export interface SenselabCursorPaginationMeta {
+  pagination_mode: 'cursor';
+  per_page: number;
+  next_cursor: string | null;
+  prev_cursor: string | null;
+  has_more: boolean;
+}
+
+export interface SenselabCursorPaginatedResponse<T = unknown> {
+  success: boolean;
+  data: T[];
+  meta: SenselabCursorPaginationMeta;
+  links: {
+    next: string | null;
+    prev: string | null;
+  };
+}
+
 // ============================================================================
 // OPENAPI COMPONENT SCHEMAS
 // ============================================================================
@@ -62,6 +80,83 @@ export interface Almacen {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
+}
+
+export interface ApiIdempotencyKey {
+  id?: number;
+  empresa_id: number;
+  idempotency_key: string;
+  method: string;
+  route_hash: string;
+  request_hash: string;
+  status_code: number;
+  response_headers?: Array<unknown> | null;
+  response_body: string;
+  expires_at: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface ApiKey {
+  id?: number;
+  empresa_id: number;
+  name: string;
+  prefix: string;
+  environment?: string;
+  activo?: boolean;
+  last_used_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  scopes?: Array<unknown> | null;
+  expires_at?: string | null;
+  allowed_ips?: Array<unknown> | null;
+  rotated_from_id?: number | null;
+  grace_until?: string | null;
+  created_by_usuario_id?: number | null;
+}
+
+export interface Archivo {
+  id?: number;
+  empresa_id: number;
+  usuario_id?: number | null;
+  entidad_tipo: string;
+  entidad_id: number;
+  nombre_original: string;
+  nombre_almacenado: string;
+  ruta: string;
+  tipo_mime: string;
+  extension: string;
+  tamano_bytes: number;
+  categoria?: string | null;
+  hash_sha256?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface AsientoBloqueoTemporal {
+  id?: number;
+  empresa_id: number;
+  horario_ruta_id: number;
+  asiento_numero: string;
+  bus_asiento_id?: number | null;
+  parada_origen_id?: number | null;
+  parada_destino_id?: number | null;
+  token_bloqueo: string;
+  session_id?: string | null;
+  usuario_id?: number | null;
+  cliente_id?: number | null;
+  ip_address?: string | null;
+  estado?: string;
+  bloqueado_en?: string;
+  expira_en: string;
+  creado_en?: string;
+  actualizado_en?: string;
+  pasarela_referencia?: string | null;
+  metodo_pago?: string | null;
+  monto_pago?: number | null;
+  datos_transaccion?: Array<unknown> | null;
 }
 
 export interface AsientoContable {
@@ -84,11 +179,133 @@ export interface AsientoContable {
   detalles?: Array<DetalleAsiento>;
 }
 
+export interface AuditLog {
+  id?: number;
+  user_id?: number | null;
+  user_email?: string | null;
+  user_name?: string | null;
+  auditable_type: string;
+  auditable_id: number;
+  action: string;
+  old_values?: Array<unknown> | null;
+  new_values?: Array<unknown> | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  request_method?: string | null;
+  request_path?: string | null;
+  involves_sensitive_data?: boolean;
+  sensitive_fields_mask?: Array<unknown> | null;
+  retention_expires_at?: string | null;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  change_reason?: string | null;
+  metadata?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  empresa_id?: number | null;
+}
+
+export interface AuditoriaActividad {
+  id?: number;
+  usuario_id?: number | null;
+  empresa_id: number;
+  accion: string;
+  tabla: string;
+  registro_id?: number | null;
+  datos_anteriores?: Array<unknown> | null;
+  datos_nuevos?: Array<unknown> | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  creado_en?: string;
+}
+
+export interface BusAsiento {
+  id?: number;
+  empresa_id: number;
+  plantilla_id?: number | null;
+  bus_id?: number | null;
+  piso?: number;
+  fila: number;
+  columna: number;
+  tipo_elemento?: string;
+  numero_asiento?: string | null;
+  clase?: string;
+  ubicacion?: string | null;
+  es_asiento?: boolean;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface BusPlantillaAsiento {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  descripcion?: string | null;
+  pisos?: number;
+  total_asientos?: number;
+  filas_piso_1?: number;
+  columnas_piso_1?: number;
+  filas_piso_2?: number | null;
+  columnas_piso_2?: number | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface BusUnidad {
+  id?: number;
+  empresa_id: number;
+  placa: string;
+  modelo_id?: number | null;
+  capacidad_asientos: number;
+  identificador_interno?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+  cantidad_pisos?: number;
+  plantilla_id?: number | null;
+  layout_matriz_cache?: Array<unknown> | null;
+}
+
 export interface Caby {
   id?: number;
   codigo: string;
   descripcion: string;
   impuesto_iva_predeterminado?: number;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface Caja {
+  id?: number;
+  sucursal_id?: number | null;
+  nombre: string;
+  descripcion?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+  usuario_id?: number | null;
+  empresa_id?: number | null;
+}
+
+export interface CajaChica {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  monto_inicial: number;
+  saldo_actual: number;
+  responsable_id?: number | null;
+  fecha_apertura: string;
+  fecha_cierre?: string | null;
+  estado?: string;
+  observaciones?: string | null;
   activo?: boolean;
   eliminado?: boolean;
   creado_en?: string;
@@ -137,6 +354,150 @@ export interface Cliente {
   actualizado_en?: string;
 }
 
+export interface CodigoActividadEconomica {
+  id?: number;
+  codigo: string;
+  descripcion: string;
+  categoria_principal?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface ComprobanteElectronicoFe {
+  id?: number;
+  empresa_id: number;
+  tipo_documento: string;
+  clave: string;
+  consecutivo: string;
+  fecha_emision: string;
+  receptor_tipo_identificacion?: string | null;
+  receptor_numero_identificacion?: string | null;
+  receptor_nombre?: string | null;
+  receptor_email?: string | null;
+  moneda?: string;
+  tipo_cambio?: number;
+  total_servicios_gravados?: number;
+  total_servicios_exentos?: number;
+  total_servicios_exonerados?: number;
+  total_mercancias_gravadas?: number;
+  total_mercancias_exentas?: number;
+  total_mercancias_exoneradas?: number;
+  total_gravado?: number;
+  total_exento?: number;
+  total_exonerado?: number;
+  total_venta?: number;
+  total_descuentos?: number;
+  total_venta_neta?: number;
+  total_impuesto?: number;
+  total_iva_devuelto?: number;
+  total_otros_cargos?: number;
+  total_comprobante?: number;
+  condicion_venta?: string;
+  medio_pago?: string;
+  plazo_credito?: number | null;
+  xml_original?: string | null;
+  xml_firmado?: string | null;
+  estado?: string;
+  situacion?: string;
+  respuesta_hacienda_xml?: string | null;
+  mensaje_hacienda?: string | null;
+  codigo_respuesta_hacienda?: string | null;
+  fecha_envio?: string | null;
+  fecha_recibido?: string | null;
+  fecha_procesado?: string | null;
+  fecha_respuesta?: string | null;
+  intentos_envio?: number;
+  ultimo_intento?: string | null;
+  ultimo_error?: string | null;
+  metadata?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  deleted_at?: string | null;
+  tipo_transaccion?: string | null;
+  receptor_provincia?: string | null;
+  receptor_canton?: string | null;
+  receptor_distrito?: string | null;
+  receptor_barrio?: string | null;
+  receptor_otras_senas?: string | null;
+  receptor_otras_senas_extranjero?: string | null;
+  receptor_nombre_comercial?: string | null;
+  receptor_telefono_codigo_pais?: string | null;
+  receptor_telefono_numero?: string | null;
+  codigo_actividad_receptor?: string | null;
+  condicion_venta_otros?: string | null;
+  total_servicios_no_sujeto?: number;
+  total_mercancias_no_sujeta?: number;
+  total_no_sujeto?: number;
+  total_imp_asum_emisor_fabrica?: number;
+  emisor_otras_senas_extranjero?: string | null;
+  observaciones?: string | null;
+  venta_id?: number | null;
+  consultas_estado_count?: number;
+}
+
+export interface ComprobanteRecibidoElectronico {
+  id?: number;
+  empresa_id: number;
+  proveedor_id?: number | null;
+  clave_numerica: string;
+  consecutivo?: string | null;
+  fecha_emision: string;
+  tipo_documento: string;
+  numero_cedula_emisor: string;
+  nombre_emisor: string;
+  monto_total: number;
+  monto_impuesto?: number;
+  moneda?: string;
+  xml_original?: string | null;
+  estado_validacion?: string;
+  mensaje_hacienda?: string | null;
+  detalle_mensaje?: string | null;
+  contabilizado?: boolean;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+  condicion_impuesto?: string;
+  monto_impuesto_acreditable?: number | null;
+  tipo_cambio?: number;
+  confirmado_usuario?: number;
+  fecha_confirmacion_usuario?: string | null;
+  usuario_confirmacion_id?: number | null;
+  entrada_inventario_id?: number | null;
+  tipo_mensaje_receptor?: string | null;
+  consecutivo_receptor?: string | null;
+  codigo_actividad_receptor?: string | null;
+  monto_total_gasto_aplicable?: number | null;
+  xml_mensaje_receptor?: string | null;
+  xml_mensaje_receptor_firmado?: string | null;
+  xml_respuesta_hacienda?: string | null;
+  estado_hacienda?: string | null;
+  fecha_respuesta_hacienda?: string | null;
+  fecha_limite_aceptacion?: string | null;
+}
+
+export interface ConciliacionBancaria {
+  id?: number;
+  empresa_id: number;
+  cuenta_bancaria_id: number;
+  usuario_id?: number | null;
+  banco?: string;
+  periodo_inicio: string;
+  periodo_fin: string;
+  saldo_banco?: number;
+  saldo_libros?: number;
+  diferencia?: number;
+  total_extracto?: number;
+  total_conciliados?: number;
+  total_pendientes?: number;
+  estado?: string;
+  resumen_matching?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface Configuracion {
   id?: number;
   empresa_id: number;
@@ -146,6 +507,57 @@ export interface Configuracion {
   tipo_dato: string;
   creado_en?: string;
   actualizado_en?: string;
+}
+
+export interface ConfiguracionApi {
+  id?: number;
+  empresa_id: number;
+  clave: string;
+  valor: string;
+  tipo?: string;
+  categoria: string;
+  descripcion?: string | null;
+  encriptado?: boolean;
+  activo?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface ConsecutivoFe {
+  id?: number;
+  empresa_id: number;
+  sucursal_id: number;
+  tipo_comprobante: string;
+  prefijo?: string | null;
+  consecutivo_actual?: number;
+  consecutivo_inicial?: number;
+  consecutivo_final?: number | null;
+  fecha_resolucion?: string | null;
+  numero_resolucion?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+  estado?: string;
+}
+
+export interface CuentaBancaria {
+  id?: number;
+  empresa_id: number;
+  banco: string;
+  tipo_cuenta: string;
+  moneda?: string;
+  saldo_actual?: number;
+  cuenta_contable_id?: number | null;
+  sucursal_banco?: string | null;
+  contacto_ejecutivo?: string | null;
+  telefono_ejecutivo?: string | null;
+  activa?: boolean;
+  es_principal?: boolean;
+  notas?: string | null;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
 }
 
 export interface CuentaContable {
@@ -209,6 +621,83 @@ export interface CuentaPorPagar {
   proveedor?: Proveedor | (null) | null;
 }
 
+export interface DataRetentionPolicy {
+  id?: number;
+  name: string;
+  description?: string | null;
+  table_name: string;
+  columns?: Array<unknown> | null;
+  conditions?: Array<unknown> | null;
+  retention_days?: number;
+  retention_period?: string | null;
+  action_on_expiry: string;
+  archive_location?: string | null;
+  anonymize_columns?: Array<unknown> | null;
+  anonymize_strategy?: string | null;
+  enabled?: boolean;
+  auto_execute?: boolean;
+  cron_expression?: string;
+  last_execution_at?: string | null;
+  rows_affected?: number | null;
+  last_error?: string | null;
+  metadata?: Array<unknown> | null;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  empresa_id?: number | null;
+}
+
+export interface DeclaracionTributaria {
+  id?: number;
+  empresa_id: number;
+  tipo_declaracion: string;
+  periodo_fiscal: string;
+  fecha_inicio_periodo: string;
+  fecha_fin_periodo: string;
+  fecha_presentacion?: string | null;
+  monto_base_imponible?: number;
+  monto_impuesto?: number;
+  monto_creditos?: number;
+  monto_debitos?: number;
+  monto_a_pagar?: number;
+  monto_a_favor?: number;
+  numero_confirmacion?: string | null;
+  archivo_xml?: string | null;
+  archivo_pdf?: string | null;
+  estado?: string;
+  notas?: string | null;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface DeduccionLegal {
+  id?: number;
+  codigo: string;
+  nombre: string;
+  descripcion?: string | null;
+  tipo: string;
+  porcentaje_base?: number | null;
+  monto_fijo?: number | null;
+  aplica_sobre?: string;
+  es_obligatoria?: boolean;
+  activa?: boolean;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface Departamento {
+  id?: number;
+  nombre: string;
+  descripcion?: string | null;
+  codigo?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
 export interface DetalleAsiento {
   id?: number;
   asiento_contable_id: number;
@@ -242,6 +731,33 @@ export interface DetalleEntradaInventario {
   creado_en?: string;
   actualizado_en?: string;
   producto?: Producto | (null) | null;
+}
+
+export interface DetalleOrdenCompra {
+  id?: number;
+  orden_compra_id: number;
+  producto_id: number;
+  numero_linea?: number;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal_linea: number;
+  porcentaje_impuesto?: number;
+  monto_impuesto?: number;
+  total_linea: number;
+  detalle_adicional?: string | null;
+  activo?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface DetallePresupuesto {
+  id?: number;
+  presupuesto_id: number;
+  cuenta_contable_id: number;
+  monto_presupuestado: number;
+  activo?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
 }
 
 export interface DetalleSalidaInventario {
@@ -329,6 +845,16 @@ export interface Empresa {
   actualizado_en?: string;
 }
 
+export interface EntidadEtiqueta {
+  id?: number;
+  etiqueta_id: number;
+  entidad_tipo: string;
+  entidad_id: number;
+  activo?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
 export interface EntradaInventario {
   id?: number;
   empresa_id: number;
@@ -352,6 +878,249 @@ export interface EntradaInventario {
   detalles?: Array<DetalleEntradaInventario>;
 }
 
+export interface Etiqueta {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  color_hex?: string;
+  activo?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface ExtractoBancarioLinea {
+  id?: number;
+  empresa_id: number;
+  cuenta_bancaria_id: number;
+  conciliacion_bancaria_id?: number | null;
+  movimiento_bancario_id?: number | null;
+  banco?: string;
+  fecha_movimiento: string;
+  tipo_movimiento: string;
+  numero_referencia?: string | null;
+  descripcion: string;
+  monto: number;
+  line_seq?: number;
+  dedupe_hash: string;
+  conciliado?: boolean;
+  fecha_conciliacion?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeCertificadoDigital {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  tipo?: string;
+  numero_serie?: string | null;
+  emisor?: string | null;
+  sujeto?: string | null;
+  ruta_archivo: string;
+  fecha_emision?: string | null;
+  fecha_vencimiento?: string | null;
+  activo?: boolean;
+  valido?: boolean;
+  ambiente?: string;
+  metadata?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  deleted_at?: string | null;
+}
+
+export interface FeCodigoComercial {
+  id?: number;
+  linea_detalle_id: number;
+  orden?: number;
+  tipo: string;
+  codigo: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeDetalleSurtido {
+  id?: number;
+  linea_detalle_id: number;
+  numero_linea_surtido: number;
+  codigo_cabys_surtido: string;
+  cantidad_surtido: number;
+  unidad_medida_surtido?: string;
+  detalle_surtido: string;
+  precio_unitario_surtido: number;
+  monto_total_surtido: number;
+  monto_descuento_surtido?: number;
+  subtotal_surtido: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeInformacionReferencia {
+  id?: number;
+  comprobante_id: number;
+  tipo_doc: string;
+  tipo_doc_otro?: string | null;
+  numero?: string | null;
+  fecha_emision: string;
+  codigo?: string | null;
+  codigo_referencia_otro?: string | null;
+  razon?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeLineaDescuento {
+  id?: number;
+  linea_detalle_id: number;
+  orden?: number;
+  monto_descuento: number;
+  codigo_descuento: string;
+  codigo_descuento_otro?: string | null;
+  naturaleza_descuento?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeLineaDetalle {
+  id?: number;
+  comprobante_id: number;
+  numero_linea: number;
+  codigo_tipo?: string;
+  codigo: string;
+  codigo_comercial?: string | null;
+  detalle: string;
+  cantidad: number;
+  unidad_medida?: string;
+  unidad_medida_comercial?: string | null;
+  precio_unitario: number;
+  monto_total: number;
+  monto_descuento?: number;
+  naturaleza_descuento?: string | null;
+  subtotal: number;
+  base_imponible?: number;
+  impuesto_codigo?: string | null;
+  impuesto_codigo_tarifa?: string | null;
+  impuesto_tarifa?: number;
+  impuesto_monto?: number;
+  exoneracion_tipo_documento?: string | null;
+  exoneracion_numero_documento?: string | null;
+  exoneracion_nombre_institucion?: string | null;
+  exoneracion_fecha_emision?: string | null;
+  exoneracion_porcentaje?: number | null;
+  exoneracion_monto?: number;
+  monto_total_linea: number;
+  metadata?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  impuesto_neto?: number | null;
+  codigo_cabys?: string | null;
+  codigo_descuento?: string | null;
+  codigo_descuento_otro?: string | null;
+  partida_arancelaria?: string | null;
+  numero_vin_serie?: string | null;
+  registro_medicamento?: string | null;
+  forma_farmaceutica?: string | null;
+  factor_calculo_iva?: number | null;
+  iva_cobrado_fabrica?: string | null;
+  impuesto_asumido_emisor_fabrica?: number;
+  monto_exportacion?: number | null;
+  exoneracion_tipo_documento_otro?: string | null;
+  exoneracion_articulo?: string | null;
+  exoneracion_inciso?: string | null;
+  exoneracion_nombre_institucion_otros?: string | null;
+  exoneracion_tarifa_exonerada?: number | null;
+  tipo_transaccion?: string | null;
+}
+
+export interface FeLineaImpuesto {
+  id?: number;
+  linea_detalle_id: number;
+  codigo: string;
+  codigo_impuesto_otro?: string | null;
+  codigo_tarifa_iva?: string | null;
+  tarifa?: number | null;
+  factor_calculo_iva?: number | null;
+  monto?: number;
+  monto_exportacion?: number | null;
+  cantidad_unidad_medida?: number | null;
+  porcentaje?: number | null;
+  proporcion?: number | null;
+  volumen_unidad_consumo?: number | null;
+  impuesto_unidad?: number | null;
+  exoneracion_tipo_documento?: string | null;
+  exoneracion_tipo_documento_otro?: string | null;
+  exoneracion_numero_documento?: string | null;
+  exoneracion_articulo?: string | null;
+  exoneracion_inciso?: string | null;
+  exoneracion_nombre_institucion?: string | null;
+  exoneracion_nombre_institucion_otros?: string | null;
+  exoneracion_fecha_emision?: string | null;
+  exoneracion_tarifa_exonerada?: number | null;
+  exoneracion_monto?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  codigo_tarifa?: string | null;
+  impuesto_asumido_emisor_fabrica?: number | null;
+  dato_especifico_codigo?: string | null;
+  dato_especifico_tipo_gravamen?: string | null;
+  dato_especifico_unidad_medida?: string | null;
+  dato_especifico_cantidad_base?: number | null;
+  dato_especifico_monto_gravamen?: number | null;
+  exoneracion_porcentaje?: number | null;
+}
+
+export interface FeMedioPago {
+  id?: number;
+  comprobante_id: number;
+  tipo_medio_pago: string;
+  medio_pago_otros?: string | null;
+  total_medio_pago: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeOAuthToken {
+  id?: number;
+  ambiente: string;
+  token_type?: string;
+  expires_in: number;
+  expires_at: string;
+  scope?: string | null;
+  activo?: boolean;
+  uso_contador?: number;
+  ultimo_uso?: string | null;
+  metadata?: Array<unknown> | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  empresa_id?: number | null;
+}
+
+export interface FeOtroCargo {
+  id?: number;
+  comprobante_id: number;
+  tipo_documento_oc: string;
+  tipo_documento_otros?: string | null;
+  tercero_tipo_identificacion?: string | null;
+  tercero_numero_identificacion?: string | null;
+  nombre_tercero?: string | null;
+  detalle: string;
+  porcentaje_oc?: number | null;
+  monto_cargo: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface FeSurtidoImpuesto {
+  id?: number;
+  detalle_surtido_id: number;
+  codigo: string;
+  codigo_tarifa_iva?: string | null;
+  tarifa?: number | null;
+  monto?: number;
+  monto_exportacion?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface FormaPago {
   id?: number;
   codigo_dgt: string;
@@ -361,6 +1130,48 @@ export interface FormaPago {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
+}
+
+export interface GdprDeletionRequest {
+  user_id?: number | null;
+  email?: string | null;
+  request_type?: string | null;
+  status: string;
+  approved_at?: string | null;
+  completed_at?: string | null;
+  approved_by?: number | null;
+  reason?: string | null;
+  scope?: Array<unknown> | null;
+  data_summary?: Array<unknown> | null;
+  ip_address?: string | null;
+  action_log?: Array<unknown> | null;
+  rejection_reason?: string | null;
+  gdpr_request_id?: string | null;
+  verified_identity?: boolean;
+  identity_verified_at?: string | null;
+  verification_method?: string | null;
+  delete_after?: string | null;
+  retry_count?: number;
+  last_error?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  empresa_id?: number | null;
+}
+
+export interface HorarioRuta {
+  id?: number;
+  ruta_id: number;
+  bus_id?: number | null;
+  fecha_salida: string;
+  hora_salida: string;
+  fecha_llegada_estimada?: string | null;
+  hora_llegada_estimada?: string | null;
+  asientos_disponibles?: number | null;
+  estado: string;
+  activo?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+  empresa_id?: number | null;
 }
 
 export interface InventarioProducto {
@@ -379,6 +1190,22 @@ export interface InventarioProducto {
   producto?: Producto | (null) | null;
 }
 
+export interface LogAccesoSistema {
+  id?: number;
+  usuario_id?: number | null;
+  email?: string | null;
+  tipo_evento: string;
+  ip_address: string;
+  user_agent?: string | null;
+  metodo_autenticacion?: string | null;
+  razon_fallo?: string | null;
+  sesion_id?: string | null;
+  duracion_sesion?: number | null;
+  pais?: string | null;
+  ciudad?: string | null;
+  creado_en?: string;
+}
+
 export interface Marca {
   id?: number;
   nombre: string;
@@ -387,6 +1214,126 @@ export interface Marca {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
+}
+
+export interface MensajeHacienda {
+  id?: number;
+  empresa_id: number;
+  comprobante_id?: number | null;
+  clave_numerica: string;
+  tipo_mensaje: string;
+  codigo_respuesta?: string | null;
+  detalle_mensaje?: string | null;
+  xml_respuesta?: string | null;
+  fecha_emision: string;
+  fecha_procesamiento?: string | null;
+  estado?: string;
+  intentos_envio?: number;
+  ultimo_error?: string | null;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface ModeloBus {
+  id?: number;
+  nombre: string;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface MovimientoBancario {
+  id?: number;
+  cuenta_bancaria_id: number;
+  empresa_id: number;
+  fecha_movimiento: string;
+  fecha_valor?: string | null;
+  tipo_movimiento: string;
+  numero_referencia?: string | null;
+  descripcion: string;
+  monto: number;
+  saldo_despues?: number | null;
+  beneficiario?: string | null;
+  conciliado?: boolean;
+  fecha_conciliacion?: string | null;
+  asiento_contable_id?: number | null;
+  notas?: string | null;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface MovimientoCajaChica {
+  id?: number;
+  caja_chica_id: number;
+  fecha_movimiento: string;
+  tipo_movimiento: string;
+  monto: number;
+  numero_comprobante?: string | null;
+  concepto: string;
+  cuenta_contable_id?: number | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface MovimientoPresupuesto {
+  id?: number;
+  empresa_id: number;
+  sucursal_id?: number | null;
+  detalle_presupuesto_id: number;
+  monto: number;
+  fecha: string;
+  descripcion: string;
+  tipo?: string;
+  referencia_tipo?: string | null;
+  referencia_id?: number | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  usuario_creacion_id?: number | null;
+  usuario_modificacion_id?: number | null;
+  usuario_eliminacion_id?: number | null;
+  creado_en?: string;
+  actualizado_en?: string;
+  eliminado_en?: string | null;
+}
+
+export interface NominaEmpleado {
+  id?: number;
+  periodo_nomina_id: number;
+  empleado_id: number;
+  salario_bruto?: number;
+  horas_extras?: number;
+  monto_horas_extras?: number;
+  bonificaciones?: number;
+  total_devengado?: number;
+  deducciones_ccss?: number;
+  deducciones_impuesto_renta?: number;
+  otras_deducciones?: number;
+  total_deducciones?: number;
+  salario_neto?: number;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+  empresa_id?: number | null;
+}
+
+export interface Notificacion {
+  id?: number;
+  usuario_id: number;
+  empresa_id: number;
+  tipo: string;
+  titulo: string;
+  mensaje: string;
+  datos?: Array<unknown> | null;
+  leida?: boolean;
+  leida_en?: string | null;
+  url?: string | null;
+  prioridad?: number;
+  creado_en?: string;
 }
 
 export interface OrdenCompra {
@@ -410,6 +1357,26 @@ export interface OrdenCompra {
   proveedor?: Proveedor | (null) | null;
 }
 
+export interface OutboxEvent {
+  id?: number;
+  uuid: string;
+  empresa_id: number;
+  aggregate_type: string;
+  aggregate_id?: string | null;
+  event_type: string;
+  channel?: string;
+  payload: Array<unknown>;
+  status?: string;
+  attempts?: number;
+  max_attempts?: number;
+  available_at?: string;
+  dispatched_at?: string | null;
+  failed_at?: string | null;
+  last_error?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface Pago {
   id?: number;
   cuenta_por_cobrar_id: number;
@@ -418,6 +1385,91 @@ export interface Pago {
   monto_pago: number;
   numero_referencia?: string | null;
   moneda?: string;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface PagoCuentaCobrar {
+  id?: number;
+  cuenta_por_cobrar_id: number;
+  forma_pago_id: number;
+  fecha_pago: string;
+  monto_pago: number;
+  numero_referencia?: string | null;
+  moneda?: string;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface PagoCuentaPagar {
+  id?: number;
+  cuenta_por_pagar_id: number;
+  forma_pago_id: number;
+  fecha_pago: string;
+  monto_pago: number;
+  numero_referencia?: string | null;
+  moneda?: string;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface PagoNomina {
+  id?: number;
+  empresa_id: number;
+  empleado_id: number;
+  periodo_nomina_id?: number | null;
+  fecha_pago: string;
+  monto_bruto: number;
+  total_deducciones: number;
+  monto_neto_pagado: number;
+  metodo_pago_id?: number | null;
+  referencia_pago?: string | null;
+  estado?: string;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface ParametroPlanilla {
+  id?: number;
+  vigente_desde: string;
+  vigente_hasta?: string | null;
+  tipo: string;
+  clave: string;
+  nombre: string;
+  porcentaje?: number | null;
+  monto_desde?: number | null;
+  monto_hasta?: number | null;
+  monto_fijo?: number | null;
+  orden?: number;
+  descripcion?: string | null;
+  activo?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface PeriodoNomina {
+  id?: number;
+  empresa_id: number;
+  nombre_periodo: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  fecha_pago?: string | null;
+  estado?: string;
+  total_salarios?: number;
+  total_deducciones?: number;
+  total_neto?: number;
   observaciones?: string | null;
   activo?: boolean;
   eliminado?: boolean;
@@ -435,6 +1487,42 @@ export interface Permiso {
   eliminado?: boolean;
   creado_en?: string;
   actualizado_en?: string;
+}
+
+export interface PlanillaCcss {
+  id?: number;
+  empresa_id: number;
+  periodo_nomina_id?: number | null;
+  periodo: string;
+  fecha_generacion: string;
+  fecha_presentacion?: string | null;
+  numero_planilla?: string | null;
+  total_empleados: number;
+  total_salarios: number;
+  total_cuota_obrera: number;
+  total_cuota_patronal: number;
+  total_a_pagar: number;
+  archivo_xml?: string | null;
+  archivo_pdf?: string | null;
+  estado?: string;
+  fecha_pago?: string | null;
+  notas?: string | null;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface Presupuesto {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  periodo_inicio: string;
+  periodo_fin: string;
+  estado: string;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
 }
 
 export interface Producto {
@@ -488,6 +1576,74 @@ export interface Proveedor {
   actualizado_en?: string;
 }
 
+export interface RegimenTributario {
+  id?: number;
+  codigo: string;
+  nombre: string;
+  descripcion?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface ReporteProgramado {
+  id?: number;
+  empresa_id: number;
+  usuario_id: number;
+  nombre: string;
+  tipo_reporte: string;
+  frecuencia: string;
+  formato?: string;
+  filtros?: Array<unknown> | null;
+  destinatarios: Array<unknown>;
+  dia_semana?: string | null;
+  dia_mes?: number | null;
+  hora_envio?: string;
+  ultima_ejecucion?: string | null;
+  proxima_ejecucion?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+}
+
+export interface Reserva {
+  id?: number;
+  empresa_id: number;
+  cliente_id: number;
+  usuario_id?: number | null;
+  servicio: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  estado?: string;
+  monto_total?: number;
+  notas?: string | null;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
+  eliminado_en?: string | null;
+}
+
+export interface RetencionImpuesto {
+  id?: number;
+  empresa_id: number;
+  proveedor_id?: number | null;
+  compra_id?: number | null;
+  venta_id?: number | null;
+  tipo_retencion: string;
+  porcentaje_retencion: number;
+  monto_base: number;
+  monto_retenido: number;
+  numero_comprobante?: string | null;
+  fecha_retencion: string;
+  periodo_declaracion: string;
+  declarado?: boolean;
+  notas?: string | null;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface Rol {
   id?: number;
   nombre: string;
@@ -497,6 +1653,80 @@ export interface Rol {
   creado_en?: string;
   actualizado_en?: string;
   permisos?: Array<Permiso>;
+}
+
+export interface RolPermiso {
+  id?: number;
+  rol_id: number;
+  permiso_id: number;
+  activo?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface RolUsuario {
+  id?: number;
+  usuario_id: number;
+  rol_id: number;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface Ruta {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  origen: string;
+  destino: string;
+  distancia_km?: number | null;
+  duracion_estimada?: number | null;
+  tarifa_base: number;
+  observaciones?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface RutaParada {
+  id?: number;
+  empresa_id: number;
+  ruta_id: number;
+  nombre: string;
+  codigo?: string | null;
+  orden: number;
+  ciudad?: string | null;
+  direccion?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  distancia_km_origen?: number;
+  minutos_estimados_origen?: number;
+  es_terminal?: boolean;
+  permite_abordaje?: boolean;
+  permite_bajada?: boolean;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface RutaTarifaTramo {
+  id?: number;
+  empresa_id: number;
+  ruta_id: number;
+  parada_origen_id: number;
+  parada_destino_id: number;
+  precio_general: number;
+  precio_adulto_mayor?: number;
+  precio_estudiante?: number | null;
+  precio_menor?: number | null;
+  codigo_resolucion_aresep?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
 }
 
 export interface SalidaInventario {
@@ -522,6 +1752,34 @@ export interface SalidaInventario {
   proveedor?: Proveedor | (null) | null;
   venta?: Venta | (null) | null;
   detalles?: Array<DetalleSalidaInventario>;
+}
+
+export interface SesionUsuario {
+  id?: number;
+  usuario_id: number;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  ultimo_acceso?: string;
+  activo?: boolean;
+  creado_en?: string;
+}
+
+export interface Subscription {
+  id?: number;
+  tenant_id: string;
+  empresa_id?: number | null;
+  usuario_id?: number | null;
+  plan?: string;
+  status?: string;
+  max_users?: number;
+  max_invoices_month?: number;
+  max_ai_queries_month?: number;
+  current_period_end?: string | null;
+  creado_en?: string;
+  actualizado_en?: string;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
+  stripe_price_id?: string | null;
 }
 
 export interface Sucursal {
@@ -551,6 +1809,79 @@ export interface TasaImpuesto {
   tipoImpuesto?: TipoImpuesto | (null) | null;
 }
 
+export interface TenantBillingCard {
+  id?: number;
+  empresa_id: number;
+  brand: string;
+  last4: string;
+  exp_month: string;
+  exp_year: string;
+  holder: string;
+  stripe_payment_method_id?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface TenantDomain {
+  id?: number;
+  empresa_id: number;
+  domain: string;
+  status?: string;
+  ssl_enabled?: boolean;
+  type?: string;
+  cname_target?: string | null;
+  verified_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface TenantUsage {
+  id?: number;
+  tenant_id: string;
+  active_users_count?: number;
+  invoices_count_current_month?: number;
+  ai_queries_count_current_month?: number;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface TipoCambioHistorial {
+  id?: number;
+  fecha: string;
+  moneda_origen?: string;
+  moneda_destino?: string;
+  tasa_compra: number;
+  tasa_venta: number;
+  fuente?: string;
+  creado_en?: string;
+}
+
+export interface TipoCliente {
+  id?: number;
+  codigo: string;
+  nombre: string;
+  descripcion?: string | null;
+  descuento_default?: number;
+  dias_credito_default?: number;
+  activo?: boolean;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface TipoComprobanteFe {
+  id?: number;
+  codigo_dgt: string;
+  nombre: string;
+  descripcion?: string | null;
+  requiere_referencia?: boolean;
+  permite_exportacion?: boolean;
+  activo?: boolean;
+  eliminado?: boolean;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface TipoCuenta {
   id?: number;
   nombre: string;
@@ -574,11 +1905,53 @@ export interface TipoImpuesto {
   actualizado_en?: string;
 }
 
+export interface TiqueteDetalle {
+  id?: number;
+  detalle_venta_id: number;
+  horario_ruta_id: number;
+  asiento_numero: string;
+  nombre_pasajero?: string | null;
+  identificacion_pasajero?: string | null;
+  precio_final_tiquete: number;
+  estado: string;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+  parada_origen_id?: number | null;
+  parada_destino_id?: number | null;
+  tipo_tarifa?: string;
+  bloqueo_temporal_id?: number | null;
+  empresa_id?: number | null;
+  codigo_boleto?: string | null;
+  pasarela_referencia?: string | null;
+  estado_pago?: string;
+  cambiado_a_tiquete_id?: number | null;
+  motivo_cambio?: string | null;
+  diferencia_tarifa_cambio?: number | null;
+}
+
 export interface UnidadMedida {
   id?: number;
   codigo_dgt: string;
   nombre: string;
   descripcion?: string | null;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+}
+
+export interface UrlShortener {
+  id?: number;
+  empresa_id: number;
+  usuario_id?: number | null;
+  url_original: string;
+  url_corta: string;
+  slug: string;
+  clicks?: number;
+  descripcion?: string | null;
+  expira_en?: string | null;
   activo?: boolean;
   eliminado?: boolean;
   creado_en?: string;
@@ -629,6 +2002,57 @@ export interface Venta {
   actualizado_en?: string;
   cliente?: Cliente | (null) | null;
   detalles?: Array<DetalleVenta>;
+}
+
+export interface Webhook {
+  id?: number;
+  empresa_id: number;
+  nombre: string;
+  url: string;
+  eventos: Array<unknown>;
+  descripcion?: string | null;
+  timeout_segundos?: number;
+  max_reintentos?: number;
+  activo?: boolean;
+  eliminado?: boolean;
+  creado_en?: string;
+  actualizado_en?: string;
+  consecutive_failures?: number;
+  auto_paused_at?: string | null;
+  last_failure_at?: string | null;
+  last_failure_reason?: string | null;
+}
+
+export interface WebhookLog {
+  id?: number;
+  webhook_id: number;
+  empresa_id: number;
+  evento: string;
+  estado?: string;
+  codigo_respuesta?: number | null;
+  latencia_ms?: number | null;
+  payload_size?: number | null;
+  payload?: Array<unknown> | null;
+  respuesta?: string | null;
+  error?: string | null;
+  intento?: number;
+  proximo_reintento_en?: string | null;
+  creado_en?: string;
+}
+
+export interface ZonaGeografica {
+  id?: number;
+  empresa_id?: number | null;
+  codigo: string;
+  nombre: string;
+  tipo: string;
+  zona_padre_id?: number | null;
+  provincias_incluidas?: Array<unknown> | null;
+  vendedor_asignado_id?: number | null;
+  activa?: boolean;
+  eliminado?: boolean;
+  creado_en?: string | null;
+  actualizado_en?: string | null;
 }
 
 // ============================================================================
@@ -1069,6 +2493,12 @@ export interface SenselabApiPaths {
   "/api/v1/transport/trips/{trip}/release-seat": { POST: { operationId: "932f9b2b5953fec6f6a8ed2213297047" } };
   "/api/v1/transport/trips/{trip}/seatmap": { GET: { operationId: "1339d10aa72dc860aaf7fa924db92ea4" } };
   "/api/v5/api-keys/verify": { GET: { operationId: "verifyApiKey" } };
+  "/api/v5/b2b/clientes": { GET: { operationId: "b2bListClientes" }; POST: { operationId: "b2bStoreCliente" } };
+  "/api/v5/b2b/comprobantes": { GET: { operationId: "b2bListComprobantes" }; POST: { operationId: "b2bStoreComprobante" } };
+  "/api/v5/b2b/comprobantes/{id}/estado": { GET: { operationId: "b2bGetComprobanteEstado" } };
+  "/api/v5/b2b/pagos": { POST: { operationId: "b2bStorePago" } };
+  "/api/v5/b2b/productos": { GET: { operationId: "b2bListProductos" } };
+  "/api/v5/b2b/ventas": { GET: { operationId: "b2bListVentas" }; POST: { operationId: "b2bStoreVenta" } };
   "/api/v5/billing/card": { GET: { operationId: "getTenantBillingCard" }; POST: { operationId: "saveTenantBillingCard" }; DELETE: { operationId: "deleteTenantBillingCard" } };
   "/api/v5/billing/stripe-webhook": { POST: { operationId: "handleStripeWebhook" } };
   "/api/v5/billing/subscription/upgrade": { POST: { operationId: "upgradeTenantSubscription" } };
@@ -1076,7 +2506,9 @@ export interface SenselabApiPaths {
   "/api/v5/platform/users": { GET: { operationId: "platformListUsers" } };
   "/api/v5/platform/users/{tenantId}/override": { POST: { operationId: "platformOverrideTenantPlan" } };
   "/api/v5/tenant/api-keys": { GET: { operationId: "listTenantApiKeys" }; POST: { operationId: "storeTenantApiKey" } };
+  "/api/v5/tenant/api-keys/scopes": { GET: { operationId: "listTenantApiKeyScopes" } };
   "/api/v5/tenant/api-keys/{id}/revoke": { POST: { operationId: "revokeTenantApiKey" } };
+  "/api/v5/tenant/api-keys/{id}/rotate": { POST: { operationId: "rotateTenantApiKey" } };
   "/api/v5/tenant/branding": { GET: { operationId: "portalGetTenantBranding" }; POST: { operationId: "portalUpdateTenantBranding" } };
   "/api/v5/tenant/domains": { GET: { operationId: "portalListTenantDomains" }; POST: { operationId: "portalStoreTenantDomain" } };
   "/api/v5/tenant/domains/{domain}/verify": { POST: { operationId: "portalVerifyTenantDomain" } };
@@ -1099,8 +2531,11 @@ export interface SenselabApiPaths {
   "/api/ventas/{venta}": { GET: { operationId: "168d4fbbd886dffe84bd0f80ef5f8046" }; PUT: { operationId: "676e6a381c5493b62fe0be792a1103c3" }; DELETE: { operationId: "bd4b949b15c30a127f287d778d1fc089" } };
   "/api/webhooks": { GET: { operationId: "5ab6d9beb08c23bff63c3cd2edf54dc2" }; POST: { operationId: "424e094ce4eabc47c1da9889224beef5" } };
   "/api/webhooks/eventos-disponibles": { GET: { operationId: "72873d0d2951f7539ecb36e72d0efa61" } };
+  "/api/webhooks/outbox/dead-letters": { GET: { operationId: "listOutboxDeadLetters" } };
+  "/api/webhooks/outbox/{id}/retry": { POST: { operationId: "retryOutboxDeadLetter" } };
   "/api/webhooks/{webhook}": { GET: { operationId: "28269c2570258eb01873fc1f4b96545a" }; PUT: { operationId: "144733712ada9312f5624c1563a92c31" }; DELETE: { operationId: "a1ac143728655f7419224259c78e299d" } };
   "/api/webhooks/{webhook}/logs": { GET: { operationId: "fe26258aefb459b11fe8d2246aaa36eb" } };
+  "/api/webhooks/{webhook}/reactivar": { POST: { operationId: "reactivateWebhook" } };
   "/api/webhooks/{webhook}/regenerar-secret": { POST: { operationId: "10483067b19f1b0d8e673b70cc74fa9e" } };
   "/api/webhooks/{webhook}/test": { POST: { operationId: "dd3642267cc141f5477f936f3435627c" } };
   "/api/zonas-geograficas": { GET: { operationId: "b50adc3c7750f96f5f6a07450c7eb4a7" }; POST: { operationId: "7a6579c2b5a024e019aad95dd23fd716" } };

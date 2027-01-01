@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Events\OrdenCompraAprobadaEvent;
+use App\Events\OrdenCompraCreadaEvent;
 use App\Exceptions\CompraException;
 use App\Models\AsientoContable;
 use App\Models\CuentaPorPagar;
 use App\Models\DetalleOrdenCompra;
 use App\Models\EntradaInventario;
 use App\Models\OrdenCompra;
+use App\Models\OutboxEvent;
 use App\Services\Compras\KardexReplayService;
 use App\Services\Compras\OrdenCompraReceptionService;
+use App\Services\Outbox\OutboxService;
 use App\Support\Money\BcMath;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +141,26 @@ class OrdenCompraService
                 'total_orden' => $totalOrden,
             ]);
 
+            $payload = [
+                'orden_compra_id' => $orden->id,
+                'numero_orden' => $orden->numero_orden,
+                'proveedor_id' => $orden->proveedor_id,
+                'total_orden' => $totalOrden,
+                'estado' => $orden->estado,
+            ];
+            $empresaIdOc = (int) $orden->empresa_id;
+            app(OutboxService::class)->record(
+                $empresaIdOc,
+                'orden_compra.creada',
+                $payload,
+                'orden_compra',
+                $orden->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            DB::afterCommit(static function () use ($empresaIdOc, $payload): void {
+                OrdenCompraCreadaEvent::dispatch($empresaIdOc, $payload, true);
+            });
+
             return $orden->load(['proveedor', 'detalles.producto']);
         });
     }
@@ -211,6 +235,25 @@ class OrdenCompraService
             }
 
             $locked->update(['estado' => 'confirmada']);
+
+            $empresaIdOc = (int) $locked->empresa_id;
+            $payload = [
+                'orden_compra_id' => $locked->id,
+                'numero_orden' => $locked->numero_orden,
+                'proveedor_id' => $locked->proveedor_id,
+                'estado' => 'confirmada',
+            ];
+            app(OutboxService::class)->record(
+                $empresaIdOc,
+                'orden_compra.aprobada',
+                $payload,
+                'orden_compra',
+                $locked->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            DB::afterCommit(static function () use ($empresaIdOc, $payload): void {
+                OrdenCompraAprobadaEvent::dispatch($empresaIdOc, $payload, true);
+            });
 
             return $locked->fresh(['proveedor', 'detalles.producto', 'empresa']) ?? $locked;
         });

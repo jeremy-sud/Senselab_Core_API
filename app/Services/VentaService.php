@@ -7,6 +7,8 @@ namespace App\Services;
 use App\DTOs\API\VentaCreateDTO;
 use App\Events\InventarioBajoEvent;
 use App\Events\VentaCreadaEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Exceptions\VentaException;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Models\Almacen;
@@ -23,6 +25,7 @@ use App\Services\Ventas\VentaElectronicInvoiceOrchestrator;
 use App\Services\Ventas\VentaPdfReportBuilder;
 use App\Services\Ventas\VentaStockDetailProcessor;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -191,11 +194,32 @@ class VentaService
                 'estado' => $venta->estado_venta,
             ];
 
+            $outbox = app(OutboxService::class);
+            $outbox->record(
+                $empresaId,
+                'venta.creada',
+                $ventaEventPayload,
+                'venta',
+                $venta->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+
+            foreach ($productosBajoStock as $alerta) {
+                $outbox->record(
+                    $empresaId,
+                    'inventario.bajo',
+                    $alerta,
+                    'producto',
+                    $alerta['producto_id'] ?? null,
+                    OutboxEvent::CHANNEL_WEBHOOK
+                );
+            }
+
             DB::afterCommit(static function () use ($empresaId, $comprobanteId, $certificadoId, $ventaEventPayload, $productosBajoStock): void {
-                VentaCreadaEvent::dispatch($empresaId, $ventaEventPayload);
+                VentaCreadaEvent::dispatch($empresaId, $ventaEventPayload, true);
 
                 foreach ($productosBajoStock as $alerta) {
-                    InventarioBajoEvent::dispatch($empresaId, $alerta);
+                    InventarioBajoEvent::dispatch($empresaId, $alerta, true);
                 }
 
                 if ($certificadoId !== null) {
@@ -246,7 +270,35 @@ class VentaService
         ])
             ->with('cliente')
             ->orderBy('fecha_venta', 'desc')
+            ->orderBy('id', 'desc')
             ->paginate($perPage);
+    }
+
+    /**
+     * Listado de ventas con paginación por cursor (`?pagination=cursor` — FASE 69.3).
+     *
+     * @return CursorPaginator<int, Venta>
+     */
+    public function listarCursor(
+        int $perPage = 15,
+        ?string $cursor = null,
+        ?int $clienteId = null,
+        ?\DateTime $inicio = null,
+        ?\DateTime $fin = null
+    ): CursorPaginator {
+        $query = Venta::with(['empresa', 'sucursal', 'cliente']);
+
+        if ($clienteId !== null) {
+            $query->where('cliente_id', $clienteId);
+        }
+
+        if ($inicio !== null && $fin !== null) {
+            $query->whereBetween('fecha_venta', [$inicio->format('Y-m-d'), $fin->format('Y-m-d')])
+                ->orderBy('fecha_venta', 'desc');
+        }
+
+        return $query->orderBy('id', 'desc')
+            ->cursorPaginate(max(1, min(100, $perPage)), ['*'], 'cursor', $cursor);
     }
 
     public function totalEnPeriodo(\DateTime $inicio, \DateTime $fin): float
