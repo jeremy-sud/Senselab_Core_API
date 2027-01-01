@@ -13,6 +13,16 @@ class ConsultarAresepPliegoRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('refresh') && is_string($this->input('refresh'))) {
+            $parsed = filter_var($this->input('refresh'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->merge(['refresh' => $parsed]);
+            }
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
