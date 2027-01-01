@@ -60,10 +60,11 @@ class TenantApiKeyController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['name', 'environment'],
+                required: ['name'],
                 properties: [
                     new OA\Property(property: 'name', type: 'string', maxLength: 100, example: 'Facturador Web Principal'),
-                    new OA\Property(property: 'environment', type: 'string', enum: ['live', 'sandbox'], example: 'live'),
+                    new OA\Property(property: 'environment', type: 'string', enum: ['live', 'sandbox'], nullable: true, example: 'live'),
+                    new OA\Property(property: 'scopes', type: 'array', items: new OA\Items(type: 'string', example: 'invoices:read'), nullable: true),
                 ]
             )
         ),
@@ -76,6 +77,7 @@ class TenantApiKeyController extends Controller
     )]
     public function store(StoreTenantApiKeyRequest $request): JsonResponse
     {
+        /** @var array{name: string, environment?: string|null, scopes?: list<string>} $validated */
         $validated = $request->validated();
 
         /** @var Usuario $user */
@@ -83,8 +85,9 @@ class TenantApiKeyController extends Controller
 
         $created = $this->apiKeyService->generar(
             (int) $user->empresa_id,
-            (string) $validated['name'],
-            (string) $validated['environment']
+            $validated['name'],
+            $validated['environment'] ?? null,
+            $validated['scopes'] ?? null
         );
 
         return response()->json($created, 201);

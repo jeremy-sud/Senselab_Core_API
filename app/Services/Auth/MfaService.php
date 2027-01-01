@@ -30,7 +30,7 @@ class MfaService
      * Inicia (o reinicia) el enrolamiento: guarda un secreto pendiente que NO exige MFA
      * hasta que el usuario confirme un código válido.
      *
-     * @return array{secret: string, otpauth_url: string}
+     * @return array{secret: string, otpauth_url: string, otpauth_uri: string}
      */
     public function beginEnrollment(Usuario $usuario): array
     {
@@ -50,9 +50,12 @@ class MfaService
             'mfa_last_used_step' => null,
         ])->save();
 
+        $provisioningUri = $this->totp->provisioningUri($secret, $usuario->email);
+
         return [
             'secret' => $secret,
-            'otpauth_url' => $this->totp->provisioningUri($secret, $usuario->email),
+            'otpauth_url' => $provisioningUri,
+            'otpauth_uri' => $provisioningUri,
         ];
     }
 

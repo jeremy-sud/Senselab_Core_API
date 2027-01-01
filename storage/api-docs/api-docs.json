@@ -15806,7 +15806,7 @@
                     "Seguridad"
                 ],
                 "summary": "Iniciar la configuración del doble factor",
-                "description": "Genera un secreto TOTP pendiente para el usuario autenticado. No exige MFA hasta confirmarlo con /mfa-confirm. También acepta GET por compatibilidad con clientes anteriores.",
+                "description": "Genera un secreto TOTP pendiente para el usuario autenticado. No exige MFA hasta confirmarlo con /mfa-confirm.",
                 "operationId": "mfaSetup",
                 "responses": {
                     "200": {
@@ -15820,6 +15820,10 @@
                                             "example": "JBSWY3DPEHPK3PXP"
                                         },
                                         "otpauth_url": {
+                                            "type": "string",
+                                            "example": "otpauth://totp/Senselab:usuario%40correo.com?secret=..."
+                                        },
+                                        "otpauth_uri": {
                                             "type": "string",
                                             "example": "otpauth://totp/Senselab:usuario%40correo.com?secret=..."
                                         }
@@ -20110,6 +20114,144 @@
                     },
                     "403": {
                         "description": "No autorizado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/platform/users": {
+            "get": {
+                "tags": [
+                    "Plataforma"
+                ],
+                "summary": "Listar directorio global de inquilinos y usuarios (Super Administrador)",
+                "operationId": "platformListUsers",
+                "responses": {
+                    "200": {
+                        "description": "Listado de usuarios e inquilinos del ecosistema"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Requiere rol Super Administrador"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/platform/activity": {
+            "get": {
+                "tags": [
+                    "Plataforma"
+                ],
+                "summary": "Listar bitácora global de actividad del ecosistema (Super Administrador)",
+                "operationId": "platformListActivity",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Eventos recientes de auditoría del ecosistema"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Requiere rol Super Administrador"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/platform/users/{tenantId}/override": {
+            "post": {
+                "tags": [
+                    "Plataforma"
+                ],
+                "summary": "Modificar plan o estado de un inquilino (Super Administrador)",
+                "operationId": "platformOverrideTenantPlan",
+                "parameters": [
+                    {
+                        "name": "tenantId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "sl_tenant_000002"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "plan",
+                                    "plan_status"
+                                ],
+                                "properties": {
+                                    "plan": {
+                                        "type": "string",
+                                        "example": "pro",
+                                        "enum": [
+                                            "free",
+                                            "starter",
+                                            "pro",
+                                            "business",
+                                            "enterprise"
+                                        ]
+                                    },
+                                    "plan_status": {
+                                        "type": "string",
+                                        "example": "active",
+                                        "enum": [
+                                            "active",
+                                            "suspended"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Plan/estado actualizado; retorna listado actualizado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Requiere rol Super Administrador"
+                    },
+                    "404": {
+                        "description": "Inquilino no encontrado"
+                    },
+                    "422": {
+                        "description": "Datos inválidos o intento de suspender cuenta fundadora"
                     }
                 },
                 "security": [
@@ -24628,8 +24770,7 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "name",
-                                    "environment"
+                                    "name"
                                 ],
                                 "properties": {
                                     "name": {
@@ -24640,10 +24781,19 @@
                                     "environment": {
                                         "type": "string",
                                         "example": "live",
+                                        "nullable": true,
                                         "enum": [
                                             "live",
                                             "sandbox"
                                         ]
+                                    },
+                                    "scopes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "example": "invoices:read"
+                                        },
+                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -24738,6 +24888,189 @@
                 "security": [
                     {
                         "apiKey": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/billing/card": {
+            "get": {
+                "tags": [
+                    "Suscripciones"
+                ],
+                "summary": "Obtener tarjeta vinculada del inquilino",
+                "description": "Obtiene los metadatos de la tarjeta vinculada al inquilino, o null si no tiene tarjeta registrada.",
+                "operationId": "getTenantBillingCard",
+                "responses": {
+                    "200": {
+                        "description": "Metadatos de tarjeta vinculada o null si no existe",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "has_card": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "brand": {
+                                            "type": "string",
+                                            "example": "visa"
+                                        },
+                                        "last4": {
+                                            "type": "string",
+                                            "example": "4242"
+                                        },
+                                        "expDate": {
+                                            "type": "string",
+                                            "example": "12/29"
+                                        },
+                                        "exp_month": {
+                                            "type": "string",
+                                            "example": "12"
+                                        },
+                                        "exp_year": {
+                                            "type": "string",
+                                            "example": "2029"
+                                        },
+                                        "holder": {
+                                            "type": "string",
+                                            "example": "Carlos Mendoza"
+                                        }
+                                    },
+                                    "type": "object",
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Suscripciones"
+                ],
+                "summary": "Guardar metadatos de tarjeta vinculada del inquilino",
+                "description": "Registra o actualiza los metadatos seguros (sin PAN/CVC) de la tarjeta del inquilino.",
+                "operationId": "saveTenantBillingCard",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "brand",
+                                    "last4",
+                                    "expDate",
+                                    "holder"
+                                ],
+                                "properties": {
+                                    "brand": {
+                                        "type": "string",
+                                        "example": "visa",
+                                        "enum": [
+                                            "visa",
+                                            "mastercard",
+                                            "amex",
+                                            "discover",
+                                            "generic"
+                                        ]
+                                    },
+                                    "last4": {
+                                        "type": "string",
+                                        "example": "4242"
+                                    },
+                                    "expDate": {
+                                        "type": "string",
+                                        "example": "12/29"
+                                    },
+                                    "holder": {
+                                        "type": "string",
+                                        "example": "Carlos Mendoza",
+                                        "maxLength": 120
+                                    },
+                                    "stripe_payment_method_id": {
+                                        "type": "string",
+                                        "example": "pm_1Q2w3e4r5t6y",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tarjeta registrada o actualizada exitosamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    },
+                    "422": {
+                        "description": "Datos inválidos o intento de envío de PAN/CVC"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Suscripciones"
+                ],
+                "summary": "Eliminar tarjeta vinculada del inquilino",
+                "description": "Desvincula la tarjeta registrada del inquilino autenticado.",
+                "operationId": "deleteTenantBillingCard",
+                "responses": {
+                    "200": {
+                        "description": "Tarjeta desvinculada correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "removed": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Tarjeta desvinculada correctamente."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso editar-configuracion"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
                     }
                 ]
             }
@@ -28584,6 +28917,107 @@
                     },
                     "404": {
                         "description": "No encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/user/preferences": {
+            "get": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Obtener preferencias del usuario autenticado",
+                "description": "Obtiene las preferencias actuales del usuario autenticado.",
+                "operationId": "getUserPreferences",
+                "responses": {
+                    "200": {
+                        "description": "Preferencias actuales del usuario",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "newsletter": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "subscribe_newsletter": {
+                                            "type": "boolean",
+                                            "example": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Portal B2B"
+                ],
+                "summary": "Actualizar preferencias del usuario autenticado",
+                "description": "Actualiza y persiste las preferencias del usuario autenticado.",
+                "operationId": "updateUserPreferences",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "newsletter": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "subscribe_newsletter": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Preferencias actualizadas correctamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "newsletter": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "subscribe_newsletter": {
+                                            "type": "boolean",
+                                            "example": true
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
                     }
                 },
                 "security": [
@@ -36078,6 +36512,10 @@
         {
             "name": "Roles y Permisos",
             "description": "Roles y Permisos"
+        },
+        {
+            "name": "Plataforma",
+            "description": "Plataforma"
         },
         {
             "name": "Proveedores",

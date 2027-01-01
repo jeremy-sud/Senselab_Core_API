@@ -196,9 +196,10 @@ class MfaAuthTest extends TestCase
 
         $response = $this->authenticatedJson('POST', '/api/v5/tenant/security/mfa-setup', [], $usuario);
 
-        $response->assertOk()->assertJsonStructure(['secret', 'otpauth_url']);
+        $response->assertOk()->assertJsonStructure(['secret', 'otpauth_url', 'otpauth_uri']);
         $this->assertMatchesRegularExpression('/^[A-Z2-7]{32}$/', $response->json('secret'));
         $this->assertStringStartsWith('otpauth://totp/Senselab:', $response->json('otpauth_url'));
+        $this->assertSame($response->json('otpauth_url'), $response->json('otpauth_uri'));
         $this->assertStringNotContainsString('qrserver', $response->json('otpauth_url'));
 
         $this->assertFalse((bool) $usuario->fresh()->mfa_enabled);
@@ -404,6 +405,9 @@ class MfaAuthTest extends TestCase
             'revocar llave api' => ['POST', '/api/v5/tenant/api-keys/1/revoke'],
             'ver metodos de pago' => ['GET', '/api/v5/tenant/payment-methods'],
             'guardar metodo de pago' => ['POST', '/api/v5/tenant/payment-methods'],
+            'ver tarjeta vinculada' => ['GET', '/api/v5/billing/card'],
+            'guardar tarjeta vinculada' => ['POST', '/api/v5/billing/card'],
+            'eliminar tarjeta vinculada' => ['DELETE', '/api/v5/billing/card'],
             'verificar dominio' => ['POST', '/api/v5/tenant/domains/ejemplo.com/verify'],
             'editar datos de la empresa' => ['POST', '/api/v5/tenant/branding'],
         ];

@@ -2,7 +2,7 @@
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
  * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.4.0)
- * Schemas: 34 | Paths: 464
+ * Schemas: 34 | Paths: 469
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
@@ -1069,8 +1069,12 @@ export interface SenselabApiPaths {
   "/api/v1/transport/trips/{trip}/release-seat": { POST: { operationId: "932f9b2b5953fec6f6a8ed2213297047" } };
   "/api/v1/transport/trips/{trip}/seatmap": { GET: { operationId: "1339d10aa72dc860aaf7fa924db92ea4" } };
   "/api/v5/api-keys/verify": { GET: { operationId: "verifyApiKey" } };
+  "/api/v5/billing/card": { GET: { operationId: "getTenantBillingCard" }; POST: { operationId: "saveTenantBillingCard" }; DELETE: { operationId: "deleteTenantBillingCard" } };
   "/api/v5/billing/stripe-webhook": { POST: { operationId: "handleStripeWebhook" } };
   "/api/v5/billing/subscription/upgrade": { POST: { operationId: "upgradeTenantSubscription" } };
+  "/api/v5/platform/activity": { GET: { operationId: "platformListActivity" } };
+  "/api/v5/platform/users": { GET: { operationId: "platformListUsers" } };
+  "/api/v5/platform/users/{tenantId}/override": { POST: { operationId: "platformOverrideTenantPlan" } };
   "/api/v5/tenant/api-keys": { GET: { operationId: "listTenantApiKeys" }; POST: { operationId: "storeTenantApiKey" } };
   "/api/v5/tenant/api-keys/{id}/revoke": { POST: { operationId: "revokeTenantApiKey" } };
   "/api/v5/tenant/branding": { GET: { operationId: "portalGetTenantBranding" }; POST: { operationId: "portalUpdateTenantBranding" } };
@@ -1088,6 +1092,7 @@ export interface SenselabApiPaths {
   "/api/v5/tenant/webhooks": { GET: { operationId: "portalListTenantWebhooks" }; POST: { operationId: "portalCreateTenantWebhook" } };
   "/api/v5/tenant/webhooks/{id}": { PUT: { operationId: "portalUpdateTenantWebhook" }; DELETE: { operationId: "portalDeleteTenantWebhook" } };
   "/api/v5/tenant/webhooks/{id}/test": { POST: { operationId: "portalTestTenantWebhook" } };
+  "/api/v5/user/preferences": { GET: { operationId: "getUserPreferences" }; POST: { operationId: "updateUserPreferences" } };
   "/api/v5/user/profile": { GET: { operationId: "getTenantProfile" } };
   "/api/ventas": { GET: { operationId: "03434eeccfa8b0fa5fba075e38211d82" }; POST: { operationId: "da4308a086d8e9072b3661a5db17f72d" } };
   "/api/ventas/reportes/pdf": { POST: { operationId: "generateVentasPdfReport" } };

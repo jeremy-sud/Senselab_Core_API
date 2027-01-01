@@ -20,7 +20,9 @@ class StoreTenantApiKeyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'environment' => ['required', 'in:live,sandbox'],
+            'environment' => ['sometimes', 'nullable', 'in:live,sandbox'],
+            'scopes' => ['sometimes', 'array', 'max:10'],
+            'scopes.*' => ['string', 'max:50', 'regex:/^[a-z0-9:_-]+$/i'],
         ];
     }
 }

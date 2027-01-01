@@ -44,10 +44,10 @@ docker compose exec -T php php artisan db:seed --class=DatabaseSeeder
 **Soluciones:**
 
 ```bash
-# Generar nuevo token (credenciales demo de desarrollo)
+# Generar nuevo token (usa las credenciales configuradas en tu entorno)
 curl -X POST http://localhost:8000/api/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@scisenselab.com","password":"Senselab2024!"}'
+  -d '{"email":"tu-usuario@ejemplo.com","password":"TU_PASSWORD"}'
 
 # Verificar token
 curl -H "Authorization: Bearer TOKEN" \

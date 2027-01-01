@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\ApiKey;
+use App\Models\Subscription;
 
 /**
  * Servicio de ciclo de vida y autenticación criptográfica de llaves de API (X-API-Key).
  */
 class TenantApiKeyService
 {
+    /** @var list<string> */
+    private const DEFAULT_SCOPES = ['invoices:read', 'invoices:write'];
+
     /**
      * Lista las llaves de API activas pertenecientes a una empresa.
      *
@@ -23,15 +27,23 @@ class TenantApiKeyService
             ->where('activo', true)
             ->orderByDesc('created_at')
             ->get()
-            ->map(static function (ApiKey $key): array {
+            ->map(function (ApiKey $key): array {
+                $masked = $key->prefix . '••••••••••••••••';
+                $createdAtIso = ($key->created_at ?? now())->toISOString();
+                $lastUsedIso = $key->last_used_at?->toISOString();
+
                 return [
                     'id' => (string) $key->id,
                     'name' => $key->name,
                     'prefix' => $key->prefix,
-                    'token' => $key->prefix . '••••••••••••••••',
+                    'token' => $masked,
+                    'masked_key' => $masked,
                     'environment' => $key->environment,
-                    'last_used_at' => $key->last_used_at?->toISOString(),
-                    'created_at' => ($key->created_at ?? now())->toISOString(),
+                    'scopes' => $this->normalizeScopes($key->getAttribute('scopes')),
+                    'last_used_at' => $lastUsedIso,
+                    'lastUsed' => $lastUsedIso ?? 'Nunca',
+                    'created_at' => $createdAtIso,
+                    'createdAt' => $createdAtIso,
                 ];
             })
             ->all());
@@ -40,11 +52,17 @@ class TenantApiKeyService
     /**
      * Genera una nueva llave criptográficamente segura y persiste únicamente su hash SHA-256.
      *
+     * @param  list<string>|null  $scopes
      * @return array<string, mixed>
      */
-    public function generar(int $empresaId, string $name, string $environment): array
-    {
-        $env = $environment === 'live' ? 'live' : 'sandbox';
+    public function generar(
+        int $empresaId,
+        string $name,
+        ?string $environment = null,
+        ?array $scopes = null
+    ): array {
+        $env = $this->resolveEnvironment($empresaId, $environment);
+        $normalizedScopes = $this->normalizeScopes($scopes);
         $prefix = $env === 'live' ? 'sl_live_' : 'sl_sandbox_';
         // SEC-21: 256 bits de entropía CSPRNG (64 caracteres hex)
         $rawToken = bin2hex(random_bytes(32));
@@ -56,18 +74,68 @@ class TenantApiKeyService
             'prefix' => $prefix,
             'token_hash' => hash('sha256', $fullToken),
             'environment' => $env,
+            'scopes' => $normalizedScopes,
             'activo' => true,
         ]);
+
+        $createdAtIso = ($key->created_at ?? now())->toISOString();
 
         return [
             'id' => (string) $key->id,
             'name' => $key->name,
             'prefix' => $prefix,
             'token' => $fullToken,
+            'masked_key' => $prefix . '••••••••••••••••',
             'environment' => $env,
-            'created_at' => ($key->created_at ?? now())->toISOString(),
+            'scopes' => $normalizedScopes,
+            'last_used_at' => null,
+            'lastUsed' => 'Nunca',
+            'created_at' => $createdAtIso,
+            'createdAt' => $createdAtIso,
             'message' => 'Guarde esta llave de forma segura. No se volverá a mostrar.',
         ];
+    }
+
+    private function resolveEnvironment(int $empresaId, ?string $requestedEnvironment): string
+    {
+        if ($requestedEnvironment === 'live' || $requestedEnvironment === 'sandbox') {
+            return $requestedEnvironment;
+        }
+
+        /** @var Subscription|null $subscription */
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('empresa_id', $empresaId)
+            ->first();
+
+        if ($subscription !== null && in_array($subscription->plan, ['starter', 'pro', 'business', 'enterprise'], true)) {
+            return 'live';
+        }
+
+        return 'sandbox';
+    }
+
+    /**
+     * @param  mixed  $scopes
+     * @return list<string>
+     */
+    private function normalizeScopes(mixed $scopes): array
+    {
+        if (! is_array($scopes) || $scopes === []) {
+            return self::DEFAULT_SCOPES;
+        }
+
+        $clean = [];
+        foreach ($scopes as $scope) {
+            if (! is_string($scope)) {
+                continue;
+            }
+            $trimmed = trim($scope);
+            if ($trimmed !== '' && ! in_array($trimmed, $clean, true)) {
+                $clean[] = $trimmed;
+            }
+        }
+
+        return $clean !== [] ? $clean : self::DEFAULT_SCOPES;
     }
 
     /**

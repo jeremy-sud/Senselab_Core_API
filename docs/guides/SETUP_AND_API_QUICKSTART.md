@@ -168,12 +168,18 @@ El sistema estará disponible en `http://localhost:8000`.
 
 ## 🔑 Credenciales de Prueba (Desarrollo Local)
 
-Después de ejecutar los seeders de desarrollo (`php artisan db:seed`), las cuentas configuradas por `UsuarioAdminSeeder` son:
+Antes de ejecutar los seeders de desarrollo (`php artisan db:seed`), define tus contraseñas locales en `.env` (nunca reutilices contraseñas de producción):
 
-```text
-Administrador principal: admin@scisenselab.com
-Cofundador / CTO:        deadmooncr@gmail.com
-Password demo (local):   Senselab2024! (configurable por variable de entorno)
+```env
+ADMIN_SEEDER_PASSWORD=tu_password_local_seguro
+ADMIN_PASSWORD=tu_password_local_seguro
+FOUNDER2_PASSWORD=tu_password_local_seguro
+```
+
+Si necesitas rotar o asignar la contraseña de un usuario administrador en tu instancia local o productiva, utiliza el comando seguro:
+
+```bash
+docker compose exec -T php php artisan senselab:admin-reset-password tu-usuario@ejemplo.com
 ```
 
 Estas cuentas poseen rol `Super Administrador` con acceso completo a los **391 permisos** del sistema (`PermisosSeeder`). **Nunca utilices credenciales demo en producción.**
@@ -231,8 +237,8 @@ Puedes usar tu cliente HTTP favorito o los ejemplos listos en [docs/examples.htt
 curl -X POST http://localhost:8000/api/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "admin@scisenselab.com",
-    "password": "Senselab2024!"
+    "email": "tu-usuario@ejemplo.com",
+    "password": "TU_PASSWORD"
   }'
 
 # 2. Usar el token
@@ -257,8 +263,8 @@ POST /api/login
 Content-Type: application/json
 
 {
-  "email": "admin@scisenselab.com",
-  "password": "Senselab2024!"
+  "email": "tu-usuario@ejemplo.com",
+  "password": "TU_PASSWORD"
 }
 ```
 
@@ -269,7 +275,7 @@ Content-Type: application/json
   "user": {
     "id": 1,
     "nombre": "Administrador",
-    "email": "admin@scisenselab.com"
+    "email": "tu-usuario@ejemplo.com"
   },
   "token": "1|abc123def456...",
   "permisos": [

@@ -31,6 +31,7 @@ class ApiKey extends Model
         'prefix',
         'token_hash',
         'environment',
+        'scopes',
         'activo',
         'last_used_at',
     ];
@@ -41,6 +42,7 @@ class ApiKey extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'scopes' => 'array',
         'activo' => 'boolean',
         'last_used_at' => 'datetime',
     ];

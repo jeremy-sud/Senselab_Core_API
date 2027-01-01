@@ -51,7 +51,9 @@ class HandleCorsAdvanced
         $response = $next($request);
 
         // Validación adicional: Si el origen no está permitido, registrar advertencia
-        if ($requestOrigin && !$this->isOriginAllowed($requestOrigin, $allowedOrigins)) {
+        /** @var array<int, string> $allowedPatterns */
+        $allowedPatterns = config('cors.allowed_origins_patterns', []);
+        if ($requestOrigin && !$this->isOriginAllowed($requestOrigin, $allowedOrigins, $allowedPatterns)) {
             Log::channel('cors')->warning('Blocked CORS Request', [
                 'origin' => $requestOrigin,
                 'method' => $request->method(),
@@ -70,15 +72,43 @@ class HandleCorsAdvanced
     }
 
     /**
-     * Verificar si un origen está permitido
+     * Verificar si un origen está permitido por lista exacta o por patrones regex (*.scisenselab.com).
      *
      * @param  string  $origin
      * @param  array<int, string>  $allowedOrigins
+     * @param  array<int, string>  $allowedPatterns
      * @return bool
      */
-    private function isOriginAllowed(string $origin, array $allowedOrigins): bool
+    private function isOriginAllowed(string $origin, array $allowedOrigins, array $allowedPatterns = []): bool
     {
-        // Implementar matching básico (no incluye pattern matching)
-        return in_array($origin, $allowedOrigins, true);
+        foreach ($allowedOrigins as $allowed) {
+            if ($allowed === $origin) {
+                return true;
+            }
+
+            if ($allowed !== '' && str_contains($allowed, '*')) {
+                $wildcardRegex = '#^' . str_replace('\*', '[a-zA-Z0-9-]+', preg_quote($allowed, '#')) . '$#';
+                if (@preg_match($wildcardRegex, $origin) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        foreach ($allowedPatterns as $pattern) {
+            $trimmed = trim($pattern);
+            if ($trimmed === '') {
+                continue;
+            }
+
+            $regex = ($trimmed[0] === '#' || $trimmed[0] === '/')
+                ? $trimmed
+                : '#\A' . str_replace('#', '\#', $trimmed) . '\z#';
+
+            if (@preg_match($regex, $origin) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

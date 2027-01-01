@@ -56,7 +56,7 @@ class FoundersSeeder extends Seeder
             if (app()->environment('production')) {
                 throw new \RuntimeException('ADMIN_PASSWORD es obligatorio en producción antes de ejecutar FoundersSeeder.');
             }
-            $adminPassword = 'Senselab2024!';
+            $adminPassword = 'DemoLocal#2026!';
             $this->command->warn('⚠️  ADMIN_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
 
@@ -126,7 +126,7 @@ class FoundersSeeder extends Seeder
             if (app()->environment('production')) {
                 throw new \RuntimeException('FOUNDER2_PASSWORD es obligatorio en producción antes de ejecutar FoundersSeeder.');
             }
-            $jeremyPassword = 'Senselab2024!';
+            $jeremyPassword = 'DemoLocal#2026!';
             $this->command->warn('⚠️  FOUNDER2_PASSWORD no configurada en .env (solo permitido en entornos no productivos).');
         }
 

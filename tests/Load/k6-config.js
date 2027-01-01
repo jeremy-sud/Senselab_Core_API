@@ -4,12 +4,12 @@
  * Variables de entorno:
  *   K6_BASE_URL  - URL base de la API (default: http://localhost:8000/api)
  *   K6_USERNAME  - Email para login (default: admin@scisenselab.com, sembrado por UsuarioAdminSeeder)
- *   K6_PASSWORD  - Password para login (default local: Senselab2024!; en producción usar ADMIN_SEEDER_PASSWORD)
+ *   K6_PASSWORD  - Password para login (default local: DemoLocal#2026!; en producción pasar K6_PASSWORD)
  */
 
 export const BASE_URL = __ENV.K6_BASE_URL || 'http://localhost:8000/api';
 export const USERNAME = __ENV.K6_USERNAME || 'admin@scisenselab.com';
-export const PASSWORD = __ENV.K6_PASSWORD || 'Senselab2024!';
+export const PASSWORD = __ENV.K6_PASSWORD || 'DemoLocal#2026!';
 
 /**
  * Umbrales de rendimiento por tipo de endpoint.
