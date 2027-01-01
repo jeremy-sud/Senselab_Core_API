@@ -123,7 +123,7 @@ class PactProviderStateService
             [
                 'nombre' => 'Admin',
                 'apellidos' => 'Pact',
-                'password_hash' => Hash::make('Senselab2024!'),
+                'password_hash' => Hash::make('password123'),
                 'empresa_id' => $empresa->id,
                 'activo' => true,
                 'eliminado' => false,

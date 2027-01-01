@@ -209,8 +209,8 @@ php artisan route:cache
 
 ## Credenciales demo y Fundadores (segun seeders)
 
-- **Usuario administrador principal:** Email `admin@scisenselab.com`, Password `Senselab2024!`
-- **Usuario Cofundador/CTO:** Email `deadmooncr@gmail.com`, Password `Senselab2024!`
+- **Usuario administrador principal:** Configurado vía `ADMIN_SEEDER_PASSWORD` / `ADMIN_PASSWORD` en `.env` (rotar en producción con `php artisan senselab:admin-reset-password`)
+- **Usuario Cofundador/CTO:** Configurado vía `FOUNDER2_PASSWORD` en `.env` (rotar en producción con `php artisan senselab:admin-reset-password`)
 - **Empresa demo:** `Senselab`, Cedula juridica `3-101-876543`
 
 > [!NOTE]

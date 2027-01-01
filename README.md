@@ -53,22 +53,22 @@ chmod +x docker/docker-start.sh
 # Alternativa con Makefile: make install
 ```
 
-### URLs y Credenciales Locales (Solo Desarrollo)
+### URLs y Acceso Local (Solo Desarrollo)
 
-| Servicio | URL | Credenciales demo |
+| Servicio | URL | Acceso / Credenciales locales |
 | --- | --- | --- |
-| **API** | `http://localhost:8000` | `admin@scisenselab.com` / `Senselab2024!` |
+| **API** | `http://localhost:8000` | Configura `ADMIN_SEEDER_PASSWORD` en `.env` antes de correr los seeders locales (o usa `php artisan senselab:admin-reset-password`) |
 | **Swagger UI** | `http://localhost:8000/api/documentation` | Login en `POST /api/login` → botón **Authorize** (`Bearer {token}`) |
-| **PHPMyAdmin** | `http://localhost:8080` | `senselab_user` / `senselab_password` |
+| **PHPMyAdmin** | `http://localhost:8080` | `DB_USERNAME` / `DB_PASSWORD` de tu `.env` local |
 | **Mailhog** | `http://localhost:8025` | — |
 
 ### Prueba rápida en terminal
 
 ```bash
-# Obtener token Bearer
+# Obtener token Bearer (usa las credenciales configuradas en tu entorno local)
 curl -X POST http://localhost:8000/api/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@scisenselab.com","password":"Senselab2024!"}'
+  -d '{"email":"tu-usuario@ejemplo.com","password":"TU_PASSWORD"}'
 
 # Consultar un endpoint protegido (recuerda enviar X-Empresa-Id en localhost)
 curl -X GET http://localhost:8000/api/productos \

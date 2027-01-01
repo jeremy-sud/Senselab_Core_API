@@ -91,6 +91,7 @@ class Usuario extends Authenticatable
         'mfa_confirmed_at' => 'datetime',
         'mfa_recovery_codes' => 'encrypted:array',
         'mfa_last_used_step' => 'integer',
+        'preferences' => 'array',
     ];
 
     /**

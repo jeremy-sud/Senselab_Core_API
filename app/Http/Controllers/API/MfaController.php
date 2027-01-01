@@ -78,7 +78,7 @@ class MfaController extends Controller
         path: '/api/v5/tenant/security/mfa-setup',
         operationId: 'mfaSetup',
         summary: 'Iniciar la configuración del doble factor',
-        description: 'Genera un secreto TOTP pendiente para el usuario autenticado. No exige MFA hasta confirmarlo con /mfa-confirm. También acepta GET por compatibilidad con clientes anteriores.',
+        description: 'Genera un secreto TOTP pendiente para el usuario autenticado. No exige MFA hasta confirmarlo con /mfa-confirm.',
         security: [['sanctum' => []]],
         tags: ['Seguridad'],
         responses: [
@@ -89,6 +89,7 @@ class MfaController extends Controller
                     properties: [
                         new OA\Property(property: 'secret', type: 'string', example: 'JBSWY3DPEHPK3PXP'),
                         new OA\Property(property: 'otpauth_url', type: 'string', example: 'otpauth://totp/Senselab:usuario%40correo.com?secret=...'),
+                        new OA\Property(property: 'otpauth_uri', type: 'string', example: 'otpauth://totp/Senselab:usuario%40correo.com?secret=...'),
                     ]
                 )
             ),

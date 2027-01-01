@@ -10,10 +10,13 @@
  */
 
 use App\Http\Controllers\API\MfaController;
+use App\Http\Controllers\API\PlatformAdminController;
 use App\Http\Controllers\API\TenantApiKeyController;
+use App\Http\Controllers\API\TenantBillingCardController;
 use App\Http\Controllers\API\TenantDomainController;
 use App\Http\Controllers\API\TenantPortalController;
 use App\Http\Controllers\API\TenantSubscriptionController;
+use App\Http\Controllers\API\UserPreferenceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,7 +33,15 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     // -------------------------------------------------------------------------
 
     Route::get('/user/profile', [TenantSubscriptionController::class, 'getProfile']);
+    Route::get('/user/preferences', [UserPreferenceController::class, 'show']);
+    Route::post('/user/preferences', [UserPreferenceController::class, 'update']);
     Route::post('/billing/subscription/upgrade', [TenantSubscriptionController::class, 'upgradeSubscription'])
+        ->middleware('permission:editar-configuracion');
+    Route::get('/billing/card', [TenantBillingCardController::class, 'show'])
+        ->middleware('permission:ver-configuracion');
+    Route::post('/billing/card', [TenantBillingCardController::class, 'store'])
+        ->middleware('permission:editar-configuracion');
+    Route::delete('/billing/card', [TenantBillingCardController::class, 'destroy'])
         ->middleware('permission:editar-configuracion');
     Route::get('/tenant/usage-limits', [TenantSubscriptionController::class, 'getProfile']);
     Route::get('/tenant/billing', [TenantSubscriptionController::class, 'getProfile']);
@@ -113,6 +124,17 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
         ->middleware('permission:ver-configuracion');
     Route::post('/tenant/payment-methods', [TenantSubscriptionController::class, 'savePaymentMethod'])
         ->middleware('permission:editar-configuracion');
+
+    // -------------------------------------------------------------------------
+    // CONSOLA GLOBAL DE PLATAFORMA (Super Administrador; prefijo /platform evita bloqueos WAF en /admin)
+    // -------------------------------------------------------------------------
+
+    Route::get('/platform/users', [PlatformAdminController::class, 'listUsers'])
+        ->middleware('permission:ver-usuarios');
+    Route::get('/platform/activity', [PlatformAdminController::class, 'listActivity'])
+        ->middleware('permission:ver-log_acceso_sistema');
+    Route::post('/platform/users/{tenantId}/override', [PlatformAdminController::class, 'overrideTenantPlan'])
+        ->middleware('permission:editar-empresas');
 });
 
 // ── Verificación B2B máquina-a-máquina mediante X-API-Key ──

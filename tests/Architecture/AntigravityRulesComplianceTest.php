@@ -231,8 +231,33 @@ class AntigravityRulesComplianceTest extends TestCase
 
         // .env.example cubre el 100% de variables env() declaradas en config/*.php y sin certificado personal
         $example = (string) file_get_contents(base_path('.env.example'));
+        $leakedLegacyPassword = 'Senselab' . '2024!';
         $this->assertStringNotContainsString('010647095827.p12', $example);
-        $this->assertStringNotContainsString('Senselab2024!', $example);
+        $this->assertStringNotContainsString($leakedLegacyPassword, $example);
+
+        // Ningún documento público ni seeder debe exponer la contraseña heredada ni credenciales reales en README
+        foreach ([
+            'README.md',
+            'ESTADO_ACTUAL_PROYECTO.md',
+            'docs/guides/SETUP_AND_API_QUICKSTART.md',
+            'docs/guides/TROUBLESHOOTING_AND_FAQ.md',
+            'database/seeders/UsuarioAdminSeeder.php',
+            'database/seeders/FoundersSeeder.php',
+        ] as $guardedFile) {
+            $guardedContent = (string) file_get_contents(base_path($guardedFile));
+            $this->assertStringNotContainsString(
+                $leakedLegacyPassword,
+                $guardedContent,
+                "{$guardedFile} no debe exponer la contraseña heredada."
+            );
+        }
+
+        $readmeContent = (string) file_get_contents(base_path('README.md'));
+        $this->assertStringNotContainsString(
+            'admin@scisenselab.com',
+            $readmeContent,
+            'README.md no debe exponer el correo administrativo real.'
+        );
 
         $present = [];
         if (preg_match_all('/^\s*#?\s*([A-Z][A-Z0-9_]+)\s*=/m', $example, $mPresent)) {

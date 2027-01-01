@@ -269,10 +269,10 @@ Los seeders contienen contraseñas en texto plano:
 
 ```php
 // FoundersSeeder.php
-'password' => Hash::make('Senselab2024!'),
+'password' => Hash::make('<REDACTED_DEMO_PASSWORD>'),
 
 // UsuarioAdminSeeder.php
-'password' => Hash::make('admin123'),
+'password' => Hash::make('<REDACTED_DEMO_PASSWORD>'),
 ```
 
 **Riesgo:**

@@ -36,7 +36,7 @@ class UsuarioAdminSeeder extends Seeder
             if (app()->environment('production')) {
                 throw new \RuntimeException('ADMIN_SEEDER_PASSWORD es obligatorio en producción antes de ejecutar UsuarioAdminSeeder.');
             }
-            $adminPassword = 'Senselab2024!';
+            $adminPassword = 'DemoLocal#2026!';
             $this->command->warn('⚠️  ADMIN_SEEDER_PASSWORD no configurada en .env (usando credencial local de desarrollo).');
         }
 
