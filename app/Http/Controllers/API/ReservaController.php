@@ -42,7 +42,7 @@ class ReservaController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
-        $filtros = $request->all();
+        $filtros = $request->only(['estado', 'cliente_id', 'fecha_desde', 'fecha_hasta', 'search', 'sort_by', 'sort_order']);
         $filtros['empresa_id'] = $this->authenticatedUser($request)->empresa_id;
 
         $reservas = $this->service->listar(

@@ -105,6 +105,20 @@ class ComprobanteElectronicoController extends Controller
                 required: false,
                 schema: new OA\Schema(type: 'integer', default: 15)
             ),
+            new OA\Parameter(
+                name: 'pagination',
+                in: 'query',
+                description: 'Modo de paginación (offset o cursor)',
+                required: false,
+                schema: new OA\Schema(type: 'string', enum: ['offset', 'cursor'], default: 'offset')
+            ),
+            new OA\Parameter(
+                name: 'cursor',
+                in: 'query',
+                description: 'Cursor opaco para paginación por cursor',
+                required: false,
+                schema: new OA\Schema(type: 'string')
+            ),
         ],
         responses: [
             new OA\Response(
@@ -137,15 +151,27 @@ class ComprobanteElectronicoController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
-        $comprobantes = $this->service->listarConFiltros(
-            $this->authenticatedUser($request)->empresa_id,
-            $request->only([
-                'tipo_documento', 'estado', 'fecha_desde', 'fecha_hasta',
-                'clave', 'consecutivo', 'receptor_numero_identificacion',
-                'sort_by', 'sort_order',
-            ]),
-            (int) $request->input('per_page', 15)
-        );
+        $filtros = $request->only([
+            'tipo_documento', 'estado', 'fecha_desde', 'fecha_hasta',
+            'clave', 'consecutivo', 'receptor_numero_identificacion',
+            'sort_by', 'sort_order',
+        ]);
+        $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
+        $empresaId = $this->authenticatedUser($request)->empresa_id;
+
+        if ($request->input('pagination') === 'cursor') {
+            $cursor = $request->input('cursor');
+            $cursorResult = $this->service->listarConFiltrosCursor(
+                $empresaId,
+                $filtros,
+                $perPage,
+                is_string($cursor) ? $cursor : null
+            );
+
+            return $this->cursorPaginatedResponse($cursorResult);
+        }
+
+        $comprobantes = $this->service->listarConFiltros($empresaId, $filtros, $perPage);
 
         return response()->json($comprobantes);
     }

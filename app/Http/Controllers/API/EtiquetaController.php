@@ -71,7 +71,7 @@ class EtiquetaController extends Controller
     {
         $this->authorize('viewAny', Etiqueta::class);
 
-        $cacheKey = $this->generateCacheKey('etiquetas.index', $request->all());
+        $cacheKey = $this->generateCacheKey('etiquetas.index', $request->only(['nombre', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

@@ -96,7 +96,7 @@ class EmpresaController extends Controller
         $isSuperAdmin = $user !== null && $user->hasRole('Super Administrador');
         $userEmpresaId = $user !== null ? (int) $user->empresa_id : 0;
 
-        $cacheParams = array_merge($request->all(), [
+        $cacheParams = array_merge($request->only(['search', 'activos', 'page', 'per_page']), [
             '_scope' => $isSuperAdmin ? 'global' : ('tenant_' . $userEmpresaId),
         ]);
         $cacheKey = $this->generateCacheKey('empresas.index', $cacheParams);

@@ -100,7 +100,7 @@ class DetalleVentaController extends Controller
     {
         $this->authorize('viewAny', DetalleVenta::class);
 
-        $cacheKey = $this->generateCacheKey('detalle_ventas.index', $request->all());
+        $cacheKey = $this->generateCacheKey('detalle_ventas.index', $request->only(['venta_id', 'producto_id', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\DTOs\API\ComprobanteElectronicoCreateDTO;
+use App\Events\ComprobanteAceptadoEvent;
+use App\Events\ComprobanteRechazadoEvent;
 use App\Events\FacturaEmitidaEvent;
+use App\Events\NotaCreditoEmitidaEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Exceptions\HaciendaException;
 use App\Jobs\Hacienda\EnviarComprobanteJob;
 use App\Models\ComprobanteElectronicoFe;
@@ -16,7 +21,9 @@ use App\Models\FeMedioPago;
 use App\Models\FeInformacionReferencia;
 use App\Models\FeOtroCargo;
 use App\Services\Hacienda\ClaveNumericaGenerator;
+use App\Services\Hacienda\ComprobanteElectronicoQueryService;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -55,44 +62,23 @@ class ComprobanteElectronicoService
      */
     public function listarConFiltros(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = ComprobanteElectronicoFe::with(['empresa', 'lineasDetalle'])
-            ->where('empresa_id', $empresaId);
+        return app(ComprobanteElectronicoQueryService::class)->listarConFiltros($empresaId, $filtros, $perPage);
+    }
 
-        if (!empty($filtros['tipo_documento'])) {
-            $query->where('tipo_documento', $filtros['tipo_documento']);
-        }
-
-        if (!empty($filtros['estado'])) {
-            $query->where('estado', $filtros['estado']);
-        }
-
-        if (!empty($filtros['fecha_desde'])) {
-            $query->whereDate('fecha_emision', '>=', $filtros['fecha_desde']);
-        }
-
-        if (!empty($filtros['fecha_hasta'])) {
-            $query->whereDate('fecha_emision', '<=', $filtros['fecha_hasta']);
-        }
-
-        if (!empty($filtros['clave'])) {
-            $query->where('clave', 'like', '%' . $filtros['clave'] . '%');
-        }
-
-        if (!empty($filtros['consecutivo'])) {
-            $query->where('consecutivo', 'like', '%' . $filtros['consecutivo'] . '%');
-        }
-
-        if (!empty($filtros['receptor_numero_identificacion'])) {
-            $query->where('receptor_numero_identificacion', $filtros['receptor_numero_identificacion']);
-        }
-
-        $allowedSorts = ['id', 'clave', 'consecutivo', 'tipo_documento', 'fecha_emision', 'estado', 'total_comprobante', 'creado_en'];
-        $requestedSort = is_string($filtros['sort_by'] ?? null) ? $filtros['sort_by'] : 'fecha_emision';
-        $sortBy = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'fecha_emision';
-        $sortOrder = strtolower((string) ($filtros['sort_order'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
-        $query->orderBy($sortBy, $sortOrder);
-
-        return $query->paginate($perPage);
+    /**
+     * Listar comprobantes con paginación por cursor (`?pagination=cursor` — FASE 69.3).
+     *
+     * @param array<string, mixed> $filtros
+     * @return CursorPaginator<int, ComprobanteElectronicoFe>
+     */
+    public function listarConFiltrosCursor(
+        int $empresaId,
+        array $filtros = [],
+        int $perPage = 15,
+        ?string $cursor = null
+    ): CursorPaginator {
+        return app(ComprobanteElectronicoQueryService::class)
+            ->listarConFiltrosCursor($empresaId, $filtros, $perPage, $cursor);
     }
 
     /**
@@ -313,8 +299,11 @@ class ComprobanteElectronicoService
             $this->copiarLineasDetalle($lockedOriginal, $notaCredito);
 
             $empresaId = (int) $lockedOriginal->empresa_id;
-            DB::afterCommit(static function () use ($notaCredito, $certificadoId, $empresaId): void {
+            $ncPayload = ['comprobante_id' => $notaCredito->id, 'comprobante_original_id' => $lockedOriginal->id, 'clave' => $notaCredito->clave, 'razon' => $razonAnulacion];
+            app(OutboxService::class)->record($empresaId, 'nota_credito.emitida', $ncPayload, 'comprobante_fe', $notaCredito->id, OutboxEvent::CHANNEL_WEBHOOK);
+            DB::afterCommit(static function () use ($notaCredito, $certificadoId, $empresaId, $ncPayload): void {
                 EnviarComprobanteJob::dispatch($notaCredito->id, $certificadoId, $empresaId);
+                NotaCreditoEmitidaEvent::dispatch($empresaId, $ncPayload, true);
             });
 
             Log::info('Nota crédito creada para anulación', [
@@ -371,16 +360,26 @@ class ComprobanteElectronicoService
         $comprobante = $comprobante->fresh() ?? $comprobante;
 
         $estadosEmision = ['aceptado', 'emitido', 'enviado'];
+        $payload = [
+            'comprobante_id' => $comprobante->id,
+            'clave' => $comprobante->clave,
+            'clave_numerica' => $comprobante->clave,
+            'tipo_documento' => $comprobante->tipo_documento,
+            'tipo_comprobante' => $comprobante->tipo_documento,
+            'estado' => $nuevoEstado,
+            'venta_id' => $comprobante->venta_id,
+        ];
+        $empId = (int) $comprobante->empresa_id;
         if (in_array($nuevoEstado, $estadosEmision, true) && !in_array($estadoAnterior, $estadosEmision, true)) {
-            FacturaEmitidaEvent::dispatch((int) $comprobante->empresa_id, [
-                'comprobante_id' => $comprobante->id,
-                'clave' => $comprobante->clave,
-                'clave_numerica' => $comprobante->clave,
-                'tipo_documento' => $comprobante->tipo_documento,
-                'tipo_comprobante' => $comprobante->tipo_documento,
-                'estado' => $nuevoEstado,
-                'venta_id' => $comprobante->venta_id,
-            ]);
+            app(OutboxService::class)->record($empId, 'factura.emitida', $payload, 'comprobante_fe', $comprobante->id, OutboxEvent::CHANNEL_WEBHOOK);
+            FacturaEmitidaEvent::dispatch($empId, $payload, true);
+        }
+        if ($nuevoEstado === 'aceptado' && $estadoAnterior !== 'aceptado') {
+            app(OutboxService::class)->record($empId, 'comprobante.aceptado', $payload, 'comprobante_fe', $comprobante->id, OutboxEvent::CHANNEL_WEBHOOK);
+            ComprobanteAceptadoEvent::dispatch($empId, $payload, true);
+        } elseif ($nuevoEstado === 'rechazado' && $estadoAnterior !== 'rechazado') {
+            app(OutboxService::class)->record($empId, 'comprobante.rechazado', $payload, 'comprobante_fe', $comprobante->id, OutboxEvent::CHANNEL_WEBHOOK);
+            ComprobanteRechazadoEvent::dispatch($empId, $payload, true);
         }
 
         return $comprobante;

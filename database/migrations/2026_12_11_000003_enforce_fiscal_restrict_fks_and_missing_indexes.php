@@ -206,6 +206,35 @@ return new class () extends Migration {
     {
         $driver = Schema::getConnection()->getDriverName();
 
+        // FASE 70.0 (B-17): Soltar FKs añadidas a pagos y pagos_nomina para permitir rollback completo en MySQL/PG
+        if ($driver !== 'sqlite') {
+            $addedFks = [
+                'pagos' => ['empresa_id', 'orden_compra_id', 'cuenta_por_pagar_id', 'proveedor_id', 'cliente_id', 'cuenta_por_cobrar_id', 'forma_pago_id'],
+                'pagos_nomina' => ['empresa_id', 'empleado_id', 'periodo_nomina_id', 'metodo_pago_id'],
+            ];
+
+            foreach ($addedFks as $table => $columns) {
+                if (! Schema::hasTable($table)) {
+                    continue;
+                }
+                $existingFkNames = array_column(Schema::getForeignKeys($table), 'name');
+                foreach ($columns as $column) {
+                    $fkName = "fk_{$table}_{$column}_restrict";
+                    if (in_array($fkName, $existingFkNames, true)) {
+                        Schema::table($table, static function (Blueprint $blueprint) use ($fkName): void {
+                            $blueprint->dropForeign($fkName);
+                        });
+                    }
+                }
+            }
+        }
+
+        if (Schema::hasTable('etiquetas') && $this->hasIndex('etiquetas', 'idx_etiquetas_empresa_id')) {
+            Schema::table('etiquetas', static function (Blueprint $table): void {
+                $table->dropIndex('idx_etiquetas_empresa_id');
+            });
+        }
+
         if (Schema::hasTable('cuentas_contables')) {
             if ($driver === 'mysql' || $driver === 'mariadb') {
                 if ($this->hasIndex('cuentas_contables', 'uq_cuentas_contables_empresa_active_codigo')) {

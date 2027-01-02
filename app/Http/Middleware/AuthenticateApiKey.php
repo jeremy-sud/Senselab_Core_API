@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\ApiKey;
 use App\Models\Empresa;
 use App\Services\TenantApiKeyService;
 use Closure;
@@ -16,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * (o `Authorization: ApiKey <llave>`).
  *
  * Aísla el contexto multi-inquilino vinculando la `Empresa` propietaria de la llave
- * como tenant actual de la petición y registra el uso en `last_used_at`.
+ * como tenant actual de la petición, valida expiración/gracia/allowlist IP y registra `last_used_at`.
  */
 class AuthenticateApiKey
 {
@@ -26,8 +27,6 @@ class AuthenticateApiKey
     }
 
     /**
-     * Handle an incoming request.
-     *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
     public function handle(Request $request, Closure $next, ?string $requiredEnvironment = null): Response
@@ -37,18 +36,22 @@ class AuthenticateApiKey
             return response()->json([
                 'success' => false,
                 'code' => 401,
+                'error_code' => 'API_KEY_MISSING',
                 'message' => 'Cabecera X-API-Key requerida para autenticación B2B.',
             ], 401);
         }
 
-        $apiKey = $this->apiKeyService->autenticar($rawKey, $requiredEnvironment);
+        $auth = $this->apiKeyService->autenticarConDetalle($rawKey, $requiredEnvironment, $request->ip());
+        $apiKey = $auth['api_key'];
         $empresa = $apiKey?->empresa;
-        if (! $apiKey || ! $empresa instanceof Empresa) {
+
+        if (! $apiKey instanceof ApiKey || ! $empresa instanceof Empresa) {
             return response()->json([
                 'success' => false,
-                'code' => 401,
-                'message' => 'Llave de API inválida, revocada o no autorizada para este entorno.',
-            ], 401);
+                'code' => $auth['status'],
+                'error_code' => $auth['error_code'],
+                'message' => $auth['message'] ?? 'Llave de API inválida, revocada o no autorizada para este entorno.',
+            ], $auth['status']);
         }
 
         // Establecer el inquilino actual de forma aislada y limpiar siempre en finally (seguro para workers/Octane)
@@ -57,6 +60,7 @@ class AuthenticateApiKey
         try {
             $request->attributes->set('api_key', $apiKey);
             $request->attributes->set('api_key_environment', $apiKey->environment);
+            $request->attributes->set('api_key_scopes', is_array($apiKey->scopes) ? $apiKey->scopes : []);
             $request->attributes->set('tenant_empresa_id', (int) $apiKey->empresa_id);
 
             Log::withContext([

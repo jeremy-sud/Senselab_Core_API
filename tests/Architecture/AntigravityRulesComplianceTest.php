@@ -381,6 +381,44 @@ class AntigravityRulesComplianceTest extends TestCase
     }
 
     #[Test]
+    public function all_eloquent_models_have_matching_openapi_schemas(): void
+    {
+        $models = array_map(
+            static fn (string $file): string => basename($file, '.php'),
+            glob(base_path('app/Models/*.php')) ?: []
+        );
+        $this->assertNotEmpty($models);
+
+        $schemasDir = base_path('app/Http/Schemas');
+        $existing = [];
+        foreach (glob($schemasDir . '/*Schema.php') ?: [] as $schemaFile) {
+            $base = preg_replace('/Schema\.php$/', '', basename($schemaFile));
+            if (is_string($base)) {
+                $existing[strtolower($base)] = true;
+            }
+            $content = (string) file_get_contents($schemaFile);
+            if (preg_match('/schema:\s*[\'"]([^\'"]+)[\'"]/', $content, $m)) {
+                $existing[strtolower($m[1])] = true;
+            }
+        }
+        // Alias histórico singularizado
+        $existing['cabys'] = isset($existing['caby']) || isset($existing['cabys']);
+
+        $missing = [];
+        foreach ($models as $model) {
+            if (empty($existing[strtolower($model)])) {
+                $missing[] = $model;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            'Modelos sin #[OA\Schema] correspondiente en app/Http/Schemas/ (FASE 69.2 KPI 100%): ' . implode(', ', $missing)
+        );
+    }
+
+    #[Test]
     public function v62_structural_hygiene_namespace_consolidation_and_legacy_removal_hold(): void
     {
         // FASE 62.1 (TD-06): Árbol único de controladores en app/Http/Controllers/API/
@@ -454,5 +492,60 @@ class AntigravityRulesComplianceTest extends TestCase
         }
 
         $this->assertSame([], $leaks, 'Se detectaron llaves Stripe hardcodeadas en código fuente: ' . implode(', ', $leaks));
+    }
+
+    #[Test]
+    public function fase70_mysql_strict_cache_flooding_and_isolation_guards_hold(): void
+    {
+        // 1. Anti-B-13: Ningún archivo en app/ puede asignar now() a la columna booleana `eliminado`
+        $appIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app')));
+        $eliminadoViolations = [];
+        /** @var SplFileInfo $file */
+        foreach ($appIterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $lines = file($file->getPathname()) ?: [];
+            foreach ($lines as $idx => $line) {
+                $trimmed = ltrim($line);
+                if (str_starts_with($trimmed, '//') || str_starts_with($trimmed, '*')) {
+                    continue;
+                }
+                if (preg_match('/(->eliminado\s*=\s*now\s*\(|[\'"]eliminado[\'"]\s*=>\s*now\s*\()/', $line) === 1) {
+                    $rel = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+                    $eliminadoViolations[] = "{$rel}:" . ($idx + 1);
+                }
+            }
+        }
+        $this->assertSame([], $eliminadoViolations, 'Asignación de now() a columna booleana eliminado detectada (B-13): ' . implode(', ', $eliminadoViolations));
+
+        // 2. Anti-B-19: Ningún controlador HTTP puede usar $request->all() sin whitelist (Redis Cache Key Flooding)
+        $ctrlIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app/Http/Controllers')));
+        $requestAllViolations = [];
+        /** @var SplFileInfo $file */
+        foreach ($ctrlIterator as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $lines = file($file->getPathname()) ?: [];
+            foreach ($lines as $idx => $line) {
+                if (preg_match('/\$request->all\s*\(\s*\)/', $line) === 1) {
+                    $rel = ltrim(str_replace(base_path(), '', $file->getPathname()), '/');
+                    $requestAllViolations[] = "{$rel}:" . ($idx + 1);
+                }
+            }
+        }
+        $this->assertSame([], $requestAllViolations, 'Uso prohibido de $request->all() en controladores (B-19): ' . implode(', ', $requestAllViolations));
+
+        // 3. Anti-BD-Viva: phpunit.mysql.xml y phpunit.pgsql.xml deben declarar force="true" en DB_DATABASE y DB_CONNECTION
+        foreach (['phpunit.mysql.xml', 'phpunit.pgsql.xml'] as $phpunitCfg) {
+            $xml = (string) file_get_contents(base_path($phpunitCfg));
+            $this->assertMatchesRegularExpression('/name="DB_DATABASE"[^>]*force="true"/', $xml, "{$phpunitCfg} debe fijar force=\"true\" en DB_DATABASE.");
+            $this->assertMatchesRegularExpression('/name="DB_CONNECTION"[^>]*force="true"/', $xml, "{$phpunitCfg} debe fijar force=\"true\" en DB_CONNECTION.");
+        }
+
+        // 4. B-21: Escáner unificado de auditoría y reglas AST Semgrep presentes en el repositorio
+        $this->assertFileExists(base_path('scripts/audit-codebase.php'));
+        $this->assertFileExists(base_path('.semgrep/senselab-rules.yml'));
     }
 }

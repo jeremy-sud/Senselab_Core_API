@@ -87,9 +87,11 @@ class StoreClienteRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($validator) {
-            // Validar unicidad de identificación en la empresa del usuario autenticado
+            // Validar unicidad de identificación en la empresa del usuario o API Key autenticada
             $authUser = $this->user();
-            $empresaId = $authUser !== null ? (int) $authUser->empresa_id : 0;
+            $empresaId = $authUser !== null
+                ? (int) $authUser->empresa_id
+                : (int) $this->attributes->get('tenant_empresa_id', 0);
             $existe = \App\Models\Cliente::where('empresa_id', $empresaId)
                 ->where('numero_identificacion', $this->numero_identificacion)
                 ->exists();

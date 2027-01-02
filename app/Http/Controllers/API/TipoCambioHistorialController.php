@@ -92,7 +92,7 @@ class TipoCambioHistorialController extends Controller
     {
         $this->authorize('viewAny', TipoCambioHistorial::class);
 
-        $cacheKey = $this->generateCacheKey('tipos_cambio_historial.index', $request->all());
+        $cacheKey = $this->generateCacheKey('tipos_cambio_historial.index', $request->only(['moneda_origen', 'moneda_destino', 'fecha_inicio', 'fecha_fin', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

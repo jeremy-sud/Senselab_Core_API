@@ -1,0 +1,69 @@
+rules:
+  - id: senselab-boolean-eliminado-timestamp
+    languages: [php]
+    severity: ERROR
+    message: >-
+      La columna `eliminado` es booleana (TINYINT(1) en MySQL 8.0). Nunca asignes now(); usa `true` o `$model->delete()` (B-13).
+    pattern-either:
+      - pattern: $MODEL->eliminado = now();
+      - pattern: "['eliminado' => now()]"
+
+  - id: senselab-cache-key-request-all
+    languages: [php]
+    severity: ERROR
+    message: >-
+      No pases `$request->all()` a claves de caché Redis (`generateCacheKey`/`getCacheKey`): usa `$request->only([...])` para prevenir Redis Cache Key Flooding (B-19).
+    pattern-either:
+      - pattern: $THIS->generateCacheKey($PREFIX, $REQ->all())
+      - pattern: $THIS->getCacheKey($PREFIX, $REQ->all())
+      - pattern: $THIS->generateCacheKey($PREFIX, array_merge($REQ->all(), ...))
+      - pattern: $THIS->getCacheKey($PREFIX, array_merge($REQ->all(), ...))
+
+  - id: senselab-controller-direct-db-transaction
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Regla 2 (Service Layer): los controladores no pueden ejecutar transacciones de BD directamente; delega a un Service.
+    paths:
+      include:
+        - app/Http/Controllers/**
+    pattern-either:
+      - pattern: DB::transaction(...)
+      - pattern: DB::beginTransaction()
+
+  - id: senselab-debug-helpers-forbidden
+    languages: [php]
+    severity: ERROR
+    message: >-
+      Regla 4 (Zero Placeholders): funciones de depuración (`dd`, `dump`, `var_dump`, `print_r`, `ray`) están prohibidas fuera de tests/.
+    paths:
+      exclude:
+        - tests/**
+    pattern-either:
+      - pattern: dd(...)
+      - pattern: dump(...)
+      - pattern: var_dump(...)
+      - pattern: print_r(...)
+      - pattern: ray(...)
+
+  - id: senselab-raw-sql-variable-interpolation
+    languages: [php]
+    severity: WARNING
+    message: >-
+      Evita interpolar variables directamente dentro de `DB::raw`/`whereRaw`/`selectRaw`/`orderByRaw`; utiliza placeholders `?` y bindings.
+    pattern-either:
+      - pattern: DB::raw("...$VAR...")
+      - pattern: $Q->whereRaw("...$VAR...")
+      - pattern: $Q->selectRaw("...$VAR...")
+      - pattern: $Q->orderByRaw("...$VAR...")
+
+  - id: senselab-without-global-scopes-audit
+    languages: [php]
+    severity: INFO
+    message: >-
+      Regla 1 (Multi-Tenancy): verifica que todo uso de `withoutGlobalScopes()` filtre explícitamente por `empresa_id`.
+    paths:
+      include:
+        - app/Services/**
+        - app/Http/Controllers/**
+    pattern: $MODEL::withoutGlobalScopes()

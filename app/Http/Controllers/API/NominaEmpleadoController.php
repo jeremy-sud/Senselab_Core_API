@@ -89,7 +89,7 @@ class NominaEmpleadoController extends Controller
     {
         $this->authorize('viewAny', NominaEmpleado::class);
 
-        $cacheKey = $this->generateCacheKey('nomina_empleados.index', $request->all());
+        $cacheKey = $this->generateCacheKey('nomina_empleados.index', $request->only(['periodo_nomina_id', 'empleado_id', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

@@ -284,6 +284,39 @@ class TaxReportingDgtTest extends TestCase
     }
 
     #[Test]
+    public function d104_acepta_query_strings_booleanos_true_y_false_de_axios(): void
+    {
+        $this->authenticatedJson(
+            'GET',
+            '/api/reporting/tributario/d104?anio=2027&mes=1&guardar_borrador=false',
+            [],
+            $this->admin
+        )
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.periodo_fiscal', '2027-01')
+            ->assertJsonPath('data.declaracion_borrador_id', null);
+
+        $this->authenticatedJson(
+            'GET',
+            '/api/reporting/tributario/d104?anio=2027&mes=1&guardar_borrador=true',
+            [],
+            $this->admin
+        )
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->authenticatedJson(
+            'GET',
+            '/api/reporting/tributario/d104?anio=2027&mes=1&guardar_borrador=invalido',
+            [],
+            $this->admin
+        )
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['guardar_borrador']);
+    }
+
+    #[Test]
     public function resumen_anual_retorna_12_meses_y_exige_permiso_ver_reportes(): void
     {
         $res = $this->authenticatedJson('GET', '/api/reporting/tributario/resumen-anual?anio=2026', [], $this->admin);

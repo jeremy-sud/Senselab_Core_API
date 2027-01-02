@@ -4,13 +4,13 @@
 
 | Control del Roadmap | Estado Verificado |
 |---|---|
-| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · **30 de diciembre de 2026 (Bloque 8 `v6.3.0` + Bloque 9 `v6.4.0` cerrados)** |
-| **Versión Base Actual** | `v6.4.0` (**23/30 FASES COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ + Parte III Bloque 9 `66–67` ✅ · `68–73` 📐 planificadas** · SSOT SemVer `VERSION=6.4.0` en `25` archivos · **`2,075` tests SQLite `--fail-on-deprecation` + `124/124` MySQL 8.0** · **MensajeReceptor DGT v4.4 XSD+XAdES** · **Cierre Anual + NIC 21 + Nómina CR/D-152/Colilla PDF** · **OpenTelemetry SDK `1.21` + OTLP/HTTP `1.8`** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1` (`947/947`)** · **Pint PSR-12 `0` issues (`1,551` archivos)** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
-| **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Post-GA (§12) + **Auditoría Profunda `v6.3.0` (§18)** |
+| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · 30 dic 2026 (Bloques 8–9) · **01 de enero de 2027 (Bloque 10 `v6.5.0` + Hotfix `FASE 70.0` `B-13`–`B-21` ✅ cerrados)** |
+| **Versión Base Actual** | `v6.5.0` (**25/30 FASES + `FASE 70.0` Hotfix MySQL/Caché/Scanner COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ + Parte III Bloques 9–10 `66–69` ✅ + `70.0` ✅ · `70–73` 📐 planificadas** · SSOT SemVer `VERSION=6.5.0` en `25` archivos · **`2,103` tests SQLite `--fail-on-deprecation` + `137/137` MySQL 8.0 aislado (`804` assertions, `137` migraciones con rollback completo)** · **`Idempotency-Key` + Outbox Transaccional/DLQ + Webhooks v2** · **Scoped B2B API Keys + Gateway `/api/v5/b2b/*`** · **`112/112` OpenAPI Schemas (`100%`) / `480` endpoints** · **Cursor Pagination (`5` ledgers)** · **Escáner unificado `make audit-full` + `.semgrep/senselab-rules.yml`** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1`** · **Pint PSR-12 `0` issues (`1,681` archivos)** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
+| **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Post-GA (§12) + Auditoría `v6.3.0` (§18) + **Auditoría Multi-Lenguaje & MySQL 8.0 `v6.5.0` (§18.3)** |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → `9.9` (`v6.3.0`) → 🏆 **`9.95 / 10` (`v6.4.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
-| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–67` ✅ `v6.4.0` · `FASES 68–73` 📐 `v6.5.0 → v7.0.0`, ~236 h — 5 Bloques)** |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → `9.9` (`v6.3.0`) → `9.95` (`v6.4.0`) → 🏆 **`9.97 / 10` (`v6.5.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
+| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–69` ✅ + `FASE 70.0` ✅ `v6.4.0–v6.5.0` · `FASES 70–73` 📐 `v6.6.0 → v7.0.0`, ~236 h)** |
 
 ---
 
@@ -893,6 +893,36 @@ flowchart LR
 | **Gemini AI Enterprise** | Sin `responseSchema` ni `functionDeclarations`; batch OCR/CABYS síncronos; `CreditScoringService` N+1 | Structured JSON + Function Calling nativo, `ai_usage_logs` FinOps, colas `ai` asíncronas, caché semántico y auto-conciliación bancaria/FE por IA | **FASE 71** |
 | **Búsqueda, Exports & Deuda PHPMD** | `89` `LIKE '%...%'` (1 índice `FULLTEXT`); `134` `->get()` sin límite; `529` issues en `phpmd.baseline.xml` | Índices `FULLTEXT`, exports streaming S3 con URLs firmadas, ratchet `phpmd.baseline.xml` (`529 → 0`) y Onboarding/GDPR Art. 20 Portability | **FASE 72** |
 
+### 18.3 Auditoría Multi-Lenguaje de Sintaxis y Defectos Reales MySQL 8.0 / Caché (`v6.5.0` — 01 ene 2027)
+
+#### Resultado del Escaneo Exhaustivo de Sintaxis (0 errores)
+| Capa Escaneada | Herramienta / Método | Archivos Verificados | Errores de Sintaxis |
+|---|---|---:|---:|
+| **PHP (`app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `scripts/`, `tests/`)** | `php -l` (PHP 8.4 en Docker) | `1,699` | ✅ **`0`** |
+| **Plantillas Blade (`resources/views/`)** | `php artisan view:cache` | Todas las vistas | ✅ **`0`** |
+| **YAML (`.github/workflows/`, `kubernetes/`, `docker-compose*.yml`)** | `PyYAML safe_load_all` | `23` | ✅ **`0`** |
+| **JSON (`composer.json`, `package.json`, `api-docs.json`, etc.)** | `JSON.parse` (Node 20) | `11` | ✅ **`0`** |
+| **XML / XSD (`phpunit*.xml`, `phpmd*.xml`, `resources/schemas/*.xsd`)** | `DOMDocument::load` | `17` | ✅ **`0`** |
+| **JavaScript / ESM (`scripts/*.mjs`, `resources/js/`, `tests/Load/`)** | `node --check` | Todos | ✅ **`0`** |
+| **Shell Scripts (`scripts/*.sh`, `docker/*.sh`)** | `bash -n` | Todos | ✅ **`0`** |
+| **Enlaces Markdown Internos (`README`, `ROADMAP`, `PENDIENTES`, `AGENTS`)** | Validador de rutas locales | `5` docs raíz | ✅ **`0`** |
+
+#### 10 Defectos Reales Detectados en Runtime MySQL 8.0, Caché y Tooling (`9/10` Cerrados en `FASE 70.0` ✅ · `1/10` `B-22` en `FASE 73`)
+> **Hallazgo clave:** Ningún defecto fue de sintaxis; todos eran **errores de tipo/esquema en MySQL 8.0 estricto (ocultos por SQLite)**, **riesgos de flooding en Redis** o **brechas de paridad de auditoría**. **`B-13`–`B-21` quedaron resueltos y certificados sobre MySQL 8.0 real el 01 ene 2027**; solo permanece `B-22` (representación decimal en JSON `v7.0.0`).
+
+| # | Severidad | Evidencia Exacta (`file:line`) | Impacto Real en Producción / CI | Estado / Fase |
+|---|---|---|---|---|
+| **B-13** | 🔴 **P0** | `app/Services/RolService.php:88`, `app/Services/MensajeHaciendaService.php:85` | Asignan `$model->eliminado = now()` sobre columna booleana `TINYINT(1)` → **HTTP 500 `SQLSTATE[22003]: 1264 Out of range value for column 'eliminado'`** en MySQL 8.0 estricto al eliminar un rol o mensaje Hacienda (SQLite lo oculta). | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-14** | 🔴 **P0** | `app/Services/PlatformAdminService.php:218` + `2026_02_11_000001_create_audit_logs_table.php:28` | Inserta `'action' => 'manual_override'` en `audit_logs.action` cuyo `ENUM` solo permite `('created','updated','deleted','restored','forceDeleted')` → **HTTP 500 `SQLSTATE[01000]: 1265 Data truncated for column 'action'`** en `POST /api/v5/platform/users/{tenantId}/override` sobre MySQL 8.0. | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-15** | 🟠 **P1** | `app/Services/TenantPortalService.php:319` + `2025_11_19_100010_create_empresas_table.php:20` | `POST /api/v5/tenant/branding` guarda texto libre `actividad_economica` (ej. `'Tecnología'`) en `empresas.actividad_economica_principal` (`VARCHAR(6)` reservado a código CIIU/DGT) → **HTTP 500 `1406 Data too long`** en MySQL 8.0. | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-16** | 🟠 **P1** | `app/Http/Requests/StoreLogAccesoSistemaRequest.php:40` + `2025_11_22_151100_create_logs_acceso_sistema_table.php:24` | Validación acepta `pais` de hasta `max:100`, pero la columna BD es `VARCHAR(2)` (código ISO-2) → **HTTP 500 `1406 Data too long for column 'pais'`** en MySQL 8.0. | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-17** | 🟠 **P1** | `tests/Feature/MigrationRollbackTest.php` + `2026_12_11_000003_enforce_fiscal_restrict_fks_and_missing_indexes.php` | Rollback completo en MySQL 8.0 falla con **`SQLSTATE[HY000]: 3730 Cannot drop table 'periodos_nomina' referenced by foreign key 'fk_pagos_nomina_periodo_nomina_id_restrict'`** al no soltar la FK antes del drop. | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-18** | 🟠 **P1** | `app/Http/Middleware/EnforceTenantPlanLimits.php:41-55` | `Subscription::where('tenant_id', ...)->first()` seguido de `Subscription::create(...)` sin `withoutGlobalScopes()` ni `firstOrCreate`/lock produce **`SQLSTATE[23000]: 1062 Duplicate entry` en `subscriptions_tenant_id_unique`** en MySQL 8.0. | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-19** | 🟠 **P1** | `17` controladores en `app/Http/Controllers/API/` (`Etiqueta`, `Archivo`, `DetalleVenta`, `DetalleOrdenCompra`, `NominaEmpleado`, `PagoCuentaCobrar`, `RegimenTributario`, `Empresa`, `AuditoriaActividad`, `CategoriaProducto`, `Sucursal`, `CuentaBancaria`, `CajaChica`, `Caja`, `MovimientoCajaChica`, `PagoCuentaPagar`, `TipoCambioHistorial`) + `4` (`Notificacion`, `Rol`, `Usuario`, `Reserva`) | Construyen claves de caché Redis (o filtros) con `$request->all()` sin whitelist de query params → vector de **Cache Key Flooding / OOM en Redis** enviando parámetros aleatorios (`?noise=...`). | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-20** | 🟡 **P2** | `HorarioRutaServiceTest` (`09:00` vs `09:00:00` TIME MySQL) + `TasaImpuestoTest`, `TipoClienteTest`, `TipoComprobanteFeTest`, `TipoCuentaTest`, `ZonaGeograficaTest`, `UsuarioTest` | Asumen estado de tablas/formato TIME propio de SQLite y fallan en ejecución completa sobre MySQL 8.0 (`phpunit.mysql.xml` y `phpunit.pgsql.xml` blindados con `force="true"` + `TestCase::assertIsolatedTestDatabase()`). | ✅ **Resuelto (`FASE 70.0`)** |
+| **B-21** | 🟡 **P2** | `scripts/audit-codebase.php` + `.semgrep/senselab-rules.yml` + `.github/workflows/code-analysis.yml` + `Makefile` | Implementado escáner unificado 7 capas (`make audit-code` / `make audit-full` + job CI `codebase-audit`) y reglas Semgrep AST; el ratchet `phpmd.baseline.xml` (`529 → 0`) continúa en `FASE 72.3`. | ✅ **Scanner (`FASE 70.0`)** · Ratchet `FASE 72` |
+| **B-22** | 🟡 **P2** | `VentaService.php:306`, `PeriodoNominaService.php:608-610`, `DetalleAsientoService.php:96-193`, `DeclaracionD104Calculator.php:88-109` | Conversión final de totales `bcmath` a `(float)` en DTOs/respuestas JSON (pérdida potencial de precisión IEEE-754 en montos muy altos en CRC); migrar gradualmente o exponer representación decimal exacta en `v7.0.0`. | 📐 **FASE 73** |
+
 ---
 
 ## 19. Mapa Maestro Parte III: Bloques 9–13 (`FASES 66–73`)
@@ -960,19 +990,31 @@ flowchart LR
 
 ## 21. Bloque 10 — Release `v6.5.0`: `Idempotency-Key`, Outbox Transaccional, Webhooks v2 y Plataforma B2B (`FASES 68–69`)
 
-### 📐 FASE 68 — `Idempotency-Key` Financiero, Transactional Outbox & Webhooks v2 (`v6.5.0` — PLANIFICADA)
-- [ ] **68.1 `IdempotencyMiddleware` (`Idempotency-Key`):** Tabla `api_idempotency_keys` (con `BelongsToTenant`, único por `(empresa_id, idempotency_key, method, route_hash)`), lock distribuido en Redis, detección `409 Conflict` si cambia el `request_hash` y replay exacto del status/body durante 24 h en `POST /api/{ventas,pagos,comprobantes,ordenes-compra,asientos-contables,pagos-cuentas-cobrar,pagos-cuentas-pagar,tiquetes}`.
-- [ ] **68.2 Transactional Outbox (`outbox_events` + `outbox:relay`):** Persistir eventos de dominio/webhooks/disparos FE dentro de la misma `DB::transaction()` y procesarlos con worker `NotTenantAware` + backoff exponencial + DLQ auditable (cero pérdida de eventos si Redis cae).
-- [ ] **68.3 Webhooks v2 Anti-Replay & Catálogo Expandido:** Incluir `X-Webhook-Timestamp` en la firma HMAC (`t=<ts>,v1=HMAC(ts + "." + payload)`), ampliar `app/Events/` (`orden_compra.*`, `comprobante.aceptado|rechazado`, `nota_credito.*`, `nomina.procesada`, `pago_cxc.*`) y auto-pausar endpoints con ≥ 10 fallos consecutivos notificando al administrador del tenant.
+### ✅ FASE 68 — `Idempotency-Key` Financiero, Transactional Outbox & Webhooks v2 (`v6.5.0` — COMPLETADA 2027-01-01)
+- [x] **68.1 `IdempotencyMiddleware` (`Idempotency-Key`):** Creadas migración reversible `2027_01_01_000001_create_api_idempotency_keys_table.php`, modelo `ApiIdempotencyKey` (`BelongsToTenant`, único `(empresa_id, idempotency_key, method, route_hash)`), `ApiIdempotencyKeyFactory`, `config/idempotency.php`, `IdempotencyService`, `IdempotencyMiddleware` (alias `idempotency`), `php artisan idempotency:prune` (programado diario en `routes/console.php`), headers CORS (`Idempotency-Key`, `Idempotency-Replayed`), lock distribuido en caché, detección `409 Conflict` (`IDEMPOTENCY_PAYLOAD_MISMATCH` / `IDEMPOTENCY_IN_PROGRESS`), canonización recursiva JSON y replay exacto 24 h en `POST /api/{ventas,pagos,comprobantes,v1/hacienda/generar,ordenes-compra,asientos-contables,pagos-cuentas-cobrar,pagos-cuentas-pagar,tiquetes-detalle,tiquetes/*}` y gateway `/api/v5/b2b/*`. Certificado en `tests/Feature/Http/IdempotencyMiddlewareTest.php`.
+- [x] **68.2 Transactional Outbox (`outbox_events` + `outbox:relay` + DLQ):** Creadas migración reversible `2027_01_01_000002_create_outbox_events_table.php`, modelo `OutboxEvent` (`BelongsToTenant`), `OutboxEventFactory`, `OutboxEventResource`, `OutboxService` (`record` atómico en `DB::transaction()` + disparo fail-open en `afterCommit`, `relayBatch` con `lockForUpdate()`, backoff exponencial y DLQ con notificación a admins), `ProcessOutboxEventsJob` (`NotTenantAware`), `php artisan outbox:relay` (programado cada minuto en `routes/console.php`) y endpoints `GET /api/webhooks/outbox/dead-letters` y `POST /api/webhooks/outbox/{id}/retry`.
+- [x] **68.3 Webhooks v2 Anti-Replay, Catálogo Expandido & Circuit Breaker:** Creados `WebhookSignature` (`X-Webhook-Timestamp` + `X-Webhook-Signature: t=<ts>,v1=HMAC(ts + "." + payload)` con verificación tiempo constante y ventana anti-replay), 8 nuevos eventos en `app/Events/` (`orden_compra.{creada,aprobada,recibida}`, `comprobante.{aceptado,rechazado}`, `nota_credito.emitida`, `nomina.procesada`, `pago_cxc.registrado` — `5 → 13` eventos cableados vía Outbox en sus servicios ERP/FE/Nómina), migración `2027_01_01_000003_add_circuit_breaker_to_webhooks_table.php`, auto-pausa al alcanzar `>= 10` fallos consecutivos notificando a administradores del tenant y endpoint `POST /api/webhooks/{webhook}/reactivar`. Certificado en `tests/Feature/OutboxAndWebhooksV2Test.php`.
 
-### 📐 FASE 69 — Scoped B2B API Keys, OpenAPI 100% Schemas & Cursor Pagination (`v6.5.0` — PLANIFICADA)
-- [ ] **69.1 API Keys B2B con Least-Privilege:** Añadir `scopes` JSON, `expires_at`, `allowed_ips` y rotación dual sin corte a `api_keys`; extender `AuthenticateApiKey` + middleware `apikey.scope:*` para habilitar integración B2B en endpoints core ERP/FE.
-- [ ] **69.2 Cobertura 100% OpenAPI Schemas (`34 → 109`):** Añadir `#[OA\Schema]` faltantes en los 75 modelos restantes (empezando por FE, Bancos, Impuestos, Compliance, Nómina y Transporte) para tipado estricto completo en `docs/api/senselab-api.types.d.ts` (Vercel).
-- [ ] **69.3 Uniformidad `ApiResponse` & `cursorPaginate()`:** Migrar progresivamente controladores al contrato `ApiResponse` (manteniendo compatibilidad) y habilitar `?pagination=cursor` en ledgers de alto volumen (`audit_logs`, `ventas`, `movimientos_bancarios`, `comprobantes_electronicos_fe`, `webhook_logs`).
+### ✅ FASE 69 — Scoped B2B API Keys, OpenAPI 100% Schemas & Cursor Pagination (`v6.5.0` — COMPLETADA 2027-01-01)
+- [x] **69.1 API Keys B2B con Least-Privilege & Gateway `/api/v5/b2b/*`:** Creada migración reversible `2027_01_01_000004_enhance_api_keys_for_b2b_least_privilege.php` (`expires_at`, `allowed_ips` IPv4/IPv6+CIDR, `rotated_from_id`, `grace_until`, `created_by_usuario_id`); extendidos `ApiKey`, `TenantApiKeyService` (rotación dual sin corte `rotar()`, `autenticarConDetalle()` 401/403), `AuthenticateApiKey` y creado `CheckApiKeyScope` (`apikey.scope:*`); añadidos `GET /api/v5/tenant/api-keys/scopes`, `POST /api/v5/tenant/api-keys/{id}/rotate` y el Gateway B2B `routes/api/b2b.php` (`B2bIntegrationController` + `B2bIntegrationService`: `clientes`, `productos`, `ventas`, `comprobantes`, `pagos`).
+- [x] **69.2 Cobertura 100% OpenAPI Schemas (`34 → 112`):** Creados los `78` archivos `app/Http/Schemas/*Schema.php` faltantes mediante introspección contra el esquema real (excluyendo `100%` de campos `$hidden`/`encrypted`), añadido guardián `all_eloquent_models_have_matching_openapi_schemas()` en `AntigravityRulesComplianceTest` y regenerados `storage/api-docs/api-docs.json` + `docs/api/senselab-api.types.d.ts` (**`112 schemas, 480 endpoints`**).
+- [x] **69.3 Uniformidad `ApiResponse` & `cursorPaginate()`:** Añadido `ApiResponse::cursorPaginatedResponse()`, exportadas interfaces `SenselabCursorPaginationMeta` / `SenselabCursorPaginatedResponse<T>` en `scripts/export_ts_contracts.mjs`, extraído `ComprobanteElectronicoQueryService` y habilitado `?pagination=cursor` retrocompatible con orden determinista (`id` tie-breaker) en los **5 ledgers de alto volumen** (`audit_logs`, `ventas`, `movimientos_bancarios`, `comprobantes_electronicos_fe`, `webhook_logs`). Certificado en `tests/Feature/B2bScopedApiKeysAndCursorPaginationTest.php`.
 
 ---
 
-## 22. Bloque 11 — Release `v6.6.0`: Crypto-Agility Operativa, Audit Hash-Chain CNPT y Zero-Trust Auth (`FASE 70`)
+## 22. Bloque 11 — Release `v6.6.0`: Hotfix MySQL 8.0/Auditoría, Crypto-Agility Operativa, Audit Hash-Chain CNPT y Zero-Trust Auth (`FASE 70`)
+
+### ✅ FASE 70.0 — Hotfix de Compatibilidad MySQL 8.0, Caché Segura y Suite de Auditoría Automatizada (`v6.5.0` Hotfix — COMPLETADA 2027-01-01)
+- [x] **70.0.1 Corrección Bugs P0/P1 MySQL 8.0 (`B-13`–`B-18`):**
+  - [x] **`B-13`:** Reemplazado `$model->eliminado = now()` por booleano `eliminado = true` (+ `activo = false` en `RolService`) en `app/Services/RolService.php` y `app/Services/MensajeHaciendaService.php`.
+  - [x] **`B-14`, `B-15`, `B-16`:** Creada migración reversible multi-DB `2027_01_01_000005_widen_mysql_strict_columns_for_fase70.php` ampliando `audit_logs.action` → `VARCHAR(50)`, `empresas.actividad_economica_principal` → `VARCHAR(255)` y `logs_acceso_sistema.pais` → `VARCHAR(100)` (verificada en SQLite y MySQL 8.0 con rollback y re-migración + aplicada en `senselab_landlord`).
+  - [x] **`B-17`:** Corregido `2026_12_11_000003_enforce_fiscal_restrict_fks_and_missing_indexes.php::down()` para soltar las 11 FKs `RESTRICT` + `idx_etiquetas_empresa_id` antes de dropear tablas (`MigrationRollbackTest` completo de 137 migraciones pasa `100%` en MySQL 8.0).
+  - [x] **`B-18`:** Reescrita inicialización de `Subscription` en `app/Http/Middleware/EnforceTenantPlanLimits.php` con `withoutGlobalScopes()` + `try/catch (QueryException)` anti-race `1062`.
+- [x] **70.0.2 Cierre de Cache Key Flooding y Paridad MySQL (`B-19`, `B-20`):**
+  - [x] **`B-19`:** Reemplazado `$request->all()` por `$request->only([...])` con whitelists explícitas en los **21 controladores API** afectados.
+  - [x] **`B-20`:** Normalizado formato `TIME` (`substr(..., 0, 5)`) en `HorarioRutaServiceTest`, aprovisionada suscripción `business` en `UsuarioTest`, añadido `tearDownAfterClass()` (`RefreshDatabaseState::$migrated = false`) en `SeederIntegrityTest` / `MigrationRollbackTest`, idempotencia `firstOrCreate`/`syncWithoutDetaching` en `TasaImpuestoTest` / `ZonaGeograficaTest` y blindados `phpunit.mysql.xml` / `phpunit.pgsql.xml` (`force="true"`) + `assertIsolatedTestDatabase()`. Verificado `137/137` passed (`804` assertions) en MySQL 8.0 aislado.
+- [x] **70.0.3 Plataforma Unificada de Escaneo y Auditoría (`B-21`):**
+  - [x] Implementados `scripts/audit-codebase.php` (escáner 7 capas con `php -l` paralelo, JSON/XML/XSD, Blade/Bash, guardias MySQL 8.0 estricto, anti-Cache-Flooding/Regla 4, invariantes Reglas 1–3 y `--full` PHPStan L8 + Pint + SSOT + `route:cache`), `.semgrep/senselab-rules.yml` (6 reglas AST propias), `AntigravityRulesComplianceTest::fase70_mysql_strict_cache_flooding_and_isolation_guards_hold()`, targets `make audit-code` / `make audit-full` / `make test-mysql-isolated` y job CI `codebase-audit` en `.github/workflows/code-analysis.yml`.
 
 ### 📐 FASE 70 — Re-Cifrado Zero-Downtime, Audit Hash-Chain & Step-Up Auth (`v6.6.0` — PLANIFICADA)
 - [ ] **70.1 `php artisan security:reencrypt-data`:** Comando transaccional por chunks (`--model`, `--cipher=AES-256-GCM`, `--dry-run`, `--verify`) para re-cifrar registros desde `APP_PREVIOUS_KEYS` a la llave/cipher activo (`Webhook`, `CuentaBancaria`, `FeCertificadoDigital`, `FeOAuthToken`, `ConfiguracionApi`, `Usuario` MFA) y permitir retirar llaves antiguas con seguridad probada.
@@ -1004,15 +1046,15 @@ flowchart LR
 
 ## 25. Tablero de KPIs Parte III (`v6.3.0 → v7.0.0`)
 
-| Indicador Estratégico | Baseline `v6.3.0` | Logrado `v6.4.0` (Bloque 9 ✅) | Meta `v6.5.0` (Bloque 10) | Meta `v6.6.0` (Bloque 11) | Meta `v6.7.0` (Bloque 12) | Meta `v7.0.0` (Bloque 13) |
+| Indicador Estratégico | Baseline `v6.3.0` | Logrado `v6.4.0` (Bloque 9 ✅) | Logrado `v6.5.0` (Bloque 10 ✅) | Meta `v6.6.0` (Bloque 11) | Meta `v6.7.0` (Bloque 12) | Meta `v7.0.0` (Bloque 13) |
 |---|---:|---:|---:|---:|---:|---:|
-| **Defectos latentes auditoría `v6.3.0` (`B-01`–`B-12`)** | `12` | ✅ **`1` restante (`B-08` FinOps IA → FASE 71; 11/12 cerrados)** | `1` | `1` | **`0`** | `0` |
-| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | ✅ **`100%` XSD + XAdES-EPES** | `100%` | `100%` | `100%` | `100%` |
-| **Mutaciones financieras con `Idempotency-Key` + Outbox** | `0%` | `0%` | **`100%`** | `100%` | `100%` | `100%` |
-| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `34 / 109` (`464` paths / `689` ops) | **`109 / 109` (`100%`)** | `100%` | `100%` | `100%` |
+| **Defectos latentes `B-01`–`B-12` (`v6.3.0`) + `B-13`–`B-22` (`v6.5.0`)** | `12` | ✅ `1` (`B-08`) | ✅ **`2`** (`B-08` → FASE 71, `B-22` → FASE 73 · **`B-13`–`B-21` cerrados en `FASE 70.0`**) | **`2`** (`B-08`, `B-22`) | **`1`** (`B-22`) | **`0`** |
+| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | ✅ **`100%` XSD + XAdES-EPES** | ✅ **`100%`** | `100%` | `100%` | `100%` |
+| **Mutaciones financieras con `Idempotency-Key` + Outbox** | `0%` | `0%` | ✅ **`100%`** | `100%` | `100%` | `100%` |
+| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `34 / 109` (`464` paths / `689` ops) | ✅ **`112 / 112` (`100%`, `480` paths)** | `100%` | `100%` | `100%` |
 | **Integridad criptográfica `audit_logs` + Re-cifrado D6** | `0%` | `0%` | `0%` | **`100%` Hash-Chain + CLI** | `100%` | `100%` |
 | **AI FinOps durable + Gemini Structured/Tools** | Redis volátil / regex | Redis | Redis | Redis | **`100%` DB + Native SDK** | `100%` |
-| **Violaciones en `phpmd.baseline.xml`** | `529` | `≤ 450` | `≤ 350` | `≤ 250` | `≤ 150` | **`0` (eliminado)** |
+| **Violaciones en `phpmd.baseline.xml`** | `529` | `≤ 450` | `529` *(pendiente instalar PHPMD local `B-21`)* | `≤ 250` | `≤ 150` | **`0` (eliminado)** |
 | **Rutas alias deprecadas `ADR-002`** | `14` activas | `14` | `14` | `14` | `14` | **`0` (Sunset `v7.0.0`)** |
 
 ---

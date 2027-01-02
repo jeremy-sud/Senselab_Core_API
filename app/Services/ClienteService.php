@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Events\ClienteCreadoEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
+use Illuminate\Support\Facades\DB;
 use App\Models\Cliente;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -60,17 +63,33 @@ class ClienteService
      */
     public function crear(array $data): Cliente
     {
-        $cliente = Cliente::create($data);
-        $cliente->load('empresa');
+        return DB::transaction(static function () use ($data): Cliente {
+            $cliente = Cliente::create($data);
+            $cliente->load('empresa');
 
-        ClienteCreadoEvent::dispatch($cliente->empresa_id, [
-            'cliente_id' => $cliente->id,
-            'nombre' => $cliente->nombre,
-            'numero_identificacion' => $cliente->numero_identificacion,
-            'email' => $cliente->email,
-        ]);
+            $empresaId = (int) $cliente->empresa_id;
+            $payload = [
+                'cliente_id' => $cliente->id,
+                'nombre' => $cliente->nombre,
+                'numero_identificacion' => $cliente->numero_identificacion,
+                'email' => $cliente->email,
+            ];
 
-        return $cliente;
+            app(OutboxService::class)->record(
+                $empresaId,
+                'cliente.creado',
+                $payload,
+                'cliente',
+                $cliente->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+
+            DB::afterCommit(static function () use ($empresaId, $payload): void {
+                ClienteCreadoEvent::dispatch($empresaId, $payload, true);
+            });
+
+            return $cliente;
+        });
     }
 
     /**

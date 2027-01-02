@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Events\PagoCxcRegistradoEvent;
 use App\Events\PagoRecibidoEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Exceptions\BusinessException;
 use App\Models\CuentaPorCobrar;
 use App\Models\PagoCuentaCobrar;
@@ -91,8 +94,27 @@ class PagoCuentaCobrarService extends BaseService
                 'forma_pago_id' => $pago->forma_pago_id,
                 'cliente_id' => $cuenta->cliente_id,
             ];
+            $outbox = app(OutboxService::class);
+            $outbox->record(
+                $empresaId,
+                'pago.recibido',
+                $eventPayload,
+                'pago_cuenta_cobrar',
+                $pago->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+            $outbox->record(
+                $empresaId,
+                'pago_cxc.registrado',
+                $eventPayload,
+                'pago_cuenta_cobrar',
+                $pago->id,
+                OutboxEvent::CHANNEL_WEBHOOK
+            );
+
             DB::afterCommit(static function () use ($empresaId, $eventPayload): void {
-                PagoRecibidoEvent::dispatch($empresaId, $eventPayload);
+                PagoRecibidoEvent::dispatch($empresaId, $eventPayload, true);
+                PagoCxcRegistradoEvent::dispatch($empresaId, $eventPayload, true);
             });
 
             return $pago->load($this->getRelationsForDetail());

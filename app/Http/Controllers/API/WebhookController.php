@@ -9,9 +9,11 @@ use App\DTOs\API\WebhookUpdateDTO;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreWebhookRequest;
 use App\Http\Requests\UpdateWebhookRequest;
+use App\Http\Resources\OutboxEventResource;
 use App\Http\Resources\WebhookLogResource;
 use App\Http\Resources\WebhookResource;
 use App\Models\Webhook;
+use App\Services\Outbox\OutboxService;
 use App\Services\WebhookService;
 use App\Traits\HasEmpresaContext;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +34,8 @@ class WebhookController extends Controller
     use HasEmpresaContext;
 
     public function __construct(
-        private readonly WebhookService $service
+        private readonly WebhookService $service,
+        private readonly OutboxService $outboxService,
     ) {
     }
 
@@ -188,18 +191,105 @@ class WebhookController extends Controller
         parameters: [
             new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer")),
             new OA\Parameter(name: "per_page", in: "query", required: false, schema: new OA\Schema(type: "integer", default: 20)),
+            new OA\Parameter(name: "pagination", in: "query", required: false, schema: new OA\Schema(type: "string", enum: ["offset", "cursor"], default: "offset")),
+            new OA\Parameter(name: "cursor", in: "query", required: false, schema: new OA\Schema(type: "string")),
         ],
         responses: [
             new OA\Response(response: 200, description: "Logs de entrega"),
         ]
     )]
-    public function logs(Request $request, Webhook $webhook): AnonymousResourceCollection
+    public function logs(Request $request, Webhook $webhook): AnonymousResourceCollection|JsonResponse
     {
         $this->authorize('view', $webhook);
 
-        $logs = $this->service->obtenerLogs($webhook->id, (int) $request->get('per_page', 20));
+        $perPage = max(1, min(100, (int) $request->get('per_page', 20)));
+        if ($request->input('pagination') === 'cursor') {
+            $cursor = $request->input('cursor');
+            $logs = $this->service->obtenerLogsCursor($webhook->id, $perPage, is_string($cursor) ? $cursor : null);
+
+            return $this->cursorPaginatedResponse($logs, WebhookLogResource::class);
+        }
+
+        $logs = $this->service->obtenerLogs($webhook->id, $perPage);
 
         return WebhookLogResource::collection($logs);
+    }
+
+    #[OA\Post(
+        path: '/api/webhooks/{webhook}/reactivar',
+        operationId: 'reactivateWebhook',
+        summary: "Reactivar webhook auto-pausado por el circuit breaker",
+        security: [["sanctum" => []]],
+        tags: ["Webhooks"],
+        parameters: [new OA\Parameter(name: 'webhook', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        responses: [
+            new OA\Response(response: 200, description: "Webhook reactivado y contador de fallos reiniciado"),
+            new OA\Response(response: 404, description: "No encontrado"),
+        ]
+    )]
+    public function reactivar(Webhook $webhook): JsonResponse
+    {
+        $this->authorize('update', $webhook);
+
+        $reactivado = $this->service->reactivar($webhook);
+
+        return $this->successResponse(
+            new WebhookResource($reactivado),
+            'Webhook reactivado exitosamente.'
+        );
+    }
+
+    #[OA\Get(
+        path: '/api/webhooks/outbox/dead-letters',
+        operationId: 'listOutboxDeadLetters',
+        summary: "Listar eventos del Outbox Transaccional en Dead Letter Queue (DLQ)",
+        security: [["sanctum" => []]],
+        tags: ["Webhooks"],
+        parameters: [
+            new OA\Parameter(name: "per_page", in: "query", required: false, schema: new OA\Schema(type: "integer", default: 20)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Eventos en DLQ del inquilino"),
+        ]
+    )]
+    public function outboxDeadLetters(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Webhook::class);
+
+        $empresaId = $this->resolveEmpresaOrFail();
+        $perPage = max(1, min(100, (int) $request->input('per_page', 20)));
+        $events = $this->outboxService->listarDeadLetters($empresaId, $perPage);
+
+        return $this->paginatedResponse($events, OutboxEventResource::class);
+    }
+
+    #[OA\Post(
+        path: '/api/webhooks/outbox/{id}/retry',
+        operationId: 'retryOutboxDeadLetter',
+        summary: "Reencolar un evento desde Dead Letter Queue (DLQ)",
+        security: [["sanctum" => []]],
+        tags: ["Webhooks"],
+        parameters: [new OA\Parameter(name: 'id', in: "path", required: true, schema: new OA\Schema(type: "integer"))],
+        responses: [
+            new OA\Response(response: 200, description: "Evento reencolado exitosamente"),
+            new OA\Response(response: 404, description: "Evento DLQ no encontrado"),
+        ]
+    )]
+    public function retryOutboxDeadLetter(int $id): JsonResponse
+    {
+        $this->authorize('create', Webhook::class);
+
+        $empresaId = $this->resolveEmpresaOrFail();
+        $requeued = $this->outboxService->reencolarDeadLetter($empresaId, $id);
+
+        if ($requeued === null) {
+            return $this->errorResponse('Evento DLQ no encontrado para el inquilino actual.', 404);
+        }
+
+        return $this->successResponse(
+            new OutboxEventResource($requeued),
+            'Evento reencolado exitosamente para procesamiento.'
+        );
     }
 
     #[OA\Post(

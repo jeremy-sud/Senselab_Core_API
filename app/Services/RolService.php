@@ -85,9 +85,11 @@ class RolService extends BaseService
             throw new BusinessException('No se puede eliminar el rol porque tiene usuarios asignados');
         }
 
-        $model->eliminado = now();
-        $model->activo = 0;
-        $model->save();
+        // FASE 70.0 (B-13): `eliminado` es columna booleana TINYINT(1) en MySQL 8.0 (nunca now())
+        $model->forceFill([
+            'eliminado' => true,
+            'activo' => false,
+        ])->save();
 
         return true;
     }

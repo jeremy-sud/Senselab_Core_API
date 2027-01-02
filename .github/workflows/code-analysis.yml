@@ -92,3 +92,25 @@ jobs:
 
       - name: Run Laravel Pint (PSR-12 Global)
         run: vendor/bin/pint --test app/ tests/ database/ config/ routes/ scripts/
+
+  codebase-audit:
+    name: Unified Codebase Audit Scanner (Syntax, MySQL Strict, Security & Architecture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, json, bcmath, dom, simplexml, libxml, openssl, gd
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Run Unified Codebase Audit Scanner
+        run: php scripts/audit-codebase.php --full

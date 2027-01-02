@@ -80,6 +80,8 @@ class ComplianceDashboardController extends Controller
             new OA\Parameter(name: 'date_to', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
             new OA\Parameter(name: 'ip', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 20)),
+            new OA\Parameter(name: 'pagination', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['offset', 'cursor'], default: 'offset')),
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Logs obtenidos'),
@@ -96,7 +98,15 @@ class ComplianceDashboardController extends Controller
                 $filtros['sensitive_only'] = true;
             }
 
-            $logs = $this->service->getAuditLogs($filtros, (int) $request->input('per_page', 20));
+            $perPage = max(1, min(100, (int) $request->input('per_page', 20)));
+            if ($request->input('pagination') === 'cursor') {
+                $cursor = $request->input('cursor');
+                $cursorLogs = $this->service->getAuditLogsCursor($filtros, $perPage, is_string($cursor) ? $cursor : null);
+
+                return $this->cursorPaginatedResponse($cursorLogs);
+            }
+
+            $logs = $this->service->getAuditLogs($filtros, $perPage);
 
             return response()->json([
                 'success' => true,

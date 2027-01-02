@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Events\InventarioBajoEvent;
+use App\Models\OutboxEvent;
+use App\Services\Outbox\OutboxService;
 use App\Exceptions\InventarioException;
 use App\Models\InventarioProducto;
 use App\Models\Producto;
@@ -251,9 +253,21 @@ class SalidaInventarioService
             $resultado = $locked->fresh(['almacen', 'cliente', 'detalles.producto']) ?? $locked;
 
             if ($productosBajoStock !== []) {
+                $outbox = app(OutboxService::class);
+                foreach ($productosBajoStock as $productoBajo) {
+                    $outbox->record(
+                        $empresaId,
+                        'inventario.bajo',
+                        $productoBajo,
+                        'producto',
+                        $productoBajo['producto_id'],
+                        OutboxEvent::CHANNEL_WEBHOOK
+                    );
+                }
+
                 DB::afterCommit(static function () use ($empresaId, $productosBajoStock): void {
                     foreach ($productosBajoStock as $productoBajo) {
-                        InventarioBajoEvent::dispatch($empresaId, $productoBajo);
+                        InventarioBajoEvent::dispatch($empresaId, $productoBajo, true);
                     }
                 });
             }

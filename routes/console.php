@@ -129,3 +129,19 @@ Schedule::command('cr:sync-cabys --limit=100')
     ->name('cr:sync-cabys-weekly')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 68 - Purga de llaves Idempotency-Key expiradas y relay de Outbox Transaccional
+// ============================================================================
+Schedule::command('idempotency:prune')
+    ->dailyAt('02:30')
+    ->timezone('America/Costa_Rica')
+    ->name('idempotency:prune-daily')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('outbox:relay --limit=100')
+    ->everyMinute()
+    ->name('outbox:relay-every-minute')
+    ->withoutOverlapping()
+    ->onOneServer();

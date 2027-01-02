@@ -13,6 +13,24 @@ class ConsultarBccrIndicadorRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        foreach (['sub_niveles', 'refresh'] as $field) {
+            if ($this->has($field) && is_string($this->input($field))) {
+                $parsed = filter_var($this->input($field), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($parsed !== null) {
+                    $normalized[$field] = $parsed;
+                }
+            }
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -105,7 +105,7 @@ class HorarioRutaServiceTest extends TestCase
 
         $resultado = $this->service->actualizar($horario, ['hora_salida' => '09:00']);
 
-        $this->assertEquals('09:00', $resultado->hora_salida);
+        $this->assertSame('09:00', substr((string) $resultado->hora_salida, 0, 5));
     }
 
     #[Test]

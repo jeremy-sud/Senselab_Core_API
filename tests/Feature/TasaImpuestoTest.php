@@ -23,13 +23,15 @@ class TasaImpuestoTest extends TestCase
         $this->seedPermisos();
         $this->usuario = $this->createAdminUsuario();
 
-        $this->tipoImpuesto = TipoImpuesto::create([
-            'codigo_hacienda' => '01',
-            'nombre' => 'IVA',
-            'descripcion' => 'Impuesto al valor agregado',
-            'activo' => true,
-            'eliminado' => false,
-        ]);
+        $this->tipoImpuesto = TipoImpuesto::firstOrCreate(
+            ['codigo_hacienda' => '01'],
+            [
+                'nombre' => 'IVA',
+                'descripcion' => 'Impuesto al valor agregado',
+                'activo' => true,
+                'eliminado' => false,
+            ]
+        );
     }
 
     private function datosTasaValida(array $overrides = []): array

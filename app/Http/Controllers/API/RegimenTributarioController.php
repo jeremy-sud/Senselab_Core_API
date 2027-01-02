@@ -63,7 +63,7 @@ class RegimenTributarioController extends Controller
     {
         $this->authorize('viewAny', RegimenTributario::class);
 
-        $cacheKey = $this->generateCacheKey('regimenes_tributarios.index', $request->all());
+        $cacheKey = $this->generateCacheKey('regimenes_tributarios.index', $request->only(['page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

@@ -66,7 +66,10 @@ class UsuarioController extends Controller
 
         $empresaId = $this->authenticatedUser()->empresa_id;
 
-        $filtros = array_merge($request->all(), ['empresa_id' => $empresaId]);
+        $filtros = array_merge(
+            $request->only(['activo', 'cargo_id', 'search', 'sort_by', 'sort_order']),
+            ['empresa_id' => $empresaId]
+        );
 
         $usuarios = $this->cacheQueryIfEnabled(
             $this->getCacheKey('index', $filtros),

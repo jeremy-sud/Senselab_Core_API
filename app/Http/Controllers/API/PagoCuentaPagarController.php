@@ -89,7 +89,7 @@ class PagoCuentaPagarController extends Controller
     {
         $this->authorize('viewAny', PagoCuentaPagar::class);
 
-        $cacheKey = $this->generateCacheKey('pagos_cuentas_pagar.index', $request->all());
+        $cacheKey = $this->generateCacheKey('pagos_cuentas_pagar.index', $request->only(['cuenta_por_pagar_id', 'forma_pago_id', 'fecha_desde', 'fecha_hasta', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $filtros = $request->only(['cuenta_por_pagar_id', 'forma_pago_id', 'fecha_desde', 'fecha_hasta']);

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Models\Notificacion;
+use App\Models\Usuario;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Services\Http\SafeWebhookHttpClient;
 use App\Support\AppVersion;
+use App\Support\Webhooks\WebhookSignature;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -16,9 +19,10 @@ use Spatie\Multitenancy\Jobs\NotTenantAware;
 /**
  * Job para entregar un webhook a la URL configurada.
  *
- * FASE 20 + FASE 45: Entrega asíncrona con retry exponencial, firma HMAC-SHA256
- * y cliente HTTP endurecido SafeWebhookHttpClient (SSRF cero-bypass, IP pinning,
- * sin redirects y sin persistencia de cuerpos crudos en respuestas no-2xx).
+ * FASE 20 + FASE 45 + FASE 68.3: Entrega asíncrona con retry exponencial,
+ * firma anti-replay v2 (`X-Webhook-Signature: t=<ts>,v1=HMAC(ts + "." + payload)`),
+ * cliente HTTP endurecido SafeWebhookHttpClient (SSRF cero-bypass) y circuit breaker
+ * que auto-pausa endpoints tras >= 10 fallos consecutivos notificando a administradores.
  */
 class DeliverWebhookJob implements ShouldQueue, NotTenantAware
 {
@@ -77,7 +81,8 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
         }
 
         $payloadJson = json_encode($this->buildPayload(), JSON_THROW_ON_ERROR);
-        $signature = $this->generateSignature($payloadJson, (string) $webhook->secret);
+        $timestamp = time();
+        $signatureHeader = $this->generateSignature($payloadJson, (string) $webhook->secret, $timestamp);
 
         /** @var WebhookLog $log */
         $log = WebhookLog::withoutGlobalScopes()->forceCreate([
@@ -95,10 +100,10 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
             $payloadJson,
             [
                 'Content-Type' => 'application/json',
-                'X-Webhook-Signature' => $signature,
+                'X-Webhook-Signature' => $signatureHeader,
                 'X-Webhook-Event' => $this->evento,
                 'X-Webhook-Id' => (string) $this->webhookId,
-                'X-Webhook-Timestamp' => (string) time(),
+                'X-Webhook-Timestamp' => (string) $timestamp,
                 'User-Agent' => AppVersion::userAgent(),
             ],
             (int) ($webhook->timeout_segundos ?: 10)
@@ -111,6 +116,14 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
                 'latencia_ms' => $result['latencia_ms'],
                 'respuesta' => $result['respuesta'],
             ]);
+
+            if ((int) ($webhook->consecutive_failures ?? 0) > 0 || $webhook->last_failure_at !== null) {
+                $webhook->forceFill([
+                    'consecutive_failures' => 0,
+                    'last_failure_at' => null,
+                    'last_failure_reason' => null,
+                ])->saveQuietly();
+            }
 
             Log::info('DeliverWebhookJob: Entrega exitosa', [
                 'webhook_id' => $this->webhookId,
@@ -148,13 +161,14 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
         $proximoReintento = $puedeReintentar
             ? now()->addSeconds($this->calcularBackoff())
             : null;
+        $sanitizedError = mb_substr($error ?? 'Error desconocido', 0, 500);
 
         $log->update([
             'estado' => WebhookLog::ESTADO_FALLIDO,
             'codigo_respuesta' => $statusCode,
             'latencia_ms' => $latencia,
             'respuesta' => null,
-            'error' => mb_substr($error ?? 'Error desconocido', 0, 500),
+            'error' => $sanitizedError,
             'proximo_reintento_en' => $proximoReintento,
         ]);
 
@@ -176,6 +190,95 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
                 $this->intento + 1,
                 $this->maxReintentos,
             )->delay($this->calcularBackoff());
+
+            return;
+        }
+
+        $this->recordTerminalFailureAndTripCircuitBreaker($webhook, $sanitizedError);
+    }
+
+    /**
+     * Incrementa fallos consecutivos y auto-pausa el webhook al alcanzar el umbral
+     * del circuit breaker (>= 10), notificando a los administradores del inquilino.
+     */
+    private function recordTerminalFailureAndTripCircuitBreaker(Webhook $webhook, string $reason): void
+    {
+        $threshold = max(1, (int) config('webhooks.circuit_breaker_threshold', 10));
+        $newFailures = (int) ($webhook->consecutive_failures ?? 0) + 1;
+        $shouldAutoPause = $newFailures >= $threshold;
+
+        $updates = [
+            'consecutive_failures' => $newFailures,
+            'last_failure_at' => now(),
+            'last_failure_reason' => $reason,
+        ];
+
+        if ($shouldAutoPause) {
+            $updates['activo'] = false;
+            $updates['auto_paused_at'] = now();
+        }
+
+        $webhook->forceFill($updates)->saveQuietly();
+
+        if (! $shouldAutoPause) {
+            return;
+        }
+
+        Log::error('DeliverWebhookJob: Circuit breaker disparado — webhook auto-pausado', [
+            'webhook_id' => $webhook->id,
+            'empresa_id' => $this->empresaId,
+            'consecutive_failures' => $newFailures,
+            'threshold' => $threshold,
+        ]);
+
+        $this->notifyTenantAdminsAutoPaused($webhook, $newFailures, $reason);
+    }
+
+    private function notifyTenantAdminsAutoPaused(Webhook $webhook, int $failures, string $reason): void
+    {
+        try {
+            $admins = Usuario::withoutGlobalScopes()
+                ->where('empresa_id', $this->empresaId)
+                ->where('activo', true)
+                ->whereHas('roles', static function ($q): void {
+                    $q->whereIn('nombre', ['Administrador', 'Super Administrador']);
+                })
+                ->limit(10)
+                ->get(['id']);
+
+            if ($admins->isEmpty()) {
+                $admins = Usuario::withoutGlobalScopes()
+                    ->where('empresa_id', $this->empresaId)
+                    ->where('activo', true)
+                    ->limit(3)
+                    ->get(['id']);
+            }
+
+            foreach ($admins as $admin) {
+                Notificacion::createForTenant($this->empresaId, [
+                    'usuario_id' => $admin->id,
+                    'tipo' => Notificacion::TIPO_WARNING,
+                    'titulo' => "Webhook auto-pausado: {$webhook->nombre}",
+                    'mensaje' => mb_substr(
+                        "El webhook #{$webhook->id} ({$webhook->url}) fue pausado automáticamente tras {$failures} fallos consecutivos. Último error: {$reason}",
+                        0,
+                        500
+                    ),
+                    'datos' => [
+                        'webhook_id' => $webhook->id,
+                        'evento' => $this->evento,
+                        'consecutive_failures' => $failures,
+                    ],
+                    'url' => "/configuracion/webhooks/{$webhook->id}",
+                    'prioridad' => Notificacion::PRIORIDAD_ALTA,
+                    'leida' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('DeliverWebhookJob: Error al notificar auto-pausa a administradores', [
+                'webhook_id' => $webhook->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 
@@ -190,13 +293,13 @@ class DeliverWebhookJob implements ShouldQueue, NotTenantAware
     }
 
     /**
-     * Genera firma HMAC-SHA256 del payload.
+     * Genera firma v2 anti-replay HMAC-SHA256 (`t=<ts>,v1=<hmac>`).
      *
      * @internal Usado en pruebas unitarias
      */
-    private function generateSignature(string $payloadJson, string $secret): string
+    private function generateSignature(string $payloadJson, string $secret, ?int $timestamp = null): string
     {
-        return 'sha256=' . hash_hmac('sha256', $payloadJson, $secret);
+        return WebhookSignature::sign($payloadJson, $secret, $timestamp)['header'];
     }
 
     /**

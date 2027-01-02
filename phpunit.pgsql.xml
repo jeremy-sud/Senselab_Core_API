@@ -32,13 +32,19 @@
         <server name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
         <server name="CACHE_STORE" value="array" force="true"/>
-        <!-- PostgreSQL 16 real para verificación de portabilidad SQL en CI (sobrescribible vía env vars) -->
-        <env name="DB_CONNECTION" value="pgsql"/>
-        <env name="DB_HOST" value="127.0.0.1"/>
-        <env name="DB_PORT" value="5432"/>
-        <env name="DB_DATABASE" value="api_db_testing"/>
-        <env name="DB_USERNAME" value="postgres"/>
-        <env name="DB_PASSWORD" value="postgres"/>
+        <!-- PostgreSQL 16 real para verificación de portabilidad SQL en CI (force="true" evita heredar DB_DATABASE de producción) -->
+        <env name="DB_CONNECTION" value="pgsql" force="true"/>
+        <server name="DB_CONNECTION" value="pgsql" force="true"/>
+        <env name="DB_HOST" value="127.0.0.1" force="true"/>
+        <server name="DB_HOST" value="127.0.0.1" force="true"/>
+        <env name="DB_PORT" value="5432" force="true"/>
+        <server name="DB_PORT" value="5432" force="true"/>
+        <env name="DB_DATABASE" value="api_db_testing" force="true"/>
+        <server name="DB_DATABASE" value="api_db_testing" force="true"/>
+        <env name="DB_USERNAME" value="postgres" force="true"/>
+        <server name="DB_USERNAME" value="postgres" force="true"/>
+        <env name="DB_PASSWORD" value="postgres" force="true"/>
+        <server name="DB_PASSWORD" value="postgres" force="true"/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
         <server name="LOG_CHANNEL" value="null" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>

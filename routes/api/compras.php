@@ -56,7 +56,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/ordenes-compra', [OrdenCompraController::class, 'index'])
         ->middleware('permission:ver-ordenes_compra');
     Route::post('/ordenes-compra', [OrdenCompraController::class, 'store'])
-        ->middleware('permission:crear-ordenes_compra');
+        ->middleware(['permission:crear-ordenes_compra', 'idempotency']);
     Route::get('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'show'])
         ->middleware('permission:ver-ordenes_compra');
     Route::put('/ordenes-compra/{ordenCompra}', [OrdenCompraController::class, 'update'])
@@ -118,7 +118,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/pagos-cuentas-pagar', [PagoCuentaPagarController::class, 'index'])
         ->middleware('permission:ver-pagos_cuentas_pagar');
     Route::post('/pagos-cuentas-pagar', [PagoCuentaPagarController::class, 'store'])
-        ->middleware('permission:crear-pagos_cuentas_pagar');
+        ->middleware(['permission:crear-pagos_cuentas_pagar', 'idempotency']);
     Route::get('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'show'])
         ->middleware('permission:ver-pagos_cuentas_pagar');
     Route::put('/pagos-cuentas-pagar/{pagoCuentaPagar}', [PagoCuentaPagarController::class, 'update'])
@@ -136,7 +136,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/pagos', [PagoController::class, 'index'])
         ->middleware('permission:ver-pago');
     Route::post('/pagos', [PagoController::class, 'store'])
-        ->middleware('permission:crear-pago');
+        ->middleware(['permission:crear-pago', 'idempotency']);
     Route::get('/pagos/{pago}', [PagoController::class, 'show'])
         ->middleware('permission:ver-pago');
     Route::put('/pagos/{pago}', [PagoController::class, 'update'])

@@ -92,7 +92,7 @@ class MovimientoCajaChicaController extends Controller
     {
         $this->authorize('viewAny', MovimientoCajaChica::class);
 
-        $cacheKey = $this->generateCacheKey('movimientos_caja_chica.index', $request->all());
+        $cacheKey = $this->generateCacheKey('movimientos_caja_chica.index', $request->only(['caja_chica_id', 'tipo_movimiento', 'fecha_desde', 'fecha_hasta', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $filtros = $request->only(['caja_chica_id', 'tipo_movimiento', 'fecha_desde', 'fecha_hasta']);

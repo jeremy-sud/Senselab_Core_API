@@ -82,8 +82,10 @@ class MensajeHaciendaService extends BaseService
     public function eliminar(Model $model): bool
     {
         /** @var MensajeHacienda $model */
-        $model->eliminado = now();
-        $model->save();
+        // FASE 70.0 (B-13): `eliminado` es columna booleana TINYINT(1) en MySQL 8.0 (nunca now())
+        $model->forceFill([
+            'eliminado' => true,
+        ])->save();
 
         return true;
     }

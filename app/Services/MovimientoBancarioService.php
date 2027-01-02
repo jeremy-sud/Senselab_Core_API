@@ -7,6 +7,9 @@ namespace App\Services;
 use App\Exceptions\BusinessException;
 use App\Models\CuentaBancaria;
 use App\Models\MovimientoBancario;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,6 +23,90 @@ class MovimientoBancarioService
 {
     /** @var list<string> */
     private const TIPOS_INGRESO = ['deposito', 'transferencia_entrada', 'interes'];
+
+    /**
+     * Listado paginado (offset) de movimientos bancarios del inquilino.
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return LengthAwarePaginator<int, MovimientoBancario>
+     */
+    public function listar(int $empresaId, array $filtros = [], int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->buildFilteredQuery($empresaId, $filtros)
+            ->paginate(max(1, min(100, $perPage)));
+    }
+
+    /**
+     * Listado con paginación por cursor (`?pagination=cursor` — FASE 69.3).
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return CursorPaginator<int, MovimientoBancario>
+     */
+    public function listarCursor(
+        int $empresaId,
+        array $filtros = [],
+        int $perPage = 15,
+        ?string $cursor = null
+    ): CursorPaginator {
+        return $this->buildFilteredQuery($empresaId, $filtros)
+            ->cursorPaginate(max(1, min(100, $perPage)), ['*'], 'cursor', $cursor);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<MovimientoBancario>
+     */
+    private function buildFilteredQuery(int $empresaId, array $filtros): Builder
+    {
+        $query = MovimientoBancario::with(['empresa', 'cuentaBancaria', 'asientoContable'])
+            ->where('empresa_id', $empresaId)
+            ->where('eliminado', false);
+
+        if (isset($filtros['search']) && is_string($filtros['search']) && trim($filtros['search']) !== '') {
+            $search = trim($filtros['search']);
+            $query->where(static function (Builder $q) use ($search): void {
+                $q->where('descripcion', 'like', "%{$search}%")
+                    ->orWhere('numero_referencia', 'like', "%{$search}%")
+                    ->orWhere('beneficiario', 'like', "%{$search}%");
+            });
+        }
+
+        if (isset($filtros['cuenta_bancaria_id']) && $filtros['cuenta_bancaria_id'] !== '') {
+            $query->where('cuenta_bancaria_id', $filtros['cuenta_bancaria_id']);
+        }
+
+        if (isset($filtros['tipo_movimiento']) && is_string($filtros['tipo_movimiento']) && $filtros['tipo_movimiento'] !== '') {
+            $query->porTipo($filtros['tipo_movimiento']);
+        }
+
+        if (array_key_exists('conciliado', $filtros) && $filtros['conciliado'] !== null) {
+            filter_var($filtros['conciliado'], FILTER_VALIDATE_BOOLEAN)
+                ? $query->conciliados()
+                : $query->pendientesConciliacion();
+        } elseif (! empty($filtros['conciliados'])) {
+            $query->conciliados();
+        }
+
+        if (! empty($filtros['pendientes_conciliacion'])) {
+            $query->pendientesConciliacion();
+        }
+
+        if (! empty($filtros['fecha_desde']) && ! empty($filtros['fecha_hasta'])) {
+            $query->entreFechas((string) $filtros['fecha_desde'], (string) $filtros['fecha_hasta']);
+        }
+
+        if (isset($filtros['monto_minimo']) && $filtros['monto_minimo'] !== '') {
+            $query->where('monto', '>=', $filtros['monto_minimo']);
+        }
+
+        if (isset($filtros['monto_maximo']) && $filtros['monto_maximo'] !== '') {
+            $query->where('monto', '<=', $filtros['monto_maximo']);
+        }
+
+        return $query->orderBy('fecha_movimiento', 'desc')
+            ->orderBy('creado_en', 'desc')
+            ->orderBy('id', 'desc');
+    }
 
     /**
      * @param array<string, mixed> $data

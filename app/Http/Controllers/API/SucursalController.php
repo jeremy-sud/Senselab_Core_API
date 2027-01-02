@@ -81,9 +81,10 @@ class SucursalController extends Controller
     {
         $this->authorize('viewAny', Sucursal::class);
 
+        $filtros = $request->only(['activo', 'search', 'sort_by', 'sort_order', 'page', 'per_page']);
         $sucursales = $this->cacheQueryIfEnabled(
-            $this->getCacheKey('index', $request->all()),
-            fn () => $this->service->listar($request->all())
+            $this->getCacheKey('index', $filtros),
+            fn () => $this->service->listar($filtros)
         );
 
         return SucursalResource::collection($sucursales);

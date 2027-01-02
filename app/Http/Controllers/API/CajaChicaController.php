@@ -78,7 +78,7 @@ class CajaChicaController extends Controller
     {
         $this->authorize('viewAny', CajaChica::class);
 
-        $cacheKey = $this->generateCacheKey('caja_chica.index', $request->all());
+        $cacheKey = $this->generateCacheKey('caja_chica.index', $request->only(['estado', 'responsable_id', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

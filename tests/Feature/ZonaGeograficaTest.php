@@ -53,14 +53,16 @@ class ZonaGeograficaTest extends TestCase
         // Permisos alineados con BasePolicy (formato: accion-modulo)
         $permisos = ['ver-zona-geografica', 'crear-zona-geografica', 'editar-zona-geografica', 'eliminar-zona-geografica'];
         foreach ($permisos as $slug) {
-            $permiso = Permiso::create([
-                'nombre' => $slug,
-                'slug' => $slug,
-                'descripcion' => 'Permiso ' . $slug,
-                'activo' => true,
-                'eliminado' => false,
-            ]);
-            $this->rol->permisos()->attach($permiso->id, ['activo' => true]);
+            $permiso = Permiso::firstOrCreate(
+                ['slug' => $slug],
+                [
+                    'nombre' => $slug,
+                    'descripcion' => 'Permiso ' . $slug,
+                    'activo' => true,
+                    'eliminado' => false,
+                ]
+            );
+            $this->rol->permisos()->syncWithoutDetaching([$permiso->id => ['activo' => true]]);
         }
 
         $this->usuario = Usuario::create([
