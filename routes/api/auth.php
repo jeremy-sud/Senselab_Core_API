@@ -10,6 +10,8 @@ use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\GoogleAuthController;
 use App\Http\Controllers\API\AppleAuthController;
 use App\Http\Controllers\API\MfaController;
+use App\Http\Controllers\API\PasskeyController;
+use App\Http\Controllers\API\UserSessionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,9 +45,15 @@ Route::post('/apple/callback', [AppleAuthController::class, 'handleCallback'])
 Route::post('/oauth/exchange', [AuthController::class, 'exchangeOAuthCode'])
     ->middleware('throttle:login');
 
+// FASE 70.3 — Autenticación passwordless con WebAuthn / Passkeys (FIDO2)
+Route::post('/auth/passkeys/login/options', [PasskeyController::class, 'loginOptions'])
+    ->middleware('throttle:login');
+Route::post('/auth/passkeys/login/verify', [PasskeyController::class, 'loginVerify'])
+    ->middleware('throttle:login_mfa');
+
 /*
 |--------------------------------------------------------------------------
-| Rutas Autenticadas de Perfil
+| Rutas Autenticadas de Perfil y Sesiones Multi-Dispositivo
 |--------------------------------------------------------------------------
 */
 
@@ -54,4 +62,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/user', [AuthController::class, 'me']);
     Route::get('/user/permissions', [AuthController::class, 'permissions']);
+
+    // FASE 70.3 — Autogestión de sesiones multi-dispositivo
+    Route::get('/sessions', [UserSessionController::class, 'index']);
+    Route::delete('/sessions', [UserSessionController::class, 'destroyOthers']);
+    Route::delete('/sessions/{id}', [UserSessionController::class, 'destroy'])->whereNumber('id');
 });

@@ -70,7 +70,7 @@ class TotpService
             return null;
         }
 
-        $currentStep = intdiv($now ?? time(), self::PERIOD);
+        $currentStep = intdiv($now ?? \Carbon\Carbon::now()->getTimestamp(), self::PERIOD);
         $matchedStep = null;
 
         // Se recorren todos los intervalos sin cortar al primer acierto para que el

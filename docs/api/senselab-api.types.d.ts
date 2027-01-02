@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.5.0)
- * Schemas: 112 | Paths: 480
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.6.0)
+ * Schemas: 113 | Paths: 492
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.5.0";
+export type SenselabApiVersion = "6.6.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
@@ -203,6 +203,10 @@ export interface AuditLog {
   created_at?: string | null;
   updated_at?: string | null;
   empresa_id?: number | null;
+  tenant_seq?: number | null;
+  previous_hash?: string | null;
+  entry_hash?: string | null;
+  hash_algorithm?: string;
 }
 
 export interface AuditoriaActividad {
@@ -1958,6 +1962,23 @@ export interface UrlShortener {
   actualizado_en?: string;
 }
 
+export interface UserPasskey {
+  id?: number;
+  empresa_id?: number;
+  usuario_id?: number;
+  name: string;
+  credential_id: string;
+  cose_algorithm?: number;
+  sign_count?: number;
+  aaguid?: string | null;
+  transports?: Array<string> | null;
+  backup_eligible?: boolean;
+  backup_state?: boolean;
+  last_used_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface Usuario {
   id?: number;
   nombre: string;
@@ -2114,6 +2135,8 @@ export interface SenselabApiPaths {
   "/api/auditoria-actividades/estadisticas": { GET: { operationId: "ad6717808ae07b1ae29f9a95916cea24" } };
   "/api/auditoria-actividades/exportar": { GET: { operationId: "25ba0441b0713c546c019f232640afc6" } };
   "/api/auditoria-actividades/{id}": { GET: { operationId: "5d74e80e4fe562ecd819f3499e2ff43c" } };
+  "/api/auth/passkeys/login/options": { POST: { operationId: "passkeyLoginOptions" } };
+  "/api/auth/passkeys/login/verify": { POST: { operationId: "passkeyLoginVerify" } };
   "/api/buses-unidades": { GET: { operationId: "fc83874f9fdbc0e8337c51c5263a258b" }; POST: { operationId: "0a96852d8292d74aa9f4e6e8aff30080" } };
   "/api/buses-unidades/disponibles/list": { GET: { operationId: "9d2b02d3c9d77479ddab0927147ae4c7" } };
   "/api/buses-unidades/por-modelo/{modeloId}": { GET: { operationId: "4307f2d951193e8b1d9a1d7558fa94d3" } };
@@ -2147,6 +2170,7 @@ export interface SenselabApiPaths {
   "/api/clientes/{cliente}/saldo": { GET: { operationId: "getClienteSaldo" } };
   "/api/codigos-actividad-economica": { GET: { operationId: "91b8aecd1f2dd909fa632288efde6c2d" }; POST: { operationId: "f306c187d7d22f74a5c07a6f2b0f841e" } };
   "/api/codigos-actividad-economica/{codigoActividadEconomica}": { GET: { operationId: "262e21fb7e3bd04f6d5f3e8149607c6d" }; PUT: { operationId: "d22d7c6189fdafbf77ce2d3f2da7a826" }; DELETE: { operationId: "bfa809904e203b0eb60ad5d9e2ac73ff" } };
+  "/api/compliance/audit-integrity": { GET: { operationId: "verifyComplianceAuditIntegrity" } };
   "/api/compliance/audit-logs": { GET: { operationId: "getComplianceAuditLogs" } };
   "/api/compliance/audit-logs/{id}": { GET: { operationId: "getComplianceAuditLogDetail" } };
   "/api/compliance/dashboard": { GET: { operationId: "getComplianceDashboard" } };
@@ -2439,6 +2463,8 @@ export interface SenselabApiPaths {
   "/api/salidas-inventario/{id}/procesar": { POST: { operationId: "1bab811f876c931cfa9ec4de2d4400ca" } };
   "/api/salidas-inventario/{salidaId}/detalles": { GET: { operationId: "1f5423b52c38c59a640bebdf9aca2de6" } };
   "/api/salidas-inventario/{salidas_inventario}": { GET: { operationId: "df5f4223be92840745dfa2a3b80b028f" }; PUT: { operationId: "c61edca4d3e85a003b6aca98a26a341f" }; DELETE: { operationId: "57880f2060a15a98c3a785c465960e47" } };
+  "/api/sessions": { GET: { operationId: "listOwnSessions" }; DELETE: { operationId: "revokeOtherOwnSessions" } };
+  "/api/sessions/{id}": { DELETE: { operationId: "revokeOwnSession" } };
   "/api/sucursales": { GET: { operationId: "a201ddde2bc11ea5d3a36d8c5b399074" }; POST: { operationId: "ba55df2d172c227845f0c4a3830328e1" } };
   "/api/sucursales/{sucursal}": { GET: { operationId: "7028344cfbfef043bc0379dcf7e92f9e" }; PUT: { operationId: "a7eb0902bfb41166530d61883a884a17" }; DELETE: { operationId: "55806efb57941d0661ebb8a9a59c1207" } };
   "/api/tasas-impuesto": { GET: { operationId: "8ed27b19a0689b2773e276c6e3056629" }; POST: { operationId: "73f22681429daf895eafca20f00756c7" } };
@@ -2519,6 +2545,13 @@ export interface SenselabApiPaths {
   "/api/v5/tenant/security/mfa-confirm": { POST: { operationId: "mfaConfirm" } };
   "/api/v5/tenant/security/mfa-disable": { POST: { operationId: "mfaDisable" } };
   "/api/v5/tenant/security/mfa-setup": { POST: { operationId: "mfaSetup" } };
+  "/api/v5/tenant/security/passkeys": { GET: { operationId: "listUserPasskeys" } };
+  "/api/v5/tenant/security/passkeys/register/options": { POST: { operationId: "passkeyRegisterOptions" } };
+  "/api/v5/tenant/security/passkeys/register/verify": { POST: { operationId: "passkeyRegisterVerify" } };
+  "/api/v5/tenant/security/passkeys/{id}": { DELETE: { operationId: "deleteUserPasskey" } };
+  "/api/v5/tenant/security/step-up/passkey-options": { POST: { operationId: "stepUpPasskeyOptions" } };
+  "/api/v5/tenant/security/step-up/status": { GET: { operationId: "stepUpStatus" } };
+  "/api/v5/tenant/security/step-up/verify": { POST: { operationId: "stepUpVerify" } };
   "/api/v5/tenant/sessions": { GET: { operationId: "portalListTenantSessions" } };
   "/api/v5/tenant/sessions/{id}/revoke": { POST: { operationId: "portalRevokeTenantSession" } };
   "/api/v5/tenant/webhooks": { GET: { operationId: "portalListTenantWebhooks" }; POST: { operationId: "portalCreateTenantWebhook" } };

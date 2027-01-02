@@ -66,7 +66,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/periodos-nomina/{id}/cerrar', [PeriodoNominaController::class, 'cerrar'])
         ->middleware('permission:editar-nomina');
     Route::post('/periodos-nomina/{id}/procesar', [PeriodoNominaController::class, 'procesar'])
-        ->middleware('permission:editar-nomina');
+        ->middleware(['permission:editar-nomina', 'step_up.mfa']);
     Route::get('/periodos-nomina/{id}/resumen', [PeriodoNominaController::class, 'resumen'])
         ->middleware('permission:ver-nomina');
 

@@ -34,6 +34,10 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true, readOnly: true),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true, readOnly: true),
         new OA\Property(property: 'empresa_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'tenant_seq', type: 'integer', nullable: true, readOnly: true),
+        new OA\Property(property: 'previous_hash', type: 'string', nullable: true, readOnly: true),
+        new OA\Property(property: 'entry_hash', type: 'string', nullable: true, readOnly: true),
+        new OA\Property(property: 'hash_algorithm', type: 'string', example: 'hmac-sha256', readOnly: true),
     ]
 )]
 class AuditLogSchema

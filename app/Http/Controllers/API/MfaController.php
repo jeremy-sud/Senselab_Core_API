@@ -8,10 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MfaChallengeRequest;
 use App\Http\Requests\MfaConfirmRequest;
 use App\Http\Requests\MfaDisableRequest;
+use App\Http\Requests\VerifyStepUpMfaRequest;
 use App\Http\Resources\UsuarioResource;
 use App\Models\Usuario;
 use App\Services\Auth\AuthService;
 use App\Services\Auth\MfaService;
+use App\Services\Auth\StepUpAuthService;
+use App\Services\Auth\WebAuthnService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -21,6 +24,8 @@ class MfaController extends Controller
     public function __construct(
         private readonly AuthService $authService,
         private readonly MfaService $mfaService,
+        private readonly StepUpAuthService $stepUpService,
+        private readonly WebAuthnService $webAuthnService,
     ) {
     }
 
@@ -196,6 +201,89 @@ class MfaController extends Controller
         return response()->json([
             'success' => true,
             'message' => '2FA desactivado.',
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/v5/tenant/security/step-up/status',
+        operationId: 'stepUpStatus',
+        summary: 'Consultar vigencia de verificación Step-Up MFA de la sesión actual',
+        security: [['sanctum' => []]],
+        tags: ['Seguridad'],
+        responses: [
+            new OA\Response(response: 200, description: 'Estado Step-Up actual'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function stepUpStatus(Request $request): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->stepUpService->status($usuario),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/v5/tenant/security/step-up/passkey-options',
+        operationId: 'stepUpPasskeyOptions',
+        summary: 'Generar desafío WebAuthn para verificación Step-Up con Passkey',
+        security: [['sanctum' => []]],
+        tags: ['Seguridad'],
+        responses: [
+            new OA\Response(response: 200, description: 'Desafío WebAuthn para Step-Up generado'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+        ]
+    )]
+    public function stepUpPasskeyOptions(Request $request): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->webAuthnService->beginAuthentication(null, $usuario, 'step_up'),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/v5/tenant/security/step-up/verify',
+        operationId: 'stepUpVerify',
+        summary: 'Completar re-verificación Step-Up MFA (< 5 min)',
+        description: 'Re-valida la identidad del usuario autenticado mediante código TOTP/recuperación o aserción WebAuthn Passkey y habilita operaciones críticas por 5 minutos.',
+        security: [['sanctum' => []]],
+        tags: ['Seguridad'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'code', type: 'string', example: '123456', nullable: true),
+                    new OA\Property(property: 'challenge_id', type: 'string', nullable: true),
+                    new OA\Property(property: 'credential_id', type: 'string', nullable: true),
+                    new OA\Property(property: 'client_data_json', type: 'string', nullable: true),
+                    new OA\Property(property: 'authenticator_data', type: 'string', nullable: true),
+                    new OA\Property(property: 'signature', type: 'string', nullable: true),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Verificación Step-Up aprobada'),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 422, description: 'Código o aserción Passkey inválida'),
+        ]
+    )]
+    public function stepUpVerify(VerifyStepUpMfaRequest $request): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+        $result = $this->stepUpService->verify($usuario, $request->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Verificación Step-Up completada.',
+            'data' => $result,
         ]);
     }
 }

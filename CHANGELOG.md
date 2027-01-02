@@ -9,6 +9,28 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.6.0] — 2027-01-01 — Bloque 11: Crypto-Agility (`security:reencrypt-data`), Audit Hash-Chain CNPT, Step-Up MFA, WebAuthn/Passkeys FIDO2 y Sesiones Multi-Dispositivo (`FASE 70` ✅)
+
+### FASE 70.1 — Crypto-Agility Operativa (`security:reencrypt-data`)
+- **Re-Cifrado Zero-Downtime:** Creados `DataReencryptionService` y comando CLI `php artisan security:reencrypt-data` (`--model`, `--cipher=AES-256-CBC|AES-256-GCM`, `--chunk`, `--dry-run`, `--verify`, `--force`) para rotar en lotes transaccionales e idempotentes los 6 modelos cifrados (`Webhook`, `CuentaBancaria`, `FeCertificadoDigital`, `FeOAuthToken`, `ConfiguracionApi`, `Usuario` MFA) desde `APP_PREVIOUS_KEYS` o el cipher AES-256 alterno hacia la clave primaria activa, bloqueando fail-fast `AES-128-*`. Cubierto por `DataReencryptionCommandTest`.
+
+### FASE 70.2 — Cadena Criptográfica Tamper-Evident CNPT en `audit_logs`
+- **Hash-Chain HMAC-SHA256 & Verificación CNPT:** Creada migración reversible multi-DB `2027_01_02_000001_add_hash_chain_to_audit_logs_table.php` (`tenant_seq`, `previous_hash`, `entry_hash`, `hash_algorithm`), servicio `AuditHashChainService` (payload canónico determinista, detección de `UNSEALED_ENTRY`, `SEQUENCE_GAP`, `BROKEN_LINK` y `HASH_MISMATCH`, sellado automático en `AuditLog::creating` e inmutabilidad Eloquent en `updating`), comando `php artisan audit:verify-integrity` (`--empresa`, `--backfill`, `--json`, programado diario en `routes/console.php`) y endpoint `GET /api/compliance/audit-integrity`.
+- **Notificaciones Reales de Cambios Críticos:** Reemplazado stub en `AuditService::notifyCriticalChange()` por persistencia real de `Notificacion` (`TIPO_WARNING`, `PRIORIDAD_ALTA`, aisladas por `empresa_id`) para administradores activos del inquilino. Cubierto por `AuditHashChainIntegrityTest`.
+
+### FASE 70.3 — Step-Up MFA, WebAuthn/Passkeys FIDO2 & Sesiones Multi-Dispositivo
+- **Step-Up MFA (`< 5 min`):** Creados `config/security.php`, `StepUpAuthService`, middleware `RequireStepUpMfa` (`step_up.mfa` en carga/activación `.p12`, reversión de asientos, procesamiento de nómina y emisión/rotación de API Keys B2B) y endpoints `GET /api/v5/tenant/security/step-up/status`, `POST /api/v5/tenant/security/step-up/passkey-options` y `POST /api/v5/tenant/security/step-up/verify` (soporta TOTP y Passkey).
+- **WebAuthn / Passkeys FIDO2 en PHP 8.4 + OpenSSL Puro (`0` dependencias nuevas):** Creada migración reversible `2027_01_02_000002_enhance_personal_access_tokens_and_create_user_passkeys.php`, modelo `UserPasskey` (`BelongsToTenant`, `UserPasskeyFactory`, `UserPasskeyResource`, `UserPasskeySchema`), `CborDecoder`, `CoseKeyConverter` (`ES256`/`RS256`), `WebAuthnService` (validación `rpIdHash`, `origin`, reto único, `openssl_verify` y protección anti-clonación `sign_count`) y `PasskeyController` (`/api/v5/tenant/security/passkeys/*` y `/api/auth/passkeys/login/{options,verify}`).
+- **Sesiones Multi-Dispositivo:** Eliminado borrado masivo `$usuario->tokens()->delete()` en `AuthService::issueSession()`, persistidos `device_name`/`ip_address`/`user_agent`/`step_up_verified_at` en `personal_access_tokens` con tope FIFO configurable (`AUTH_MAX_ACTIVE_SESSIONS`), enriquecido `TenantPortalService::listSessions()` y añadidos `SessionManagementService` + `UserSessionController` (`GET /api/sessions`, `DELETE /api/sessions`, `DELETE /api/sessions/{id}`). Cubierto por `ZeroTrustAuthTest`.
+
+### Verificación Bloque 11 (`v6.6.0` Gate Final)
+- **Escáner Unificado (`scripts/audit-codebase.php --full`):** **`0` errores bloqueantes** en las 7 capas (`1,726` PHP `php -l` paralelo, PHPStan Nivel 8 Puro `0` errores, Pint PSR-12 `1,703` archivos `0` issues, SSOT `6.6.0` en `25` archivos, `route:cache` OK).
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,116` passed (`9,525` assertions), `33` skipped, `0` failed, `0` deprecations**.
+- **Verificación Aislada en MySQL 8.0 (`senselab_landlord_testing`):** `migrate:fresh --force` (**`139` migraciones**), `migrate:rollback --step=2 --force` + re-migración al 100%, y **12 suites críticas** (**`135/135` passed, `844` assertions, `0` errors, `0` failures, `0` deprecations**).
+- **OpenAPI & Supply Chain:** Swagger `v6.6.0` + TS (`113/113` schemas `100%`, `492` endpoints, `4/4` OpenAPI parity tests passed) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
+
 ## [v6.5.0] — 2027-01-01 — Bloque 10: `Idempotency-Key`, Outbox Transaccional, Webhooks v2, Scoped B2B API Keys, `112/112` OpenAPI Schemas y Cursor Pagination (`FASES 68–69` ✅)
 
 ### FASE 68 — `Idempotency-Key` Financiero, Transactional Outbox & Webhooks v2

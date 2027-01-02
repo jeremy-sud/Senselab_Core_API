@@ -50,6 +50,10 @@ class AuditLog extends Model
         'archived_at',
         'change_reason',
         'metadata',
+        'tenant_seq',
+        'previous_hash',
+        'entry_hash',
+        'hash_algorithm',
         'created_at',
     ];
 
@@ -58,6 +62,7 @@ class AuditLog extends Model
         'new_values' => 'array',
         'sensitive_fields_mask' => 'array',
         'metadata' => 'array',
+        'tenant_seq' => 'integer',
         'created_at' => 'datetime',
         'retention_expires_at' => 'datetime',
         'archived_at' => 'datetime',
@@ -75,6 +80,41 @@ class AuditLog extends Model
 
                 if ($userEmpresaId !== null) {
                     $model->setAttribute('empresa_id', (int) $userEmpresaId);
+                }
+            }
+
+            app(\App\Services\Compliance\AuditHashChainService::class)->sealBeforeCreate($model);
+        });
+
+        static::updating(static function (self $model): void {
+            $originalHash = $model->getOriginal('entry_hash');
+            if (! is_string($originalHash) || $originalHash === '') {
+                return;
+            }
+
+            $immutableFields = [
+                'empresa_id',
+                'user_id',
+                'user_email',
+                'auditable_type',
+                'auditable_id',
+                'action',
+                'old_values',
+                'new_values',
+                'ip_address',
+                'change_reason',
+                'tenant_seq',
+                'previous_hash',
+                'entry_hash',
+                'hash_algorithm',
+                'created_at',
+            ];
+
+            foreach ($immutableFields as $field) {
+                if ($model->isDirty($field)) {
+                    throw new \RuntimeException(
+                        sprintf("El campo '%s' de audit_logs es inmutable tras sellado criptográfico CNPT.", $field)
+                    );
                 }
             }
         });
@@ -407,6 +447,12 @@ class AuditLog extends Model
             ],
             'sensitive' => $this->involves_sensitive_data,
             'reason' => $this->change_reason,
+            'integrity' => [
+                'tenant_seq' => $this->tenant_seq,
+                'previous_hash' => $this->previous_hash,
+                'entry_hash' => $this->entry_hash,
+                'hash_algorithm' => $this->hash_algorithm,
+            ],
             'timestamp' => $this->created_at?->toIso8601String(),
         ];
     }

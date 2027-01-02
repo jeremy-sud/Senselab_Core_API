@@ -141,13 +141,24 @@ class TenantPortalService
         $sessions = [];
 
         // 1. Tokens Sanctum activos del usuario
-        $tokens = $user->tokens()->orderByDesc('last_used_at')->get();
+        $tokens = $user->tokens()->orderByDesc('last_used_at')->orderByDesc('created_at')->get();
+        $stepUpTtl = max(60, (int) config('security.step_up.ttl_seconds', 300));
         foreach ($tokens as $token) {
+            $isCurrent = $currentTokenId !== null && (int) $token->id === $currentTokenId;
+            $deviceName = $token->getAttribute('device_name');
+            $storedIp = $token->getAttribute('ip_address');
+            $storedUa = $token->getAttribute('user_agent');
+            $rawStepUp = $token->getAttribute('step_up_verified_at');
+            $stepUpActive = $rawStepUp !== null && $rawStepUp !== ''
+                && \Carbon\Carbon::parse($rawStepUp)->addSeconds($stepUpTtl)->isFuture();
+
             $sessions[] = [
                 'id' => 'token_' . $token->id,
-                'device' => $token->name ?: 'API Token',
-                'ip' => $currentTokenId !== null && (int) $token->id === $currentTokenId ? $requestIp : null,
-                'current' => $currentTokenId !== null && (int) $token->id === $currentTokenId,
+                'device' => is_string($deviceName) && $deviceName !== '' ? $deviceName : ($token->name ?: 'API Token'),
+                'ip' => is_string($storedIp) && $storedIp !== '' ? $storedIp : ($isCurrent ? $requestIp : null),
+                'user_agent' => is_string($storedUa) ? $storedUa : null,
+                'current' => $isCurrent,
+                'step_up_active' => $stepUpActive,
                 'last_used_at' => $token->last_used_at?->toISOString(),
                 'date' => ($token->last_used_at ?? $token->created_at)?->toISOString(),
             ];
