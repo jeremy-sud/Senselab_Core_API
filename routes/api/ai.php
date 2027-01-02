@@ -7,6 +7,7 @@
  * @package routes/api
  */
 
+use App\Http\Controllers\API\AI\AiPlatformController;
 use App\Http\Controllers\API\AI\OCRController;
 use App\Http\Controllers\API\AI\ChatbotController;
 use App\Http\Controllers\API\AI\PredictionController;
@@ -128,4 +129,17 @@ Route::middleware(['auth:sanctum', 'throttle:120,1', 'enforce.limits:ai'])->pref
         ->middleware('permission:ver-ia');
     Route::post('/credit/evaluate', [CreditController::class, 'evaluateTransaction'])
         ->middleware(['permission:crear-ia', 'throttle:60,1']);
+
+    // ------------------------------------------------------------------------
+    // FASE 71 — FinOps Durable, Polling de Lotes Asíncronos y Auto-Conciliación IA
+    // ------------------------------------------------------------------------
+    Route::get('/finops/usage', [AiPlatformController::class, 'finopsUsage'])
+        ->middleware('permission:ver-ia');
+    Route::get('/jobs/{jobUuid}', [AiPlatformController::class, 'showBatchJob'])
+        ->middleware('permission:ver-ia');
+    Route::post('/reconciliation/bank-suggestions', [AiPlatformController::class, 'suggestBankReconciliation'])
+        ->middleware(['permission:ver-ia', 'throttle:20,1']);
+    Route::post('/reconciliation/fe-categorize/{comprobanteRecibidoId}', [AiPlatformController::class, 'suggestFeCategorization'])
+        ->middleware(['permission:ver-ia', 'throttle:30,1'])
+        ->whereNumber('comprobanteRecibidoId');
 });

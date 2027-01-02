@@ -5,51 +5,54 @@ declare(strict_types=1);
 namespace App\Services\AI;
 
 use App\Exceptions\DomainException;
+use App\Support\AI\GeminiMediaLoader;
+use App\Support\AI\GeminiPayloadBuilder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 /**
- * Servicio de integración con Google Gemini API (GRATUITO)
+ * Servicio de integración nativa con Google Gemini API v2 (FASE 71.1).
  *
- * Proporciona acceso a modelos Gemini para:
- * - OCR de facturas de proveedores (Vision)
- * - Chatbot asistente ERP
- * - Análisis de texto
- *
- * API GRATUITA - Sin costos de uso
- * Obtener API Key: https://aistudio.google.com/
- *
- * Desarrollado por Senselab
+ * Soporta de forma nativa:
+ * - `systemInstruction` oficial (sin inyección artificial en turnos user/model)
+ * - Structured Outputs (`responseMimeType: application/json` + `responseSchema`)
+ * - Function Calling nativo (`tools[].functionDeclarations` + ciclo `functionCall`/`functionResponse`)
+ * - Embeddings reales (`text-embedding-004` vía `:embedContent` / `:batchEmbedContents`)
+ * - FinOps durable (`ai_usage_logs`), costo USD `bcmath` y cuotas atómicas (`B-08`)
  */
 class GeminiService implements AIServiceInterface
 {
     protected string $apiKey;
+
     protected string $baseUrl;
+
     /**
      * @var array<string, mixed>
      */
     protected array $config = [];
+
     protected AiPiiRedactor $piiRedactor;
+
     protected AiQuotaGuardService $quotaGuard;
+
+    protected AiFinOpsService $finOps;
 
     public function __construct(
         ?AiPiiRedactor $piiRedactor = null,
-        ?AiQuotaGuardService $quotaGuard = null
+        ?AiQuotaGuardService $quotaGuard = null,
+        ?AiFinOpsService $finOps = null,
     ) {
         $this->apiKey = (string) config('gemini.api_key', '');
         $this->baseUrl = (string) config('gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
         $this->config = config('gemini') ?? [];
         $this->piiRedactor = $piiRedactor ?? app(AiPiiRedactor::class);
         $this->quotaGuard = $quotaGuard ?? app(AiQuotaGuardService::class);
+        $this->finOps = $finOps ?? app(AiFinOpsService::class);
     }
 
-    /**
-     * Verificar si el servicio está configurado
-     */
     public function isConfigured(): bool
     {
-        return !empty($this->apiKey);
+        return ! empty($this->apiKey);
     }
 
     /**
@@ -58,78 +61,47 @@ class GeminiService implements AIServiceInterface
     public function chat(string $message, array $context = [], array $options = []): array
     {
         $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $module = (string) ($options['module'] ?? 'chatbot');
         $this->quotaGuard->assertAllowed(
             $empresaId,
             'gemini',
             (int) ($options['max_tokens'] ?? config('gemini.generation.max_output_tokens', 2048))
         );
 
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [
                 'success' => false,
                 'error' => 'Gemini API key no configurada.',
             ];
         }
 
-        $model = $options['model'] ?? config('gemini.chatbot.model', 'gemini-2.5-flash');
+        $model = (string) ($options['model'] ?? config('gemini.chatbot.model', 'gemini-2.5-flash'));
         $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
+        $startedAt = microtime(true);
 
         try {
-            // Construir historial de conversación
-            $contents = [];
+            $payload = $this->buildGeneratePayload($message, $context, $options, $redactPii);
+            $response = $this->makeRequest($model, $payload);
 
-            // Aceptar tanto system_prompt (canónico) como system (alias legado)
-            $systemPrompt = $context['system_prompt'] ?? $context['system'] ?? null;
-            if (is_string($systemPrompt) && $systemPrompt !== '') {
-                $safeSystem = $redactPii ? $this->piiRedactor->redactText($systemPrompt) : $systemPrompt;
-                $contents[] = [
-                    'role' => 'user',
-                    'parts' => [['text' => 'Instrucciones del sistema: ' . $safeSystem]],
-                ];
-                $contents[] = [
-                    'role' => 'model',
-                    'parts' => [['text' => 'Entendido. Seguiré estas instrucciones.']],
-                ];
-            }
-
-            // Sanitizar historial estrictamente a user/assistant
-            if (!empty($context['history']) && is_array($context['history'])) {
-                foreach ($this->piiRedactor->sanitizeHistory($context['history'], $redactPii) as $msg) {
-                    $role = $msg['role'] === 'assistant' ? 'model' : 'user';
-                    $contents[] = [
-                        'role' => $role,
-                        'parts' => [['text' => $msg['content']]],
-                    ];
-                }
-            }
-
-            // Agregar mensaje actual (redactando PII si corresponde)
-            $safeMessage = $redactPii ? $this->piiRedactor->redactText($message) : $message;
-            $contents[] = [
-                'role' => 'user',
-                'parts' => [['text' => $safeMessage]],
-            ];
-
-            $response = $this->makeRequest($model, [
-                'contents' => $contents,
-                'generationConfig' => [
-                    'temperature' => $options['temperature'] ?? config('gemini.generation.temperature', 0.7),
-                    'topP' => config('gemini.generation.top_p', 0.95),
-                    'topK' => config('gemini.generation.top_k', 40),
-                    'maxOutputTokens' => $options['max_tokens'] ?? config('gemini.generation.max_output_tokens', 2048),
-                ],
-                'safetySettings' => config('gemini.safety_settings', []),
-            ]);
-
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 $this->quotaGuard->recordFailure('gemini');
+
                 return $this->handleError($response);
             }
 
             $data = $response->json();
-            $text = (string) ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
-            $totalTokens = (int) ($data['usageMetadata']['totalTokenCount'] ?? 0);
-            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'gemini');
+            $text = $this->extractCandidateText($data);
+            $usage = $this->extractUsageMetadata($data);
+            $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $costUsd = $this->finOps->estimateCostUsd($model, $usage['prompt_tokens'], $usage['completion_tokens']);
+
+            $this->quotaGuard->recordUsage($empresaId, max(1, $usage['total_tokens']), 'gemini', [
+                'module' => $module,
+                'model' => $model,
+                'prompt_tokens' => $usage['prompt_tokens'],
+                'completion_tokens' => $usage['completion_tokens'],
+                'latency_ms' => $latencyMs,
+            ]);
 
             return [
                 'success' => true,
@@ -137,18 +109,162 @@ class GeminiService implements AIServiceInterface
                 'message' => $text,
                 'model' => $model,
                 'provider' => 'gemini',
-                'usage' => [
-                    'prompt_tokens' => $data['usageMetadata']['promptTokenCount'] ?? 0,
-                    'completion_tokens' => $data['usageMetadata']['candidatesTokenCount'] ?? 0,
-                    'total_tokens' => $totalTokens,
-                ],
-                'cost' => 0.00,
+                'usage' => $usage,
+                'cost' => (float) $costUsd,
+                'cost_usd' => $costUsd,
+                'latency_ms' => $latencyMs,
             ];
         } catch (DomainException $e) {
             throw $e;
         } catch (\Exception $e) {
             $this->quotaGuard->recordFailure('gemini');
             Log::error('Gemini chat error', ['error' => $e->getMessage()]);
+
+            return [
+                'success' => false,
+                'error' => config('app.debug') ? 'Error en la comunicación con Gemini: ' . $e->getMessage() : 'Error en la comunicación con el servicio de IA',
+            ];
+        }
+    }
+
+    /**
+     * Ejecutar conversación con Function Calling nativo de Gemini (`tools[].functionDeclarations`).
+     *
+     * @param  list<array<string, mixed>>  $toolDeclarations
+     * @param  callable(string, array<string, mixed>): array<string, mixed>  $toolExecutor
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    public function chatWithTools(
+        string $message,
+        array $toolDeclarations,
+        callable $toolExecutor,
+        array $context = [],
+        array $options = [],
+    ): array {
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $module = (string) ($options['module'] ?? 'chatbot');
+        $this->quotaGuard->assertAllowed(
+            $empresaId,
+            'gemini',
+            (int) ($options['max_tokens'] ?? config('gemini.generation.max_output_tokens', 2048))
+        );
+
+        if (! $this->isConfigured()) {
+            return [
+                'success' => false,
+                'error' => 'Gemini API key no configurada.',
+            ];
+        }
+
+        $model = (string) ($options['model'] ?? config('gemini.chatbot.model', 'gemini-2.5-flash'));
+        $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
+        $maxRounds = max(1, min(5, (int) ($options['max_tool_rounds'] ?? 3)));
+        $startedAt = microtime(true);
+
+        try {
+            $payload = $this->buildGeneratePayload($message, $context, $options, $redactPii);
+            if ($toolDeclarations !== []) {
+                $payload['tools'] = [
+                    ['functionDeclarations' => $toolDeclarations],
+                ];
+            }
+
+            $toolsCalled = [];
+            $totalPromptTokens = 0;
+            $totalCompletionTokens = 0;
+            $finalText = '';
+
+            for ($round = 0; $round < $maxRounds; $round++) {
+                $response = $this->makeRequest($model, $payload);
+                if (! $response->successful()) {
+                    $this->quotaGuard->recordFailure('gemini');
+
+                    return $this->handleError($response);
+                }
+
+                $data = $response->json();
+                $usage = $this->extractUsageMetadata($data);
+                $totalPromptTokens += $usage['prompt_tokens'];
+                $totalCompletionTokens += $usage['completion_tokens'];
+
+                $parts = $data['candidates'][0]['content']['parts'] ?? [];
+                $functionCalls = [];
+                if (is_array($parts)) {
+                    foreach ($parts as $part) {
+                        if (is_array($part) && isset($part['functionCall']) && is_array($part['functionCall'])) {
+                            $functionCalls[] = $part['functionCall'];
+                        }
+                    }
+                }
+
+                if ($functionCalls === []) {
+                    $finalText = $this->extractCandidateText($data);
+                    break;
+                }
+
+                // Agregar turno del modelo con los functionCall
+                $payload['contents'][] = [
+                    'role' => 'model',
+                    'parts' => $parts,
+                ];
+
+                $responseParts = [];
+                foreach ($functionCalls as $call) {
+                    $fnName = (string) ($call['name'] ?? '');
+                    $fnArgs = is_array($call['args'] ?? null) ? $call['args'] : [];
+                    $toolsCalled[] = $fnName;
+                    $toolOutput = $toolExecutor($fnName, $fnArgs);
+                    $responseParts[] = [
+                        'functionResponse' => [
+                            'name' => $fnName,
+                            'response' => ['result' => $toolOutput],
+                        ],
+                    ];
+                }
+
+                $payload['contents'][] = [
+                    'role' => 'user',
+                    'parts' => $responseParts,
+                ];
+            }
+
+            $totalTokens = max(1, $totalPromptTokens + $totalCompletionTokens);
+            $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $costUsd = $this->finOps->estimateCostUsd($model, $totalPromptTokens, $totalCompletionTokens);
+
+            $this->quotaGuard->recordUsage($empresaId, $totalTokens, 'gemini', [
+                'module' => $module,
+                'model' => $model,
+                'prompt_tokens' => $totalPromptTokens,
+                'completion_tokens' => $totalCompletionTokens,
+                'latency_ms' => $latencyMs,
+                'metadata' => ['tools_called' => $toolsCalled],
+            ]);
+
+            return [
+                'success' => true,
+                'content' => $finalText,
+                'message' => $finalText,
+                'model' => $model,
+                'provider' => 'gemini',
+                'tools_called' => $toolsCalled,
+                'usage' => [
+                    'prompt_tokens' => $totalPromptTokens,
+                    'completion_tokens' => $totalCompletionTokens,
+                    'total_tokens' => $totalPromptTokens + $totalCompletionTokens,
+                ],
+                'cost' => (float) $costUsd,
+                'cost_usd' => $costUsd,
+                'latency_ms' => $latencyMs,
+            ];
+        } catch (DomainException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('gemini');
+            Log::error('Gemini chatWithTools error', ['error' => $e->getMessage()]);
+
             return [
                 'success' => false,
                 'error' => config('app.debug') ? 'Error en la comunicación con Gemini: ' . $e->getMessage() : 'Error en la comunicación con el servicio de IA',
@@ -158,21 +274,22 @@ class GeminiService implements AIServiceInterface
 
     /**
      * {@inheritdoc}
-     * Analizar imagen usando Gemini Vision
+     * Analizar imagen usando Gemini Vision con soporte nativo para `responseSchema`.
      */
     public function analyzeImage(string $imagePath, string $prompt, array $options = []): array
     {
         $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $module = (string) ($options['module'] ?? 'ocr');
         $this->quotaGuard->assertAllowed($empresaId, 'gemini', 2048);
 
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [
                 'success' => false,
                 'error' => 'Gemini API key no configurada',
             ];
         }
 
-        $model = $options['model'] ?? config('gemini.ocr.model', 'gemini-2.5-flash');
+        $model = (string) ($options['model'] ?? config('gemini.ocr.model', 'gemini-2.5-flash'));
 
         // Validar y leer imagen confinada antes de invocar la API (propaga InvalidArgumentException en SSRF/LFI)
         $imageData = $this->prepareImageData($imagePath);
@@ -183,9 +300,22 @@ class GeminiService implements AIServiceInterface
             ];
         }
 
+        $startedAt = microtime(true);
+
         try {
             $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
             $safePrompt = $redactPii ? $this->piiRedactor->redactText($prompt) : $prompt;
+
+            $generationConfig = [
+                'temperature' => $options['temperature'] ?? 0.2,
+                'maxOutputTokens' => (int) ($options['max_tokens'] ?? 4096),
+            ];
+            if (isset($options['response_schema']) && is_array($options['response_schema'])) {
+                $generationConfig['responseMimeType'] = 'application/json';
+                $generationConfig['responseSchema'] = $options['response_schema'];
+            } elseif (isset($options['response_mime_type']) && is_string($options['response_mime_type'])) {
+                $generationConfig['responseMimeType'] = $options['response_mime_type'];
+            }
 
             $response = $this->makeRequest($model, [
                 'contents' => [
@@ -201,21 +331,29 @@ class GeminiService implements AIServiceInterface
                         ],
                     ],
                 ],
-                'generationConfig' => [
-                    'temperature' => 0.2, // Bajo para OCR
-                    'maxOutputTokens' => 4096,
-                ],
+                'generationConfig' => $generationConfig,
             ]);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 $this->quotaGuard->recordFailure('gemini');
+
                 return $this->handleError($response);
             }
 
             $data = $response->json();
-            $text = (string) ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
-            $totalTokens = (int) ($data['usageMetadata']['totalTokenCount'] ?? 1000);
-            $this->quotaGuard->recordUsage($empresaId, max(1, $totalTokens), 'gemini');
+            $text = $this->extractCandidateText($data);
+            $usage = $this->extractUsageMetadata($data);
+            $totalTokens = max(1, $usage['total_tokens'] > 0 ? $usage['total_tokens'] : 1000);
+            $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $costUsd = $this->finOps->estimateCostUsd($model, $usage['prompt_tokens'] > 0 ? $usage['prompt_tokens'] : $totalTokens, $usage['completion_tokens']);
+
+            $this->quotaGuard->recordUsage($empresaId, $totalTokens, 'gemini', [
+                'module' => $module,
+                'model' => $model,
+                'prompt_tokens' => $usage['prompt_tokens'] > 0 ? $usage['prompt_tokens'] : $totalTokens,
+                'completion_tokens' => $usage['completion_tokens'],
+                'latency_ms' => $latencyMs,
+            ]);
 
             return [
                 'success' => true,
@@ -223,13 +361,17 @@ class GeminiService implements AIServiceInterface
                 'message' => $text,
                 'model' => $model,
                 'provider' => 'gemini',
-                'cost' => 0.00,
+                'usage' => $usage,
+                'cost' => (float) $costUsd,
+                'cost_usd' => $costUsd,
+                'latency_ms' => $latencyMs,
             ];
         } catch (DomainException $e) {
             throw $e;
         } catch (\Exception $e) {
             $this->quotaGuard->recordFailure('gemini');
             Log::error('Gemini vision error', ['error' => $e->getMessage()]);
+
             return [
                 'success' => false,
                 'error' => config('app.debug') ? 'Error analizando imagen: ' . $e->getMessage() : 'Error analizando imagen',
@@ -238,63 +380,132 @@ class GeminiService implements AIServiceInterface
     }
 
     /**
-     * {@inheritdoc}
-     * Nota: Gemini no tiene embeddings nativos, usamos respuesta estructurada
+     * Generar embedding semántico real con `text-embedding-004` (`:embedContent`).
      *
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
     public function generateEmbedding(string $text, array $options = []): array
     {
-        // Gemini no tiene API de embeddings gratuita comparable
-        // Retornamos hash simple para búsquedas básicas
-        return [
-            'success' => true,
-            'embedding' => [], // No disponible en tier gratuito
-            'method' => 'not_available',
-            'note' => 'Embeddings no disponibles en Gemini free tier. Usar búsqueda por texto.',
-        ];
+        $empresaId = isset($options['empresa_id']) ? (int) $options['empresa_id'] : null;
+        $this->quotaGuard->assertAllowed($empresaId, 'gemini', 256);
+
+        if (! $this->isConfigured()) {
+            return [
+                'success' => false,
+                'embedding' => [],
+                'error' => 'Gemini API key no configurada.',
+            ];
+        }
+
+        $model = (string) ($options['model'] ?? config('gemini.models.embedding', 'text-embedding-004'));
+        $redactPii = (bool) ($options['redact_pii'] ?? config('gemini.pii_redaction_enabled', true));
+        $safeText = $redactPii ? $this->piiRedactor->redactText($text) : $text;
+        $startedAt = microtime(true);
+
+        try {
+            $payload = [
+                'model' => "models/{$model}",
+                'content' => [
+                    'parts' => [['text' => $safeText]],
+                ],
+            ];
+            if (isset($options['task_type']) && is_string($options['task_type'])) {
+                $payload['taskType'] = $options['task_type'];
+            }
+
+            $response = Http::timeout(30)
+                ->withHeaders(['x-goog-api-key' => $this->apiKey])
+                ->retry(2, 500)
+                ->post("{$this->baseUrl}/models/{$model}:embedContent", $payload);
+
+            if (! $response->successful()) {
+                $this->quotaGuard->recordFailure('gemini');
+
+                return $this->handleError($response);
+            }
+
+            $data = $response->json();
+            $values = $data['embedding']['values'] ?? [];
+            $estimatedTokens = max(1, (int) ceil(mb_strlen($safeText) / 4));
+            $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+            $costUsd = $this->finOps->estimateCostUsd($model, $estimatedTokens, 0);
+
+            $this->quotaGuard->recordUsage($empresaId, $estimatedTokens, 'gemini', [
+                'module' => (string) ($options['module'] ?? 'embeddings'),
+                'model' => $model,
+                'prompt_tokens' => $estimatedTokens,
+                'completion_tokens' => 0,
+                'latency_ms' => $latencyMs,
+            ]);
+
+            return [
+                'success' => true,
+                'embedding' => is_array($values) ? $values : [],
+                'dimensions' => is_array($values) ? count($values) : 0,
+                'model' => $model,
+                'provider' => 'gemini',
+                'cost' => (float) $costUsd,
+                'cost_usd' => $costUsd,
+            ];
+        } catch (DomainException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            $this->quotaGuard->recordFailure('gemini');
+            Log::error('Gemini embedding error', ['error' => $e->getMessage()]);
+
+            return [
+                'success' => false,
+                'embedding' => [],
+                'error' => config('app.debug') ? 'Error generando embedding: ' . $e->getMessage() : 'Error generando embedding',
+            ];
+        }
     }
 
     /**
-     * {@inheritdoc}
-     * Extraer datos estructurados de contenido
+     * Extraer datos estructurados usando `responseSchema` nativo cuando se provee esquema estructurado.
      *
-     * @param array<string, mixed> $options
+     * @param  string|array<string, mixed>  $schema
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
-    public function extractData(string $content, string $schema, array $options = []): array
+    public function extractData(string $content, string|array $schema, array $options = []): array
     {
+        $schemaText = is_array($schema)
+            ? (string) json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            : $schema;
+
         $prompt = <<<PROMPT
-Extrae la información del siguiente contenido y devuélvela en formato JSON válido.
+Extrae la información del siguiente contenido y devuélvela estrictamente en formato JSON válido.
 
 Esquema esperado:
-{$schema}
+{$schemaText}
 
 Contenido a analizar:
 {$content}
-
-IMPORTANTE: Responde ÚNICAMENTE con el JSON, sin markdown ni explicaciones.
 PROMPT;
 
-        $response = $this->chat($prompt, [], [
-            'temperature' => 0.1, // Muy bajo para extracción precisa
+        $chatOptions = array_merge([
+            'temperature' => 0.1,
             'max_tokens' => 4096,
-        ]);
+            'response_mime_type' => 'application/json',
+            'module' => 'extract_data',
+        ], $options);
 
-        if (!$response['success']) {
+        if (is_array($schema)) {
+            $chatOptions['response_schema'] = $schema;
+        }
+
+        $response = $this->chat($prompt, [], $chatOptions);
+
+        if (! $response['success']) {
             return $response;
         }
 
-        // Intentar parsear JSON
         $jsonText = (string) $response['content'];
-
-        // Limpiar posibles marcadores de código
         $jsonText = (string) preg_replace('/^```json\s*/i', '', $jsonText);
         $jsonText = (string) preg_replace('/\s*```$/i', '', $jsonText);
-        $jsonText = trim($jsonText);
-
-        $parsed = json_decode($jsonText, true);
+        $parsed = json_decode(trim($jsonText), true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             return [
@@ -308,25 +519,19 @@ PROMPT;
             'success' => true,
             'data' => $parsed,
             'model' => $response['model'],
-            'cost' => 0.00,
+            'cost' => $response['cost'] ?? 0.00,
+            'cost_usd' => $response['cost_usd'] ?? '0.000000',
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function estimateCost(string $model, int $tokens): float
     {
-        // ¡Gemini es GRATIS!
-        return 0.00;
+        return (float) $this->finOps->estimateCostUsd($model, $tokens, 0);
     }
 
-    /**
-     * Verificar si la API está disponible
-     */
     public function isAvailable(): bool
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return false;
         }
 
@@ -342,13 +547,11 @@ PROMPT;
     }
 
     /**
-     * Listar modelos disponibles
-     *
      * @return array<int, mixed>
      */
     public function listModels(): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return [];
         }
 
@@ -359,6 +562,7 @@ PROMPT;
 
             if ($response->successful()) {
                 $models = $response->json()['models'] ?? [];
+
                 return array_map(fn ($m) => [
                     'name' => $m['name'] ?? '',
                     'displayName' => $m['displayName'] ?? '',
@@ -371,16 +575,80 @@ PROMPT;
             return [];
         } catch (\Exception $e) {
             Log::error('Error listing Gemini models', ['error' => $e->getMessage()]);
+
             return [];
         }
     }
 
-    // ========== MÉTODOS PRIVADOS ==========
+    /**
+     * {@inheritdoc}
+     */
+    public function embeddings(string|array $text, array $options = []): array
+    {
+        if (is_array($text)) {
+            $results = [];
+            foreach ($text as $t) {
+                $results[] = $this->generateEmbedding($t, $options);
+            }
+
+            return [
+                'success' => ! in_array(false, array_column($results, 'success'), true),
+                'embeddings' => $results,
+                'model' => (string) ($options['model'] ?? config('gemini.models.embedding', 'text-embedding-004')),
+                'provider' => 'gemini',
+            ];
+        }
+
+        return $this->generateEmbedding($text, $options);
+    }
 
     /**
-     * Realizar petición a la API de Gemini enviando la credencial exclusivamente por cabecera `x-goog-api-key`.
-     *
-     * @param array<string, mixed> $payload
+     * {@inheritdoc}
+     */
+    public function getUsageStats(): array
+    {
+        return [
+            'requests_per_minute' => 10,
+            'requests_per_day' => 500,
+            'tokens_per_minute' => 250000,
+            'model' => $this->config['models']['chat'] ?? 'gemini-2.5-flash',
+            'embedding_model' => $this->config['models']['embedding'] ?? 'text-embedding-004',
+            'tier' => (bool) config('gemini.enterprise_zero_retention', false) ? 'enterprise' : 'standard',
+            'documentation' => 'https://ai.google.dev/pricing',
+        ];
+    }
+
+    // ========== MÉTODOS PROTEGIDOS ==========
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>
+     */
+    protected function buildGeneratePayload(string $message, array $context, array $options, bool $redactPii): array
+    {
+        return GeminiPayloadBuilder::buildGeneratePayload($message, $context, $options, $redactPii, $this->piiRedactor);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function extractCandidateText(array $data): string
+    {
+        return GeminiPayloadBuilder::extractCandidateText($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{prompt_tokens: int, completion_tokens: int, total_tokens: int}
+     */
+    protected function extractUsageMetadata(array $data): array
+    {
+        return GeminiPayloadBuilder::extractUsageMetadata($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
      */
     protected function makeRequest(string $model, array $payload): \Illuminate\Http\Client\Response
     {
@@ -393,117 +661,24 @@ PROMPT;
     }
 
     /**
-     * Preparar datos de imagen para la API de forma segura (sin SSRF ni LFI).
-     *
-     * Acepta únicamente data-URI base64 validada o rutas relativas confinadas dentro
-     * de `Storage::disk('private')` sin traversal (`..`).
-     *
      * @return array<string, mixed>|null
+     *
      * @throws \InvalidArgumentException
      */
     protected function prepareImageData(string $imagePath): ?array
     {
-        $trimmed = trim($imagePath);
-
-        // 1. Si ya es data-URI base64 de un MIME permitido
-        if (preg_match('/^data:(image\/(?:jpeg|jpg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+\/=\r\n]+)$/', $trimmed, $matches) === 1) {
-            return [
-                'base64' => preg_replace('/\s+/', '', $matches[2]) ?? $matches[2],
-                'mime_type' => $matches[1],
-            ];
-        }
-
-        // 2. Bloquear URLs remotas (SSRF), rutas absolutas y path traversal (LFI)
-        if (
-            $trimmed === ''
-            || str_contains($trimmed, "\0")
-            || str_contains($trimmed, '://')
-            || filter_var($trimmed, FILTER_VALIDATE_URL) !== false
-            || str_starts_with($trimmed, '/')
-            || str_starts_with($trimmed, '\\')
-            || preg_match('/^[a-zA-Z]:/', $trimmed) === 1
-            || str_contains($trimmed, '..')
-            || str_contains($trimmed, '\\')
-        ) {
-            throw new \InvalidArgumentException(
-                'Origen de imagen no permitido: se prohíben URLs remotas, rutas absolutas y secuencias de traversal.'
-            );
-        }
-
-        // 3. Confinar estrictamente la lectura dentro de Storage::disk('private')
-        $disk = Storage::disk('private');
-        $privateRoot = realpath($disk->path(''));
-
-        if ($privateRoot === false || ! $disk->exists($trimmed)) {
-            throw new \InvalidArgumentException('El archivo de imagen no existe en el almacenamiento privado.');
-        }
-
-        $resolvedPath = realpath($disk->path($trimmed));
-        $normalizedRoot = rtrim($privateRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-
-        if ($resolvedPath === false || ! str_starts_with($resolvedPath, $normalizedRoot) || ! is_file($resolvedPath)) {
-            throw new \InvalidArgumentException('Acceso denegado fuera del almacenamiento privado.');
-        }
-
-        $mimeType = mime_content_type($resolvedPath) ?: '';
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
-        if (! in_array($mimeType, $allowedMimes, true)) {
-            throw new \InvalidArgumentException("Tipo MIME no permitido para análisis visual: {$mimeType}.");
-        }
-
-        // Convertir PDF a imagen si es necesario
-        if ($mimeType === 'application/pdf') {
-            return $this->convertPdfToImage($resolvedPath);
-        }
-
-        $content = file_get_contents($resolvedPath);
-        if ($content === false) {
-            return null;
-        }
-
-        return [
-            'base64' => base64_encode($content),
-            'mime_type' => $mimeType,
-        ];
+        return GeminiMediaLoader::prepareImageData($imagePath);
     }
 
     /**
-     * Convertir PDF a imagen (primera página)
-     *
      * @return array<string, mixed>|null
      */
     protected function convertPdfToImage(string $pdfPath): ?array
     {
-        // Verificar si Imagick está disponible
-        if (!extension_loaded('imagick')) {
-            Log::warning('Imagick extension not available for PDF conversion');
-
-            // Fallback: leer PDF como texto si es posible
-            return null;
-        }
-
-        try {
-            $imagick = new \Imagick();
-            $imagick->setResolution(150, 150);
-            $imagick->readImage($pdfPath . '[0]'); // Primera página
-            $imagick->setImageFormat('png');
-
-            $imageData = $imagick->getImageBlob();
-            $imagick->destroy();
-
-            return [
-                'base64' => base64_encode($imageData),
-                'mime_type' => 'image/png',
-            ];
-        } catch (\Exception $e) {
-            Log::error('Error converting PDF to image', ['error' => $e->getMessage()]);
-            return null;
-        }
+        return GeminiMediaLoader::convertPdfToImage($pdfPath);
     }
 
     /**
-     * Manejar errores de la API
-     *
      * @return array<string, mixed>
      */
     protected function handleError(\Illuminate\Http\Client\Response $response): array
@@ -512,7 +687,6 @@ PROMPT;
         $errorMessage = $body['error']['message'] ?? $response->body();
         $errorCode = $body['error']['code'] ?? $response->status();
 
-        // Mensajes amigables para errores comunes
         $friendlyMessages = [
             400 => 'Solicitud inválida. Verifica los parámetros.',
             401 => 'API key inválida. Verifica tu GEMINI_API_KEY.',
@@ -533,47 +707,6 @@ PROMPT;
             'success' => false,
             'error' => $message,
             'error_code' => $errorCode,
-        ];
-    }
-
-    /**
-     * {@inheritdoc}
-     * Generar embeddings para texto (requerido por AIServiceInterface)
-     */
-    public function embeddings(string|array $text, array $options = []): array
-    {
-        // Gemini free tier no tiene embeddings nativos
-        // Usamos generateEmbedding internamente
-        if (is_array($text)) {
-            $results = [];
-            foreach ($text as $t) {
-                $results[] = $this->generateEmbedding($t, $options);
-            }
-            return [
-                'success' => true,
-                'embeddings' => $results,
-                'note' => 'Embeddings no disponibles en Gemini free tier',
-            ];
-        }
-
-        return $this->generateEmbedding($text, $options);
-    }
-
-    /**
-     * {@inheritdoc}
-     * Obtener estadísticas de uso
-     */
-    public function getUsageStats(): array
-    {
-        // Gemini free tier tiene límites fijos
-        return [
-            'requests_per_minute' => 15,
-            'requests_per_day' => 1500,
-            'tokens_per_minute' => 32000,
-            'model' => $this->config['model'] ?? 'gemini-2.0-flash',
-            'tier' => 'free',
-            'note' => 'Estadísticas de límites del tier gratuito de Gemini',
-            'documentation' => 'https://ai.google.dev/pricing',
         ];
     }
 }

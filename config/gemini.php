@@ -39,6 +39,33 @@ return [
 
         // Modelo para tareas complejas
         'pro' => env('GEMINI_PRO_MODEL', 'gemini-2.5-pro'),
+
+        // Modelo de embeddings semánticos (FASE 71.1)
+        'embedding' => env('GEMINI_EMBEDDING_MODEL', 'text-embedding-004'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tarifas FinOps por 1M tokens en USD (FASE 71.2 — ai_usage_logs)
+    |--------------------------------------------------------------------------
+    */
+    'pricing' => [
+        'gemini-2.5-flash' => ['input_per_million_usd' => '0.15', 'output_per_million_usd' => '0.60'],
+        'gemini-2.5-pro' => ['input_per_million_usd' => '1.25', 'output_per_million_usd' => '10.00'],
+        'gemini-2.0-flash' => ['input_per_million_usd' => '0.10', 'output_per_million_usd' => '0.40'],
+        'text-embedding-004' => ['input_per_million_usd' => '0.025', 'output_per_million_usd' => '0.00'],
+        'gpt-4o-mini' => ['input_per_million_usd' => '0.15', 'output_per_million_usd' => '0.60'],
+        'default' => ['input_per_million_usd' => '0.15', 'output_per_million_usd' => '0.60'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Caché Semántico por Hash SHA-256 (FASE 71.2 — OCR y CABYS)
+    |--------------------------------------------------------------------------
+    */
+    'semantic_cache' => [
+        'enabled' => (bool) env('AI_SEMANTIC_CACHE_ENABLED', true),
+        'ttl_seconds' => max(60, (int) env('AI_SEMANTIC_CACHE_TTL_SECONDS', 86400)),
     ],
 
     /*

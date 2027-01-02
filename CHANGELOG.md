@@ -9,6 +9,29 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [v6.7.0] — 2027-01-01 — Bloque 12: Gemini Enterprise AI v2, FinOps Durable `ai_usage_logs` (`B-08` ✅), Colas Async IA, CreditScoring `5N→4` y Auto-Conciliación Bancos/FE (`FASE 71` ✅)
+
+### FASE 71.1 — `GeminiService` Nativo v2 (`systemInstruction`, `responseSchema`, Function Calling, `text-embedding-004`)
+- **Integración Nativa Gemini REST v2:** Migrado `GeminiService` (con colaboradores `GeminiPayloadBuilder` y `GeminiMediaLoader`) al campo oficial `systemInstruction`, `generationConfig.responseMimeType = 'application/json'` + `responseSchema`, ejecución multi-turno real `chatWithTools()` (`functionCall` → `functionResponse`, máx. 3 rondas) y embeddings reales `text-embedding-004` vía `:embedContent` con redacción PII y telemetría FinOps.
+- **Function Calling ERP en `ChatbotService`:** Declaradas las 9 herramientas ERP multi-tenant en `ChatbotToolDefinitions` e integradas con `GeminiService::chatWithTools()` conservando fallback limpio para OpenAI.
+
+### FASE 71.2 — AI FinOps Durable (`ai_usage_logs`), Cierre `B-08` y Caché Semántico SHA-256
+- **FinOps Durable & Cuota Atómica (`B-08`):** Creada migración reversible multi-DB `2027_01_03_000001_create_ai_usage_logs_and_batch_jobs_tables.php`, modelos/factories/schemas `AiUsageLog` y `AiBatchJob` (`BelongsToTenant`), servicio `AiFinOpsService` (cálculo de costo USD en `bcmath`, persistencia por llamada y resumen mensual en `GET /api/ai/finops/usage`) y refactor de `AiQuotaGuardService` a `Cache::add()+Cache::increment()` atómico con hidratación durable desde `ai_usage_logs`.
+- **Caché Semántico SHA-256:** Creado `AiSemanticCacheService` aislado por inquilino e integrado junto a `responseSchema` nativo en `OCRService` y `CabysClassifierService`. Cubierto por `GeminiV2AndFinOpsTest`.
+
+### FASE 71.3 — Colas Asíncronas IA, Fix N+1 CreditScoring, Anomalías Nocturnas y Auto-Conciliación Bancos/FE
+- **Colas Asíncronas (`ai`) con Polling y Webhook SSRF-Safe:** Creados `AiBatchJobService` y `ProcessAiBatchJob` (`NotTenantAware`, cola `ai`), soporte opt-in `async=true` (`202 Accepted`) en `OCRController::scanMultiple()` y `CabysController::batchClassify()`, validación anti-SSRF con `SafeWebhookHttpClient` y polling `GET /api/ai/jobs/{jobUuid}`.
+- **Optimización `CreditScoringService` (`5N → 4` queries):** Extraído `CreditScoreMetricsBatchLoader` eliminando el patrón N+1 en `calculateAllScores()` (exactamente 4 consultas SQL agregadas sin importar el número de clientes).
+- **Detección Nocturna de Anomalías & Auto-Conciliación IA:** Creado `php artisan ai:detect-anomalies` (programado `02:00` CR en `routes/console.php`) con alertas reales `Notificacion` a administradores, y creados `AiReconciliationService` + `AiPlatformController` (`POST /api/ai/reconciliation/bank-suggestions` sobre `ExtractoBancarioLinea` ↔ `MovimientoBancario` y `POST /api/ai/reconciliation/fe-categorize/{id}` sobre `ComprobanteRecibidoElectronico` ↔ `CuentaContable`). Cubierto por `AiAsyncBatchAndCreditScoringOptimizationTest` y `AiReconciliationTest`.
+
+### Verificación Bloque 12 (`v6.7.0` Gate Final)
+- **Escáner Unificado (`scripts/audit-codebase.php --full`):** **`0` errores bloqueantes** en las 7 capas (`1,749` PHP `php -l` paralelo, PHPStan Nivel 8 Puro `0` errores, Pint PSR-12 `0` issues, SSOT `6.7.0` en `25` archivos, `route:cache` OK).
+- **Suite PHPUnit Completa (SQLite en Docker `--fail-on-deprecation`):** **`2,127` passed (`9,621` assertions), `33` skipped, `0` failed, `0` deprecations**.
+- **Verificación Aislada en MySQL 8.0 (`senselab_landlord_testing`):** `migrate:fresh --force` (**`140` migraciones**), `migrate:rollback --step=1 --force` + re-migración al 100%, y **9 suites críticas** (**`44/44` passed, `405` assertions, `0` errors, `0` failures, `0` deprecations**).
+- **OpenAPI & Supply Chain:** Swagger `v6.7.0` + TS (`115/115` schemas `100%`, `496` endpoints, `4/4` OpenAPI parity tests passed) · `composer audit --locked` = **`0`** · `pnpm audit` = **`0`**.
+
+---
+
 ## [v6.6.0] — 2027-01-01 — Bloque 11: Crypto-Agility (`security:reencrypt-data`), Audit Hash-Chain CNPT, Step-Up MFA, WebAuthn/Passkeys FIDO2 y Sesiones Multi-Dispositivo (`FASE 70` ✅)
 
 ### FASE 70.1 — Crypto-Agility Operativa (`security:reencrypt-data`)

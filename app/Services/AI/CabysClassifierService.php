@@ -26,6 +26,10 @@ class CabysClassifierService
 {
     protected AIServiceInterface $aiService;
 
+    protected AiSemanticCacheService $semanticCache;
+
+    protected AiQuotaGuardService $quotaGuard;
+
     /**
      * Categorías principales CABYS con ejemplos
      * @var array<int, array<string, string>>
@@ -45,8 +49,11 @@ class CabysClassifierService
         '12' => ['nombre' => 'Servicios', 'ejemplos' => 'consultoría, reparaciones, alquileres, educación'],
     ];
 
-    public function __construct(?AIServiceInterface $aiService = null)
-    {
+    public function __construct(
+        ?AIServiceInterface $aiService = null,
+        ?AiSemanticCacheService $semanticCache = null,
+        ?AiQuotaGuardService $quotaGuard = null,
+    ) {
         if ($aiService) {
             $this->aiService = $aiService;
         } elseif (!empty(config('gemini.api_key'))) {
@@ -54,15 +61,19 @@ class CabysClassifierService
         } else {
             $this->aiService = app(OpenAIService::class);
         }
+
+        $this->semanticCache = $semanticCache ?? app(AiSemanticCacheService::class);
+        $this->quotaGuard = $quotaGuard ?? app(AiQuotaGuardService::class);
     }
 
     /**
      * Clasificar producto y sugerir código CABYS
      *
      * @param array<string, mixed> $producto
+     * @param int|null $empresaId Tenant explícito (útil en jobs asíncronos)
      * @return array<string, mixed>
      */
-    public function classifyProduct(array $producto): array
+    public function classifyProduct(array $producto, ?int $empresaId = null): array
     {
         $descripcion = $producto['descripcion'] ?? $producto['nombre'] ?? '';
         $categoria = $producto['categoria'] ?? '';
@@ -97,24 +108,25 @@ class CabysClassifierService
             ];
         }
 
-        // Paso 3: Usar IA para clasificar
-        return $this->classifyWithAI($descripcion, $categoria, $unidadMedida, $keywordMatches);
+        // Paso 3: Usar IA para clasificar (con caché semántico SHA-256 + responseSchema nativo)
+        return $this->classifyWithAI($descripcion, $categoria, $unidadMedida, $keywordMatches, $empresaId);
     }
 
     /**
      * Clasificar múltiples productos en lote
      *
      * @param array<int, array<string, mixed>> $productos
+     * @param int|null $empresaId Tenant explícito para ejecución en cola
      * @return array<string, mixed>
      */
-    public function classifyBatch(array $productos): array
+    public function classifyBatch(array $productos, ?int $empresaId = null): array
     {
         $results = [];
         $errors = [];
 
         foreach ($productos as $index => $producto) {
             try {
-                $result = $this->classifyProduct($producto);
+                $result = $this->classifyProduct($producto, $empresaId);
                 $results[] = [
                     'producto' => $producto['nombre'] ?? $producto['descripcion'] ?? "Producto {$index}",
                     'producto_id' => $producto['id'] ?? null,
@@ -324,8 +336,18 @@ class CabysClassifierService
      * @param array<int, array<string, mixed>> $candidatos
      * @return array<string, mixed>
      */
-    protected function classifyWithAI(string $descripcion, string $categoria, string $unidadMedida, array $candidatos): array
+    protected function classifyWithAI(string $descripcion, string $categoria, string $unidadMedida, array $candidatos, ?int $empresaId = null): array
     {
+        $resolvedEmpresaId = $this->quotaGuard->resolveEmpresaId($empresaId);
+        $fingerprint = $this->semanticCache->fingerprint(
+            mb_strtolower(trim($descripcion) . '|' . trim($categoria) . '|' . trim($unidadMedida))
+        );
+
+        $cached = $this->semanticCache->get($resolvedEmpresaId, 'cabys', $fingerprint);
+        if ($cached !== null) {
+            return $cached;
+        }
+
         // Preparar contexto con candidatos existentes
         $candidatosTexto = '';
         foreach (array_slice($candidatos, 0, 10) as $c) {
@@ -358,20 +380,26 @@ INSTRUCCIONES:
 2. Si no, sugiere el código CABYS más probable basado en la descripción
 3. Proporciona nivel de confianza (alta/media/baja)
 4. Explica brevemente tu razonamiento
-
-Responde en formato JSON:
-{{
-    "codigo_sugerido": "código de 13 dígitos o el más cercano",
-    "descripcion_cabys": "descripción del código sugerido",
-    "confianza": "alta|media|baja",
-    "razonamiento": "explicación breve",
-    "alternativas": ["código1", "código2"]
-}}
 PROMPT;
+
+        $responseSchema = [
+            'type' => 'OBJECT',
+            'properties' => [
+                'codigo_sugerido' => ['type' => 'STRING'],
+                'descripcion_cabys' => ['type' => 'STRING'],
+                'confianza' => ['type' => 'STRING', 'enum' => ['alta', 'media', 'baja']],
+                'razonamiento' => ['type' => 'STRING'],
+                'alternativas' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
+            ],
+            'required' => ['codigo_sugerido', 'descripcion_cabys', 'confianza', 'razonamiento'],
+        ];
 
         $result = $this->aiService->chat($prompt, [], [
             'temperature' => 0.2,
             'max_tokens' => 500,
+            'empresa_id' => $resolvedEmpresaId,
+            'module' => 'cabys',
+            'response_schema' => $responseSchema,
         ]);
 
         if (!$result['success']) {
@@ -405,7 +433,7 @@ PROMPT;
         // Validar que el código sugerido existe
         $codigoValido = $this->validateCabys($parsed['codigo_sugerido'] ?? '');
 
-        return [
+        $response = [
             'success' => true,
             'metodo' => 'ia',
             'sugerencias' => [
@@ -421,6 +449,12 @@ PROMPT;
             'alternativas' => $parsed['alternativas'] ?? [],
             'candidatos_db' => array_slice($candidatos, 0, 3),
             'provider' => $result['provider'] ?? 'unknown',
+            'model' => $result['model'] ?? config('gemini.models.chat', 'gemini-2.5-flash'),
+            'cache_hit' => false,
         ];
+
+        $this->semanticCache->put($resolvedEmpresaId, 'cabys', $fingerprint, $response);
+
+        return $response;
     }
 }

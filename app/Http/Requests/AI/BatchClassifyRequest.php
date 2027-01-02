@@ -22,6 +22,8 @@ class BatchClassifyRequest extends FormRequest
             'products' => ['required', 'array', 'min:1', 'max:50'],
             'products.*.description' => ['required', 'string', 'min:3', 'max:500'],
             'products.*.id' => ['nullable', 'string', 'max:50'],
+            'async' => ['nullable', 'boolean'],
+            'webhook_url' => ['nullable', 'url', 'max:500'],
         ];
     }
 

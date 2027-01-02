@@ -4,13 +4,13 @@
 
 | Control del Roadmap | Estado Verificado |
 |---|---|
-| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · 30 dic 2026 (Bloques 8–9) · 01 ene 2027 (Bloque 10 `v6.5.0` + `FASE 70.0`) · **01 de enero de 2027 (Bloque 11 `v6.6.0` — `FASE 70` ✅ Crypto-Agility, Audit Hash-Chain CNPT y Zero-Trust Auth)** |
-| **Versión Base Actual** | `v6.6.0` (**26/30 FASES + `FASE 70.0` COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ + Parte III Bloques 9–11 `66–70` ✅ · `71–73` 📐 planificadas** · SSOT SemVer `VERSION=6.6.0` en `25` archivos · **`2,116` tests SQLite (`9,525` assertions, `--fail-on-deprecation`) + `135/135` MySQL 8.0 aislado (`844` assertions, `139` migraciones con rollback)** · **`security:reencrypt-data` (6 modelos)** · **Audit Hash-Chain CNPT (`audit:verify-integrity`)** · **Step-Up MFA + WebAuthn/Passkeys FIDO2 + Multi-Device Sessions** · **`113/113` OpenAPI Schemas (`100%`) / `492` endpoints** · **Escáner unificado `make audit-full` + `.semgrep/senselab-rules.yml`** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1`** · **Pint PSR-12 `0` issues (`1,703` archivos)** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
+| **Fecha de Emisión / Ampliación** | 11 dic 2026 (Parte I) · 16 dic 2026 (Parte II) · 30 dic 2026 (Bloques 8–9) · 01 ene 2027 (Bloques 10–11 `v6.5.0–v6.6.0`) · **01 de enero de 2027 (Bloque 12 `v6.7.0` — `FASE 71` ✅ Gemini Enterprise AI v2, FinOps Durable `B-08`, Colas Async, CreditScoring `5N→4` y Auto-Conciliación IA)** |
+| **Versión Base Actual** | `v6.7.0` (**27/30 FASES + `FASE 70.0` COMPLETADAS + Tooling/Gates FASE 65 ✅: Parte I `44–57` ✅ + Parte II `58–64` ✅ + Gates `65` ✅ + Parte III Bloques 9–12 `66–71` ✅ · `72–73` 📐 planificadas** · SSOT SemVer `VERSION=6.7.0` en `25` archivos · **`2,127` tests SQLite (`9,621` assertions, `--fail-on-deprecation`) + `44/44` MySQL 8.0 aislado (`405` assertions, `140` migraciones con rollback)** · **Gemini Native v2 (`systemInstruction`, `responseSchema`, Function Calling, `text-embedding-004`)** · **AI FinOps durable `ai_usage_logs` + cuota atómica (`B-08` ✅) + caché SHA-256** · **Colas `ai` (`ai_batch_jobs`) + `CreditScoring` en 4 queries + Auto-Conciliación Bancos/FE** · **`115/115` OpenAPI Schemas (`100%`) / `496` endpoints** · **PHPStan Nivel 8 Puro (`0` errores, `0` baseline)** · **`100%` `strict_types=1`** · **Pint PSR-12 `0` issues** · **`0` servicios `> 750 LOC`** · **`0` CVEs**) |
 | **Fuente Forense Primaria** | [docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md](docs/AUDITORIA_MAESTRA_INTEGRAL_2026-12-09.md) (**74 grupos / 118 hallazgos cerrados**) + Radiografía Post-GA (§12) + Auditoría `v6.3.0` (§18) + **Auditoría Multi-Lenguaje & MySQL 8.0 `v6.5.0` (§18.3)** |
 | **Documentación Secundaria (Histórico)** | [docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md](docs/archive/ROADMAP_LEGACY_V1_V5_2026-12-09.md) (Fases 1–43 archivadas íntegras) |
 | **Reglas Obligatorias** | [AGENTS.md](AGENTS.md) (Reglas 1–4: Multi-Tenancy, Service Layer, OpenAPI PHP 8, Zero Placeholders) |
-| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → `9.9` (`v6.3.0`) → `9.95` (`v6.4.0`) → `9.97` (`v6.5.0`) → 🏆 **`9.99 / 10` (`v6.6.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
-| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–70` ✅ `v6.4.0–v6.6.0` · `FASES 71–73` 📐 `v6.7.0 → v7.0.0`, ~100 h restantes)** |
+| **Calificación Actual → Meta** | 🔴 `5.4 / 10` (`v5.6.1`) → `9.6 / 10` (`v6.0.0`) → `9.75` (`v6.1.0`) → `9.85` (`v6.2.0`) → `9.9` (`v6.3.0`) → `9.95` (`v6.4.0`) → `9.97` (`v6.5.0`) → `9.99` (`v6.6.0`) → 🏆 **`9.995 / 10` (`v6.7.0` ✅)** → 🚀 **`v7.0.0` Enterprise Platform** |
+| **Alcance del Roadmap** | **Parte I (`FASES 44–57` ✅, ~302 h)** · **Parte II (`FASES 58–65` ✅ técnico / 🗓️ ventana prod, ~166 h)** · **Parte III (`FASES 66–71` ✅ `v6.4.0–v6.7.0` · `FASES 72–73` 📐 `v6.8.0 → v7.0.0`, ~56 h restantes)** |
 
 ---
 
@@ -1025,10 +1025,10 @@ flowchart LR
 
 ## 23. Bloque 12 — Release `v6.7.0`: Gemini Enterprise AI v2, FinOps Durable y Automatización Bancaria/Fiscal (`FASE 71`)
 
-### 📐 FASE 71 — Structured Outputs, Function Calling, AI FinOps Durable & Auto-Conciliación (`v6.7.0` — PLANIFICADA)
-- [ ] **71.1 `GeminiService` Nativo (`systemInstruction`, `responseSchema`, `functionDeclarations`, `embeddings`):** Migrar de prompts simulados/regex a `systemInstruction`, `responseMimeType: 'application/json'` con `responseSchema` estricto, Function Calling real en `ChatbotService` (eliminando `str_contains`) y embeddings reales `text-embedding-004`.
-- [ ] **71.2 AI FinOps Durable (`ai_usage_logs`) & Caché Semántico:** Persistir cada llamada IA (tenant, usuario, módulo, modelo, tokens in/out, latencia, costo USD estimado real) con incremento atómico de cuota (`B-08`) y caché por hash SHA-256 para OCR/CABYS repetitivos.
-- [ ] **71.3 Colas Asíncronas IA, Fix N+1 CreditScoring & Auto-Conciliación ERP:** Despachar `scanMultiple()` y `classifyBatch()` en cola `ai` con polling/webhook; reescribir `CreditScoringService::calculateAllScores()` con agregaciones SQL por lote (`5N → 4` queries); programar detección nocturna de anomalías con alertas; implementar sugerencias IA para conciliación bancaria (`ExtractoBancarioLinea`) y categorización contable de `ComprobanteRecibidoElectronico`.
+### ✅ FASE 71 — Structured Outputs, Function Calling, AI FinOps Durable & Auto-Conciliación (`v6.7.0` — COMPLETADA 2027-01-01)
+- [x] **71.1 `GeminiService` Nativo (`systemInstruction`, `responseSchema`, `functionDeclarations`, `embeddings`):** Migrado `GeminiService` a `systemInstruction` nativo y `responseMimeType: 'application/json'` + `responseSchema` (`GeminiPayloadBuilder`, `GeminiMediaLoader`), implementado `chatWithTools()` + `ChatbotToolDefinitions` (9 herramientas ERP con Function Calling real en `ChatbotService`) y embeddings reales `text-embedding-004` (`:embedContent`). Certificado en `tests/Feature/AI/GeminiV2AndFinOpsTest.php`.
+- [x] **71.2 AI FinOps Durable (`ai_usage_logs`) & Caché Semántico (`B-08` cerrado):** Creada migración reversible `2027_01_03_000001_create_ai_usage_logs_and_batch_jobs_tables.php`, modelos/factories/schemas `AiUsageLog` y `AiBatchJob`, `AiFinOpsService` (costo USD en `bcmath`, agregación por módulo/modelo en `GET /api/ai/finops/usage`), incremento atómico `Cache::add()+Cache::increment()` + recuperación desde BD en `AiQuotaGuardService` (`B-08` ✅) y `AiSemanticCacheService` (SHA-256 por tenant en `OCRService` y `CabysClassifierService`).
+- [x] **71.3 Colas Asíncronas IA, Fix N+1 CreditScoring & Auto-Conciliación ERP:** Creados `AiBatchJobService` + `ProcessAiBatchJob` (`NotTenantAware`, cola `ai`, webhook SSRF-safe + polling `GET /api/ai/jobs/{jobUuid}` + opt-in `async=true` en OCR/CABYS), optimizado `CreditScoringService::calculateAllScores()` vía `CreditScoreMetricsBatchLoader` (**`5N → 4` queries SQL exactas**), creado `php artisan ai:detect-anomalies` (programado diario `02:00` CR en `routes/console.php` con alertas `Notificacion`), e implementado `AiReconciliationService` + `AiPlatformController` (`POST /api/ai/reconciliation/bank-suggestions` y `POST /api/ai/reconciliation/fe-categorize/{id}`). Certificado en `tests/Feature/AI/AiAsyncBatchAndCreditScoringOptimizationTest.php` y `tests/Feature/AI/AiReconciliationTest.php`.
 
 ---
 
@@ -1046,14 +1046,14 @@ flowchart LR
 
 ## 25. Tablero de KPIs Parte III (`v6.3.0 → v7.0.0`)
 
-| Indicador Estratégico | Baseline `v6.3.0` | Logrado `v6.4.0` (Bloque 9 ✅) | Logrado `v6.5.0` (Bloque 10 + `70.0` ✅) | Logrado `v6.6.0` (Bloque 11 ✅) | Meta `v6.7.0` (Bloque 12) | Meta `v7.0.0` (Bloque 13) |
+| Indicador Estratégico | Baseline `v6.3.0` | Logrado `v6.4.0` (Bloque 9 ✅) | Logrado `v6.5.0` (Bloque 10 + `70.0` ✅) | Logrado `v6.6.0` (Bloque 11 ✅) | Logrado `v6.7.0` (Bloque 12 ✅) | Meta `v7.0.0` (Bloque 13) |
 |---|---:|---:|---:|---:|---:|---:|
-| **Defectos latentes `B-01`–`B-12` (`v6.3.0`) + `B-13`–`B-22` (`v6.5.0`)** | `12` | ✅ `1` (`B-08`) | ✅ `2` (`B-08`, `B-22`) | ✅ **`2`** (`B-08` → FASE 71, `B-22` → FASE 73) | **`1`** (`B-22`) | **`0`** |
-| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | ✅ **`100%` XSD + XAdES-EPES** | ✅ **`100%`** | ✅ **`100%`** | `100%` | `100%` |
-| **Mutaciones financieras con `Idempotency-Key` + Outbox** | `0%` | `0%` | ✅ **`100%`** | ✅ **`100%`** | `100%` | `100%` |
-| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `34 / 109` (`464` paths / `689` ops) | ✅ `112 / 112` (`100%`, `480` paths) | ✅ **`113 / 113` (`100%`, `492` paths)** | `100%` | `100%` |
-| **Integridad criptográfica `audit_logs` + Re-cifrado D6 + Zero-Trust** | `0%` | `0%` | `0%` | ✅ **`100%` Hash-Chain + CLI + Passkeys + Step-Up** | `100%` | `100%` |
-| **AI FinOps durable + Gemini Structured/Tools** | Redis volátil / regex | Redis | Redis | Redis | **`100%` DB + Native SDK** | `100%` |
+| **Defectos latentes `B-01`–`B-12` (`v6.3.0`) + `B-13`–`B-22` (`v6.5.0`)** | `12` | ✅ `1` (`B-08`) | ✅ `2` (`B-08`, `B-22`) | ✅ `2` (`B-08`, `B-22`) | ✅ **`1`** (solo `B-22` → FASE 73 · **`B-08` cerrado**) | **`0`** |
+| **Cobertura DGT v4.4 (`MensajeReceptor` `05/06/07`)** | `0%` (flag local) | ✅ **`100%` XSD + XAdES-EPES** | ✅ **`100%`** | ✅ **`100%`** | ✅ **`100%`** | `100%` |
+| **Mutaciones financieras con `Idempotency-Key` + Outbox** | `0%` | `0%` | ✅ **`100%`** | ✅ **`100%`** | ✅ **`100%`** | `100%` |
+| **Cobertura OpenAPI `#[OA\Schema]` sobre modelos** | `34 / 109` (`31%`) | `34 / 109` (`464` paths / `689` ops) | ✅ `112 / 112` (`100%`, `480` paths) | ✅ `113 / 113` (`100%`, `492` paths) | ✅ **`115 / 115` (`100%`, `496` paths)** | `100%` |
+| **Integridad criptográfica `audit_logs` + Re-cifrado D6 + Zero-Trust** | `0%` | `0%` | `0%` | ✅ **`100%` Hash-Chain + CLI + Passkeys + Step-Up** | ✅ **`100%`** | `100%` |
+| **AI FinOps durable + Gemini Structured/Tools** | Redis volátil / regex | Redis | Redis | Redis | ✅ **`100%` DB `ai_usage_logs` + Native v2 + 4-query CreditScoring** | `100%` |
 | **Violaciones en `phpmd.baseline.xml`** | `529` | `≤ 450` | `529` *(pendiente instalar PHPMD local `B-21`)* | `≤ 250` | `≤ 150` | **`0` (eliminado)** |
 | **Rutas alias deprecadas `ADR-002`** | `14` activas | `14` | `14` | `14` | `14` | **`0` (Sunset `v7.0.0`)** |
 

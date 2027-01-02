@@ -12,7 +12,7 @@
             "name": "Apache License 2.0",
             "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "version": "6.6.0"
+        "version": "6.7.0"
     },
     "servers": [
         {
@@ -25,6 +25,206 @@
         }
     ],
     "paths": {
+        "/api/ai/finops/usage": {
+            "get": {
+                "tags": [
+                    "AI - Plataforma & FinOps"
+                ],
+                "summary": "Consultar consumo y costos FinOps de IA del inquilino",
+                "description": "Retorna tokens consumidos, tasa de cache_hit, latencia promedio, costo USD estimado y desglose por módulo/modelo desde ai_usage_logs.",
+                "operationId": "getAiFinOpsUsage",
+                "parameters": [
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "description": "Mes en formato YYYY-MM (por defecto mes actual)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "2027-01"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Resumen FinOps mensual del inquilino"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permiso ver-ia"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/jobs/{jobUuid}": {
+            "get": {
+                "tags": [
+                    "AI - Plataforma & FinOps"
+                ],
+                "summary": "Consultar estado y resultados de un lote IA asíncrono",
+                "operationId": "getAiBatchJobStatus",
+                "parameters": [
+                    {
+                        "name": "jobUuid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Estado del trabajo asíncrono IA",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/AiBatchJob"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Trabajo no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/reconciliation/bank-suggestions": {
+            "post": {
+                "tags": [
+                    "AI - Plataforma & FinOps"
+                ],
+                "summary": "Sugerir cruces IA para conciliación bancaria",
+                "description": "Cruza líneas pendientes de extractos_bancarios_lineas contra movimientos_bancarios mediante heurística determinista + Gemini Structured Output (sin mutar libros).",
+                "operationId": "suggestAiBankReconciliation",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "cuenta_bancaria_id"
+                                ],
+                                "properties": {
+                                    "cuenta_bancaria_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "limit": {
+                                        "type": "integer",
+                                        "default": 30,
+                                        "maximum": 100,
+                                        "minimum": 1
+                                    },
+                                    "use_ai": {
+                                        "type": "boolean",
+                                        "default": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sugerencias de conciliación bancaria generadas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Cuenta bancaria no encontrada"
+                    },
+                    "422": {
+                        "description": "Validación fallida"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/reconciliation/fe-categorize/{comprobanteRecibidoId}": {
+            "post": {
+                "tags": [
+                    "AI - Plataforma & FinOps"
+                ],
+                "summary": "Sugerir categorización contable IA para comprobante FE recibido",
+                "description": "Sugiere la cuenta contable del catálogo del inquilino y la condición de impuesto DGT (01-05) para un comprobante electrónico recibido.",
+                "operationId": "suggestAiFeCategorization",
+                "parameters": [
+                    {
+                        "name": "comprobanteRecibidoId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "use_ai": {
+                                        "type": "boolean",
+                                        "default": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sugerencia contable generada"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Comprobante recibido no encontrado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/ai/anomalies/sales": {
             "post": {
                 "tags": [
@@ -25159,7 +25359,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.6.0"
+                                            "example": "6.7.0"
                                         },
                                         "api_versioning": {
                                             "properties": {
@@ -33491,7 +33691,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.6.0"
+                                            "example": "6.7.0"
                                         },
                                         "environment": {
                                             "type": "string",
@@ -34082,6 +34282,169 @@
     },
     "components": {
         "schemas": {
+            "AiBatchJob": {
+                "description": "Trabajo asíncrono de procesamiento en lote IA (tabla `ai_batch_jobs`).",
+                "required": [
+                    "job_uuid",
+                    "type",
+                    "status"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "job_uuid": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "empresa_id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "usuario_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "ocr_batch",
+                            "cabys_batch"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "queued",
+                            "processing",
+                            "completed",
+                            "failed"
+                        ]
+                    },
+                    "total_items": {
+                        "type": "integer"
+                    },
+                    "processed_items": {
+                        "type": "integer"
+                    },
+                    "failed_items": {
+                        "type": "integer"
+                    },
+                    "results": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "error_message": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "webhook_url": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "started_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "completed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "AiUsageLog": {
+                "description": "Registro FinOps durable de consumo de IA por inquilino (tabla `ai_usage_logs`).",
+                "required": [
+                    "provider",
+                    "module",
+                    "model"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "empresa_id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "usuario_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "provider": {
+                        "type": "string",
+                        "example": "gemini"
+                    },
+                    "module": {
+                        "type": "string",
+                        "example": "chatbot"
+                    },
+                    "model": {
+                        "type": "string",
+                        "example": "gemini-2.5-flash"
+                    },
+                    "prompt_tokens": {
+                        "type": "integer",
+                        "example": 320
+                    },
+                    "completion_tokens": {
+                        "type": "integer",
+                        "example": 140
+                    },
+                    "total_tokens": {
+                        "type": "integer",
+                        "example": 460
+                    },
+                    "latency_ms": {
+                        "type": "integer",
+                        "example": 412
+                    },
+                    "estimated_cost_usd": {
+                        "type": "string",
+                        "example": "0.000380"
+                    },
+                    "cache_hit": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "success"
+                    },
+                    "error_code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "metadata": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "Almacen": {
                 "required": [
                     "empresa_id",
@@ -43051,6 +43414,10 @@
         }
     },
     "tags": [
+        {
+            "name": "AI - Plataforma & FinOps",
+            "description": "FinOps durable de IA, polling de trabajos asíncronos en lote y sugerencias IA de conciliación bancaria/FE"
+        },
         {
             "name": "AI - Detección de Anomalías",
             "description": "Endpoints para detección de anomalías financieras mediante IA"

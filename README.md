@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.6.0-brightgreen" alt="v6.6.0">
+  <img src="https://img.shields.io/badge/version-6.7.0-brightgreen" alt="v6.7.0">
   <img src="https://img.shields.io/badge/Laravel-12.77%20%2B%20Octane-red" alt="Laravel 12.77 + Octane">
   <img src="https://img.shields.io/badge/PHP-8.4%20(strict__types)-blue" alt="PHP 8.4">
-  <img src="https://img.shields.io/badge/Tests-2116%20Passing-success" alt="2116 Passing">
-  <img src="https://img.shields.io/badge/OpenAPI-113%2F113%20Schemas-brightgreen" alt="113/113 OpenAPI Schemas">
+  <img src="https://img.shields.io/badge/Tests-2127%20Passing-success" alt="2127 Passing">
+  <img src="https://img.shields.io/badge/OpenAPI-115%2F115%20Schemas-brightgreen" alt="115/115 OpenAPI Schemas">
   <img src="https://img.shields.io/badge/PHPStan-Level%208%20Pure-brightgreen" alt="PHPStan Level 8 Pure">
   <img src="https://img.shields.io/badge/Security-0%20CVEs-brightgreen" alt="0 CVEs">
   <img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="Apache-2.0">

@@ -10,14 +10,21 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Guardia central de privacidad, cumplimiento, cuotas mensuales por tenant
- * y circuit breaker para llamadas a proveedores LLM externos (SEC-09 / DOM-15).
+ * Guardia central de privacidad, cumplimiento, cuotas mensuales atómicas por tenant
+ * (cierre de B-08 en FASE 71.2) y circuit breaker para proveedores LLM externos.
  */
 class AiQuotaGuardService
 {
     private const CIRCUIT_FAILURE_THRESHOLD = 5;
+
     private const CIRCUIT_OPEN_TTL_SECONDS = 120;
+
     private const FAILURE_WINDOW_SECONDS = 300;
+
+    public function __construct(
+        private readonly ?AiFinOpsService $finOps = null,
+    ) {
+    }
 
     /**
      * Resuelve el tenant activo desde argumento explícito, usuario Sanctum o Spatie Multitenancy.
@@ -56,7 +63,7 @@ class AiQuotaGuardService
         if (
             $provider === 'gemini'
             && app()->environment('production')
-            && !(bool) config('gemini.enterprise_zero_retention', false)
+            && ! (bool) config('gemini.enterprise_zero_retention', false)
         ) {
             throw BusinessException::withCode(
                 'El uso de Google Gemini Free Tier está prohibido en producción por privacidad de datos fiscales. Habilite GEMINI_ENTERPRISE_ZERO_RETENTION=true con un endpoint corporativo sin retención.',
@@ -72,7 +79,7 @@ class AiQuotaGuardService
                 ->select(['id', 'ai_data_processing_consent'])
                 ->find($resolvedEmpresaId);
 
-            if ($empresa !== null && !(bool) $empresa->ai_data_processing_consent) {
+            if ($empresa !== null && ! (bool) $empresa->ai_data_processing_consent) {
                 throw BusinessException::withCode(
                     'La empresa no ha otorgado consentimiento para el procesamiento de datos con IA (ai_data_processing_consent).',
                     'AI_CONSENT_REQUIRED',
@@ -107,9 +114,12 @@ class AiQuotaGuardService
     }
 
     /**
-     * Registra tokens consumidos para el tenant en el período mensual y reinicia fallos del proveedor.
+     * Registra tokens consumidos de forma atómica (`Cache::add` + `Cache::increment` — B-08)
+     * y persiste trazabilidad FinOps durable en `ai_usage_logs`.
+     *
+     * @param  array<string, mixed>  $telemetry  Metadatos FinOps opcionales (module, model, prompt_tokens, completion_tokens, latency_ms, metadata)
      */
-    public function recordUsage(?int $empresaId, int $tokens, string $provider = 'gemini'): void
+    public function recordUsage(?int $empresaId, int $tokens, string $provider = 'gemini', array $telemetry = []): void
     {
         $this->recordSuccess($provider);
 
@@ -121,23 +131,44 @@ class AiQuotaGuardService
         $key = $this->monthlyQuotaKey($resolvedEmpresaId);
         $ttl = now()->endOfMonth()->addDays(5);
 
-        if (!Cache::has($key)) {
-            Cache::put($key, $tokens, $ttl);
-            return;
+        // B-08: Incremento estrictamente atómico en caché (sin race condition get+put)
+        if (! Cache::has($key)) {
+            $baseline = $this->finOpsService()->sumMonthlyTokensFromDb($resolvedEmpresaId);
+            Cache::add($key, $baseline, $ttl);
+        }
+        Cache::increment($key, $tokens);
+
+        // Persistencia FinOps durable en ai_usage_logs
+        $promptTokens = max(0, (int) ($telemetry['prompt_tokens'] ?? 0));
+        $completionTokens = max(0, (int) ($telemetry['completion_tokens'] ?? 0));
+        if ($promptTokens === 0 && $completionTokens === 0) {
+            $promptTokens = $tokens;
         }
 
-        $current = (int) Cache::get($key, 0);
-        Cache::put($key, $current + $tokens, $ttl);
+        $this->finOpsService()->recordInvocation([
+            'empresa_id' => $resolvedEmpresaId,
+            'usuario_id' => $telemetry['usuario_id'] ?? null,
+            'provider' => $provider,
+            'module' => (string) ($telemetry['module'] ?? 'general'),
+            'model' => (string) ($telemetry['model'] ?? config('gemini.models.chat', 'gemini-2.5-flash')),
+            'prompt_tokens' => $promptTokens,
+            'completion_tokens' => $completionTokens,
+            'total_tokens' => $tokens,
+            'latency_ms' => (int) ($telemetry['latency_ms'] ?? 0),
+            'cache_hit' => false,
+            'status' => 'success',
+            'metadata' => is_array($telemetry['metadata'] ?? null) ? $telemetry['metadata'] : null,
+        ]);
     }
 
     /**
-     * Registra un fallo del proveedor LLM y abre el circuit breaker si se supera el umbral.
+     * Registra un fallo del proveedor LLM de forma atómica y abre el circuit breaker al umbral.
      */
     public function recordFailure(string $provider): void
     {
         $failKey = "ai:cb:{$provider}:failures";
-        $failures = (int) Cache::get($failKey, 0) + 1;
-        Cache::put($failKey, $failures, self::FAILURE_WINDOW_SECONDS);
+        Cache::add($failKey, 0, self::FAILURE_WINDOW_SECONDS);
+        $failures = (int) Cache::increment($failKey);
 
         if ($failures >= self::CIRCUIT_FAILURE_THRESHOLD) {
             Cache::put("ai:cb:{$provider}:open", true, self::CIRCUIT_OPEN_TTL_SECONDS);
@@ -167,7 +198,20 @@ class AiQuotaGuardService
 
     public function getMonthlyTokensUsed(int $empresaId): int
     {
-        return (int) Cache::get($this->monthlyQuotaKey($empresaId), 0);
+        $key = $this->monthlyQuotaKey($empresaId);
+        $cached = Cache::get($key);
+
+        if (is_numeric($cached)) {
+            return (int) $cached;
+        }
+
+        // Resiliencia durable: si Redis fue purgado, reconstruir desde ai_usage_logs
+        $fromDb = $this->finOpsService()->sumMonthlyTokensFromDb($empresaId);
+        if ($fromDb > 0) {
+            Cache::add($key, $fromDb, now()->endOfMonth()->addDays(5));
+        }
+
+        return $fromDb;
     }
 
     /**
@@ -190,5 +234,10 @@ class AiQuotaGuardService
     private function monthlyQuotaKey(int $empresaId): string
     {
         return sprintf('ai:quota:%d:%s', $empresaId, now()->format('Y-m'));
+    }
+
+    private function finOpsService(): AiFinOpsService
+    {
+        return $this->finOps ?? app(AiFinOpsService::class);
     }
 }

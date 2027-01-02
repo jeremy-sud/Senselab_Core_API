@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AI\BatchClassifyRequest;
 use App\Http\Requests\AI\ClassifyProductRequest;
 use App\Http\Requests\AI\SearchCabysDescriptionRequest;
+use App\Services\AI\AiBatchJobService;
 use App\Services\AI\CabysClassifierService;
 use App\Services\AI\ContentContextService;
 use Illuminate\Http\JsonResponse;
@@ -20,10 +21,14 @@ use OpenApi\Attributes as OA;
 )]
 class CabysController extends Controller
 {
+    private AiBatchJobService $batchJobService;
+
     public function __construct(
         private CabysClassifierService $cabysService,
         private ContentContextService $contextService,
+        ?AiBatchJobService $batchJobService = null,
     ) {
+        $this->batchJobService = $batchJobService ?? app(AiBatchJobService::class);
     }
 
     #[OA\Post(
@@ -118,13 +123,36 @@ class CabysController extends Controller
         $validated = $request->validated();
 
         try {
-            $productos = array_map(static function (array $p): array {
+            $productos = array_values(array_map(static function (array $p): array {
                 return [
                     'id' => $p['id'] ?? null,
                     'nombre' => $p['description'],
                     'descripcion' => $p['description'],
                 ];
-            }, $validated['products']);
+            }, $validated['products']));
+
+            if ($request->boolean('async', false)) {
+                $user = $request->user();
+                $empresaId = $user !== null ? (int) $user->getAttribute('empresa_id') : 0;
+                $usuarioId = $user !== null && is_numeric($user->getAuthIdentifier()) ? (int) $user->getAuthIdentifier() : null;
+                $webhookUrl = $validated['webhook_url'] ?? null;
+
+                $job = $this->batchJobService->enqueueCabysBatch(
+                    $empresaId,
+                    $usuarioId,
+                    $productos,
+                    is_string($webhookUrl) ? $webhookUrl : null
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'async' => true,
+                    'job_uuid' => $job->job_uuid,
+                    'status' => $job->status,
+                    'total' => $job->total_items,
+                    'poll_url' => "/api/ai/jobs/{$job->job_uuid}",
+                ], 202);
+            }
 
             $result = $this->cabysService->classifyBatch($productos);
 

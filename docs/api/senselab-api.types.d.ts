@@ -1,13 +1,13 @@
 /**
  * ============================================================================
  * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY
- * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.6.0)
- * Schemas: 113 | Paths: 492
+ * Source: storage/api-docs/api-docs.json (Senselab Core API — Enterprise ERP System (Costa Rica & Global) v6.7.0)
+ * Schemas: 115 | Paths: 496
  * Regenerate with: php artisan l5-swagger:generate && pnpm run contracts:generate
  * ============================================================================
  */
 
-export type SenselabApiVersion = "6.6.0";
+export type SenselabApiVersion = "6.7.0";
 
 export interface SenselabApiResponse<T = unknown> {
   success: boolean;
@@ -65,6 +65,44 @@ export interface SenselabCursorPaginatedResponse<T = unknown> {
 // ============================================================================
 // OPENAPI COMPONENT SCHEMAS
 // ============================================================================
+
+export interface AiBatchJob {
+  id?: number;
+  job_uuid: string;
+  empresa_id?: number;
+  usuario_id?: number | null;
+  type: "ocr_batch" | "cabys_batch";
+  status: "queued" | "processing" | "completed" | "failed";
+  total_items?: number;
+  processed_items?: number;
+  failed_items?: number;
+  results?: Record<string, unknown> | null;
+  error_message?: string | null;
+  webhook_url?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface AiUsageLog {
+  id?: number;
+  empresa_id?: number;
+  usuario_id?: number | null;
+  provider: string;
+  module: string;
+  model: string;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  latency_ms?: number;
+  estimated_cost_usd?: string;
+  cache_hit?: boolean;
+  status?: string;
+  error_code?: string | null;
+  metadata?: Record<string, unknown> | null;
+  created_at?: string | null;
+}
 
 export interface Almacen {
   id?: number;
@@ -2107,6 +2145,8 @@ export interface SenselabApiPaths {
   "/api/ai/credit/limit/{clienteId}": { GET: { operationId: "recommendCreditLimit" } };
   "/api/ai/credit/ranking": { GET: { operationId: "getCreditRanking" } };
   "/api/ai/credit/score/{clienteId}": { GET: { operationId: "calculateCreditScore" } };
+  "/api/ai/finops/usage": { GET: { operationId: "getAiFinOpsUsage" } };
+  "/api/ai/jobs/{jobUuid}": { GET: { operationId: "getAiBatchJobStatus" } };
   "/api/ai/ocr/scan": { POST: { operationId: "59e2123922b83c85ef62f019bbdce662" } };
   "/api/ai/ocr/scan-multiple": { POST: { operationId: "9034b03d09a26b950afa6e9b20ba7456" } };
   "/api/ai/ocr/schema": { GET: { operationId: "c363abd4c766d7f5e5048e555e5ac40f" } };
@@ -2117,6 +2157,8 @@ export interface SenselabApiPaths {
   "/api/ai/predictions/recommendations": { GET: { operationId: "getPurchaseRecommendations" } };
   "/api/ai/predictions/revenue": { GET: { operationId: "predictRevenue" } };
   "/api/ai/predictions/trends": { GET: { operationId: "getSalesTrends" } };
+  "/api/ai/reconciliation/bank-suggestions": { POST: { operationId: "suggestAiBankReconciliation" } };
+  "/api/ai/reconciliation/fe-categorize/{comprobanteRecibidoId}": { POST: { operationId: "suggestAiFeCategorization" } };
   "/api/almacenes": { GET: { operationId: "f61f06f5147ce97df7be3af71d61d424" }; POST: { operationId: "bf31688475550ccb73ed2d6a0dc10d7a" } };
   "/api/almacenes/{almacen}": { GET: { operationId: "b79b9d2925b58a33c01fee887d0b804d" }; PUT: { operationId: "f11d43022f33469bb8a5b11c5283834e" }; DELETE: { operationId: "4cd82ff44fff3e23aa214ecea83dc2c5" } };
   "/api/apple/callback": { POST: { operationId: "handleAppleOAuthCallback" } };

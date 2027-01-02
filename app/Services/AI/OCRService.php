@@ -24,6 +24,10 @@ class OCRService
 {
     protected AIServiceInterface $aiService;
 
+    protected AiSemanticCacheService $semanticCache;
+
+    protected AiQuotaGuardService $quotaGuard;
+
     /**
      * Schema de datos a extraer de facturas
      * @var array<string, mixed>
@@ -68,9 +72,12 @@ class OCRService
         'notas' => 'string|null (observaciones o advertencias)',
     ];
 
-    public function __construct(?AIServiceInterface $aiService = null)
-    {
-        // Usar Gemini por defecto (gratuito), fallback a OpenAI
+    public function __construct(
+        ?AIServiceInterface $aiService = null,
+        ?AiSemanticCacheService $semanticCache = null,
+        ?AiQuotaGuardService $quotaGuard = null,
+    ) {
+        // Usar Gemini por defecto, fallback a OpenAI
         if ($aiService) {
             $this->aiService = $aiService;
         } elseif (!empty(config('gemini.api_key'))) {
@@ -78,15 +85,19 @@ class OCRService
         } else {
             $this->aiService = app(OpenAIService::class);
         }
+
+        $this->semanticCache = $semanticCache ?? app(AiSemanticCacheService::class);
+        $this->quotaGuard = $quotaGuard ?? app(AiQuotaGuardService::class);
     }
 
     /**
-     * Escanear factura y extraer datos
+     * Escanear factura y extraer datos (con caché semántico SHA-256 y responseSchema nativo).
      *
      * @param UploadedFile|string $file Archivo subido o ruta
+     * @param int|null $empresaId Tenant explícito (útil en jobs asíncronos)
      * @return array<string, mixed> Datos extraídos estructurados
      */
-    public function scanInvoice(UploadedFile|string $file): array
+    public function scanInvoice(UploadedFile|string $file, ?int $empresaId = null): array
     {
         // Validar si OCR está habilitado
         if (!config('openai.features.ocr.enabled', true)) {
@@ -94,6 +105,21 @@ class OCRService
                 'success' => false,
                 'error' => 'El servicio de OCR está deshabilitado',
             ];
+        }
+
+        $resolvedEmpresaId = $this->quotaGuard->resolveEmpresaId($empresaId);
+        $fingerprint = $this->computeFileFingerprint($file);
+
+        if ($fingerprint !== null) {
+            $cached = $this->semanticCache->get(
+                $resolvedEmpresaId,
+                'ocr',
+                $fingerprint,
+                (string) config('gemini.ocr.model', 'gemini-2.5-flash')
+            );
+            if ($cached !== null) {
+                return $cached;
+            }
         }
 
         // Preparar imagen
@@ -113,6 +139,9 @@ class OCRService
             $result = $this->aiService->analyzeImage($imagePath, $prompt, [
                 'detail' => 'high',
                 'max_tokens' => 4096,
+                'empresa_id' => $resolvedEmpresaId,
+                'module' => 'ocr',
+                'response_schema' => $this->geminiResponseSchema(),
             ]);
 
             if (!$result['success']) {
@@ -125,12 +154,21 @@ class OCRService
             // Limpiar archivo temporal si existe
             $this->cleanupTempFile($imagePath);
 
-            return [
+            $responsePayload = [
                 'success' => true,
                 'data' => $extractedData,
                 'raw_response' => $result['content'],
                 'usage' => $result['usage'] ?? null,
+                'provider' => $result['provider'] ?? 'gemini',
+                'model' => $result['model'] ?? config('gemini.ocr.model', 'gemini-2.5-flash'),
+                'cache_hit' => false,
             ];
+
+            if ($fingerprint !== null) {
+                $this->semanticCache->put($resolvedEmpresaId, 'ocr', $fingerprint, $responsePayload);
+            }
+
+            return $responsePayload;
         } catch (\Exception $e) {
             Log::error('OCR scan error', [
                 'error' => $e->getMessage(),
@@ -148,14 +186,15 @@ class OCRService
      * Escanear múltiples facturas
      *
      * @param array<int|string, UploadedFile|string> $files Array de archivos
+     * @param int|null $empresaId Tenant explícito para ejecución en cola
      * @return array<string, mixed> Resultados por archivo
      */
-    public function scanMultiple(array $files): array
+    public function scanMultiple(array $files, ?int $empresaId = null): array
     {
         $results = [];
 
         foreach ($files as $index => $file) {
-            $results[$index] = $this->scanInvoice($file);
+            $results[$index] = $this->scanInvoice($file, $empresaId);
         }
 
         return [
@@ -163,6 +202,96 @@ class OCRService
             'total' => count($files),
             'processed' => count(array_filter($results, fn ($r) => $r['success'])),
             'results' => $results,
+        ];
+    }
+
+    protected function computeFileFingerprint(UploadedFile|string $file): ?string
+    {
+        if ($file instanceof UploadedFile) {
+            $realPath = $file->getRealPath();
+            if ($realPath !== false && is_file($realPath)) {
+                $hash = hash_file('sha256', $realPath);
+
+                return is_string($hash) ? $hash : null;
+            }
+
+            return null;
+        }
+
+        $trimmed = trim($file);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with($trimmed, 'data:')) {
+            return $this->semanticCache->fingerprint($trimmed);
+        }
+
+        $disk = Storage::disk('private');
+        if (! str_contains($trimmed, '..') && ! str_starts_with($trimmed, '/') && $disk->exists($trimmed)) {
+            $resolved = realpath($disk->path($trimmed));
+            if ($resolved !== false && is_file($resolved)) {
+                $hash = hash_file('sha256', $resolved);
+
+                return is_string($hash) ? $hash : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Esquema estructurado OpenAPI/Gemini para extracción garantizada de facturas CR.
+     *
+     * @return array<string, mixed>
+     */
+    protected function geminiResponseSchema(): array
+    {
+        return [
+            'type' => 'OBJECT',
+            'properties' => [
+                'proveedor' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'nombre' => ['type' => 'STRING'],
+                        'identificacion' => ['type' => 'STRING'],
+                        'tipo_identificacion' => ['type' => 'STRING'],
+                        'email' => ['type' => 'STRING', 'nullable' => true],
+                        'telefono' => ['type' => 'STRING', 'nullable' => true],
+                    ],
+                ],
+                'factura' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'numero' => ['type' => 'STRING'],
+                        'fecha_emision' => ['type' => 'STRING'],
+                        'moneda' => ['type' => 'STRING'],
+                        'condicion_venta' => ['type' => 'STRING'],
+                    ],
+                ],
+                'totales' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'subtotal' => ['type' => 'NUMBER'],
+                        'descuento' => ['type' => 'NUMBER'],
+                        'impuesto' => ['type' => 'NUMBER'],
+                        'total' => ['type' => 'NUMBER'],
+                    ],
+                ],
+                'lineas' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'properties' => [
+                            'cantidad' => ['type' => 'NUMBER'],
+                            'descripcion' => ['type' => 'STRING'],
+                            'precio_unitario' => ['type' => 'NUMBER'],
+                            'subtotal' => ['type' => 'NUMBER'],
+                        ],
+                    ],
+                ],
+                'confianza' => ['type' => 'NUMBER'],
+            ],
         ];
     }
 

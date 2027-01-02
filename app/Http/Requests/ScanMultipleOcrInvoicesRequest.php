@@ -25,6 +25,8 @@ class ScanMultipleOcrInvoicesRequest extends FormRequest
                 'mimes:jpeg,jpg,png,webp,pdf',
                 'max:20480',
             ],
+            'async' => ['nullable', 'boolean'],
+            'webhook_url' => ['nullable', 'url', 'max:500'],
         ];
     }
 }

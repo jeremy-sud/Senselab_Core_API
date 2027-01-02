@@ -155,3 +155,13 @@ Schedule::command('audit:verify-integrity')
     ->name('audit:verify-integrity-daily')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 71.3 - Detección nocturna de anomalías financieras IA con alertas
+// ============================================================================
+Schedule::command('ai:detect-anomalies --days=7')
+    ->dailyAt('02:00')
+    ->timezone('America/Costa_Rica')
+    ->name('ai:detect-anomalies-nightly')
+    ->withoutOverlapping()
+    ->onOneServer();

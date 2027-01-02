@@ -80,84 +80,87 @@ class CreditScoringService
         $result = \Illuminate\Support\Facades\Cache::remember($cacheKey, 86400, function () use ($clienteId): array {
             $cliente = $this->getClienteData($clienteId);
 
-            if (!$cliente) {
+            if (! $cliente) {
                 return [
                     'success' => false,
                     'error' => 'Cliente no encontrado',
                 ];
             }
 
-            // Obtener métricas
             $metricas = $this->calculateMetrics($clienteId);
 
-            // Calcular scores individuales
-            $scores = [
-                'historial_pagos' => $this->scoreHistorialPagos($metricas),
-                'antiguedad' => $this->scoreAntiguedad($metricas),
-                'volumen_compras' => $this->scoreVolumenCompras($metricas),
-                'frecuencia_compras' => $this->scoreFrecuenciaCompras($metricas),
-                'monto_promedio' => $this->scoreMontoPromedio($metricas),
-                'deuda_actual' => $this->scoreDeudaActual($metricas),
-            ];
-
-            // Calcular score final ponderado
-            $scoreFinal = 0;
-            foreach ($scores as $key => $score) {
-                $scoreFinal += $score * $this->weights[$key];
-            }
-            $scoreFinal = round($scoreFinal, 1);
-
-            // Determinar nivel de riesgo
-            $nivelRiesgo = $this->determineRiskLevel($scoreFinal);
-
-            // Calcular límite de crédito recomendado
-            $limiteCredito = $this->calculateCreditLimit($scoreFinal, $metricas);
-
-            // Probabilidad de mora
-            $probMora = $this->calculateDefaultProbability($scoreFinal, $metricas);
-
-            return [
-                'success' => true,
-                'cliente_id' => $clienteId,
-                'cliente_nombre' => data_get($cliente, 'nombre'),
-                'score' => $scoreFinal,
-                'nivel_riesgo' => $nivelRiesgo['nivel'],
-                'color' => $nivelRiesgo['color'],
-                'probabilidad_mora' => round($probMora, 1),
-                'limite_credito_recomendado' => $limiteCredito,
-                'scores_detalle' => $scores,
-                'metricas' => [
-                    'dias_como_cliente' => $metricas['dias_cliente'],
-                    'total_compras' => $metricas['total_compras'],
-                    'monto_total_historico' => round($metricas['monto_total'], 2),
-                    'promedio_compra' => round($metricas['promedio_compra'], 2),
-                    'deuda_actual' => round($metricas['deuda_actual'], 2),
-                    'facturas_vencidas' => $metricas['facturas_vencidas'],
-                    'dias_mora_promedio' => round($metricas['dias_mora_promedio'], 1),
-                    'pagos_puntuales_pct' => round($metricas['pct_pagos_puntuales'], 1),
-                ],
-                'recomendaciones' => $this->generateRecommendations($scoreFinal, $metricas),
-                'calculado_en' => Carbon::now()->toIso8601String(),
-            ];
+            return $this->buildScorePayload($clienteId, (string) data_get($cliente, 'nombre', ''), $metricas);
         });
 
         return $result;
     }
 
     /**
-     * Calcular scores para todos los clientes
+     * Construye el payload de score crediticio a partir de métricas precalculadas (reutilizado en modo individual y lote).
+     *
+     * @param  array<string, mixed>  $metricas
+     * @return array<string, mixed>
+     */
+    protected function buildScorePayload(int $clienteId, string $clienteNombre, array $metricas): array
+    {
+        $scores = [
+            'historial_pagos' => $this->scoreHistorialPagos($metricas),
+            'antiguedad' => $this->scoreAntiguedad($metricas),
+            'volumen_compras' => $this->scoreVolumenCompras($metricas),
+            'frecuencia_compras' => $this->scoreFrecuenciaCompras($metricas),
+            'monto_promedio' => $this->scoreMontoPromedio($metricas),
+            'deuda_actual' => $this->scoreDeudaActual($metricas),
+        ];
+
+        $scoreFinal = 0.0;
+        foreach ($scores as $key => $score) {
+            $scoreFinal += $score * $this->weights[$key];
+        }
+        $scoreFinal = round($scoreFinal, 1);
+
+        $nivelRiesgo = $this->determineRiskLevel($scoreFinal);
+        $limiteCredito = $this->calculateCreditLimit($scoreFinal, $metricas);
+        $probMora = $this->calculateDefaultProbability($scoreFinal, $metricas);
+
+        return [
+            'success' => true,
+            'cliente_id' => $clienteId,
+            'cliente_nombre' => $clienteNombre,
+            'score' => $scoreFinal,
+            'nivel_riesgo' => $nivelRiesgo['nivel'],
+            'color' => $nivelRiesgo['color'],
+            'probabilidad_mora' => round($probMora, 1),
+            'limite_credito_recomendado' => $limiteCredito,
+            'scores_detalle' => $scores,
+            'metricas' => [
+                'dias_como_cliente' => $metricas['dias_cliente'],
+                'total_compras' => $metricas['total_compras'],
+                'monto_total_historico' => round($metricas['monto_total'], 2),
+                'promedio_compra' => round($metricas['promedio_compra'], 2),
+                'deuda_actual' => round($metricas['deuda_actual'], 2),
+                'facturas_vencidas' => $metricas['facturas_vencidas'],
+                'dias_mora_promedio' => round($metricas['dias_mora_promedio'], 1),
+                'pagos_puntuales_pct' => round($metricas['pct_pagos_puntuales'], 1),
+            ],
+            'recomendaciones' => $this->generateRecommendations($scoreFinal, $metricas),
+            'calculado_en' => Carbon::now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Calcular scores para todos los clientes en 4 consultas SQL agregadas por lote (FASE 71.3 — 5N -> 4 queries).
      *
      * @return array<string, mixed>
      */
     public function calculateAllScores(int $limit = 100): array
     {
+        // Query 1: Clientes activos del inquilino
         $clientes = DB::table('clientes')
             ->where('empresa_id', $this->empresaId)
             ->where('activo', true)
             ->limit($limit)
-            ->pluck('id');
+            ->get(['id', 'nombre']);
 
-        $results = [];
         $distribution = [
             'excelente' => 0,
             'bueno' => 0,
@@ -166,22 +169,51 @@ class CreditScoringService
             'alto_riesgo' => 0,
         ];
 
-        foreach ($clientes as $clienteId) {
-            $score = $this->calculateScore($clienteId);
-            if ($score['success']) {
-                $results[] = [
-                    'cliente_id' => $clienteId,
-                    'nombre' => $score['cliente_nombre'],
-                    'score' => $score['score'],
-                    'nivel' => $score['nivel_riesgo'],
-                    'limite_credito' => $score['limite_credito_recomendado'],
-                    'deuda_actual' => $score['metricas']['deuda_actual'],
-                ];
-                $distribution[$score['nivel_riesgo']]++;
-            }
+        if ($clientes->isEmpty()) {
+            return [
+                'success' => true,
+                'total_clientes' => 0,
+                'distribucion' => $distribution,
+                'score_promedio' => 0,
+                'clientes' => [],
+                'generado_en' => Carbon::now()->toIso8601String(),
+            ];
         }
 
-        // Ordenar por score descendente
+        $clienteIds = array_values($clientes->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all());
+        $batchMetrics = app(CreditScoreMetricsBatchLoader::class)->loadBatchMetrics($this->empresaId, $clienteIds);
+
+        $results = [];
+        foreach ($clientes as $cliente) {
+            $clienteId = (int) $cliente->id;
+            $metricas = $batchMetrics[$clienteId] ?? [
+                'dias_cliente' => 0,
+                'total_compras' => 0,
+                'monto_total' => 0.0,
+                'promedio_compra' => 0.0,
+                'compras_6_meses' => 0,
+                'deuda_actual' => 0.0,
+                'facturas_vencidas' => 0,
+                'dias_mora_promedio' => 0.0,
+                'total_pagos' => 0,
+                'pagos_puntuales' => 0,
+                'pct_pagos_puntuales' => 100.0,
+            ];
+
+            $score = $this->buildScorePayload($clienteId, (string) ($cliente->nombre ?? ''), $metricas);
+            Cache::put("credit_score:{$this->empresaId}:{$clienteId}", $score, 86400);
+
+            $results[] = [
+                'cliente_id' => $clienteId,
+                'nombre' => $score['cliente_nombre'],
+                'score' => $score['score'],
+                'nivel' => $score['nivel_riesgo'],
+                'limite_credito' => $score['limite_credito_recomendado'],
+                'deuda_actual' => $score['metricas']['deuda_actual'],
+            ];
+            $distribution[$score['nivel_riesgo']]++;
+        }
+
         usort($results, fn ($a, $b) => $b['score'] <=> $a['score']);
 
         return [

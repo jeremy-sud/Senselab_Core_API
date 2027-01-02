@@ -7,6 +7,7 @@ namespace App\Http\Controllers\API\AI;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ScanMultipleOcrInvoicesRequest;
 use App\Http\Requests\ScanOcrInvoiceRequest;
+use App\Services\AI\AiBatchJobService;
 use App\Services\AI\OCRService;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -24,9 +25,12 @@ class OCRController extends Controller
 {
     protected OCRService $ocrService;
 
-    public function __construct(OCRService $ocrService)
+    protected AiBatchJobService $batchJobService;
+
+    public function __construct(OCRService $ocrService, ?AiBatchJobService $batchJobService = null)
     {
         $this->ocrService = $ocrService;
+        $this->batchJobService = $batchJobService ?? app(AiBatchJobService::class);
     }
 
     /**
@@ -179,7 +183,32 @@ class OCRController extends Controller
     )]
     public function scanMultiple(ScanMultipleOcrInvoicesRequest $request): JsonResponse
     {
-        $files = $request->file('files');
+        /** @var array<int|string, \Illuminate\Http\UploadedFile> $files */
+        $files = (array) $request->file('files');
+
+        if ($request->boolean('async', false)) {
+            $user = $request->user();
+            $empresaId = $user !== null ? (int) $user->getAttribute('empresa_id') : 0;
+            $usuarioId = $user !== null && is_numeric($user->getAuthIdentifier()) ? (int) $user->getAuthIdentifier() : null;
+            $webhookUrl = $request->input('webhook_url');
+
+            $job = $this->batchJobService->enqueueOcrBatch(
+                $empresaId,
+                $usuarioId,
+                $files,
+                is_string($webhookUrl) ? $webhookUrl : null
+            );
+
+            return response()->json([
+                'success' => true,
+                'async' => true,
+                'job_uuid' => $job->job_uuid,
+                'status' => $job->status,
+                'total' => $job->total_items,
+                'poll_url' => "/api/ai/jobs/{$job->job_uuid}",
+            ], 202);
+        }
+
         $result = $this->ocrService->scanMultiple($files);
 
         return response()->json($result);
