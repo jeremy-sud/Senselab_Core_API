@@ -86,4 +86,9 @@ Route::middleware(['auth:sanctum', 'throttle:gdpr'])->prefix('compliance')->grou
     Route::get('/report/gdpr', [ComplianceDashboardController::class, 'getGdprComplianceReport'])
         ->middleware('permission:ver-reportes-compliance')
         ->name('compliance.report.gdpr');
+
+    // FASE 70.2 — Verificación de integridad criptográfica CNPT de audit_logs
+    Route::get('/audit-integrity', [ComplianceDashboardController::class, 'verifyAuditIntegrity'])
+        ->middleware('permission:ver-audit-logs')
+        ->name('compliance.audit-integrity');
 });

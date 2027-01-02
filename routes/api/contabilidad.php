@@ -91,7 +91,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/asientos-contables/{id}/mayorizar', [AsientoContableController::class, 'mayorizar'])
         ->middleware('permission:editar-asientos_contables');
     Route::post('/asientos-contables/{id}/reversar', [AsientoContableController::class, 'reversar'])
-        ->middleware('permission:editar-asientos_contables');
+        ->middleware(['permission:editar-asientos_contables', 'step_up.mfa']);
     Route::get('/asientos-contables/{id}/validar', [AsientoContableController::class, 'validar'])
         ->middleware('permission:ver-asientos_contables');
 

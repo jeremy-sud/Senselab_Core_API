@@ -12,7 +12,7 @@
             "name": "Apache License 2.0",
             "url": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "version": "6.5.0"
+        "version": "6.6.0"
     },
     "servers": [
         {
@@ -16328,6 +16328,113 @@
                 ]
             }
         },
+        "/api/v5/tenant/security/step-up/status": {
+            "get": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Consultar vigencia de verificación Step-Up MFA de la sesión actual",
+                "operationId": "stepUpStatus",
+                "responses": {
+                    "200": {
+                        "description": "Estado Step-Up actual"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/step-up/passkey-options": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Generar desafío WebAuthn para verificación Step-Up con Passkey",
+                "operationId": "stepUpPasskeyOptions",
+                "responses": {
+                    "200": {
+                        "description": "Desafío WebAuthn para Step-Up generado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/step-up/verify": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Completar re-verificación Step-Up MFA (< 5 min)",
+                "description": "Re-valida la identidad del usuario autenticado mediante código TOTP/recuperación o aserción WebAuthn Passkey y habilita operaciones críticas por 5 minutos.",
+                "operationId": "stepUpVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "123456",
+                                        "nullable": true
+                                    },
+                                    "challenge_id": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "credential_id": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "client_data_json": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "authenticator_data": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "signature": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Verificación Step-Up aprobada"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Código o aserción Passkey inválida"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/modelos-buses": {
             "get": {
                 "tags": [
@@ -19601,6 +19708,281 @@
                         "sanctum": []
                     }
                 ]
+            }
+        },
+        "/api/v5/tenant/security/passkeys": {
+            "get": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Listar Passkeys WebAuthn registradas del usuario",
+                "operationId": "listUserPasskeys",
+                "responses": {
+                    "200": {
+                        "description": "Listado de passkeys activas del usuario autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UserPasskey"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/passkeys/register/options": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Generar opciones de registro WebAuthn (Passkey)",
+                "description": "Genera un desafío CSPRNG de un solo uso y PublicKeyCredentialCreationOptions para enrolar una nueva Passkey FIDO2.",
+                "operationId": "passkeyRegisterOptions",
+                "responses": {
+                    "200": {
+                        "description": "Opciones WebAuthn generadas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/passkeys/register/verify": {
+            "post": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Verificar y registrar nueva Passkey WebAuthn",
+                "description": "Valida attestationObject CBOR, clientDataJSON (origin/challenge), rpIdHash y clave pública COSE (ES256/RS256) y persiste la Passkey.",
+                "operationId": "passkeyRegisterVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "challenge_id",
+                                    "name",
+                                    "client_data_json",
+                                    "attestation_object"
+                                ],
+                                "properties": {
+                                    "challenge_id": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "MacBook Pro Touch ID"
+                                    },
+                                    "client_data_json": {
+                                        "type": "string"
+                                    },
+                                    "attestation_object": {
+                                        "type": "string"
+                                    },
+                                    "transports": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Passkey registrada exitosamente",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserPasskey"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "422": {
+                        "description": "Atestiguación o desafío inválido"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v5/tenant/security/passkeys/{id}": {
+            "delete": {
+                "tags": [
+                    "Seguridad"
+                ],
+                "summary": "Eliminar una Passkey registrada del usuario",
+                "operationId": "deleteUserPasskey",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Passkey eliminada"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Passkey no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/auth/passkeys/login/options": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Generar opciones de inicio de sesión con Passkey",
+                "description": "Emite un desafío WebAuthn para autenticación sin contraseña (soporta email opcional o passkey descubrible).",
+                "operationId": "passkeyLoginOptions",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Opciones de aserción WebAuthn emitidas"
+                    },
+                    "429": {
+                        "description": "Demasiados intentos"
+                    }
+                }
+            }
+        },
+        "/api/auth/passkeys/login/verify": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Autenticar mediante aserción Passkey WebAuthn",
+                "description": "Verifica criptográficamente la firma WebAuthn, el rpIdHash, el origin y el contador anti-clonación signCount, y emite un token Sanctum multi-dispositivo.",
+                "operationId": "passkeyLoginVerify",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "challenge_id",
+                                    "credential_id",
+                                    "client_data_json",
+                                    "authenticator_data",
+                                    "signature"
+                                ],
+                                "properties": {
+                                    "challenge_id": {
+                                        "type": "string"
+                                    },
+                                    "credential_id": {
+                                        "type": "string"
+                                    },
+                                    "client_data_json": {
+                                        "type": "string"
+                                    },
+                                    "authenticator_data": {
+                                        "type": "string"
+                                    },
+                                    "signature": {
+                                        "type": "string"
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Autenticación Passkey exitosa"
+                    },
+                    "422": {
+                        "description": "Firma, desafío o contador signCount inválido"
+                    },
+                    "429": {
+                        "description": "Demasiados intentos"
+                    }
+                }
             }
         },
         "/api/periodos-nomina": {
@@ -24777,7 +25159,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.5.0"
+                                            "example": "6.6.0"
                                         },
                                         "api_versioning": {
                                             "properties": {
@@ -29505,6 +29887,95 @@
                 ]
             }
         },
+        "/api/sessions": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Listar dispositivos y sesiones activas del usuario autenticado",
+                "operationId": "listOwnSessions",
+                "responses": {
+                    "200": {
+                        "description": "Sesiones activas del usuario"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Revocar todas las demás sesiones activas del usuario",
+                "description": "Por defecto revoca todas las sesiones excepto la actual. Enviar include_current=true para cerrar sesión en todos los dispositivos.",
+                "operationId": "revokeOtherOwnSessions",
+                "parameters": [
+                    {
+                        "name": "include_current",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sesiones revocadas"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/sessions/{id}": {
+            "delete": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Revocar una sesión específica del usuario autenticado",
+                "operationId": "revokeOwnSession",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sesión revocada correctamente"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "404": {
+                        "description": "Sesión no encontrada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/usuarios": {
             "get": {
                 "tags": [
@@ -31007,6 +31478,61 @@
                     },
                     "500": {
                         "description": "Error interno del servidor"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/compliance/audit-integrity": {
+            "get": {
+                "tags": [
+                    "Compliance"
+                ],
+                "summary": "Verificar integridad criptográfica CNPT de audit_logs",
+                "description": "Verifica la cadena HMAC-SHA256 secuencial de registros de auditoría del inquilino actual para certificar ausencia de manipulación o borrados (CNPT Costa Rica).",
+                "operationId": "verifyComplianceAuditIntegrity",
+                "responses": {
+                    "200": {
+                        "description": "Resultado de verificación de integridad de la cadena",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "valid": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "algorithm": {
+                                            "type": "string",
+                                            "example": "hmac-sha256"
+                                        },
+                                        "total_checked": {
+                                            "type": "integer",
+                                            "example": 42
+                                        },
+                                        "violations_count": {
+                                            "type": "integer",
+                                            "example": 0
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Sin permisos"
                     }
                 },
                 "security": [
@@ -32965,7 +33491,7 @@
                                         },
                                         "version": {
                                             "type": "string",
-                                            "example": "6.5.0"
+                                            "example": "6.6.0"
                                         },
                                         "environment": {
                                             "type": "string",
@@ -34165,6 +34691,26 @@
                     "empresa_id": {
                         "type": "integer",
                         "nullable": true
+                    },
+                    "tenant_seq": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "previous_hash": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "entry_hash": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "hash_algorithm": {
+                        "type": "string",
+                        "readOnly": true,
+                        "example": "hmac-sha256"
                     }
                 },
                 "type": "object"
@@ -41955,6 +42501,78 @@
                         "type": "string",
                         "format": "date-time",
                         "readOnly": true
+                    }
+                },
+                "type": "object"
+            },
+            "UserPasskey": {
+                "description": "Credencial WebAuthn / Passkey (FIDO2) registrada por un usuario (tabla `user_passkeys`).",
+                "required": [
+                    "name",
+                    "credential_id"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "empresa_id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "usuario_id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "MacBook Touch ID"
+                    },
+                    "credential_id": {
+                        "type": "string"
+                    },
+                    "cose_algorithm": {
+                        "type": "integer",
+                        "example": -7
+                    },
+                    "sign_count": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "aaguid": {
+                        "type": "string",
+                        "example": "00000000-0000-0000-0000-000000000000",
+                        "nullable": true
+                    },
+                    "transports": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "backup_eligible": {
+                        "type": "boolean"
+                    },
+                    "backup_state": {
+                        "type": "boolean"
+                    },
+                    "last_used_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
                     }
                 },
                 "type": "object"

@@ -12,32 +12,39 @@ if (!extension_loaded('bcmath')) {
 
 // Polyfill únicamente para entornos no productivos (local/CI) si php-bcmath no está instalado
 if (!function_exists('bcadd')) {
-    function bcadd($num1, $num2, $scale = null) {
+    function bcadd($num1, $num2, $scale = null)
+    {
         $res = (float)$num1 + (float)$num2;
         return $scale !== null ? number_format($res, $scale, '.', '') : (string)$res;
     }
 }
 if (!function_exists('bcsub')) {
-    function bcsub($num1, $num2, $scale = null) {
+    function bcsub($num1, $num2, $scale = null)
+    {
         $res = (float)$num1 - (float)$num2;
         return $scale !== null ? number_format($res, $scale, '.', '') : (string)$res;
     }
 }
 if (!function_exists('bcmul')) {
-    function bcmul($num1, $num2, $scale = null) {
+    function bcmul($num1, $num2, $scale = null)
+    {
         $res = (float)$num1 * (float)$num2;
         return $scale !== null ? number_format($res, $scale, '.', '') : (string)$res;
     }
 }
 if (!function_exists('bcdiv')) {
-    function bcdiv($num1, $num2, $scale = null) {
-        if ((float)$num2 == 0.0) return '0';
+    function bcdiv($num1, $num2, $scale = null)
+    {
+        if ((float)$num2 == 0.0) {
+            return '0';
+        }
         $res = (float)$num1 / (float)$num2;
         return $scale !== null ? number_format($res, $scale, '.', '') : (string)$res;
     }
 }
 if (!function_exists('bccomp')) {
-    function bccomp($num1, $num2, $scale = null) {
+    function bccomp($num1, $num2, $scale = null)
+    {
         $n1 = (float)$num1;
         $n2 = (float)$num2;
         if ($scale !== null) {
@@ -94,6 +101,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // FASE 68/69: Idempotencia HTTP y Scopes B2B
             'idempotency' => \App\Http\Middleware\IdempotencyMiddleware::class,
             'apikey.scope' => \App\Http\Middleware\CheckApiKeyScope::class,
+            // FASE 70.3: Step-Up MFA (< 5 min) para operaciones críticas
+            'step_up.mfa' => \App\Http\Middleware\RequireStepUpMfa::class,
         ]);
 
         // FASE 51 (PERF-05): Garantizar que autenticación (Sanctum / API Key) resuelva el usuario
@@ -103,6 +112,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\AuthenticateApiKey::class,
             \App\Http\Middleware\CheckApiKeyScope::class,
             \App\Http\Middleware\CheckPermission::class,
+            \App\Http\Middleware\RequireStepUpMfa::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class,
             \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
             \App\Http\Middleware\ThrottleRequestsWithRetryAfter::class,

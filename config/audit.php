@@ -352,4 +352,14 @@ return [
             'identification_number',
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cryptographic Hash-Chain Integrity (FASE 70.2 — CNPT Costa Rica)
+    |--------------------------------------------------------------------------
+    */
+    'integrity' => [
+        'algorithm' => 'hmac-sha256',
+        'hmac_key' => env('AUDIT_CHAIN_HMAC_KEY', null),
+    ],
 ];

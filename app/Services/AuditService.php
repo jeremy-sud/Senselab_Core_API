@@ -282,20 +282,85 @@ class AuditService
     }
 
     /**
-     * Notificar cambio crítico a administradores
+     * Notificar cambio crítico a administradores activos del inquilino (FASE 70.2).
+     *
+     * Persiste alertas reales en `notificaciones` además de emitir registro estructurado
+     * en el canal `audit`. Opera en modo fail-open para nunca bloquear la auditoría.
      *
      * @param AuditLog $audit
      * @return void
      */
     protected static function notifyCriticalChange($audit): void
     {
-        Log::channel((string) config('audit.logging.channel', 'audit'))
-            ->notice("Critical change notification triggered for audit #{$audit->id}", [
-                'audit_id' => $audit->id,
-                'action' => $audit->action,
-                'auditable_type' => $audit->auditable_type,
-                'auditable_id' => $audit->auditable_id,
-            ]);
+        $channel = (string) config('audit.logging.channel', 'audit');
+        $empresaId = is_numeric($audit->getAttribute('empresa_id'))
+            ? (int) $audit->getAttribute('empresa_id')
+            : null;
+        $notifiedUserIds = [];
+
+        if ($empresaId !== null && $empresaId > 0) {
+            try {
+                $admins = \App\Models\Usuario::withoutGlobalScopes()
+                    ->where('empresa_id', $empresaId)
+                    ->where('activo', true)
+                    ->where('eliminado', false)
+                    ->where(static function ($query): void {
+                        $query->whereHas('roles', static function ($roleQuery): void {
+                            $roleQuery->whereIn('nombre', ['Super Administrador', 'Administrador', 'Admin', 'super_admin', 'admin']);
+                        })->orWhereHas('roles.permisos', static function ($permQuery): void {
+                            $permQuery->whereIn('slug', ['ver-audit-logs', 'ver-compliance']);
+                        });
+                    })
+                    ->get(['id']);
+
+                $modelName = class_basename((string) $audit->auditable_type);
+                $titulo = "Cambio crítico auditado: {$modelName} ({$audit->action})";
+                $mensaje = sprintf(
+                    '%s · ID #%s · Secuencia #%s',
+                    $audit->getSummary(),
+                    (string) $audit->auditable_id,
+                    (string) ($audit->tenant_seq ?? 'N/A')
+                );
+
+                foreach ($admins as $admin) {
+                    $notificacion = new \App\Models\Notificacion();
+                    $notificacion->fill([
+                        'usuario_id' => (int) $admin->id,
+                        'tipo' => \App\Models\Notificacion::TIPO_WARNING,
+                        'titulo' => $titulo,
+                        'mensaje' => $mensaje,
+                        'datos' => [
+                            'audit_id' => $audit->id,
+                            'action' => $audit->action,
+                            'auditable_type' => $audit->auditable_type,
+                            'auditable_id' => $audit->auditable_id,
+                            'tenant_seq' => $audit->tenant_seq,
+                            'entry_hash' => $audit->entry_hash,
+                        ],
+                        'leida' => false,
+                        'url' => '/compliance/audit-logs/' . $audit->id,
+                        'prioridad' => \App\Models\Notificacion::PRIORIDAD_ALTA,
+                    ]);
+                    $notificacion->setAttribute('empresa_id', $empresaId);
+                    $notificacion->save();
+                    $notifiedUserIds[] = (int) $admin->id;
+                }
+            } catch (\Throwable $e) {
+                Log::channel($channel)->error('Error despachando notificación de cambio crítico: ' . $e->getMessage(), [
+                    'audit_id' => $audit->id,
+                    'empresa_id' => $empresaId,
+                ]);
+            }
+        }
+
+        Log::channel($channel)->notice("Critical change notification triggered for audit #{$audit->id}", [
+            'audit_id' => $audit->id,
+            'empresa_id' => $empresaId,
+            'action' => $audit->action,
+            'auditable_type' => $audit->auditable_type,
+            'auditable_id' => $audit->auditable_id,
+            'notified_admin_ids' => $notifiedUserIds,
+        ]);
     }
 
     /**

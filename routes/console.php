@@ -145,3 +145,13 @@ Schedule::command('outbox:relay --limit=100')
     ->name('outbox:relay-every-minute')
     ->withoutOverlapping()
     ->onOneServer();
+
+// ============================================================================
+// FASE 70.2 - Verificación diaria de cadena criptográfica CNPT en audit_logs
+// ============================================================================
+Schedule::command('audit:verify-integrity')
+    ->dailyAt('02:45')
+    ->timezone('America/Costa_Rica')
+    ->name('audit:verify-integrity-daily')
+    ->withoutOverlapping()
+    ->onOneServer();

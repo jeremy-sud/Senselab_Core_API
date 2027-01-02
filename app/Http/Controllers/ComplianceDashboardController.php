@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\Compliance\AuditHashChainService;
 use App\Services\ComplianceDashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class ComplianceDashboardController extends Controller
      */
     public function __construct(
         private readonly ComplianceDashboardService $service,
+        private readonly AuditHashChainService $auditHashChainService,
     ) {
         $this->middleware('auth:sanctum');
         $this->middleware('permission:ver-compliance');
@@ -321,5 +323,52 @@ class ComplianceDashboardController extends Controller
                 'message' => config('app.debug') ? 'Error generando reporte: ' . $e->getMessage() : 'Error generando reporte',
             ], 500);
         }
+    }
+
+    #[OA\Get(
+        path: '/api/compliance/audit-integrity',
+        operationId: 'verifyComplianceAuditIntegrity',
+        summary: 'Verificar integridad criptográfica CNPT de audit_logs',
+        description: 'Verifica la cadena HMAC-SHA256 secuencial de registros de auditoría del inquilino actual para certificar ausencia de manipulación o borrados (CNPT Costa Rica).',
+        security: [['sanctum' => []]],
+        tags: ['Compliance'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Resultado de verificación de integridad de la cadena',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'valid', type: 'boolean', example: true),
+                        new OA\Property(property: 'algorithm', type: 'string', example: 'hmac-sha256'),
+                        new OA\Property(property: 'total_checked', type: 'integer', example: 42),
+                        new OA\Property(property: 'violations_count', type: 'integer', example: 0),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'No autenticado'),
+            new OA\Response(response: 403, description: 'Sin permisos'),
+        ]
+    )]
+    public function verifyAuditIntegrity(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $empresaId = $user !== null && is_numeric($user->getAttribute('empresa_id'))
+            ? (int) $user->getAttribute('empresa_id')
+            : null;
+
+        $report = $this->auditHashChainService->verifyChain($empresaId);
+
+        return response()->json([
+            'success' => true,
+            'valid' => $report['valid'],
+            'algorithm' => $report['algorithm'],
+            'total_checked' => $report['total_checked'],
+            'tenants_checked' => $report['tenants_checked'],
+            'violations_count' => $report['violations_count'],
+            'violations' => $report['violations'],
+            'tenants' => $report['tenants'],
+            'verified_at' => Carbon::now()->toIso8601String(),
+        ]);
     }
 }

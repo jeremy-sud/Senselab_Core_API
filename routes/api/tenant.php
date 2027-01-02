@@ -10,6 +10,7 @@
  */
 
 use App\Http\Controllers\API\MfaController;
+use App\Http\Controllers\API\PasskeyController;
 use App\Http\Controllers\API\PlatformAdminController;
 use App\Http\Controllers\API\TenantApiKeyController;
 use App\Http\Controllers\API\TenantBillingCardController;
@@ -57,9 +58,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     Route::get('/tenant/api-keys', [TenantApiKeyController::class, 'index'])
         ->middleware('permission:ver-configuracion');
     Route::post('/tenant/api-keys', [TenantApiKeyController::class, 'store'])
-        ->middleware('permission:editar-configuracion');
+        ->middleware(['permission:editar-configuracion', 'step_up.mfa']);
     Route::post('/tenant/api-keys/{id}/rotate', [TenantApiKeyController::class, 'rotate'])
-        ->middleware('permission:editar-configuracion');
+        ->middleware(['permission:editar-configuracion', 'step_up.mfa']);
     Route::post('/tenant/api-keys/{id}/revoke', [TenantApiKeyController::class, 'revoke'])
         ->middleware('permission:editar-configuracion');
 
@@ -96,6 +97,17 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('v5')->group(funct
     Route::post('/tenant/security/mfa-setup', [MfaController::class, 'setup']);
     Route::post('/tenant/security/mfa-confirm', [MfaController::class, 'confirm']);
     Route::post('/tenant/security/mfa-disable', [MfaController::class, 'disable']);
+
+    // FASE 70.3 — Step-Up MFA (< 5 min) y WebAuthn / Passkeys (FIDO2)
+    Route::get('/tenant/security/step-up/status', [MfaController::class, 'stepUpStatus']);
+    Route::post('/tenant/security/step-up/passkey-options', [MfaController::class, 'stepUpPasskeyOptions']);
+    Route::post('/tenant/security/step-up/verify', [MfaController::class, 'stepUpVerify'])
+        ->middleware('throttle:login_mfa');
+
+    Route::get('/tenant/security/passkeys', [PasskeyController::class, 'index']);
+    Route::post('/tenant/security/passkeys/register/options', [PasskeyController::class, 'registerOptions']);
+    Route::post('/tenant/security/passkeys/register/verify', [PasskeyController::class, 'registerVerify']);
+    Route::delete('/tenant/security/passkeys/{id}', [PasskeyController::class, 'destroy'])->whereNumber('id');
 
     // -------------------------------------------------------------------------
     // DOMINIOS PERSONALIZADOS (persistencia real + DNS CNAME + Caddy On-Demand TLS)

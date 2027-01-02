@@ -154,7 +154,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('/fe-certificados-digitales', [FeCertificadoDigitalController::class, 'index'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::post('/fe-certificados-digitales', [FeCertificadoDigitalController::class, 'store'])
-        ->middleware('permission:crear-facturacion_electronica');
+        ->middleware(['permission:crear-facturacion_electronica', 'step_up.mfa']);
     Route::get('/fe-certificados-digitales/activo', [FeCertificadoDigitalController::class, 'activo'])
         ->middleware('permission:ver-facturacion_electronica');
     Route::get('/fe-certificados-digitales/proximos-vencer', [FeCertificadoDigitalController::class, 'proximosVencer'])
@@ -168,7 +168,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::delete('/fe-certificados-digitales/{certificado}', [FeCertificadoDigitalController::class, 'destroy'])
         ->middleware('permission:eliminar-facturacion_electronica');
     Route::post('/fe-certificados-digitales/{certificado}/activar', [FeCertificadoDigitalController::class, 'activar'])
-        ->middleware('permission:editar-facturacion_electronica');
+        ->middleware(['permission:editar-facturacion_electronica', 'step_up.mfa']);
     Route::post('/fe-certificados-digitales/{certificado}/desactivar', [FeCertificadoDigitalController::class, 'desactivar'])
         ->middleware('permission:editar-facturacion_electronica');
 

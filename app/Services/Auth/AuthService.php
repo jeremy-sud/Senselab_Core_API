@@ -92,29 +92,83 @@ class AuthService
     }
 
     /**
-     * Revoca los tokens previos, emite uno nuevo y carga roles y permisos.
+     * Emite un nuevo token multi-dispositivo (sin destruir sesiones activas de otros dispositivos),
+     * persiste metadatos de dispositivo/IP y aplica tope FIFO de sesiones concurrentes (FASE 70.3).
      *
      * @return array{mfa_required: false, usuario: Usuario, token: string, permissions: array<int, string>}
      */
-    public function issueSession(Usuario $usuario, string $tokenName = 'api-token'): array
-    {
+    public function issueSession(
+        Usuario $usuario,
+        string $tokenName = 'api-token',
+        ?string $ipAddress = null,
+        ?string $userAgent = null,
+        bool $markStepUpVerified = false,
+    ): array {
         $usuario->loadMissing('empresa');
         if (!$usuario->empresa || (bool) $usuario->empresa->getAttribute('activo') === false) {
             throw MultiTenancyException::empresaInactiva((int) ($usuario->empresa_id ?? 0));
         }
 
-        $usuario->tokens()->delete();
+        $request = request();
+        $resolvedIp = $ipAddress ?? $request->ip();
+        $resolvedUa = $userAgent ?? $request->userAgent();
+        $deviceName = SessionManagementService::resolveDeviceName(
+            $tokenName !== 'api-token' ? $tokenName : null,
+            $resolvedUa,
+            $tokenName
+        );
 
-        $token = $usuario->createToken($tokenName)->plainTextToken;
+        $newToken = $usuario->createToken($tokenName);
+        $accessToken = $newToken->accessToken;
+
+        if (\App\Support\Database\SchemaColumnCache::hasColumn('personal_access_tokens', 'device_name')) {
+            $updates = [
+                'device_name' => $deviceName,
+                'ip_address' => is_string($resolvedIp) ? mb_substr($resolvedIp, 0, 45) : null,
+                'user_agent' => is_string($resolvedUa) ? mb_substr($resolvedUa, 0, 512) : null,
+            ];
+            if ($markStepUpVerified && \App\Support\Database\SchemaColumnCache::hasColumn('personal_access_tokens', 'step_up_verified_at')) {
+                $updates['step_up_verified_at'] = now();
+            }
+            $accessToken->forceFill($updates)->save();
+        }
+
+        $this->enforceSessionLimit($usuario, (int) $accessToken->id);
 
         $usuario->load(['roles.permisos', 'empresa', 'cargo']);
 
         return [
             'mfa_required' => false,
             'usuario' => $usuario,
-            'token' => $token,
+            'token' => $newToken->plainTextToken,
             'permissions' => $usuario->getAllPermissions(),
         ];
+    }
+
+    /**
+     * Desalojar por FIFO las sesiones más antiguas si el usuario supera el máximo concurrente.
+     */
+    private function enforceSessionLimit(Usuario $usuario, int $newestTokenId): void
+    {
+        $maxSessions = max(1, (int) config('security.sessions.max_active_per_user', 10));
+        $totalActive = $usuario->tokens()->count();
+
+        if ($totalActive <= $maxSessions) {
+            return;
+        }
+
+        $excess = $totalActive - $maxSessions;
+        $staleIds = $usuario->tokens()
+            ->where('id', '!=', $newestTokenId)
+            ->orderByRaw('COALESCE(last_used_at, created_at) ASC')
+            ->orderBy('id')
+            ->limit($excess)
+            ->pluck('id')
+            ->all();
+
+        if ($staleIds !== []) {
+            $usuario->tokens()->whereIn('id', $staleIds)->delete();
+        }
     }
 
     /**

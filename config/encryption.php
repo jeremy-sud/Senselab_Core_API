@@ -269,4 +269,13 @@ return [
         // Usar lazy evaluation para descifrar solo campos accedidos
         'lazy_decryption' => true,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Crypto-Agility Re-Encryption Defaults (FASE 70.1)
+    |--------------------------------------------------------------------------
+    */
+    'reencryption' => [
+        'default_chunk_size' => (int) env('REENCRYPTION_CHUNK_SIZE', 200),
+    ],
 ];
