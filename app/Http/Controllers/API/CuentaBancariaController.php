@@ -64,13 +64,10 @@ class CuentaBancariaController extends Controller
             $perPage = (int) $request->input('per_page', 15);
             $empresaId = (int) $this->authenticatedUser()->empresa_id;
 
+            $filtros = $request->only(['search', 'activa', 'activas', 'moneda', 'principales', 'tipo_cuenta', 'banco']);
             $cuentasBancarias = $this->cacheQueryIfEnabled(
-                $this->getCacheKey('index', array_merge($request->all(), ['empresa_id' => $empresaId])),
-                fn () => $this->service->listar(
-                    $empresaId,
-                    $request->only(['search', 'activa', 'activas', 'moneda', 'principales', 'tipo_cuenta', 'banco']),
-                    $perPage
-                )
+                $this->getCacheKey('index', array_merge($filtros, ['empresa_id' => $empresaId, 'page' => $request->input('page', 1), 'per_page' => $perPage])),
+                fn () => $this->service->listar($empresaId, $filtros, $perPage)
             );
 
             return CuentaBancariaResource::collection($cuentasBancarias);

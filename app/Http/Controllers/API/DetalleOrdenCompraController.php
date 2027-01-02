@@ -101,7 +101,7 @@ class DetalleOrdenCompraController extends Controller
         $this->authorize('viewAny', DetalleOrdenCompra::class);
 
         $ordenId = $ordenCompraId ?? $request->input('orden_compra_id');
-        $cacheKey = $this->generateCacheKey('detalle_ordenes_compra.index', array_merge($request->all(), [
+        $cacheKey = $this->generateCacheKey('detalle_ordenes_compra.index', array_merge($request->only(['producto_id', 'page', 'per_page']), [
             'orden_compra_id' => $ordenId,
         ]));
 

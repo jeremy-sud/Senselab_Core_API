@@ -91,7 +91,10 @@ class NotificacionController extends Controller
         $this->authorize('viewAny', Notificacion::class);
 
         $usuarioId = auth('sanctum')->id();
-        $filtros = array_merge($request->all(), ['usuario_id' => $usuarioId]);
+        $filtros = array_merge(
+            $request->only(['tipo', 'leida', 'prioridad', 'search', 'sort_by', 'sort_order', 'page', 'per_page']),
+            ['usuario_id' => $usuarioId]
+        );
 
         $cacheKey = $this->generateCacheKey('notificaciones.index', $filtros);
 

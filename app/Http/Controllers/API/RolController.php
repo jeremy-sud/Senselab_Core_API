@@ -66,7 +66,7 @@ class RolController extends Controller
         ]);
 
         $roles = $this->cacheQueryIfEnabled($cacheKey, function () use ($request) {
-            return $this->service->listarTodos($request->all());
+            return $this->service->listarTodos($request->only(['activo', 'search', 'sort_by', 'sort_order']));
         });
 
         return RolResource::collection($roles);

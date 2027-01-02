@@ -71,7 +71,7 @@ class CategoriaProductoController extends Controller
     {
         $this->authorize('viewAny', CategoriaProducto::class);
 
-        $cacheKey = $this->generateCacheKey('categoria_producto.index', $request->all());
+        $cacheKey = $this->generateCacheKey('categoria_producto.index', $request->only(['nombre', 'activo', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

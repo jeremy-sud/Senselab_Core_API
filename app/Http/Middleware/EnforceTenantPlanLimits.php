@@ -40,22 +40,32 @@ class EnforceTenantPlanLimits
         // para evitar bypass de cuotas mediante manipulación de cabeceras HTTP.
         $tenantId = 'sl_tenant_' . str_pad((string) $user->empresa_id, 6, '0', STR_PAD_LEFT);
 
-        // Buscar o inicializar suscripción si aún no existe
-        $subscription = Subscription::where('tenant_id', $tenantId)->first();
-        if (!$subscription) {
-            $plan = 'starter';
+        // Buscar o inicializar suscripción de forma segura contra scopes y race conditions (FASE 70.0 — B-18)
+        /** @var Subscription|null $subscription */
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->first();
 
-            $subscription = Subscription::create([
-                'tenant_id' => $tenantId,
-                'empresa_id' => $user->empresa_id,
-                'usuario_id' => $user->id,
-                'plan' => $plan,
-                'status' => 'active',
-                'max_users' => 1,
-                'max_invoices_month' => 50,
-                'max_ai_queries_month' => 10,
-                'current_period_end' => now()->addYear(),
-            ]);
+        if (! $subscription instanceof Subscription) {
+            try {
+                /** @var Subscription $subscription */
+                $subscription = Subscription::withoutGlobalScopes()->forceCreate([
+                    'tenant_id' => $tenantId,
+                    'empresa_id' => $user->empresa_id,
+                    'usuario_id' => $user->id,
+                    'plan' => 'starter',
+                    'status' => 'active',
+                    'max_users' => 1,
+                    'max_invoices_month' => 50,
+                    'max_ai_queries_month' => 10,
+                    'current_period_end' => now()->addYear(),
+                ]);
+            } catch (\Illuminate\Database\QueryException) {
+                /** @var Subscription $subscription */
+                $subscription = Subscription::withoutGlobalScopes()
+                    ->where('tenant_id', $tenantId)
+                    ->firstOrFail();
+            }
         }
 
         // Exigir suscripción activa antes de evaluar cualquier beneficio o cuota del plan

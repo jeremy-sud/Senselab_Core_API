@@ -3,8 +3,8 @@
 
 .PHONY: help build up down restart logs logs-php logs-nginx logs-mysql ps shell shell-mysql shell-redis \
         composer-install composer-update composer-dump artisan migrate migrate-fresh seed fresh \
-        test test-mysql test-pgsql test-local test-filter test-coverage ci-test ci-quality ci-security \
-        phpstan phpstan-baseline-check version-check version-bump contracts cs-check cs-fix \
+        test test-mysql test-mysql-isolated test-pgsql test-local test-filter test-coverage ci-test ci-quality ci-security \
+        audit-code audit-full phpstan phpstan-baseline-check version-check version-bump contracts cs-check cs-fix \
         mutation-test mutation-test-quick mutation-test-filter mutation-test-services mutation-test-rules \
         contract-test contract-test-consumer contract-test-provider \
         e2e-hacienda e2e-hacienda-verbose e2e-hacienda-filter \
@@ -65,6 +65,16 @@ cs-fix: ## Corregir formato PSR-12 con Laravel Pint
 ci-security: ## Verificar seguridad
 	@echo "$(GREEN)Verificando seguridad...$(NC)"
 	composer audit --locked --format=plain
+
+audit-code: ## Ejecutar escáner unificado de sintaxis, seguridad, MySQL estricto y arquitectura
+	@echo "$(GREEN)Ejecutando escáner unificado de código...$(NC)"
+	docker compose exec -T php php scripts/audit-codebase.php
+
+audit-full: ## Ejecutar auditoría completa (escáner + PHPStan L8 + Pint + SSOT + route:cache + CVE audit)
+	@echo "$(GREEN)Ejecutando auditoría completa...$(NC)"
+	docker compose exec -T php php scripts/audit-codebase.php --full
+	composer audit --locked --format=plain
+	pnpm audit
 
 deploy-staging: ## Deploy a staging
 	@echo "$(GREEN)Desplegando a staging...$(NC)"
@@ -164,8 +174,11 @@ fresh: ## Resetear BD, migrar y seedear
 test: ## Ejecutar tests en Docker con SQLite (rápido)
 	docker compose exec -T php php artisan test --fail-on-deprecation
 
-test-mysql: ## Ejecutar tests en Docker contra MySQL 8.0 real
+test-mysql: ## Ejecutar tests en Docker contra MySQL 8.0 real (BD aislada api_db_testing)
 	docker compose exec -T php ./vendor/bin/phpunit --configuration=phpunit.mysql.xml --fail-on-deprecation
+
+test-mysql-isolated: ## Ejecutar verificación MySQL 8.0 aislada contra senselab_landlord_testing en Docker
+	docker compose exec -T -e DB_CONNECTION=mysql -e DB_HOST=mysql -e DB_PORT=3306 -e DB_DATABASE=senselab_landlord_testing php ./vendor/bin/phpunit --fail-on-deprecation
 
 test-pgsql: ## Ejecutar tests contra PostgreSQL 16 real
 	docker compose exec -T php ./vendor/bin/phpunit --configuration=phpunit.pgsql.xml --fail-on-deprecation

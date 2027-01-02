@@ -98,7 +98,7 @@ class AuditoriaActividadController extends Controller
     {
         $this->authorize('viewAny', AuditoriaActividad::class);
 
-        $cacheKey = $this->generateCacheKey('auditoria_actividades.index', $request->all());
+        $cacheKey = $this->generateCacheKey('auditoria_actividades.index', $request->only(['usuario_id', 'accion', 'tabla', 'fecha_inicio', 'fecha_fin', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $auditorias = $this->service->listar(

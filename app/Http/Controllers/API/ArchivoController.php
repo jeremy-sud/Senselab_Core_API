@@ -95,7 +95,7 @@ class ArchivoController extends Controller
     {
         $this->authorize('viewAny', Archivo::class);
 
-        $cacheKey = $this->generateCacheKey('archivos.index', $request->all());
+        $cacheKey = $this->generateCacheKey('archivos.index', $request->only(['entidad_tipo', 'entidad_id', 'categoria', 'page', 'per_page']));
 
         return $this->getCached($cacheKey, function () use ($request) {
             $perPage = $request->input('per_page', 15);

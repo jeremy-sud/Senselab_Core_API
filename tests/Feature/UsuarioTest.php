@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Empresa;
+use App\Models\Subscription;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,18 @@ class UsuarioTest extends TestCase
         $this->seedPermisos();
         $this->usuario = $this->createAdminUsuario();
         $this->empresa = $this->usuario->empresa;
+
+        Subscription::withoutGlobalScopes()->forceCreate([
+            'tenant_id' => 'sl_tenant_' . str_pad((string) $this->empresa->id, 6, '0', STR_PAD_LEFT),
+            'empresa_id' => $this->empresa->id,
+            'usuario_id' => $this->usuario->id,
+            'plan' => 'business',
+            'status' => 'active',
+            'max_users' => 999999,
+            'max_invoices_month' => 999999,
+            'max_ai_queries_month' => 999999,
+            'current_period_end' => now()->addYear(),
+        ]);
     }
 
     #[Test]

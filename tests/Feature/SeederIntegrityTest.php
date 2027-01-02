@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,29 @@ class SeederIntegrityTest extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Guardrail crítico: nunca ejecutar migrate:fresh contra una BD viva/producción
+        $connection = (string) (getenv('DB_CONNECTION') ?: ($_ENV['DB_CONNECTION'] ?? 'testing'));
+        $database = (string) (getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? ':memory:'));
+        $isSafe = $connection === 'testing'
+            || ($connection === 'sqlite' && $database === ':memory:')
+            || str_ends_with($database, '_testing')
+            || str_ends_with($database, '_test')
+            || str_ends_with($database, '_verify');
+
+        if (! $isSafe) {
+            throw new \RuntimeException(
+                "ABORTADO POR SEGURIDAD: SeederIntegrityTest no puede ejecutarse contra '{$database}' ({$connection})."
+            );
+        }
+
         Artisan::call('migrate:fresh', ['--force' => true]);
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDownAfterClass();
     }
 
     /**
